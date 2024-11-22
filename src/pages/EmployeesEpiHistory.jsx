@@ -1,6 +1,9 @@
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { useReactToPrint } from "react-to-print"; // Importação corrigida
+import { useReactToPrint } from "react-to-print";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "../firebase-config";
+import { useAuth } from "../context/AuthContext"; // Importa o contexto de autenticação
 
 // Components
 import Header from "../components/Header";
@@ -8,95 +11,158 @@ import Header from "../components/Header";
 const EmployeesEpiHistory = () => {
   const { id } = useParams(); // Captura o parâmetro da URL
   const contentDocument = useRef();
+  const [employee, setEmployee] = useState(null); // Estado para armazenar os dados do colaborador
+  const [loading, setLoading] = useState(true); // Estado para controle de carregamento
+  const { user } = useAuth(); // Obtém informações do usuário logado
 
   useEffect(() => {
     // Diagnóstico para verificar o ID
     console.log("EmployeesEpiHistory está carregando.");
     console.log("ID do colaborador:", id);
 
-    // Diagnóstico de conteúdo do documento
-    if (contentDocument.current) {
-      console.log("O ref para impressão está funcionando corretamente.");
-    }
+    const fetchEmployeeData = async () => {
+      try {
+        const docRef = doc(db, "collaborators", id); // Referência ao documento do colaborador no Firestore
+        const docSnap = await getDoc(docRef);
+
+        if (docSnap.exists()) {
+          console.log("Dados do colaborador:", docSnap.data());
+          setEmployee(docSnap.data()); // Salva os dados do colaborador no estado
+        } else {
+          console.log("Nenhum colaborador encontrado com este ID.");
+        }
+      } catch (error) {
+        console.error("Erro ao buscar dados do colaborador:", error);
+      } finally {
+        setLoading(false); // Finaliza o estado de carregamento
+      }
+    };
+
+    fetchEmployeeData();
   }, [id]);
 
   const handlePrint = useReactToPrint({
     content: () => contentDocument.current,
   });
 
-  return (
-    <section>
-        <section>
-        <Header/>
-        </section>
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <p>Carregando dados do colaborador...</p>
+      </div>
+    );
+  }
 
-        <section>
-        <section className="max-w-[1366px] h-screen mx-auto bg-gray- md:bg-white lg:bg-white xl:bg-white ">
-      {/* Botão para imprimir */}
-      <section className="max-w-[1366px] flex justify-end m-2">
-        <button
-          onClick={handlePrint}
-          className="flex items-center text-sm bg-[#E7F8F4] text-[#257738] mt-4 mr-2 px-2 py-2 rounded-lg shadow"
-        >
-          Imprimir Ficha de EPI
-        </button>
+  if (!employee) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <p>Colaborador não encontrado.</p>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <section>
+        <Header />
       </section>
 
-      {/* Área de conteúdo para impressão */}
-      <div ref={contentDocument} className="p-5">
-        <div className="border-b border-black p-2 mb-3">
-          <h2 className="text-center font-bold">Ficha de Entrega de E.P.I.</h2>
-        </div>
-        <div className="text-sm">
-          <p>Nome: Nome do Colaborador</p>
-          <p>Matrícula: 123456</p>
-          <p>Setor: Operações</p>
-          <p>Status: Ativo</p>
-          <p>Função: Operador de Máquinas</p>
-          <p>Admissão: 01/01/2020</p>
-        </div>
-        <div className="mt-5">
-          <h3 className="font-bold mb-2">Equipamentos Fornecidos:</h3>
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Item
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Descrição
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Data de Entrega
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Assinatura
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              <tr>
-                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                  1
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  Capacete
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  01/01/2021
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  [Assinatura]
-                </td>
-              </tr>
-              {/* Repetir para outros itens */}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
+      <section className="mt-24">
+        <section className="max-w-[1366px] h-screen mx-auto bg-gray- md:bg-white lg:bg-white xl:bg-white">
+          {/* Ações */}
+          <section className="max-w-[1366px] h-[30px] flex flex-col sm:flex-row m-2 justify-between mt-6">
+            <h1 className="pt-6 ml-2 sm:mb-0 font-bold text-sm text-[#257738]">
+              Ficha de EPI do colaborador
+            </h1>
+
+            <section className="flex items-center sm:flex">
+              <button
+                onClick={handlePrint}
+                className="flex items-center text-sm text-[#A6A6A6] border mt-4 mr-2 px-2 py-2 rounded-md sm:mb-0 shadow"
+              >
+                <div className="mr-2 font-bold text-[#A6A6A6]">Baixar ficha de EPI</div>
+              </button>
+
+              <button className="flex items-center bg-[#E7F8F4] text-[#257738] mt-4 mr-2 px-2 py-2 rounded-lg text-sm shadow">
+                <div className="mr-1 font-bold text-[#257738]">Registrar Entrega</div>
+              </button>
+            </section>
+          </section>
+
+          {/* Área para ser impressa */}
+          <section className="hidden md:table-cell">
+            <div ref={contentDocument} className="mt-3 mx-2 border-black border-[1px]">
+              <div className="w-full h-[30px] bg-gray-400 flex items-center justify-center border-black border-b-[1px]">
+                <p className="text-sm font-bold">
+                  FICHA DE ENTREGA DE E.P.I - EQUIPAMENTO DE PROTEÇÃO INDIVIDUAL
+                </p>
+              </div>
+              <div className="w-full h-[30px] flex items-center justify-center border-black border-b-[1px]">
+                <p className="text-sm font-bold">
+                  SETOR DE SEGURANÇA DO TRABALHO TERMO DE COMPROMISSO DE ENTREGA DE
+                  E.P.I.
+                </p>
+              </div>
+
+              {/* Tabela de informações do colaborador */}
+              <div className="w-full h-[30px] border-b border-black flex items-center justify-start">
+                <div className="w-[40%] ml-2 h-full text-sm border-r-[1px] border-black flex items-center">
+                  Nome:{" "}
+                  <span className="ml-2 font-bold text-sm">{employee.name}</span>
+                </div>
+                <div className="w-[20%] h-full ml-2 text-sm border-r-[1px] border-black flex items-center">
+                  Matrícula: <span className="ml-2 font-bold">{employee.matricula}</span>
+                </div>
+                <div className="w-[20%] h-full ml-2 text-sm border-r-[1px] border-black flex items-center">
+                  Status: <span className="ml-2 font-bold text-sm">{employee.status}</span>
+                </div>
+                <div className="w-[20%] h-full ml-2 text-sm flex items-center">
+                  Setor: <span className="ml-2 font-bold text-sm">{employee.setor}</span>
+                </div>
+              </div>
+
+              <div className="w-full h-[30px] flex items-center border-b border-black">
+                <div className="w-[25%] h-full ml-2 text-sm border-r-[1px] border-black flex items-center">
+                  Função:{" "}
+                  <span className="ml-2 font-bold text-sm">{employee.funcao}</span>
+                </div>
+                <div className="w-[25%] h-full text-sm ml-2 border-r-[1px] border-black flex items-center">
+                  Admissão:{" "}
+                  <span className="ml-2 font-bold text-sm">
+                    {new Date(employee.admissao.seconds * 1000).toLocaleDateString()}
+                  </span>
+                </div>
+                <div className="w-[50%] h-full ml-2 text-sm flex items-center">
+                  Empresa:{" "}
+                  <span className="ml-2 font-bold text-sm">
+                    {user?.companyName || "Empresa não identificada"}
+                  </span>
+                </div>
+              </div>
+
+              {/* Informativos da ficha */}
+              <section className="max-w-[1366px] h-[230px] px-10 py-5 border-b border-black">
+                <h1 className="text-xs font-medium mb-5">Declaro que:</h1>
+                <p className="text-xs mb-5">
+                  1 - Recebi da empresa os equipamentos de proteção individual – EPI
+                  abaixo relacionados, comprometendo-me a utilizá-los na execução
+                  de minhas tarefas e atividades, zelando pela sua conservação e
+                  devolvê-los em caso de desligamento.
+                </p>
+                <p className="text-xs mb-5">
+                  2 - Estou ciente de que o descumprimento das normas implicará em
+                  medidas cabíveis, conforme a legislação vigente.
+                </p>
+                <p className="text-xs">
+                  3 - Caso ocorra perda ou dano dos equipamentos, autorizo a dedução
+                  dos valores do meu salário, conforme estipulado pela empresa.
+                </p>
+              </section>
+            </div>
+          </section>
         </section>
-    </section>
+      </section>
+    </>
   );
 };
 
