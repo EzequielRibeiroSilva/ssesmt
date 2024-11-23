@@ -3,20 +3,21 @@ import { useParams } from "react-router-dom";
 import { useReactToPrint } from "react-to-print";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "../firebase-config";
-import { useAuth } from "../context/AuthContext"; // Importa o contexto de autenticação
+import { useAuth } from "../context/AuthContext";
 
 // Components
 import Header from "../components/Header";
+import RegisterEpiDeliveryForm from "../components/RegisterEpiDeliveryForm"; // Importa o formulário
 
 const EmployeesEpiHistory = () => {
   const { id } = useParams(); // Captura o parâmetro da URL
   const contentDocument = useRef();
   const [employee, setEmployee] = useState(null); // Estado para armazenar os dados do colaborador
   const [loading, setLoading] = useState(true); // Estado para controle de carregamento
+  const [isRegisterFormOpen, setIsRegisterFormOpen] = useState(false); // Estado para controlar o modal do formulário
   const { user } = useAuth(); // Obtém informações do usuário logado
 
   useEffect(() => {
-    // Diagnóstico para verificar o ID
     console.log("EmployeesEpiHistory está carregando.");
     console.log("ID do colaborador:", id);
 
@@ -44,6 +45,20 @@ const EmployeesEpiHistory = () => {
   const handlePrint = useReactToPrint({
     content: () => contentDocument.current,
   });
+
+  const handleOpenRegisterForm = () => {
+    setIsRegisterFormOpen(true);
+  };
+
+  const handleCloseRegisterForm = () => {
+    setIsRegisterFormOpen(false);
+  };
+
+  const handleSaveFormData = (formData) => {
+    console.log("Dados recebidos do formulário:", formData);
+    // Aqui você pode implementar a lógica para salvar os dados no Firestore
+    handleCloseRegisterForm();
+  };
 
   if (loading) {
     return (
@@ -83,7 +98,10 @@ const EmployeesEpiHistory = () => {
                 <div className="mr-2 font-bold text-[#A6A6A6]">Baixar ficha de EPI</div>
               </button>
 
-              <button className="flex items-center bg-[#E7F8F4] text-[#257738] mt-4 mr-2 px-2 py-2 rounded-lg text-sm shadow">
+              <button
+                onClick={handleOpenRegisterForm}
+                className="flex items-center bg-[#E7F8F4] text-[#257738] mt-4 mr-2 px-2 py-2 rounded-lg text-sm shadow"
+              >
                 <div className="mr-1 font-bold text-[#257738]">Registrar Entrega</div>
               </button>
             </section>
@@ -162,6 +180,14 @@ const EmployeesEpiHistory = () => {
           </section>
         </section>
       </section>
+
+      {/* Modal do formulário */}
+      {isRegisterFormOpen && (
+        <RegisterEpiDeliveryForm
+          onClose={handleCloseRegisterForm}
+          onSave={handleSaveFormData}
+        />
+      )}
     </>
   );
 };
