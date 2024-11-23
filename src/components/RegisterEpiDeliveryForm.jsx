@@ -1,8 +1,10 @@
 import PropTypes from "prop-types";
 import { useState } from "react";
+import { doc, addDoc, collection } from "firebase/firestore";
+import { db } from "../firebase-config";
 import SignatureCanvas from "react-signature-canvas";
 
-const RegisterEpiDeliveryForm = ({ onClose, onSave }) => {
+const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) => {
   const [ca, setCa] = useState("");
   const [quantidade, setQuantidade] = useState("");
   const [descricao, setDescricao] = useState("");
@@ -13,7 +15,6 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave }) => {
   const [showSignaturePad, setShowSignaturePad] = useState(false);
   const [signaturePadRef, setSignaturePadRef] = useState(null);
 
-  // Função para limpar todos os campos do formulário
   const handleClear = () => {
     setCa("");
     setQuantidade("");
@@ -25,8 +26,47 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave }) => {
     console.log("Campos do formulário foram limpos.");
   };
 
-  // Função para salvar os dados e exibir no console
-  const handleSave = () => {
+  const saveToFirestore = async (formData) => {
+    if (!employeeId) {
+      console.error("Erro: employeeId está indefinido.");
+      alert("Erro ao salvar os dados. ID do colaborador não encontrado.");
+      return;
+    }
+  
+    try {
+      console.log("Preparando dados para salvar no Firestore...");
+      const firestoreData = {
+        employeeId,
+        deliveryDate: formData.data ? new Date(formData.data) : null,
+        equipmentCA: formData.ca,
+        quantity: parseInt(formData.quantidade, 10),
+        description: formData.descricao,
+        nextReplacement: formData.proximaReposicao
+          ? new Date(formData.proximaReposicao)
+          : null,
+        returnDate:
+          formData.tipoMovimentacao === "devolucao"
+            ? new Date(formData.data)
+            : null,
+        signature: formData.assinatura,
+        deliveryType: formData.tipoMovimentacao,
+        registeredBy,
+      };
+  
+      console.log("Dados formatados para Firestore:", firestoreData);
+  
+      const docRef = await addDoc(collection(db, "equipmentDeliveries"), firestoreData);
+  
+      console.log("Dados salvos com sucesso no Firestore com ID:", docRef.id);
+      alert("Entrega registrada com sucesso!");
+    } catch (error) {
+      console.error("Erro ao salvar no Firestore:", error);
+      alert("Erro ao salvar os dados. Por favor, tente novamente.");
+    }
+  };
+  
+
+  const handleSave = async () => {
     const formData = {
       ca,
       quantidade,
@@ -39,11 +79,23 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave }) => {
 
     console.log("Dados capturados pelo formulário:", formData);
 
-    // Chama a função onSave com os dados capturados
+    // Verifica campos obrigatórios antes de salvar
+    if (!formData.ca || !formData.quantidade || !formData.descricao || !formData.data || !formData.assinatura) {
+      alert("Por favor, preencha todos os campos obrigatórios e forneça a assinatura.");
+      console.log("Formulário incompleto:", formData);
+      return;
+    }
+
+    // Salvar no Firestore
+    await saveToFirestore(formData);
+
+    // Passar os dados para o componente pai (caso necessário)
     onSave(formData);
+
+    // Fechar o formulário
+    onClose();
   };
 
-  // Funções para manipular o modal de assinatura
   const handleOpenSignaturePad = () => {
     setShowSignaturePad(true);
   };
@@ -63,6 +115,7 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave }) => {
       const signatureData = signaturePadRef.toDataURL();
       setAssinatura(signatureData);
       setShowSignaturePad(false);
+      console.log("Assinatura confirmada:", signatureData);
     } else {
       alert("Por favor, forneça a assinatura antes de confirmar.");
     }
@@ -73,7 +126,6 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave }) => {
       <div className="w-[356px] border bg-white p-8 rounded-md shadow-md relative">
         <h2 className="text-lg font-semibold text-gray-800 mb-4">Registrar Entrega de EPI</h2>
 
-        {/* Campo C.A */}
         <label className="block text-sm font-medium leading-6 text-gray-900 mb-1">C.A</label>
         <input
           type="text"
@@ -83,7 +135,6 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave }) => {
           placeholder="Digite o C.A do equipamento"
         />
 
-        {/* Campo Quantidade */}
         <label className="block text-sm font-medium leading-6 text-gray-900 mb-1">Quantidade</label>
         <input
           type="number"
@@ -93,7 +144,6 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave }) => {
           placeholder="Digite a quantidade"
         />
 
-        {/* Campo Descrição */}
         <label className="block text-sm font-medium leading-6 text-gray-900 mb-1">Descrição</label>
         <input
           type="text"
@@ -103,7 +153,6 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave }) => {
           placeholder="Descrição do equipamento"
         />
 
-        {/* Tipo de Movimentação */}
         <label className="block text-sm font-medium leading-6 text-gray-900 mb-1">
           Tipo de Movimentação
         </label>
@@ -136,7 +185,6 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave }) => {
           </div>
         </div>
 
-        {/* Campo Data */}
         <label className="block text-sm font-medium leading-6 text-gray-900 mb-1">Data</label>
         <input
           type="date"
@@ -145,7 +193,6 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave }) => {
           className="block w-full rounded-md border py-1.5 pl-2 text-gray-900 shadow-sm mb-4"
         />
 
-        {/* Próxima Reposição (somente para Entrega) */}
         {tipoMovimentacao === "entrega" && (
           <div>
             <label className="block text-sm font-medium leading-6 text-gray-900 mb-1">
@@ -161,7 +208,6 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave }) => {
           </div>
         )}
 
-        {/* Botão para abrir o modal de assinatura */}
         <button
           onClick={handleOpenSignaturePad}
           className="w-full p-2 mb-4 rounded-lg text-sm bg-[#E7F8F4] text-[#257738]"
@@ -169,7 +215,6 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave }) => {
           Pegar assinatura do colaborador
         </button>
 
-        {/* Botões de ação */}
         <div className="flex justify-end">
           <button
             onClick={handleClear}
@@ -192,16 +237,19 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave }) => {
         </div>
       </div>
 
-      {/* Modal de Assinatura */}
       {showSignaturePad && (
         <div className="fixed top-0 left-0 w-full h-full flex items-center justify-center bg-black bg-opacity-50 z-50">
-          <div className="bg-white p-4 rounded-md shadow-md w-11/12 max-w-md">
-            <h2 className="text-lg font-semibold text-gray-800 mb-2 text-center">
+          <div className="bg-white p-4 rounded-md shadow-md w-[356px] h-[700px]">
+            <h2 className="text-lg font-semibold text-gray-800 mb-4 text-center">
               Assinatura do Colaborador
             </h2>
             <SignatureCanvas
               penColor="black"
-              canvasProps={{ width: 500, height: 200, className: "border" }}
+              canvasProps={{
+                width: 322,
+                height: 570,
+                className: "border rounded-md",
+              }}
               ref={(ref) => setSignaturePadRef(ref)}
             />
             <div className="flex justify-end mt-4">
@@ -215,7 +263,7 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave }) => {
                 onClick={handleCloseSignaturePad}
                 className="bg-gray-100 text-gray-700 px-4 py-2 rounded-md text-sm mr-2"
               >
-                Cancelar
+                Fechar
               </button>
               <button
                 onClick={handleConfirmSignature}
@@ -234,6 +282,8 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave }) => {
 RegisterEpiDeliveryForm.propTypes = {
   onClose: PropTypes.func.isRequired,
   onSave: PropTypes.func.isRequired,
+  employeeId: PropTypes.string.isRequired,
+  registeredBy: PropTypes.string.isRequired,
 };
 
 export default RegisterEpiDeliveryForm;

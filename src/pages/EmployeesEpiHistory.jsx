@@ -1,13 +1,13 @@
 import { useRef, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useReactToPrint } from "react-to-print";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, collection, query, where, getDocs } from "firebase/firestore";
 import { db } from "../firebase-config";
 import { useAuth } from "../context/AuthContext";
 
 // Components
 import Header from "../components/Header";
-import RegisterEpiDeliveryForm from "../components/RegisterEpiDeliveryForm"; // Importa o formulário
+import RegisterEpiDeliveryForm from "../components/RegisterEpiDeliveryForm";
 
 const EmployeesEpiHistory = () => {
   const { id } = useParams(); // Captura o parâmetro da URL
@@ -15,31 +15,57 @@ const EmployeesEpiHistory = () => {
   const [employee, setEmployee] = useState(null); // Estado para armazenar os dados do colaborador
   const [loading, setLoading] = useState(true); // Estado para controle de carregamento
   const [isRegisterFormOpen, setIsRegisterFormOpen] = useState(false); // Estado para controlar o modal do formulário
+  const [deliveryHistory, setDeliveryHistory] = useState([]); // Histórico de entregas
   const { user } = useAuth(); // Obtém informações do usuário logado
 
+  // Função para buscar os dados do colaborador
+  const fetchEmployeeData = async () => {
+    try {
+      const docRef = doc(db, "collaborators", id); // Referência ao documento do colaborador no Firestore
+      const docSnap = await getDoc(docRef);
+
+      if (docSnap.exists()) {
+        setEmployee({ id: docSnap.id, ...docSnap.data() }); // Salva os dados do colaborador no estado
+        console.log("Dados do colaborador carregados:", { id: docSnap.id, ...docSnap.data() });
+      } else {
+        console.error("Nenhum colaborador encontrado com este ID.");
+      }
+    } catch (error) {
+      console.error("Erro ao buscar dados do colaborador:", error);
+    }
+  };
+
+  // Função para buscar o histórico de entregas do colaborador
+  const fetchDeliveryHistory = async () => {
+    try {
+      const q = query(
+        collection(db, "equipmentDeliveries"),
+        where("employeeId", "==", id)
+      );
+      const querySnapshot = await getDocs(q);
+      const history = querySnapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      }));
+      setDeliveryHistory(history); // Salva o histórico no estado
+      console.log("Histórico de entregas carregado:", history);
+    } catch (error) {
+      console.error("Erro ao buscar o histórico de entregas:", error);
+    }
+  };
+
   useEffect(() => {
-    console.log("EmployeesEpiHistory está carregando.");
-    console.log("ID do colaborador:", id);
-
-    const fetchEmployeeData = async () => {
+    const fetchData = async () => {
       try {
-        const docRef = doc(db, "collaborators", id); // Referência ao documento do colaborador no Firestore
-        const docSnap = await getDoc(docRef);
-
-        if (docSnap.exists()) {
-          console.log("Dados do colaborador:", docSnap.data());
-          setEmployee(docSnap.data()); // Salva os dados do colaborador no estado
-        } else {
-          console.log("Nenhum colaborador encontrado com este ID.");
-        }
-      } catch (error) {
-        console.error("Erro ao buscar dados do colaborador:", error);
+        setLoading(true); // Define o estado como carregando
+        await fetchEmployeeData(); // Busca os dados do colaborador
+        await fetchDeliveryHistory(); // Busca o histórico de entregas
       } finally {
         setLoading(false); // Finaliza o estado de carregamento
       }
     };
 
-    fetchEmployeeData();
+    fetchData();
   }, [id]);
 
   const handlePrint = useReactToPrint({
@@ -54,10 +80,13 @@ const EmployeesEpiHistory = () => {
     setIsRegisterFormOpen(false);
   };
 
-  const handleSaveFormData = (formData) => {
+  const handleSaveFormData = async (formData) => {
     console.log("Dados recebidos do formulário:", formData);
-    // Aqui você pode implementar a lógica para salvar os dados no Firestore
-    handleCloseRegisterForm();
+
+    // Atualizar o histórico após salvar no Firestore
+    await fetchDeliveryHistory();
+
+    setIsRegisterFormOpen(false); // Fecha o modal do formulário
   };
 
   if (loading) {
@@ -75,6 +104,7 @@ const EmployeesEpiHistory = () => {
       </div>
     );
   }
+
 
   return (
     <>
@@ -176,6 +206,51 @@ const EmployeesEpiHistory = () => {
                   dos valores do meu salário, conforme estipulado pela empresa.
                 </p>
               </section>
+
+              {/* Histórico de entregas */}
+              <div className="mt-4">
+                <h2 className="text-sm font-bold text-center mb-2">
+                  Histórico de Entregas
+                </h2>
+                <table className="w-full border-collapse border border-black text-sm">
+                  <thead>
+                    <tr>
+                      <th className="border border-black px-2 py-1 w-24">C.A</th>
+                      <th className="border border-black px-2 py-1 w-24">Quantidade</th>
+                      <th className="border border-black px-2 py-1 w-60">Descrição</th>
+                      <th className="border border-black px-2 py-1 w-32">Data</th>
+                      <th className="border border-black px-2 py-1 w-40">Próxima Reposição</th>
+                      <th className="border border-black px-2 py-1 w-96">Assinatura</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {deliveryHistory.map((item) => (
+                      <tr key={item.id}>
+                        <td className="border border-black px-2 py-1 text-center align-middle">{item.equipmentCA}</td>
+                        <td className="border border-black px-2 py-1 text-center align-middle">{item.quantity}</td>
+                        <td className="border border-black px-2 py-1 text-center align-middle">{item.description}</td>
+                        <td className="border border-black px-2 py-1 text-center align-middle">
+                          {item.deliveryDate ? new Date(item.deliveryDate.seconds * 1000).toLocaleDateString("pt-BR") : "-"}
+                        </td>
+                        <td className="border border-black px-2 py-1 text-center align-middle">
+                          {item.nextReplacement
+                            ? new Date(item.nextReplacement.seconds * 1000).toLocaleDateString("pt-BR")
+                            : "-"}
+                        </td>
+                        <td className="border border-black px-2 py-1 text-center align-middle">
+                          {item.signature && (
+                            <img
+                              src={item.signature}
+                              alt="Assinatura do Colaborador"
+                              className="h-20 w-auto object-contain rotate-90 mx-auto"
+                            />
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </section>
         </section>
@@ -186,6 +261,8 @@ const EmployeesEpiHistory = () => {
         <RegisterEpiDeliveryForm
           onClose={handleCloseRegisterForm}
           onSave={handleSaveFormData}
+          employeeId={employee.id} // Passando o ID do colaborador
+          registeredBy={user.uid} // Passando o ID do usuário logado
         />
       )}
     </>
