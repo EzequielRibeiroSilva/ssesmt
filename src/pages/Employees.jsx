@@ -174,7 +174,7 @@ const Employees = () => {
             </button>
           </section>
 
-          <div className="max-w-[1366px] mx-2 mt-[95px] md:mt-[28px] rounded-lg border border-gray-200">
+          <div className="max-w-[1366px] mx-2 mt-[95px] md:mt-[28px] rounded-lg border border-gray-200 shadow-md">
             <table className="min-w-full divide-y-[1px] divide-gray-200 bg-white text-sm overflow-x-auto rounded-lg">
               <thead className="ltr:text-left rtl:text-right">
                 <tr>

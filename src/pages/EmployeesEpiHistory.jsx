@@ -1,7 +1,7 @@
 import { useRef, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useReactToPrint } from "react-to-print";
-import { doc, getDoc, collection, query, where, getDocs } from "firebase/firestore";
+import { doc, getDoc, collection, query, where, getDocs, orderBy } from "firebase/firestore";
 import { db } from "../firebase-config";
 import { useAuth } from "../context/AuthContext";
 
@@ -40,19 +40,34 @@ const EmployeesEpiHistory = () => {
     try {
       const q = query(
         collection(db, "equipmentDeliveries"),
-        where("employeeId", "==", id)
+        where("employeeId", "==", id),
+        orderBy("deliveryDate", "desc") // Ordena por data de entrega em ordem decrescente
       );
+
+      console.log("Executando consulta Firestore...");
       const querySnapshot = await getDocs(q);
-      const history = querySnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      }));
-      setDeliveryHistory(history); // Salva o histórico no estado
-      console.log("Histórico de entregas carregado:", history);
+
+      if (!querySnapshot.empty) {
+        const history = querySnapshot.docs.map((doc) => ({
+          id: doc.id,
+          ...doc.data(),
+        }));
+        setDeliveryHistory(history); // Salva o histórico no estado
+        console.log("Histórico de entregas carregado (ordenado):", history);
+      } else {
+        console.warn("Nenhum registro encontrado para o colaborador.");
+        setDeliveryHistory([]); // Zera o histórico caso nenhum registro seja encontrado
+      }
     } catch (error) {
-      console.error("Erro ao buscar o histórico de entregas:", error);
+      console.error(
+        "Erro ao buscar o histórico de entregas. Verifique a consulta e os índices no Firestore:",
+        error
+      );
     }
   };
+
+
+
 
   useEffect(() => {
     const fetchData = async () => {
@@ -60,6 +75,8 @@ const EmployeesEpiHistory = () => {
         setLoading(true); // Define o estado como carregando
         await fetchEmployeeData(); // Busca os dados do colaborador
         await fetchDeliveryHistory(); // Busca o histórico de entregas
+      } catch (error) {
+        console.error("Erro ao carregar os dados:", error);
       } finally {
         setLoading(false); // Finaliza o estado de carregamento
       }
@@ -67,6 +84,7 @@ const EmployeesEpiHistory = () => {
 
     fetchData();
   }, [id]);
+
 
   const handlePrint = useReactToPrint({
     content: () => contentDocument.current,
@@ -88,6 +106,7 @@ const EmployeesEpiHistory = () => {
 
     setIsRegisterFormOpen(false); // Fecha o modal do formulário
   };
+
 
   if (loading) {
     return (
@@ -189,9 +208,9 @@ const EmployeesEpiHistory = () => {
               </div>
 
               {/* Informativos da ficha */}
-              <section className="max-w-[1366px] h-[230px] px-10 py-5 border-b border-black">
+              <section className="max-w-[1366px] h-[230px] px-10 py-10 border-b border-black">
                 <h1 className="text-xs font-medium mb-5">Declaro que:</h1>
-                <p className="text-xs mb-5">
+                <p className="text-xs mb-5 mr-10">
                   1 - Recebi da empresa os equipamentos de proteção individual – EPI
                   abaixo relacionados, comprometendo-me a utilizá-los na execução
                   de minhas tarefas e atividades, zelando pela sua conservação e
@@ -217,38 +236,51 @@ const EmployeesEpiHistory = () => {
                     <tr>
                       <th className="border border-black px-2 py-1 w-24">C.A</th>
                       <th className="border border-black px-2 py-1 w-24">Quantidade</th>
-                      <th className="border border-black px-2 py-1 w-60">Descrição</th>
+                      <th className="border border-black px-2 py-1 w-96">Descrição</th>
                       <th className="border border-black px-2 py-1 w-32">Data</th>
                       <th className="border border-black px-2 py-1 w-40">Próxima Reposição</th>
-                      <th className="border border-black px-2 py-1 w-96">Assinatura</th>
+                      <th className="border border-black px-2 py-1 w-60">Assinatura</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {deliveryHistory.map((item) => (
-                      <tr key={item.id}>
-                        <td className="border border-black px-2 py-1 text-center align-middle">{item.equipmentCA}</td>
-                        <td className="border border-black px-2 py-1 text-center align-middle">{item.quantity}</td>
-                        <td className="border border-black px-2 py-1 text-center align-middle">{item.description}</td>
-                        <td className="border border-black px-2 py-1 text-center align-middle">
-                          {item.deliveryDate ? new Date(item.deliveryDate.seconds * 1000).toLocaleDateString("pt-BR") : "-"}
-                        </td>
-                        <td className="border border-black px-2 py-1 text-center align-middle">
-                          {item.nextReplacement
-                            ? new Date(item.nextReplacement.seconds * 1000).toLocaleDateString("pt-BR")
-                            : "-"}
-                        </td>
-                        <td className="border border-black px-2 py-1 text-center align-middle">
-                          {item.signature && (
-                            <img
-                              src={item.signature}
-                              alt="Assinatura do Colaborador"
-                              className="h-20 w-auto object-contain rotate-90 mx-auto"
-                            />
-                          )}
+                    {deliveryHistory.length > 0 ? (
+                      deliveryHistory.map((item) => (
+                        <tr key={item.id}>
+                          <td className="border border-black px-2 py-1 text-center align-middle">{item.equipmentCA}</td>
+                          <td className="border border-black px-2 py-1 text-center align-middle">{item.quantity}</td>
+                          <td className="border border-black px-2 py-1 text-center align-middle">{item.description}</td>
+                          <td className="border border-black px-2 py-1 text-center align-middle">
+                            {item.deliveryDate
+                              ? new Date(item.deliveryDate.seconds * 1000).toISOString().split('T')[0].split('-').reverse().join('/')
+                              : "-"}
+                          </td>
+
+                          <td className="border border-black px-2 py-1 text-center align-middle">
+                            {item.nextReplacement
+                              ? new Date(item.nextReplacement.seconds * 1000).toISOString().split('T')[0].split('-').reverse().join('/')
+                              : "-"}
+                          </td>
+
+                          <td className="border border-black px-2 py-1 text-center align-middle">
+                            {item.signature && (
+                              <img
+                                src={item.signature}
+                                alt="Assinatura do Colaborador"
+                                className="h-20 w-auto object-contain rotate-90 mx-auto"
+                              />
+                            )}
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan="6" className="text-center py-2">
+                          Nenhum histórico de entrega encontrado.
                         </td>
                       </tr>
-                    ))}
+                    )}
                   </tbody>
+
                 </table>
               </div>
             </div>

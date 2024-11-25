@@ -58,7 +58,7 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
       const docRef = await addDoc(collection(db, "equipmentDeliveries"), firestoreData);
   
       console.log("Dados salvos com sucesso no Firestore com ID:", docRef.id);
-      alert("Entrega registrada com sucesso!");
+      // alert("Entrega registrada com sucesso!");
     } catch (error) {
       console.error("Erro ao salvar no Firestore:", error);
       alert("Erro ao salvar os dados. Por favor, tente novamente.");
