@@ -131,10 +131,10 @@ const EmployeesEpiHistory = () => {
         <Header />
       </section>
 
-      <section className="mt-24">
+      <section className="mt-28">
         <section className="max-w-[1366px] h-screen mx-auto bg-gray- md:bg-white lg:bg-white xl:bg-white">
           {/* Ações */}
-          <section className="max-w-[1366px] h-[30px] flex flex-col sm:flex-row m-2 justify-between mt-6">
+          <section className="max-w-[1366px] h-[30px] flex flex-col sm:flex-row m-2 justify-between mt-">
             <h1 className="pt-6 ml-2 sm:mb-0 font-bold text-sm text-[#257738]">
               Ficha de EPI do colaborador
             </h1>
