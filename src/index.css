@@ -71,3 +71,66 @@ button:focus-visible {
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@media print {
+  .print-area {
+    display: block;
+    width: 210mm;
+    height: 297mm;
+    margin: 0 auto;
+    padding: 10mm;
+    background-color: white;
+    box-sizing: border-box;
+  }
+
+  .a4-container {
+    width: 100%;
+    height: auto;
+    page-break-inside: avoid;
+  }
+
+  .header {
+    font-size: 14px;
+  }
+
+  .history-table {
+    font-size: 12px;
+  }
+
+  .info-section {
+    font-size: 10px;
+  }
+
+  table {
+    page-break-inside: avoid;
+  }
+}
+
+@media print {
+  .print-area {
+    display: block;
+    width: 210mm;
+    height: 297mm;
+    margin: 0 auto;
+    padding: 10mm;
+    background-color: white;
+    box-sizing: border-box;
+  }
+}
+
+@media print {
+  .hidden {
+    display: block !important;
+  }
+
+  .a4-container {
+    display: block;
+    width: 210mm;
+    height: 297mm;
+    margin: 0 auto;
+    padding: 10mm;
+  }
+}
+
+
+

@@ -1,3 +1,4 @@
+import { useAuth } from "../context/AuthContext"; // Certifique-se de que o caminho está correto
 import { useEffect, useState } from "react";
 import { collection, query, where, getDocs, getDoc, doc as firestoreDoc, updateDoc } from "firebase/firestore";
 import { db } from "../firebase-config";
@@ -6,56 +7,77 @@ import { db } from "../firebase-config";
 import Header from "../components/Header";
 
 const Alerts = () => {
+    const { user, loading: authLoading } = useAuth(); // Obtenha o usuário logado e o estado de carregamento do AuthContext
     const [alerts, setAlerts] = useState([]); // Estado para armazenar os alertas
     const [loading, setLoading] = useState(true); // Controle de carregamento
     const [selectedAlerts, setSelectedAlerts] = useState([]); // Estado para armazenar os itens selecionados
 
-    // Função para buscar alertas do Firestore
     const fetchAlerts = async () => {
         try {
+            if (!user) {
+                console.warn("Usuário não encontrado ou não logado.");
+                setLoading(false);
+                return;
+            }
+
             setLoading(true);
             const today = new Date(); // Data atual
             const sevenDaysFromNow = new Date(today); // Data daqui a 7 dias
             sevenDaysFromNow.setDate(today.getDate() + 7);
-    
+
             console.log("Data de hoje:", today);
             console.log("Data limite (7 dias a partir de hoje):", sevenDaysFromNow);
-    
-            // Cria a query para buscar documentos com status "pendente" e datas dentro do intervalo correto
-            const q = query(
+
+            // Passo 1: Obter os IDs dos colaboradores associados ao usuário logado
+            const collaboratorsQuery = query(
+                collection(db, "collaborators"),
+                where("userId", "==", user.uid) // Certifica-se de filtrar os colaboradores pelo ID do usuário logado
+            );
+            const collaboratorsSnapshot = await getDocs(collaboratorsQuery);
+
+            if (collaboratorsSnapshot.empty) {
+                console.warn("Nenhum colaborador encontrado para o usuário logado.");
+                setAlerts([]); // Zera a lista de alertas
+                setLoading(false);
+                return;
+            }
+
+            const employeeIds = collaboratorsSnapshot.docs.map((doc) => doc.id);
+            console.log("IDs dos colaboradores:", employeeIds);
+
+            // Passo 2: Buscar alertas na coleção "equipmentDeliveries" com base nos IDs dos colaboradores
+            const deliveriesQuery = query(
                 collection(db, "equipmentDeliveries"),
+                where("employeeId", "in", employeeIds), // Filtra pelos colaboradores associados
                 where("status", "==", "pendente"),
                 where("nextReplacement", "<=", sevenDaysFromNow) // Inclui EPIs cuja reposição está próxima ou atrasada
             );
-    
-            console.log("Query criada. Executando...");
-            const querySnapshot = await getDocs(q);
-    
-            if (querySnapshot.empty) {
-                console.warn("Nenhum documento encontrado para o filtro aplicado.");
-            } else {
-                console.log(
-                    "Documentos retornados pela query:",
-                    querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }))
-                );
+
+            const deliveriesSnapshot = await getDocs(deliveriesQuery);
+
+            if (deliveriesSnapshot.empty) {
+                console.warn("Nenhum alerta encontrado para os colaboradores associados.");
+                setAlerts([]); // Zera a lista de alertas
+                setLoading(false);
+                return;
             }
-    
+
             const alertsData = await Promise.all(
-                querySnapshot.docs.map(async (deliveryDoc) => {
+                deliveriesSnapshot.docs.map(async (deliveryDoc) => {
                     const data = deliveryDoc.data();
-    
+
                     // Busca dados do colaborador
                     let employeeData = { name: "Nome não informado", funcao: "Função não informada", setor: "Setor não informado" };
-    
+
                     if (data.employeeId) {
                         const employeeRef = firestoreDoc(db, "collaborators", data.employeeId);
                         const employeeSnap = await getDoc(employeeRef);
-    
+
                         if (employeeSnap.exists()) {
                             employeeData = employeeSnap.data();
                         }
                     }
-    
+
                     return {
                         id: deliveryDoc.id,
                         ...data,
@@ -68,7 +90,7 @@ const Alerts = () => {
                     };
                 })
             );
-    
+
             console.log("Dados finais para exibição:", alertsData);
             setAlerts(alertsData); // Salva os dados no estado
         } catch (error) {
@@ -77,6 +99,8 @@ const Alerts = () => {
             setLoading(false); // Finaliza o carregamento
         }
     };
+
+    
     
 
     // Função para marcar os alertas selecionados como resolvidos
@@ -105,13 +129,15 @@ const Alerts = () => {
     };
 
     useEffect(() => {
-        fetchAlerts();
-    }, []);
+        if (!authLoading) {
+            fetchAlerts();
+        }
+    }, [authLoading]); // Certifique-se de esperar o carregamento do AuthContext
 
-    if (loading) {
+    if (authLoading || loading) {
         return (
             <div className="flex items-center justify-center h-screen">
-                <p>Carregando alertas...</p>
+                <p>Carregando...</p>
             </div>
         );
     }

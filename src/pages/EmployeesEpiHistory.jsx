@@ -11,40 +11,47 @@ import RegisterEpiDeliveryForm from "../components/RegisterEpiDeliveryForm";
 
 const EmployeesEpiHistory = () => {
   const { id } = useParams(); // Captura o parâmetro da URL
-  const contentDocument = useRef();
-  const [employee, setEmployee] = useState(null); // Estado para armazenar os dados do colaborador
-  const [loading, setLoading] = useState(true); // Estado para controle de carregamento
-  const [isRegisterFormOpen, setIsRegisterFormOpen] = useState(false); // Estado para controlar o modal do formulário
+  const printRef = useRef(null); // Ref para a área de impressão
+  const [employee, setEmployee] = useState(null); // Dados do colaborador
+  const [loading, setLoading] = useState(true); // Controle de carregamento
+  const [isRegisterFormOpen, setIsRegisterFormOpen] = useState(false); // Modal de registro
   const [deliveryHistory, setDeliveryHistory] = useState([]); // Histórico de entregas
-  const { user } = useAuth(); // Obtém informações do usuário logado
+  const [cnpj, setCnpj] = useState(""); // CNPJ do usuário logado
+  const { user } = useAuth(); // Usuário logado
 
-  // Função para buscar os dados do colaborador
+  // Função de impressão
+  const handlePrint = useReactToPrint({
+    content: () => printRef.current,
+    documentTitle: "Ficha de EPI",
+    onBeforePrint: () => console.log("Preparando para imprimir..."),
+    onAfterPrint: () => console.log("Impressão concluída!"),
+  });
+
+  // Buscar dados do colaborador
   const fetchEmployeeData = async () => {
     try {
-      const docRef = doc(db, "collaborators", id); // Referência ao documento do colaborador no Firestore
+      const docRef = doc(db, "collaborators", id);
       const docSnap = await getDoc(docRef);
 
       if (docSnap.exists()) {
-        setEmployee({ id: docSnap.id, ...docSnap.data() }); // Salva os dados do colaborador no estado
-        console.log("Dados do colaborador carregados:", { id: docSnap.id, ...docSnap.data() });
+        setEmployee({ id: docSnap.id, ...docSnap.data() });
+        console.log("Dados do colaborador carregados:", docSnap.data());
       } else {
-        console.error("Nenhum colaborador encontrado com este ID.");
+        console.error("Colaborador não encontrado.");
       }
     } catch (error) {
       console.error("Erro ao buscar dados do colaborador:", error);
     }
   };
 
-  // Função para buscar o histórico de entregas do colaborador
+  // Buscar histórico de entregas
   const fetchDeliveryHistory = async () => {
     try {
       const q = query(
         collection(db, "equipmentDeliveries"),
         where("employeeId", "==", id),
-        orderBy("deliveryDate", "desc") // Ordena por data de entrega em ordem decrescente
+        orderBy("deliveryDate", "desc")
       );
-
-      console.log("Executando consulta Firestore...");
       const querySnapshot = await getDocs(q);
 
       if (!querySnapshot.empty) {
@@ -52,43 +59,48 @@ const EmployeesEpiHistory = () => {
           id: doc.id,
           ...doc.data(),
         }));
-        setDeliveryHistory(history); // Salva o histórico no estado
-        console.log("Histórico de entregas carregado (ordenado):", history);
+        setDeliveryHistory(history);
+        console.log("Histórico de entregas carregado:", history);
       } else {
-        console.warn("Nenhum registro encontrado para o colaborador.");
-        setDeliveryHistory([]); // Zera o histórico caso nenhum registro seja encontrado
+        console.warn("Nenhum registro encontrado.");
       }
     } catch (error) {
-      console.error(
-        "Erro ao buscar o histórico de entregas. Verifique a consulta e os índices no Firestore:",
-        error
-      );
+      console.error("Erro ao buscar histórico de entregas:", error);
     }
   };
 
-
-
+  // Buscar CNPJ do usuário logado
+  const fetchCnpj = async () => {
+    try {
+      if (user?.uid) {
+        const q = query(collection(db, "users"), where("email", "==", user.email));
+        const querySnapshot = await getDocs(q);
+        if (!querySnapshot.empty) {
+          const userData = querySnapshot.docs[0].data();
+          setCnpj(userData.cnpj || "CNPJ não informado");
+        }
+      }
+    } catch (error) {
+      console.error("Erro ao buscar CNPJ:", error);
+    }
+  };
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        setLoading(true); // Define o estado como carregando
-        await fetchEmployeeData(); // Busca os dados do colaborador
-        await fetchDeliveryHistory(); // Busca o histórico de entregas
+        setLoading(true);
+        await fetchEmployeeData();
+        await fetchDeliveryHistory();
+        await fetchCnpj();
       } catch (error) {
         console.error("Erro ao carregar os dados:", error);
       } finally {
-        setLoading(false); // Finaliza o estado de carregamento
+        setLoading(false);
       }
     };
 
     fetchData();
   }, [id]);
-
-
-  const handlePrint = useReactToPrint({
-    content: () => contentDocument.current,
-  });
 
   const handleOpenRegisterForm = () => {
     setIsRegisterFormOpen(true);
@@ -99,14 +111,10 @@ const EmployeesEpiHistory = () => {
   };
 
   const handleSaveFormData = async (formData) => {
-    console.log("Dados recebidos do formulário:", formData);
-
-    // Atualizar o histórico após salvar no Firestore
+    console.log("Dados do formulário recebidos:", formData);
     await fetchDeliveryHistory();
-
-    setIsRegisterFormOpen(false); // Fecha o modal do formulário
+    setIsRegisterFormOpen(false);
   };
-
 
   if (loading) {
     return (
@@ -124,7 +132,6 @@ const EmployeesEpiHistory = () => {
     );
   }
 
-
   return (
     <>
       <section>
@@ -140,11 +147,12 @@ const EmployeesEpiHistory = () => {
             </h1>
 
             <section className="flex items-center sm:flex">
+              
               <button
-                onClick={handlePrint}
+                onClick={handlePrint} // Certifique-se de que esta função está sendo chamada
                 className="flex items-center text-sm text-[#A6A6A6] border mt-4 mr-2 px-2 py-2 rounded-md sm:mb-0 shadow"
               >
-                <div className="mr-2 font-bold text-[#A6A6A6]">Baixar ficha de EPI</div>
+                <div className="mr-2 font-bold text-[#A6A6A6]">Baixar Ficha de EPI</div>
               </button>
 
               <button
@@ -157,22 +165,21 @@ const EmployeesEpiHistory = () => {
           </section>
 
           {/* Área para ser impressa */}
-          <section className="hidden md:table-cell">
-            <div ref={contentDocument} className="mt-3 mx-2 border-black border-[1px]">
-              <div className="w-full h-[30px] bg-gray-400 flex items-center justify-center border-black border-b-[1px]">
+          <section ref={printRef} className="print-area hidden md:table-cell">
+            <div  className="a4-container mt-3 mx-2 border-black border-[1px]">
+              <div className="header w-full h-[30px] bg-gray-400 flex items-center justify-center border-black border-b-[1px]">
                 <p className="text-sm font-bold">
                   FICHA DE ENTREGA DE E.P.I - EQUIPAMENTO DE PROTEÇÃO INDIVIDUAL
                 </p>
               </div>
-              <div className="w-full h-[30px] flex items-center justify-center border-black border-b-[1px]">
+              <div className="header w-full h-[30px] flex items-center justify-center border-black border-b-[1px]">
                 <p className="text-sm font-bold">
-                  SETOR DE SEGURANÇA DO TRABALHO TERMO DE COMPROMISSO DE ENTREGA DE
-                  E.P.I.
+                  SETOR DE SEGURANÇA DO TRABALHO TERMO DE COMPROMISSO DE ENTREGA DE E.P.I.
                 </p>
               </div>
 
               {/* Tabela de informações do colaborador */}
-              <div className="w-full h-[30px] border-b border-black flex items-center justify-start">
+              <div className="employee-info w-full h-[30px] border-b border-black flex items-center justify-start">
                 <div className="w-[40%] ml-2 h-full text-sm border-r-[1px] border-black flex items-center">
                   Nome:{" "}
                   <span className="ml-2 font-bold text-sm">{employee.name}</span>
@@ -188,7 +195,7 @@ const EmployeesEpiHistory = () => {
                 </div>
               </div>
 
-              <div className="w-full h-[30px] flex items-center border-b border-black">
+              <div className="company-info w-full h-[30px] flex items-center border-b border-black">
                 <div className="w-[25%] h-full ml-2 text-sm border-r-[1px] border-black flex items-center">
                   Função:{" "}
                   <span className="ml-2 font-bold text-sm">{employee.funcao}</span>
@@ -199,39 +206,40 @@ const EmployeesEpiHistory = () => {
                     {new Date(employee.admissao.seconds * 1000).toLocaleDateString()}
                   </span>
                 </div>
-                <div className="w-[50%] h-full ml-2 text-sm flex items-center">
+                <div className="w-[25%] h-full text-sm ml-2 border-r-[1px] border-black flex items-center">
                   Empresa:{" "}
                   <span className="ml-2 font-bold text-sm">
                     {user?.companyName || "Empresa não identificada"}
                   </span>
                 </div>
+                <div className="w-[50%] h-full text-sm ml-2 flex items-center">
+                  CNPJ:{" "}
+                  <span className="ml-2 font-bold text-sm">
+                    {cnpj}
+                  </span>
+                </div>
               </div>
 
               {/* Informativos da ficha */}
-              <section className="max-w-[1366px] h-[230px] px-10 py-10 border-b border-black">
+              <section className="info-section max-w-[1366px] h-[230px] px-10 py-10 border-b border-black">
                 <h1 className="text-xs font-medium mb-5">Declaro que:</h1>
                 <p className="text-xs mb-5 mr-10">
-                  1 - Recebi da empresa os equipamentos de proteção individual – EPI
-                  abaixo relacionados, comprometendo-me a utilizá-los na execução
-                  de minhas tarefas e atividades, zelando pela sua conservação e
-                  devolvê-los em caso de desligamento.
+                  1 - Recebi da empresa os equipamentos de proteção individual – EPI abaixo relacionados, comprometendo-me a utilizá-los na execução de minhas tarefas e atividades, zelando pela sua conservação e devolvê-los em caso de desligamento.
                 </p>
                 <p className="text-xs mb-5">
-                  2 - Estou ciente de que o descumprimento das normas implicará em
-                  medidas cabíveis, conforme a legislação vigente.
+                  2 - Estou ciente de que o descumprimento das normas implicará em medidas cabíveis, conforme a legislação vigente.
                 </p>
                 <p className="text-xs">
-                  3 - Caso ocorra perda ou dano dos equipamentos, autorizo a dedução
-                  dos valores do meu salário, conforme estipulado pela empresa.
+                  3 - Caso ocorra perda ou dano dos equipamentos, autorizo a dedução dos valores do meu salário, conforme estipulado pela empresa.
                 </p>
               </section>
 
               {/* Histórico de entregas */}
-              <div className="mt-4">
+              <div className="delivery-history mt-4">
                 <h2 className="text-sm font-bold text-center mb-2">
                   Histórico de Entregas
                 </h2>
-                <table className="w-full border-collapse border border-black text-sm">
+                <table className="history-table w-full border-collapse border border-black text-sm">
                   <thead>
                     <tr>
                       <th className="border border-black px-2 py-1 w-24">C.A</th>
@@ -266,7 +274,7 @@ const EmployeesEpiHistory = () => {
                               <img
                                 src={item.signature}
                                 alt="Assinatura do Colaborador"
-                                className="h-20 w-auto object-contain rotate-90 mx-auto"
+                                className="h-20 w-auto object-contain mx-auto rotate-90"
                               />
                             )}
                           </td>
@@ -280,11 +288,11 @@ const EmployeesEpiHistory = () => {
                       </tr>
                     )}
                   </tbody>
-
                 </table>
               </div>
             </div>
           </section>
+
         </section>
       </section>
 
