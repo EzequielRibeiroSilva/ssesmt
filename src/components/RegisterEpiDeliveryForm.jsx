@@ -28,42 +28,43 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
 
   const saveToFirestore = async (formData) => {
     if (!employeeId) {
-      console.error("Erro: employeeId está indefinido.");
-      alert("Erro ao salvar os dados. ID do colaborador não encontrado.");
-      return;
+        console.error("Erro: employeeId está indefinido.");
+        alert("Erro ao salvar os dados. ID do colaborador não encontrado.");
+        return;
     }
-  
+
     try {
-      console.log("Preparando dados para salvar no Firestore...");
-      const firestoreData = {
-        employeeId,
-        deliveryDate: formData.data ? new Date(formData.data) : null,
-        equipmentCA: formData.ca,
-        quantity: parseInt(formData.quantidade, 10),
-        description: formData.descricao,
-        nextReplacement: formData.proximaReposicao
-          ? new Date(formData.proximaReposicao)
-          : null,
-        returnDate:
-          formData.tipoMovimentacao === "devolucao"
-            ? new Date(formData.data)
-            : null,
-        signature: formData.assinatura,
-        deliveryType: formData.tipoMovimentacao,
-        registeredBy,
-      };
-  
-      console.log("Dados formatados para Firestore:", firestoreData);
-  
-      const docRef = await addDoc(collection(db, "equipmentDeliveries"), firestoreData);
-  
-      console.log("Dados salvos com sucesso no Firestore com ID:", docRef.id);
-      // alert("Entrega registrada com sucesso!");
+        console.log("Preparando dados para salvar no Firestore...");
+        const firestoreData = {
+            employeeId,
+            deliveryDate: formData.data ? new Date(formData.data) : null,
+            equipmentCA: formData.ca,
+            quantity: parseInt(formData.quantidade, 10),
+            description: formData.descricao,
+            nextReplacement: formData.proximaReposicao
+                ? new Date(formData.proximaReposicao)
+                : null,
+            returnDate:
+                formData.tipoMovimentacao === "devolucao"
+                    ? new Date(formData.data)
+                    : null,
+            signature: formData.assinatura,
+            deliveryType: formData.tipoMovimentacao,
+            registeredBy,
+            status: formData.tipoMovimentacao === "entrega" ? "pendente" : "resolvido", // Adiciona o campo status
+        };
+
+        console.log("Dados formatados para Firestore:", firestoreData);
+
+        const docRef = await addDoc(collection(db, "equipmentDeliveries"), firestoreData);
+
+        console.log("Dados salvos com sucesso no Firestore com ID:", docRef.id);
     } catch (error) {
-      console.error("Erro ao salvar no Firestore:", error);
-      alert("Erro ao salvar os dados. Por favor, tente novamente.");
+        console.error("Erro ao salvar no Firestore:", error);
+        alert("Erro ao salvar os dados. Por favor, tente novamente.");
     }
-  };
+};
+
   
 
   const handleSave = async () => {

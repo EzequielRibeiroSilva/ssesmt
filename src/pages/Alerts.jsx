@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { collection, query, where, getDocs, getDoc, doc as firestoreDoc } from "firebase/firestore";
+import { collection, query, where, getDocs, getDoc, doc as firestoreDoc, updateDoc } from "firebase/firestore";
 import { db } from "../firebase-config";
 
 // components
@@ -8,60 +8,67 @@ import Header from "../components/Header";
 const Alerts = () => {
     const [alerts, setAlerts] = useState([]); // Estado para armazenar os alertas
     const [loading, setLoading] = useState(true); // Controle de carregamento
+    const [selectedAlerts, setSelectedAlerts] = useState([]); // Estado para armazenar os itens selecionados
 
     // Função para buscar alertas do Firestore
     const fetchAlerts = async () => {
         try {
-            const today = new Date();
-            const sevenDaysLater = new Date(today);
-            sevenDaysLater.setDate(today.getDate() + 7);
-
+            setLoading(true);
+            const today = new Date(); // Data atual
+            const sevenDaysFromNow = new Date(today); // Data daqui a 7 dias
+            sevenDaysFromNow.setDate(today.getDate() + 7);
+    
             console.log("Data de hoje:", today);
-            console.log("Data limite (7 dias):", sevenDaysLater);
-
-            // Busca os documentos na coleção equipmentDeliveries
+            console.log("Data limite (7 dias a partir de hoje):", sevenDaysFromNow);
+    
+            // Cria a query para buscar documentos com status "pendente" e datas dentro do intervalo correto
             const q = query(
                 collection(db, "equipmentDeliveries"),
-                where("nextReplacement", "<=", sevenDaysLater) // Alerta até 7 dias ou atrasados
+                where("status", "==", "pendente"),
+                where("nextReplacement", "<=", sevenDaysFromNow) // Inclui EPIs cuja reposição está próxima ou atrasada
             );
-
+    
+            console.log("Query criada. Executando...");
             const querySnapshot = await getDocs(q);
-
+    
             if (querySnapshot.empty) {
                 console.warn("Nenhum documento encontrado para o filtro aplicado.");
             } else {
-                console.log("Documentos retornados pelo Firestore:", querySnapshot.docs.map(doc => doc.data()));
+                console.log(
+                    "Documentos retornados pela query:",
+                    querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }))
+                );
             }
-
+    
             const alertsData = await Promise.all(
                 querySnapshot.docs.map(async (deliveryDoc) => {
                     const data = deliveryDoc.data();
-
-                    // Busca dados do colaborador com base no ID do empregado
+    
+                    // Busca dados do colaborador
                     let employeeData = { name: "Nome não informado", funcao: "Função não informada", setor: "Setor não informado" };
-
+    
                     if (data.employeeId) {
                         const employeeRef = firestoreDoc(db, "collaborators", data.employeeId);
                         const employeeSnap = await getDoc(employeeRef);
-
+    
                         if (employeeSnap.exists()) {
                             employeeData = employeeSnap.data();
-                        } else {
-                            console.warn(`Colaborador não encontrado para ID: ${data.employeeId}`);
                         }
                     }
-
+    
                     return {
                         id: deliveryDoc.id,
                         ...data,
                         employeeName: employeeData.name,
                         employeeRole: employeeData.funcao,
                         employeeDepartment: employeeData.setor,
-                        nextReplacement: new Date(data.nextReplacement.seconds * 1000), // Converte o Timestamp
+                        nextReplacement: data.nextReplacement
+                            ? new Date(data.nextReplacement.seconds * 1000) // Corrige o formato do campo Timestamp
+                            : null,
                     };
                 })
             );
-
+    
             console.log("Dados finais para exibição:", alertsData);
             setAlerts(alertsData); // Salva os dados no estado
         } catch (error) {
@@ -69,6 +76,32 @@ const Alerts = () => {
         } finally {
             setLoading(false); // Finaliza o carregamento
         }
+    };
+    
+
+    // Função para marcar os alertas selecionados como resolvidos
+    const markAsResolved = async () => {
+        try {
+            console.log("Marcando alertas como resolvidos:", selectedAlerts);
+            for (const alertId of selectedAlerts) {
+                const alertRef = firestoreDoc(db, "equipmentDeliveries", alertId);
+                await updateDoc(alertRef, { status: "resolvido" });
+                console.log(`Alerta marcado como resolvido: ${alertId}`);
+            }
+            // Recarrega os alertas após a atualização
+            fetchAlerts();
+            // Limpa os alertas selecionados
+            setSelectedAlerts([]);
+        } catch (error) {
+            console.error("Erro ao marcar como resolvido:", error);
+        }
+    };
+
+    // Lida com a seleção de um alerta
+    const toggleSelectAlert = (id) => {
+        setSelectedAlerts((prev) =>
+            prev.includes(id) ? prev.filter((alertId) => alertId !== id) : [...prev, id]
+        );
     };
 
     useEffect(() => {
@@ -90,65 +123,75 @@ const Alerts = () => {
             </section>
 
             <section className="max-w-[1366px] mx-auto mt-28 px-4">
-                <h2 className="text-lg font-bold text-gray-800 mb-4">Pendências de EPIs</h2>
-                <div className="overflow-hidden shadow-md rounded-lg border border-gray-200">
-                    <table className="min-w-full divide-y-[1px] divide-gray-200 bg-white text-sm">
+                <section className="flex items-center justify-between">
+                    <h1 className="text-[#257738] mt-6 ml-2 mb-2 sm:mb-0 font-bold">Pendências de EPI</h1>
+                    <div className="flex items-center space-x-4">
+                        <button
+                            onClick={markAsResolved}
+                            className="flex items-center text-sm text-[#257738] border px-4 py-2 rounded-md shadow"
+                        >
+                            <div className="font-bold text-[#257738]">Marcar Como Resolvido</div>
+                        </button>
+                    </div>
+                </section>
+
+                <div className="overflow-hidden shadow-md rounded-lg border border-gray-200 mt-3">
+                    <table className="min-w-full divide-y-[1px] divide-gray-200 bg-white text-sm overflow-x-auto rounded-lg">
                         <thead className="ltr:text-left rtl:text-right">
                             <tr>
                                 <th className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">
-                                    Colaborador
+                                    <input
+                                        type="checkbox"
+                                        onChange={(e) =>
+                                            setSelectedAlerts(
+                                                e.target.checked ? alerts.map((alert) => alert.id) : []
+                                            )
+                                        }
+                                        checked={selectedAlerts.length === alerts.length}
+                                    />
                                 </th>
-                                <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-medium text-gray-900">
-                                    Função
-                                </th>
-                                <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-medium text-gray-900">
-                                    Setor
-                                </th>
-                                <th className="text-left whitespace-nowrap py-4 font-medium text-gray-900">
-                                    EPI
-                                </th>
-                                <th className="text-left whitespace-nowrap py-4 font-medium text-gray-900">
-                                    Quantidade
-                                </th>
-                                <th className="text-left whitespace-nowrap py-4 font-medium text-gray-900">
-                                    Reposição
-                                </th>
+                                <th className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">Colaborador</th>
+                                <th className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">Função</th>
+                                <th className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">Setor</th>
+                                <th className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">EPI</th>
+                                <th className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">Quantidade</th>
+                                <th className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">Reposição</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-200">
-                            {alerts.length > 0 ? (
-                                alerts.map((alert) => (
-                                    <tr key={alert.id} className="cursor-pointer hover:bg-gray-100">
-                                        <td className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">
-                                            {alert.employeeName || "Nome não informado"}
-                                        </td>
-                                        <td className="text-left whitespace-nowrap py-4 hidden md:table-cell font-medium text-gray-900">
-                                            {alert.employeeRole || "Função não informada"}
-                                        </td>
-                                        <td className="text-left whitespace-nowrap py-4 hidden md:table-cell font-medium text-gray-900">
-                                            {alert.employeeDepartment || "Setor não informado"}
-                                        </td>
-                                        <td className="text-left whitespace-nowrap py-4 font-medium text-gray-900">
-                                            {alert.description || "EPI não informado"}
-                                        </td>
-                                        <td className="text-left whitespace-nowrap py-4 font-medium text-gray-900">
-                                            {alert.quantity || 0}
-                                        </td>
-                                        <td className="text-left whitespace-nowrap py-4 font-medium text-gray-900">
-                                            {alert.nextReplacement
-                                                ? alert.nextReplacement.toLocaleDateString("pt-BR")
-                                                : "-"}
-                                        </td>
-                                    </tr>
-                                ))
-                            ) : (
-                                <tr>
-                                    <td colSpan="6" className="text-center py-4 text-gray-500">
-                                        Nenhum alerta encontrado.
+                            {alerts.map((alert) => (
+                                <tr key={alert.id} className="cursor-pointer hover:bg-gray-100">
+                                    <td className="py-2 pl-2">
+                                        <input
+                                            type="checkbox"
+                                            onChange={() => toggleSelectAlert(alert.id)}
+                                            checked={selectedAlerts.includes(alert.id)}
+                                        />
+                                    </td>
+                                    <td className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">
+                                        {alert.employeeName || "Nome não informado"}
+                                    </td>
+                                    <td className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">
+                                        {alert.employeeRole || "Função não informada"}
+                                    </td>
+                                    <td className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">
+                                        {alert.employeeDepartment || "Setor não informado"}
+                                    </td>
+                                    <td className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">
+                                        {alert.description || "EPI não informado"}
+                                    </td>
+                                    <td className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">
+                                        {alert.quantity || 0}
+                                    </td>
+                                    <td className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">
+                                        {alert.nextReplacement
+                                            ? new Date(alert.nextReplacement).toISOString().split("T")[0].split("-").reverse().join("/")
+                                            : "-"}
                                     </td>
                                 </tr>
-                            )}
+                            ))}
                         </tbody>
+
                     </table>
                 </div>
             </section>
