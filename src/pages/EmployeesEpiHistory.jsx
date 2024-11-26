@@ -1,6 +1,5 @@
 import { useRef, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { useReactToPrint } from "react-to-print";
 import { doc, getDoc, collection, query, where, getDocs, orderBy } from "firebase/firestore";
 import { db } from "../firebase-config";
 import { useAuth } from "../context/AuthContext";
@@ -11,7 +10,6 @@ import RegisterEpiDeliveryForm from "../components/RegisterEpiDeliveryForm";
 
 const EmployeesEpiHistory = () => {
   const { id } = useParams(); // Captura o parâmetro da URL
-  const printRef = useRef(null); // Ref para a área de impressão
   const [employee, setEmployee] = useState(null); // Dados do colaborador
   const [loading, setLoading] = useState(true); // Controle de carregamento
   const [isRegisterFormOpen, setIsRegisterFormOpen] = useState(false); // Modal de registro
@@ -19,13 +17,7 @@ const EmployeesEpiHistory = () => {
   const [cnpj, setCnpj] = useState(""); // CNPJ do usuário logado
   const { user } = useAuth(); // Usuário logado
 
-  // Função de impressão
-  const handlePrint = useReactToPrint({
-    content: () => printRef.current,
-    documentTitle: "Ficha de EPI",
-    onBeforePrint: () => console.log("Preparando para imprimir..."),
-    onAfterPrint: () => console.log("Impressão concluída!"),
-  });
+ 
 
   // Buscar dados do colaborador
   const fetchEmployeeData = async () => {
@@ -149,7 +141,7 @@ const EmployeesEpiHistory = () => {
             <section className="flex items-center sm:flex">
               
               <button
-                onClick={handlePrint} // Certifique-se de que esta função está sendo chamada
+                
                 className="flex items-center text-sm text-[#A6A6A6] border mt-4 mr-2 px-2 py-2 rounded-md sm:mb-0 shadow"
               >
                 <div className="mr-2 font-bold text-[#A6A6A6]">Baixar Ficha de EPI</div>
@@ -165,7 +157,7 @@ const EmployeesEpiHistory = () => {
           </section>
 
           {/* Área para ser impressa */}
-          <section ref={printRef} className="print-area hidden md:table-cell">
+          <section  className=" hidden md:table-cell">
             <div  className="a4-container mt-3 mx-2 border-black border-[1px]">
               <div className="header w-full h-[30px] bg-gray-400 flex items-center justify-center border-black border-b-[1px]">
                 <p className="text-sm font-bold">
