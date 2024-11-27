@@ -4,6 +4,8 @@ import { doc, getDoc, collection, query, where, getDocs, orderBy } from "firebas
 import { db } from "../firebase-config";
 import { useAuth } from "../context/AuthContext";
 
+import generatePDF, {Margin} from 'react-to-pdf';
+
 // Components
 import Header from "../components/Header";
 import RegisterEpiDeliveryForm from "../components/RegisterEpiDeliveryForm";
@@ -16,7 +18,20 @@ const EmployeesEpiHistory = () => {
   const [deliveryHistory, setDeliveryHistory] = useState([]); // Histórico de entregas
   const [cnpj, setCnpj] = useState(""); // CNPJ do usuário logado
   const { user } = useAuth(); // Usuário logado
+  const recuperarConteudoParaPDF = () => document.getElementById('conteudo');
 
+  // Gera o pdf da ficha de EPI
+  const personalizacao = {
+    method: 'open',
+    page: {
+      // margin is in MM, default is Margin.NONE = 0
+      margin: Margin.SMALL,
+      // default is 'A4'
+      format: 'A4',
+      // default is 'portrait'
+      orientation: 'portrait',
+   }
+  }
  
 
   // Buscar dados do colaborador
@@ -138,12 +153,8 @@ const EmployeesEpiHistory = () => {
               Ficha de EPI do colaborador
             </h1>
 
-            <section className="flex items-center sm:flex">
-              
-              <button
-                
-                className="flex items-center text-sm text-[#A6A6A6] border mt-4 mr-2 px-2 py-2 rounded-md sm:mb-0 shadow"
-              >
+            <section className="flex items-center sm:flex">            
+              <button onClick={() => generatePDF(recuperarConteudoParaPDF, personalizacao)} className="flex items-center text-sm text-[#A6A6A6] border mt-4 mr-2 px-2 py-2 rounded-md sm:mb-0 shadow">
                 <div className="mr-2 font-bold text-[#A6A6A6]">Baixar Ficha de EPI</div>
               </button>
 
@@ -157,56 +168,56 @@ const EmployeesEpiHistory = () => {
           </section>
 
           {/* Área para ser impressa */}
-          <section  className=" hidden md:table-cell">
+          <section id="conteudo"  className=" hidden md:table-cell">
             <div  className="a4-container mt-3 mx-2 border-black border-[1px]">
               <div className="header w-full h-[30px] bg-gray-400 flex items-center justify-center border-black border-b-[1px]">
-                <p className="text-sm font-bold">
+                <p className="text-sm font-bold text-center align-middle">
                   FICHA DE ENTREGA DE E.P.I - EQUIPAMENTO DE PROTEÇÃO INDIVIDUAL
                 </p>
               </div>
-              <div className="header w-full h-[30px] flex items-center justify-center border-black border-b-[1px]">
-                <p className="text-sm font-bold">
+              <div className="header w-full h-[30px] flex items-center justify-center border-black border-b-[1px] text-center align-middle">
+                <p className="text-sm font-bold text-center align-middle">
                   SETOR DE SEGURANÇA DO TRABALHO TERMO DE COMPROMISSO DE ENTREGA DE E.P.I.
                 </p>
               </div>
 
               {/* Tabela de informações do colaborador */}
-              <div className="employee-info w-full h-[30px] border-b border-black flex items-center justify-start">
-                <div className="w-[40%] ml-2 h-full text-sm border-r-[1px] border-black flex items-center">
+              <div className="employee-info w-full h-[30px] border-b border-black flex items-center justify-start text-center align-middle">
+                <div className="w-[40%] ml-2 h-full text-sm border-r-[1px] border-black flex items-center text-center align-middle text-center align-middle">
                   Nome:{" "}
-                  <span className="ml-2 font-bold text-sm">{employee.name}</span>
+                  <span className="ml-2 font-bold text-sm text-center align-middle ">{employee.name}</span>
                 </div>
-                <div className="w-[20%] h-full ml-2 text-sm border-r-[1px] border-black flex items-center">
-                  Matrícula: <span className="ml-2 font-bold">{employee.matricula}</span>
+                <div className="w-[20%] h-full ml-2 text-sm border-r-[1px] border-black flex items-center text-center align-middle">
+                  Matrícula: <span className="ml-2 font-bold text-center align-middle ">{employee.matricula}</span>
                 </div>
-                <div className="w-[20%] h-full ml-2 text-sm border-r-[1px] border-black flex items-center">
-                  Status: <span className="ml-2 font-bold text-sm">{employee.status}</span>
+                <div className="w-[20%] h-full ml-2 text-sm border-r-[1px] border-black flex items-center text-center align-middle">
+                  Status: <span className="ml-2 font-bold text-sm text-center align-middle">{employee.status}</span>
                 </div>
-                <div className="w-[20%] h-full ml-2 text-sm flex items-center">
-                  Setor: <span className="ml-2 font-bold text-sm">{employee.setor}</span>
+                <div className="w-[20%] h-full ml-2 text-sm flex items-center text-center align-middle">
+                  Setor: <span className="ml-2 font-bold text-sm text-center align-middle">{employee.setor}</span>
                 </div>
               </div>
 
-              <div className="company-info w-full h-[30px] flex items-center border-b border-black">
-                <div className="w-[25%] h-full ml-2 text-sm border-r-[1px] border-black flex items-center">
+              <div className="company-info w-full h-[30px] flex items-center border-b border-black text-center align-middle">
+                <div className="w-[25%] h-full ml-2 text-sm border-r-[1px] border-black flex items-center text-center align-middle">
                   Função:{" "}
-                  <span className="ml-2 font-bold text-sm">{employee.funcao}</span>
+                  <span className="ml-2 font-bold text-sm text-center align-middle">{employee.funcao}</span>
                 </div>
-                <div className="w-[25%] h-full text-sm ml-2 border-r-[1px] border-black flex items-center">
+                <div className="w-[25%] h-full text-sm ml-2 border-r-[1px] border-black flex items-center text-center align-middle">
                   Admissão:{" "}
-                  <span className="ml-2 font-bold text-sm">
+                  <span className="ml-2 font-bold text-sm text-center align-middle">
                     {new Date(employee.admissao.seconds * 1000).toLocaleDateString()}
                   </span>
                 </div>
-                <div className="w-[25%] h-full text-sm ml-2 border-r-[1px] border-black flex items-center">
+                <div className="w-[25%] h-full text-sm ml-2 border-r-[1px] border-black flex items-center text-center align-middle">
                   Empresa:{" "}
-                  <span className="ml-2 font-bold text-sm">
+                  <span className="ml-2 font-bold text-sm text-center align-middle">
                     {user?.companyName || "Empresa não identificada"}
                   </span>
                 </div>
-                <div className="w-[50%] h-full text-sm ml-2 flex items-center">
+                <div className="w-[50%] h-full text-sm ml-2 flex items-center text-center align-middle">
                   CNPJ:{" "}
-                  <span className="ml-2 font-bold text-sm">
+                  <span className="ml-2 font-bold text-sm text-center align-middle">
                     {cnpj}
                   </span>
                 </div>
@@ -227,19 +238,19 @@ const EmployeesEpiHistory = () => {
               </section>
 
               {/* Histórico de entregas */}
-              <div className="delivery-history mt-4">
-                <h2 className="text-sm font-bold text-center mb-2">
+              <div className="delivery-history mt-4 text-center align-middle">
+                <h2 className="text-sm font-bold text-center mb-2 ">
                   Histórico de Entregas
                 </h2>
-                <table className="history-table w-full border-collapse border border-black text-sm">
+                <table className="history-table w-full border-collapse border border-black text-sm text-center align-middle">
                   <thead>
                     <tr>
-                      <th className="border border-black px-2 py-1 w-24">C.A</th>
-                      <th className="border border-black px-2 py-1 w-24">Quantidade</th>
-                      <th className="border border-black px-2 py-1 w-96">Descrição</th>
-                      <th className="border border-black px-2 py-1 w-32">Data</th>
-                      <th className="border border-black px-2 py-1 w-40">Próxima Reposição</th>
-                      <th className="border border-black px-2 py-1 w-60">Assinatura</th>
+                      <th className="border border-black px-2 py-1 w-24 text-center align-middle">C.A</th>
+                      <th className="border border-black px-2 py-1 w-24 text-center align-middle">Quantidade</th>
+                      <th className="border border-black px-2 py-1 w-96 text-center align-middle">Descrição</th>
+                      <th className="border border-black px-2 py-1 w-32 text-center align-middle">Data</th>
+                      <th className="border border-black px-2 py-1 w-40 text-center align-middle">Próxima Reposição</th>
+                      <th className="border border-black px-2 py-1 w-60 text-center align-middle">Assinatura</th>
                     </tr>
                   </thead>
                   <tbody>
