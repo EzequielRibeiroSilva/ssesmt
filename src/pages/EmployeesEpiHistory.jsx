@@ -4,7 +4,7 @@ import { doc, getDoc, collection, query, where, getDocs, orderBy } from "firebas
 import { db } from "../firebase-config";
 import { useAuth } from "../context/AuthContext";
 
-import generatePDF, {Margin} from 'react-to-pdf';
+import generatePDF, { Margin } from 'react-to-pdf';
 
 // Components
 import Header from "../components/Header";
@@ -30,9 +30,9 @@ const EmployeesEpiHistory = () => {
       format: 'A4',
       // default is 'portrait'
       orientation: 'portrait',
-   }
+    }
   }
- 
+
 
   // Buscar dados do colaborador
   const fetchEmployeeData = async () => {
@@ -80,17 +80,24 @@ const EmployeesEpiHistory = () => {
   const fetchCnpj = async () => {
     try {
       if (user?.uid) {
+        console.log("Buscando CNPJ para o usuário:", user.email);
         const q = query(collection(db, "users"), where("email", "==", user.email));
         const querySnapshot = await getDocs(q);
         if (!querySnapshot.empty) {
           const userData = querySnapshot.docs[0].data();
           setCnpj(userData.cnpj || "CNPJ não informado");
+          console.log("CNPJ carregado:", userData.cnpj);
+        } else {
+          console.warn("Nenhum CNPJ encontrado para o usuário:", user.email);
         }
+      } else {
+        console.warn("Usuário não está definido ainda.");
       }
     } catch (error) {
       console.error("Erro ao buscar CNPJ:", error);
     }
   };
+
 
   useEffect(() => {
     const fetchData = async () => {
@@ -98,7 +105,9 @@ const EmployeesEpiHistory = () => {
         setLoading(true);
         await fetchEmployeeData();
         await fetchDeliveryHistory();
-        await fetchCnpj();
+        if (user) {
+          await fetchCnpj();
+        }
       } catch (error) {
         console.error("Erro ao carregar os dados:", error);
       } finally {
@@ -107,7 +116,8 @@ const EmployeesEpiHistory = () => {
     };
 
     fetchData();
-  }, [id]);
+  }, [id, user]); // Adicione 'user' como dependência
+
 
   const handleOpenRegisterForm = () => {
     setIsRegisterFormOpen(true);
@@ -153,7 +163,7 @@ const EmployeesEpiHistory = () => {
               Ficha de EPI do colaborador
             </h1>
 
-            <section className="flex items-center sm:flex">            
+            <section className="flex items-center sm:flex">
               <button onClick={() => generatePDF(recuperarConteudoParaPDF, personalizacao)} className="flex items-center text-sm text-[#A6A6A6] border mt-4 mr-2 px-2 py-2 rounded-md sm:mb-0 shadow">
                 <div className="mr-2 font-bold text-[#A6A6A6]">Baixar Ficha de EPI</div>
               </button>
@@ -168,8 +178,8 @@ const EmployeesEpiHistory = () => {
           </section>
 
           {/* Área para ser impressa */}
-          <section id="conteudo"  className=" hidden md:table-cell">
-            <div  className="a4-container mt-3 mx-2 border-black border-[1px]">
+          <section id="conteudo" className=" hidden md:table-cell">
+            <div className="a4-container mt-3 mx-2 border-black border-[1px]">
               <div className="header w-full h-[30px] bg-gray-400 flex items-center justify-center border-black border-b-[1px]">
                 <p className="text-sm font-bold text-center align-middle">
                   FICHA DE ENTREGA DE E.P.I - EQUIPAMENTO DE PROTEÇÃO INDIVIDUAL
@@ -218,9 +228,10 @@ const EmployeesEpiHistory = () => {
                 <div className="w-[50%] h-full text-sm ml-2 flex items-center text-center align-middle">
                   CNPJ:{" "}
                   <span className="ml-2 font-bold text-sm text-center align-middle">
-                    {cnpj}
+                    {cnpj || "Carregando..."}
                   </span>
                 </div>
+
               </div>
 
               {/* Informativos da ficha */}
