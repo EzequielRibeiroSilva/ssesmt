@@ -153,6 +153,9 @@ button:focus-visible {
   border-color: #E7F8F4; /* Muda a cor da borda ao passar o mouse */
 }
 
+/* classeName para .button_slide */
+/* className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out" */
+
 /* botao alertas */
 .button_slide_epi {
   
