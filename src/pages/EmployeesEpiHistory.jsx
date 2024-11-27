@@ -158,22 +158,27 @@ const EmployeesEpiHistory = () => {
       <section className="mt-28">
         <section className="max-w-[1366px] h-screen mx-auto bg-gray- md:bg-white lg:bg-white xl:bg-white">
           {/* Ações */}
-          <section className="max-w-[1366px] h-[30px] flex flex-col sm:flex-row m-2 justify-between mt-">
+          <section className="max-w-[1366px] h-[30px] flex flex-col sm:flex-row mb-5 justify-between">
             <h1 className="pt-6 ml-2 sm:mb-0 font-bold text-sm text-[#257738]">
               Ficha de EPI do colaborador
             </h1>
 
             <section className="flex items-center sm:flex">
-              <button onClick={() => generatePDF(recuperarConteudoParaPDF, personalizacao)} className="flex items-center text-sm text-[#A6A6A6] border mt-4 mr-2 px-2 py-2 rounded-md sm:mb-0 shadow">
-                <div className="mr-2 font-bold text-[#A6A6A6]">Baixar Ficha de EPI</div>
+              <button
+                onClick={() => generatePDF(recuperarConteudoParaPDF, personalizacao)}
+                className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
+              >
+                <div>Gerar Ficha</div>
               </button>
+
 
               <button
                 onClick={handleOpenRegisterForm}
-                className="flex items-center bg-[#E7F8F4] text-[#257738] mt-4 mr-2 px-2 py-2 rounded-lg text-sm shadow"
+                className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
               >
-                <div className="mr-1 font-bold text-[#257738]">Registrar Entrega</div>
+                <div>Registrar Entrega</div>
               </button>
+
             </section>
           </section>
 

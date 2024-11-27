@@ -149,33 +149,36 @@ const Employees = () => {
       <section>
         <section className="max-w-[1366px] mx-auto bg-white mt-[100px]">
           {/* Filtros */}
-          <section className="max-w-[1366px] h-[20px] flex items-center mt-10 border border-gray-200 rounded-lg py-6 pl-1 m-2">
-            <button className="mr-4 px-2 py-2 rounded-md font-medium text-sm shadow bg-gray-100 text-gray-700">
+          <section className="max-w-[1366px] flex items-center mt-10 m-2">
+            <button className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out">
               Ativos
             </button>
-            <button className="mr-4 px-2 py-2 rounded-md font-medium text-sm shadow bg-gray-100 text-gray-700">
+            <button className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out">
               Afastados
             </button>
-            <button className="mr-4 px-2 py-2 rounded-md font-medium text-sm shadow bg-gray-100 text-gray-700">
+            <button className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out">
               Desligados
             </button>
           </section>
 
           {/* Ações */}
-          <section className="max-w-[1366px] h-[30px] flex flex-col sm:flex-row ml-2 justify-between">
+          <section className="flex items-center justify-between">
+            
             <h1 className="text-[#257738] mt-6 ml-2 mb-2 sm:mb-0 font-bold">
               Colaboradores
             </h1>
+            
             <button
               onClick={openForm}
-              className="m-6 rounded-md font-bold text-sm bg-[#E7F8F4] text-[#257738] hover:bg-[#C3EDE3]"
+              className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
             >
               Adicionar Colaborador
             </button>
           </section>
 
-          <div className="max-w-[1366px] mx-2 mt-[95px] md:mt-[28px] rounded-lg border border-gray-200 shadow-md">
-            <table className="min-w-full divide-y-[1px] divide-gray-200 bg-white text-sm overflow-x-auto rounded-lg">
+          {/* tabela colaboradores */}
+          <div className="max-w-[1366px] mx-2 mt-[20px] md:mt-[20px] border-2 ">
+            <table className="min-w-full divide-y-[1px] divide-gray-200 bg-white text-sm overflow-x-auto rounded-lg ">
               <thead className="ltr:text-left rtl:text-right">
                 <tr>
                   <th className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">

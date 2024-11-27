@@ -123,18 +123,23 @@ const checkPendingAlerts = async () => {
     </span>
   )}
   <Link
-    to="/alerts"
-    className={`font-bold px-4 py-2 rounded hover:bg-gray-200 ${
-      hasPendingAlerts
-        ? "bg-red-500 text-white animate-pulse" // Animação CSS se houver pendências
-        : "bg-gray-100 text-[#257738]"
-    }`}
-  >
-    Pendências de EPIs
-  </Link>
+  to="/alerts"
+  className={`button_slide_epi slide_down_epi flex items-center px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out ${
+    hasPendingAlerts
+      ? "animate-pulse text-white" // Animação e texto branco para pendências
+      : "text-[#257738]" // Cor verde para estado normal
+  }`}
+  style={{
+    backgroundColor: hasPendingAlerts ? "#257738" : "#257738", // Fundo vermelho para pendências ou cinza claro para normal
+    border: `2px solid ${hasPendingAlerts ? "#257738" : "#257738"}`, // Borda correspondente ao estado
+  }}
+>
+  Pendências de EPIs
+</Link>
+
   <button
     onClick={handleLogout}
-    className="text-[#257738] font-bold px-4 py-2 bg-gray-100 rounded hover:bg-gray-200"
+    className="button_slide slide_down flex items-center mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
   >
     Sair
   </button>

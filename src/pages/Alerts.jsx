@@ -100,8 +100,8 @@ const Alerts = () => {
         }
     };
 
-    
-    
+
+
 
     // Função para marcar os alertas selecionados como resolvidos
     const markAsResolved = async () => {
@@ -148,20 +148,36 @@ const Alerts = () => {
                 <Header />
             </section>
 
-            <section className="max-w-[1366px] mx-auto mt-28 px-4">
+
+
+            <section className="max-w-[1366px] mx-auto mt-28 px-4 ">
+
+                {/* Filtros */}
+                <section className="max-w-[1366px] flex items-center mt-10">
+                    <button className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out">
+                        Ativos
+                    </button>
+                    <button className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out">
+                        Afastados
+                    </button>
+                    <button className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out">
+                        Desligados
+                    </button>
+                </section>
+
                 <section className="flex items-center justify-between">
-                    <h1 className="text-[#257738] mt-6 ml-2 mb-2 sm:mb-0 font-bold">Pendências de EPI</h1>
-                    <div className="flex items-center space-x-4">
+                    <h1 className="text-[#257738] mt-6 ml- mb-2 sm:mb-0 font-bold">Pendências de EPI</h1>
+                    <div className="flex items-center justify-between space-x-4">
                         <button
                             onClick={markAsResolved}
-                            className="flex items-center text-sm text-[#257738] border px-4 py-2 rounded-md shadow"
+                            className="button_slide slide_down flex items-center mb-5 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
                         >
-                            <div className="font-bold text-[#257738]">Marcar Como Resolvido</div>
+                            Marcar Como Resolvido
                         </button>
                     </div>
                 </section>
 
-                <div className="overflow-hidden shadow-md rounded-lg border border-gray-200 mt-3">
+                <div className="overflow-hidden border-2">
                     <table className="min-w-full divide-y-[1px] divide-gray-200 bg-white text-sm overflow-x-auto rounded-lg">
                         <thead className="ltr:text-left rtl:text-right">
                             <tr>
