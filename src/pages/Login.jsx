@@ -58,7 +58,7 @@ const Login = () => {
 
       {/* Formulário */}
       <div className="flex flex-col items-center justify-center h-3/5">
-        <div className="bg-white p-8 shadow-md w-[400px] rounded-xl">
+        <div className="bg-white p-8 shadow-md w-[400px] ">
           <h2 className="text-center text-lg font-semibold mb-2 text-gray-500">
             Seja bem-vindo ao SSESMT
           </h2>
@@ -74,7 +74,7 @@ const Login = () => {
               <input
                 type="email"
                 id="email"
-                className="border w-full p-3 rounded-xl text-sm cursor-pointer"
+                className="border-2 border-[#257738] w-full p-3 text-sm focus:outline-none focus:border-[#257738] focus:ring-0"
                 placeholder="Digite seu email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -88,7 +88,7 @@ const Login = () => {
               <input
                 type="password"
                 id="password"
-                className="border w-full p-3 rounded-xl text-sm cursor-pointer"
+                className="border-2 border-[#257738] w-full p-3 text-sm focus:outline-none focus:border-[#257738] focus:ring-0"
                 placeholder="Digite sua senha"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -97,7 +97,7 @@ const Login = () => {
 
             <button
               type="submit"
-              className="w-full bg-[#E7F8F4] text-[#257738] text-sm py-3 px-4 rounded-xl"
+              className="button_slide slide_down flex items-center w-full mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
             >
               Entrar
             </button>

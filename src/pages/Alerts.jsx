@@ -177,11 +177,11 @@ const Alerts = () => {
                     </div>
                 </section>
 
-                <div className="overflow-hidden border-2">
-                    <table className="min-w-full divide-y-[1px] divide-gray-200 bg-white text-sm overflow-x-auto rounded-lg">
-                        <thead className="ltr:text-left rtl:text-right">
+                <div className="overflow-hidden">
+                    <table className="min-w-full divide-y-[1px] divide-gray-200 bg-white text-sm overflow-x-auto rounded-lg border-2 border-gray-500">
+                        <thead className="ltr:text-left rtl:text-right border-2 border-gray-600">
                             <tr>
-                                <th className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">
+                                <th className="text-left whitespace-nowrap pl-2 font-medium text-gray-900">
                                     <input
                                         type="checkbox"
                                         onChange={(e) =>
@@ -190,6 +190,7 @@ const Alerts = () => {
                                             )
                                         }
                                         checked={selectedAlerts.length === alerts.length}
+                                        className="h-4 w-4 mt-2 ml-2"
                                     />
                                 </th>
                                 <th className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">Colaborador</th>
@@ -202,12 +203,13 @@ const Alerts = () => {
                         </thead>
                         <tbody className="divide-y divide-gray-200">
                             {alerts.map((alert) => (
-                                <tr key={alert.id} className="cursor-pointer hover:bg-gray-100">
+                                <tr key={alert.id} className="cursor-pointer hover:bg-gray-100 border-l-2 border-b-2 border-r-2 border-gray-600">
                                     <td className="py-2 pl-2">
                                         <input
                                             type="checkbox"
                                             onChange={() => toggleSelectAlert(alert.id)}
                                             checked={selectedAlerts.includes(alert.id)}
+                                            className="h-4 w-4 mt-2 ml-2"
                                         />
                                     </td>
                                     <td className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">

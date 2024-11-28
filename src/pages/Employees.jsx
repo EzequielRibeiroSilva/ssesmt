@@ -177,9 +177,9 @@ const Employees = () => {
           </section>
 
           {/* tabela colaboradores */}
-          <div className="max-w-[1366px] mx-2 mt-[20px] md:mt-[20px] border-2 ">
-            <table className="min-w-full divide-y-[1px] divide-gray-200 bg-white text-sm overflow-x-auto rounded-lg ">
-              <thead className="ltr:text-left rtl:text-right">
+          <div className="max-w-[1366px] mx-2 mt-[20px] md:mt-[20px]">
+            <table className="min-w-full divide-y-[1px] divide-gray-200 bg-white text-sm overflow-x-auto rounded-lg border-2 border-gray-500">
+              <thead className="ltr:text-left rtl:text-right border-2 border-gray-600">
                 <tr>
                   <th className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">
                     Colaborador
@@ -201,29 +201,29 @@ const Employees = () => {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200">
+              <tbody className="divide-y divide-gray-200 ">
                 {collaborators.map((colaborador) => (
                   <tr
                     key={colaborador.id}
                     onClick={() => handleCollaboratorClick(colaborador.id)} // Adiciona o evento de clique
-                    className="cursor-pointer hover:bg-gray-100"
+                    className="cursor-pointer hover:bg-gray-100 border-2 border-gray-600"
                   >
-                    <td className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">
+                    <td className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900 border-l-2 border-b-2 border-gray-600">
                       {colaborador.name}
                     </td>
-                    <td className="text-left whitespace-nowrap py-4 hidden md:table-cell font-medium text-gray-900">
+                    <td className="text-left whitespace-nowrap py-4 hidden md:table-cell font-medium text-gray-900 border-b-2 border-gray-600">
                       {colaborador.matricula}
                     </td>
-                    <td className="text-left whitespace-nowrap py-4 font-medium text-gray-900">
+                    <td className="text-left whitespace-nowrap py-4 font-medium text-gray-900 border-b-2 border-gray-600">
                       {colaborador.status}
                     </td>
-                    <td className="text-left whitespace-nowrap py-4 hidden md:table-cell font-medium text-gray-900">
+                    <td className="text-left whitespace-nowrap py-4 hidden md:table-cell font-medium text-gray-900 border-b-2 border-gray-600">
                       {colaborador.setor}
                     </td>
-                    <td className="text-left whitespace-nowrap py-4 hidden md:table-cell font-medium text-gray-900">
+                    <td className="text-left whitespace-nowrap py-4 hidden md:table-cell font-medium text-gray-900 border-b-2 border-gray-600">
                       {colaborador.funcao}
                     </td>
-                    <td className="text-left whitespace-nowrap py-4 hidden md:table-cell font-medium text-gray-900">
+                    <td className="text-left whitespace-nowrap py-4 hidden md:table-cell font-medium text-gray-900 border-r-2 border-b-2 border-gray-600">
                       {new Date(colaborador.admissao.seconds * 1000).toLocaleDateString()}
                     </td>
                   </tr>
