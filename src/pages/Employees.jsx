@@ -237,8 +237,8 @@ const Employees = () => {
       {/* Formulário Modal */}
       {isFormOpen && (
         <div className="fixed inset-0 bg-gray-700 bg-opacity-75 flex items-center justify-center z-50">
-          <div className="bg-white p-8 rounded-lg w-[400px]">
-            <h2 className="text-2xl font-bold mb-4 text-[#257738]">
+          <div className="bg-white p-8 w-[400px]">
+            <h2 className="text-1xl font-bold mb-4 text-[#257738]">
               Adicionar Colaborador
             </h2>
             <form onSubmit={saveCollaborator}>
@@ -250,7 +250,7 @@ const Employees = () => {
                   name="name"
                   value={formData.name}
                   onChange={handleInputChange}
-                  className="w-full border p-2 rounded-md"
+                  className="border-2 border-[#257738] w-full p-3 text-sm focus:outline-none focus:border-[#257738] focus:ring-0"
                   required
                 />
               </div>
@@ -261,7 +261,7 @@ const Employees = () => {
                   name="matricula"
                   value={formData.matricula}
                   onChange={handleInputChange}
-                  className="w-full border p-2 rounded-md"
+                  className="border-2 border-[#257738] w-full p-3 text-sm focus:outline-none focus:border-[#257738] focus:ring-0"
                   required
                 />
               </div>
@@ -271,7 +271,8 @@ const Employees = () => {
                   name="status"
                   value={formData.status}
                   onChange={handleInputChange}
-                  className="w-full border p-2 rounded-md"
+                  className="border-2 border-[#257738] w-full p-3 text-sm focus:outline-none focus:border-[#257738] focus:ring-0"
+                  required
                 >
                   <option value="Ativo">Ativo</option>
                   <option value="Afastado">Afastado</option>
@@ -285,7 +286,7 @@ const Employees = () => {
                   name="setor"
                   value={formData.setor}
                   onChange={handleInputChange}
-                  className="w-full border p-2 rounded-md"
+                  className="border-2 border-[#257738] w-full p-3 text-sm focus:outline-none focus:border-[#257738] focus:ring-0"
                   required
                 />
               </div>
@@ -296,7 +297,7 @@ const Employees = () => {
                   name="funcao"
                   value={formData.funcao}
                   onChange={handleInputChange}
-                  className="w-full border p-2 rounded-md"
+                  className="border-2 border-[#257738] w-full p-3 text-sm focus:outline-none focus:border-[#257738] focus:ring-0"
                   required
                 />
               </div>
@@ -307,7 +308,7 @@ const Employees = () => {
                   name="admissao"
                   value={formData.admissao}
                   onChange={handleInputChange}
-                  className="w-full border p-2 rounded-md"
+                  className="border-2 border-[#257738] w-full p-3 text-sm focus:outline-none focus:border-[#257738] focus:ring-0"
                   required
                 />
               </div>
@@ -315,20 +316,20 @@ const Employees = () => {
                 <button
                   type="button"
                   onClick={clearForm}
-                  className="px-4 py-2 bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
+                  className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
                 >
                   Limpar
                 </button>
                 <button
                   type="button"
                   onClick={closeForm}
-                  className="px-4 py-2 bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
+                  className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
                 >
                   Fechar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-[#E7F8F4] text-[#257738] rounded hover:bg-[#C3EDE3]"
+                  className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
                 >
                   Salvar
                 </button>
