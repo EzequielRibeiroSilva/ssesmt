@@ -134,7 +134,7 @@ const checkPendingAlerts = async () => {
     border: `2px solid ${hasPendingAlerts ? "#257738" : "#257738"}`, // Borda correspondente ao estado
   }}
 >
-  Pendências de EPIs
+  PENDÊNCIAS
 </Link>
 
   <button

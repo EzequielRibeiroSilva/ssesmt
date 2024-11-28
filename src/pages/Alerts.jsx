@@ -5,10 +5,14 @@ import { db } from "../firebase-config";
 
 // components
 import Header from "../components/Header";
+import SearchBar from "../components/SearchBar"; // Importa o componente de busca
+
 
 const Alerts = () => {
     const { user, loading: authLoading } = useAuth(); // Obtenha o usuário logado e o estado de carregamento do AuthContext
     const [alerts, setAlerts] = useState([]); // Estado para armazenar os alertas
+    const [filteredAlerts, setFilteredAlerts] = useState([]); // Estado para os alertas filtrados
+    const [searchQuery, setSearchQuery] = useState(""); // Estado para a busca
     const [loading, setLoading] = useState(true); // Controle de carregamento
     const [selectedAlerts, setSelectedAlerts] = useState([]); // Estado para armazenar os itens selecionados
 
@@ -38,6 +42,7 @@ const Alerts = () => {
             if (collaboratorsSnapshot.empty) {
                 console.warn("Nenhum colaborador encontrado para o usuário logado.");
                 setAlerts([]); // Zera a lista de alertas
+                setFilteredAlerts([]);
                 setLoading(false);
                 return;
             }
@@ -58,6 +63,7 @@ const Alerts = () => {
             if (deliveriesSnapshot.empty) {
                 console.warn("Nenhum alerta encontrado para os colaboradores associados.");
                 setAlerts([]); // Zera a lista de alertas
+                setFilteredAlerts([]);
                 setLoading(false);
                 return;
             }
@@ -93,6 +99,7 @@ const Alerts = () => {
 
             console.log("Dados finais para exibição:", alertsData);
             setAlerts(alertsData); // Salva os dados no estado
+            setFilteredAlerts(alertsData); // Inicialmente, todos os alertas são exibidos
         } catch (error) {
             console.error("Erro ao buscar alertas:", error);
         } finally {
@@ -128,11 +135,29 @@ const Alerts = () => {
         );
     };
 
+    // Função para atualizar os alertas filtrados
+    const handleSearch = (query) => {
+        setSearchQuery(query);
+        if (!query) {
+            setFilteredAlerts(alerts);
+            return;
+        }
+
+        const lowerCaseQuery = query.toLowerCase();
+        const filtered = alerts.filter(
+            (alert) =>
+                alert.employeeName?.toLowerCase().includes(lowerCaseQuery) ||
+                alert.employeeRole?.toLowerCase().includes(lowerCaseQuery) ||
+                alert.employeeDepartment?.toLowerCase().includes(lowerCaseQuery)
+        );
+        setFilteredAlerts(filtered);
+    };
+
     useEffect(() => {
         if (!authLoading) {
             fetchAlerts();
         }
-    }, [authLoading]); // Certifique-se de esperar o carregamento do AuthContext
+    }, [authLoading]);
 
     if (authLoading || loading) {
         return (
@@ -165,12 +190,17 @@ const Alerts = () => {
                     </button>
                 </section>
 
-                <section className="flex items-center justify-between">
+                <section className="flex items-center justify-between mb-4">
                     <h1 className="text-[#257738] mt-6 ml- mb-2 sm:mb-0 font-bold">Pendências de EPI</h1>
-                    <div className="flex items-center justify-between space-x-4">
+                    <div className="flex items-center justify-between">
+
+                        <SearchBar
+                            onSearch={handleSearch}
+                            placeholder="Pesquise um colaborador"
+                        />
                         <button
                             onClick={markAsResolved}
-                            className="button_slide slide_down flex items-center mb-5 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
+                            className="button_slide slide_down flex items-center mb- px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
                         >
                             Marcar Como Resolvido
                         </button>
@@ -202,7 +232,7 @@ const Alerts = () => {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-200">
-                            {alerts.map((alert) => (
+                        {filteredAlerts.map((alert) => (
                                 <tr key={alert.id} className="cursor-pointer hover:bg-gray-100 border-l-2 border-b-2 border-r-2 border-gray-600">
                                     <td className="py-2 pl-2">
                                         <input

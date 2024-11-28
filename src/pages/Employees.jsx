@@ -3,7 +3,11 @@ import { useNavigate } from "react-router-dom"; // Importar useNavigate para red
 import { db } from "../firebase-config";
 import { collection, addDoc, getDocs, query, where } from "firebase/firestore"; // Incluímos o método 'query' e 'where'
 import { useAuth } from "../context/AuthContext";
+
+// components 
 import Header from "../components/Header";
+import AddCollaboratorForm from "../components/AddCollaboratorForm"; // Import do novo componente
+import SearchBar from "../components/SearchBar";
 
 const Employees = () => {
   const { user } = useAuth(); // Recupera o usuário autenticado
@@ -17,6 +21,7 @@ const Employees = () => {
     admissao: "",
   }); // Dados do formulário
   const [collaborators, setCollaborators] = useState([]); // Lista de colaboradores
+  const [filteredCollaborators, setFilteredCollaborators] = useState([]); // Lista filtrada
   const navigate = useNavigate(); // Hook para redirecionamento
 
   // Função para abrir o formulário
@@ -97,7 +102,7 @@ const Employees = () => {
           id: docRef.id,
           userId: user.uid,
           ...formData,
-          admissao: admissaoDate,
+          admissao: admissaoDate, // Converta para objeto Date
         },
       ]);
 
@@ -123,6 +128,7 @@ const Employees = () => {
       }));
 
       setCollaborators(collaboratorsList);
+      setFilteredCollaborators(collaboratorsList); // Inicializa com todos os colaboradores
     } catch (error) {
       console.error("Erro ao buscar colaboradores:", error.message);
     }
@@ -134,6 +140,16 @@ const Employees = () => {
       fetchCollaborators();
     }
   }, [user]);
+
+  const handleSearch = (searchTerm) => {
+    const lowerCaseTerm = searchTerm.toLowerCase();
+    const filtered = collaborators.filter(
+      (collaborator) =>
+        collaborator.name.toLowerCase().includes(lowerCaseTerm) ||
+        collaborator.matricula?.toLowerCase().includes(lowerCaseTerm)
+    );
+    setFilteredCollaborators(filtered);
+  };
 
   // Função para lidar com o clique em um colaborador
   const handleCollaboratorClick = (id) => {
@@ -163,17 +179,24 @@ const Employees = () => {
 
           {/* Ações */}
           <section className="flex items-center justify-between">
-            
+
             <h1 className="text-[#257738] mt-6 ml-2 mb-2 sm:mb-0 font-bold">
               Colaboradores
             </h1>
+
+            <section className="flex items-center justify-between">
+            <SearchBar
+              onSearch={handleSearch}
+              placeholder="Pesquise um colaborador"
+            />
             
             <button
               onClick={openForm}
-              className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
+              className="button_slide slide_down flex items-center  mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
             >
               Adicionar Colaborador
             </button>
+            </section>
           </section>
 
           {/* tabela colaboradores */}
@@ -181,28 +204,28 @@ const Employees = () => {
             <table className="min-w-full divide-y-[1px] divide-gray-200 bg-white text-sm overflow-x-auto rounded-lg border-2 border-gray-500">
               <thead className="ltr:text-left rtl:text-right border-2 border-gray-600">
                 <tr>
-                  <th className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">
+                  <th className="text-left whitespace-nowrap py-4 pl-2 font-bold text-[#257738]">
                     Colaborador
                   </th>
-                  <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-medium text-gray-900">
+                  <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-bold text-[#257738]">
                     Matrícula
                   </th>
-                  <th className="text-left whitespace-nowrap py-4 font-medium text-gray-900">
+                  <th className="text-left whitespace-nowrap py-4 font-bold text-[#257738]">
                     Status
                   </th>
-                  <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-medium text-gray-900">
+                  <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-bold text-[#257738]">
                     Setor
                   </th>
-                  <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-medium text-gray-900">
+                  <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-bold text-[#257738]">
                     Função
                   </th>
-                  <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-medium text-gray-900">
+                  <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-bold text-[#257738]">
                     Admissão
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200 ">
-                {collaborators.map((colaborador) => (
+              {filteredCollaborators.map((colaborador) => (
                   <tr
                     key={colaborador.id}
                     onClick={() => handleCollaboratorClick(colaborador.id)} // Adiciona o evento de clique
@@ -224,8 +247,11 @@ const Employees = () => {
                       {colaborador.funcao}
                     </td>
                     <td className="text-left whitespace-nowrap py-4 hidden md:table-cell font-medium text-gray-900 border-r-2 border-b-2 border-gray-600">
-                      {new Date(colaborador.admissao.seconds * 1000).toLocaleDateString()}
+                      {colaborador.admissao instanceof Date
+                        ? colaborador.admissao.toLocaleDateString()
+                        : new Date(colaborador.admissao.seconds * 1000).toLocaleDateString()}
                     </td>
+
                   </tr>
                 ))}
               </tbody>
@@ -235,109 +261,14 @@ const Employees = () => {
       </section>
 
       {/* Formulário Modal */}
-      {isFormOpen && (
-        <div className="fixed inset-0 bg-gray-700 bg-opacity-75 flex items-center justify-center z-50">
-          <div className="bg-white p-8 w-[400px]">
-            <h2 className="text-1xl font-bold mb-4 text-[#257738]">
-              Adicionar Colaborador
-            </h2>
-            <form onSubmit={saveCollaborator}>
-              {/* Campos do formulário */}
-              <div className="mb-4">
-                <label className="block text-sm mb-2">Nome:</label>
-                <input
-                  type="text"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleInputChange}
-                  className="border-2 border-[#257738] w-full p-3 text-sm focus:outline-none focus:border-[#257738] focus:ring-0"
-                  required
-                />
-              </div>
-              <div className="mb-4">
-                <label className="block text-sm mb-2">Matrícula:</label>
-                <input
-                  type="text"
-                  name="matricula"
-                  value={formData.matricula}
-                  onChange={handleInputChange}
-                  className="border-2 border-[#257738] w-full p-3 text-sm focus:outline-none focus:border-[#257738] focus:ring-0"
-                  required
-                />
-              </div>
-              <div className="mb-4">
-                <label className="block text-sm mb-2">Status:</label>
-                <select
-                  name="status"
-                  value={formData.status}
-                  onChange={handleInputChange}
-                  className="border-2 border-[#257738] w-full p-3 text-sm focus:outline-none focus:border-[#257738] focus:ring-0"
-                  required
-                >
-                  <option value="Ativo">Ativo</option>
-                  <option value="Afastado">Afastado</option>
-                  <option value="Desligado">Desligado</option>
-                </select>
-              </div>
-              <div className="mb-4">
-                <label className="block text-sm mb-2">Setor:</label>
-                <input
-                  type="text"
-                  name="setor"
-                  value={formData.setor}
-                  onChange={handleInputChange}
-                  className="border-2 border-[#257738] w-full p-3 text-sm focus:outline-none focus:border-[#257738] focus:ring-0"
-                  required
-                />
-              </div>
-              <div className="mb-4">
-                <label className="block text-sm mb-2">Função:</label>
-                <input
-                  type="text"
-                  name="funcao"
-                  value={formData.funcao}
-                  onChange={handleInputChange}
-                  className="border-2 border-[#257738] w-full p-3 text-sm focus:outline-none focus:border-[#257738] focus:ring-0"
-                  required
-                />
-              </div>
-              <div className="mb-4">
-                <label className="block text-sm mb-2">Admissão:</label>
-                <input
-                  type="date"
-                  name="admissao"
-                  value={formData.admissao}
-                  onChange={handleInputChange}
-                  className="border-2 border-[#257738] w-full p-3 text-sm focus:outline-none focus:border-[#257738] focus:ring-0"
-                  required
-                />
-              </div>
-              <div className="flex justify-end space-x-4">
-                <button
-                  type="button"
-                  onClick={clearForm}
-                  className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
-                >
-                  Limpar
-                </button>
-                <button
-                  type="button"
-                  onClick={closeForm}
-                  className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
-                >
-                  Fechar
-                </button>
-                <button
-                  type="submit"
-                  className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
-                >
-                  Salvar
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <AddCollaboratorForm
+        isOpen={isFormOpen}
+        onClose={closeForm}
+        onSave={saveCollaborator}
+        formData={formData}
+        setFormData={setFormData}
+        clearForm={clearForm}
+      />
     </section>
   );
 };
