@@ -1,6 +1,6 @@
 import { useRef, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { doc, getDoc, collection, query, where, getDocs, orderBy } from "firebase/firestore";
+import { doc, getDoc, collection, query, where, getDocs, orderBy, updateDoc, addDoc } from "firebase/firestore";
 import { db } from "../firebase-config";
 import { useAuth } from "../context/AuthContext";
 
@@ -9,6 +9,7 @@ import generatePDF, { Margin } from 'react-to-pdf';
 // Components
 import Header from "../components/Header";
 import RegisterEpiDeliveryForm from "../components/RegisterEpiDeliveryForm";
+import EditCollaboratorForm from "../components/EditCollaboratorForm";
 
 const EmployeesEpiHistory = () => {
   const { id } = useParams(); // Captura o parâmetro da URL
@@ -19,6 +20,46 @@ const EmployeesEpiHistory = () => {
   const [cnpj, setCnpj] = useState(""); // CNPJ do usuário logado
   const { user } = useAuth(); // Usuário logado
   const recuperarConteudoParaPDF = () => document.getElementById('conteudo');
+  const [isEditFormOpen, setIsEditFormOpen] = useState(false);
+  const [editFormData, setEditFormData] = useState({}); // Dados para o formulário de edição
+
+  const handleOpenEditForm = () => {
+    setEditFormData(employee); // Preenche com os dados atuais do colaborador
+    setIsEditFormOpen(true);
+  };
+
+  const handleCloseEditForm = () => {
+    setIsEditFormOpen(false);
+  };
+  
+  const handleSaveEditForm = async (e) => {
+    e.preventDefault();
+    try {
+      // Atualiza os dados no Firebase
+      const docRef = doc(db, "collaborators", id);
+      await updateDoc(docRef, editFormData);
+  
+      console.log("Colaborador atualizado com sucesso:", editFormData);
+  
+      // Adiciona um registro ao histórico do colaborador
+      const historyRef = collection(db, "collaboratorHistory");
+      await addDoc(historyRef, {
+        employeeId: id,
+        changes: editFormData,
+        timestamp: new Date(),
+        editedBy: user.uid,
+        description: `Alteração realizada em ${new Date().toLocaleDateString()}`
+      });
+  
+      // Atualiza os dados locais
+      await fetchEmployeeData();
+      setIsEditFormOpen(false);
+    } catch (error) {
+      console.error("Erro ao atualizar colaborador:", error.message);
+    }
+  };
+  
+
 
   // Gera o pdf da ficha de EPI
   const personalizacao = {
@@ -164,6 +205,15 @@ const EmployeesEpiHistory = () => {
             </h1>
 
             <section className="flex items-center sm:flex">
+
+            <button
+          onClick={handleOpenEditForm}
+          className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
+        >
+          Editar Colaborador
+        </button>
+
+
               <button
                 onClick={() => generatePDF(recuperarConteudoParaPDF, personalizacao)}
                 className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
@@ -183,7 +233,7 @@ const EmployeesEpiHistory = () => {
           </section>
 
           {/* Área para ser impressa */}
-          <section id="conteudo" className=" hidden md:table-cell">
+          <section id="conteudo" className=" hidden md:table-cell pb-6">
             <div className="a4-container mt-3 mx-2 border-black border-[1px]">
               <div className="header w-full h-[30px] bg-gray-400 flex items-center justify-center border-black border-b-[1px]">
                 <p className="text-sm font-bold text-center align-middle">
@@ -198,7 +248,7 @@ const EmployeesEpiHistory = () => {
 
               {/* Tabela de informações do colaborador */}
               <div className="employee-info w-full h-[30px] border-b border-black flex items-center justify-start text-center align-middle">
-                <div className="w-[40%] ml-2 h-full text-sm border-r-[1px] border-black flex items-center text-center align-middle text-center align-middle">
+                <div className="w-[40%] ml-2 h-full text-sm border-r-[1px] border-black flex items-center text-center align-middle ">
                   Nome:{" "}
                   <span className="ml-2 font-bold text-sm text-center align-middle ">{employee.name}</span>
                 </div>
@@ -277,10 +327,14 @@ const EmployeesEpiHistory = () => {
                           <td className="border border-black px-2 py-1 text-center align-middle">{item.quantity}</td>
                           <td className="border border-black px-2 py-1 text-center align-middle">{item.description}</td>
                           <td className="border border-black px-2 py-1 text-center align-middle">
-                            {item.deliveryDate
-                              ? new Date(item.deliveryDate.seconds * 1000).toISOString().split('T')[0].split('-').reverse().join('/')
-                              : "-"}
-                          </td>
+          {item.deliveryDate
+            ? new Date(item.deliveryDate.seconds * 1000).toISOString().split('T')[0].split('-').reverse().join('/')
+            : "-"}
+          <br />
+          <span >
+            {item.deliveryType === "entrega" ? "Entrega" : "Devolução"}
+          </span>
+        </td>
 
                           <td className="border border-black px-2 py-1 text-center align-middle">
                             {item.nextReplacement
@@ -324,6 +378,18 @@ const EmployeesEpiHistory = () => {
           registeredBy={user.uid} // Passando o ID do usuário logado
         />
       )}
+
+      {/* Modal para edição */}
+      {isEditFormOpen && (
+        <EditCollaboratorForm
+          isOpen={isEditFormOpen}
+          onClose={handleCloseEditForm}
+          onSave={handleSaveEditForm}
+          formData={editFormData}
+          setFormData={setEditFormData}
+        />
+      )}
+
     </>
   );
 };
