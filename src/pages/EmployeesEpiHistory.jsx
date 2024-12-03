@@ -38,19 +38,17 @@ const EmployeesEpiHistory = () => {
       // Atualiza os dados no Firebase
       const docRef = doc(db, "collaborators", id);
       await updateDoc(docRef, editFormData);
-  
+
       console.log("Colaborador atualizado com sucesso:", editFormData);
-  
+
       // Adiciona um registro ao histórico do colaborador
       const historyRef = collection(db, "collaboratorHistory");
       await addDoc(historyRef, {
         employeeId: id,
         changes: editFormData,
         timestamp: new Date(),
-        editedBy: user.uid,
-        description: `Alteração realizada em ${new Date().toLocaleDateString()}`
       });
-  
+
       // Atualiza os dados locais
       await fetchEmployeeData();
       setIsEditFormOpen(false);
@@ -58,8 +56,6 @@ const EmployeesEpiHistory = () => {
       console.error("Erro ao atualizar colaborador:", error.message);
     }
   };
-  
-
 
   // Gera o pdf da ficha de EPI
   const personalizacao = {
