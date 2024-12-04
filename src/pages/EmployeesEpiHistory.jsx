@@ -10,6 +10,8 @@ import generatePDF, { Margin } from 'react-to-pdf';
 import Header from "../components/Header";
 import RegisterEpiDeliveryForm from "../components/RegisterEpiDeliveryForm";
 import EditCollaboratorForm from "../components/EditCollaboratorForm";
+import CollaboratorHistoryTable from "../components/CollaboratorHistoryTable";
+
 
 const EmployeesEpiHistory = () => {
   const { id } = useParams(); // Captura o parâmetro da URL
@@ -22,6 +24,16 @@ const EmployeesEpiHistory = () => {
   const recuperarConteudoParaPDF = () => document.getElementById('conteudo');
   const [isEditFormOpen, setIsEditFormOpen] = useState(false);
   const [editFormData, setEditFormData] = useState({}); // Dados para o formulário de edição
+  const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
+
+  // abre e fecha modal que exibe as ediçoes feitas no colaborador
+  const handleOpenHistoryModal = () => {
+    setIsHistoryModalOpen(true);
+  };
+  const handleCloseHistoryModal = () => {
+    setIsHistoryModalOpen(false);
+  };
+
 
   const handleOpenEditForm = () => {
     setEditFormData(employee); // Preenche com os dados atuais do colaborador
@@ -31,31 +43,52 @@ const EmployeesEpiHistory = () => {
   const handleCloseEditForm = () => {
     setIsEditFormOpen(false);
   };
-  
+
   const handleSaveEditForm = async (e) => {
     e.preventDefault();
     try {
-      // Atualiza os dados no Firebase
+      // Obter os dados atuais do colaborador
       const docRef = doc(db, "collaborators", id);
-      await updateDoc(docRef, editFormData);
+      const docSnap = await getDoc(docRef);
+      const currentData = docSnap.data();
 
-      console.log("Colaborador atualizado com sucesso:", editFormData);
-
-      // Adiciona um registro ao histórico do colaborador
-      const historyRef = collection(db, "collaboratorHistory");
-      await addDoc(historyRef, {
-        employeeId: id,
-        changes: editFormData,
-        timestamp: new Date(),
+      // Verificar alterações
+      const changes = {};
+      Object.keys(editFormData).forEach((key) => {
+        if (editFormData[key] !== currentData[key]) {
+          changes[key] = editFormData[key];
+        }
       });
 
-      // Atualiza os dados locais
+      // Atualizar o colaborador somente se houver mudanças
+      if (Object.keys(changes).length > 0) {
+        await updateDoc(docRef, changes);
+        console.log("Colaborador atualizado com sucesso:", changes);
+
+        // Criar registro no histórico
+        const historyRef = collection(db, "collaboratorHistory");
+        const historyData = {
+          employeeId: id,
+          changes: changes,
+          timestamp: new Date(),
+          editedBy: user.uid,
+        };
+        await addDoc(historyRef, historyData);
+        console.log("Registro de histórico salvo com sucesso no Firestore:", historyData);
+      } else {
+        console.log("Nenhuma alteração detectada, nenhuma atualização realizada.");
+      }
+
+      // Atualizar os dados locais
       await fetchEmployeeData();
+      await fetchDeliveryHistory();
       setIsEditFormOpen(false);
     } catch (error) {
-      console.error("Erro ao atualizar colaborador:", error.message);
+      console.error("Erro ao atualizar colaborador ou salvar histórico:", error.message);
     }
   };
+
+
 
   // Gera o pdf da ficha de EPI
   const personalizacao = {
@@ -88,30 +121,81 @@ const EmployeesEpiHistory = () => {
     }
   };
 
-  // Buscar histórico de entregas
+
   const fetchDeliveryHistory = async () => {
     try {
-      const q = query(
+      // Query para buscar entregas e devoluções de EPIs
+      const deliveryQuery = query(
         collection(db, "equipmentDeliveries"),
         where("employeeId", "==", id),
-        orderBy("deliveryDate", "desc")
+        orderBy("deliveryDate", "desc") // Ordenar pela data de entrega no Firestore
       );
-      const querySnapshot = await getDocs(q);
 
-      if (!querySnapshot.empty) {
-        const history = querySnapshot.docs.map((doc) => ({
+      const deliverySnapshot = await getDocs(deliveryQuery);
+
+      // Mapeia os dados da coleção equipmentDeliveries
+      const deliveries = deliverySnapshot.docs.map((doc) => {
+        const data = doc.data();
+
+        return {
           id: doc.id,
-          ...doc.data(),
-        }));
-        setDeliveryHistory(history);
-        console.log("Histórico de entregas carregado:", history);
-      } else {
-        console.warn("Nenhum registro encontrado.");
-      }
+          equipmentCA: data.equipmentCA || "-", // C.A.
+          quantity: data.quantity || "-", // Quantidade
+          description: data.description || "-", // Descrição
+          deliveryDate: data.deliveryDate
+            ? new Date(data.deliveryDate.seconds * 1000)
+              .toISOString()
+              .split("T")[0]
+              .split("-")
+              .reverse()
+              .join("/")
+            : "-", // Data de entrega
+          nextReplacement: data.nextReplacement
+            ? new Date(data.nextReplacement.seconds * 1000)
+              .toISOString()
+              .split("T")[0]
+              .split("-")
+              .reverse()
+              .join("/")
+            : "-", // Próxima Reposição
+          signature: data.signature || null, // Assinatura (URL da imagem ou null)
+          returnDate: data.returnDate
+            ? new Date(data.returnDate.seconds * 1000)
+              .toISOString()
+              .split("T")[0]
+              .split("-")
+              .reverse()
+              .join("/")
+            : null, // Data de devolução
+          deliveryType: data.returnDate ? "devolucao" : "entrega", // Tipo baseado em returnDate
+
+          // Adiciona o campo sortDate para ordenação precisa
+          sortDate: data.returnDate
+            ? data.returnDate.seconds * 1000 // Usa returnDate se for devolução
+            : data.deliveryDate
+              ? data.deliveryDate.seconds * 1000 // Usa deliveryDate se for entrega
+              : 0, // Valor padrão caso falte ambos
+        };
+      });
+
+      // Ordena os registros por sortDate (mais recente primeiro)
+      deliveries.sort((a, b) => b.sortDate - a.sortDate);
+
+      // Atualiza o estado com os dados formatados
+      setDeliveryHistory(deliveries);
+
+      console.log("Histórico de entregas e devoluções (ordenado):", deliveries);
     } catch (error) {
-      console.error("Erro ao buscar histórico de entregas:", error);
+      console.error("Erro ao buscar histórico de entregas e devoluções:", error);
     }
   };
+
+
+
+
+
+
+
 
   // Buscar CNPJ do usuário logado
   const fetchCnpj = async () => {
@@ -120,29 +204,36 @@ const EmployeesEpiHistory = () => {
         console.log("Buscando CNPJ para o usuário:", user.email);
         const q = query(collection(db, "users"), where("email", "==", user.email));
         const querySnapshot = await getDocs(q);
+
         if (!querySnapshot.empty) {
           const userData = querySnapshot.docs[0].data();
           setCnpj(userData.cnpj || "CNPJ não informado");
           console.log("CNPJ carregado:", userData.cnpj);
         } else {
+          setCnpj("CNPJ não encontrado");
           console.warn("Nenhum CNPJ encontrado para o usuário:", user.email);
         }
       } else {
+        setCnpj("Usuário não identificado");
         console.warn("Usuário não está definido ainda.");
       }
     } catch (error) {
+      setCnpj("Erro ao buscar CNPJ");
       console.error("Erro ao buscar CNPJ:", error);
     }
   };
 
 
+
+  // Chame fetchDeliveryHistory no useEffect
   useEffect(() => {
     const fetchData = async () => {
       try {
         setLoading(true);
         await fetchEmployeeData();
         await fetchDeliveryHistory();
-        if (user) {
+
+        if (user?.uid) {
           await fetchCnpj();
         }
       } catch (error) {
@@ -153,7 +244,9 @@ const EmployeesEpiHistory = () => {
     };
 
     fetchData();
-  }, [id, user]); // Adicione 'user' como dependência
+  }, [id, user]);
+
+
 
 
   const handleOpenRegisterForm = () => {
@@ -202,12 +295,20 @@ const EmployeesEpiHistory = () => {
 
             <section className="flex items-center sm:flex">
 
-            <button
-          onClick={handleOpenEditForm}
-          className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
-        >
-          Editar Colaborador
-        </button>
+              <button
+                onClick={handleOpenHistoryModal}
+                className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
+              >
+                Histórico de Edições
+              </button>
+
+
+              <button
+                onClick={handleOpenEditForm}
+                className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
+              >
+                Editar Colaborador
+              </button>
 
 
               <button
@@ -319,32 +420,43 @@ const EmployeesEpiHistory = () => {
                     {deliveryHistory.length > 0 ? (
                       deliveryHistory.map((item) => (
                         <tr key={item.id}>
-                          <td className="border border-black px-2 py-1 text-center align-middle">{item.equipmentCA}</td>
-                          <td className="border border-black px-2 py-1 text-center align-middle">{item.quantity}</td>
-                          <td className="border border-black px-2 py-1 text-center align-middle">{item.description}</td>
+                          {/* C.A */}
                           <td className="border border-black px-2 py-1 text-center align-middle">
-          {item.deliveryDate
-            ? new Date(item.deliveryDate.seconds * 1000).toISOString().split('T')[0].split('-').reverse().join('/')
-            : "-"}
-          <br />
-          <span >
-            {item.deliveryType === "entrega" ? "Entrega" : "Devolução"}
-          </span>
-        </td>
-
+                            {item.equipmentCA}
+                          </td>
+                          {/* Quantidade */}
                           <td className="border border-black px-2 py-1 text-center align-middle">
-                            {item.nextReplacement
-                              ? new Date(item.nextReplacement.seconds * 1000).toISOString().split('T')[0].split('-').reverse().join('/')
-                              : "-"}
+                            {item.quantity}
+                          </td>
+                          {/* Descrição */}
+                          <td className="border border-black px-2 py-1 text-center align-middle">
+                            {item.description}
+                          </td>
+                          {/* Data */}
+                          <td className="border border-black px-2 py-1 text-center align-middle">
+                            {item.deliveryDate} {/* Exibe a data de entrega */}
+                            {item.deliveryType === "devolucao" && ( // Se for devolução, exibe a mensagem abaixo
+                              <>
+                                <br />
+                                <span>Devolução</span>
+                              </>
+                            )}
                           </td>
 
+                          {/* Próxima Reposição */}
                           <td className="border border-black px-2 py-1 text-center align-middle">
-                            {item.signature && (
+                            {item.nextReplacement}
+                          </td>
+                          {/* Assinatura */}
+                          <td className="border border-black px-2 py-1 text-center align-middle">
+                            {item.signature ? (
                               <img
                                 src={item.signature}
                                 alt="Assinatura do Colaborador"
                                 className="h-20 w-auto object-contain mx-auto rotate-90"
                               />
+                            ) : (
+                              "-"
                             )}
                           </td>
                         </tr>
@@ -352,11 +464,14 @@ const EmployeesEpiHistory = () => {
                     ) : (
                       <tr>
                         <td colSpan="6" className="text-center py-2">
-                          Nenhum histórico de entrega encontrado.
+                          Nenhum histórico encontrado.
                         </td>
                       </tr>
                     )}
                   </tbody>
+
+
+
                 </table>
               </div>
             </div>
@@ -364,6 +479,9 @@ const EmployeesEpiHistory = () => {
 
         </section>
       </section>
+
+      
+
 
       {/* Modal do formulário */}
       {isRegisterFormOpen && (
@@ -385,6 +503,16 @@ const EmployeesEpiHistory = () => {
           setFormData={setEditFormData}
         />
       )}
+
+      {/* abri modal historico colaborador */}
+      {isHistoryModalOpen && (
+  <CollaboratorHistoryTable
+    isOpen={isHistoryModalOpen} // Passa o estado de abertura
+    employeeId={id} // Passa o ID do colaborador
+    onClose={handleCloseHistoryModal} // Função para fechar o modal
+  />
+)}
+
 
     </>
   );

@@ -25,29 +25,7 @@ const EditCollaboratorForm = ({
           Editar Colaborador
         </h2>
         <form onSubmit={onSave}>
-          {/* Campos do formulário */}
-          <div className="mb-4">
-            <label className="block text-sm mb-2">Nome:</label>
-            <input
-              type="text"
-              name="name"
-              value={formData.name}
-              onChange={handleInputChange}
-              className="border-2 border-[#257738] w-full p-3 text-sm focus:outline-none focus:border-[#257738]"
-              required
-            />
-          </div>
-          <div className="mb-4">
-            <label className="block text-sm mb-2">Matrícula:</label>
-            <input
-              type="text"
-              name="matricula"
-              value={formData.matricula}
-              onChange={handleInputChange}
-              className="border-2 border-[#257738] w-full p-3 text-sm focus:outline-none focus:border-[#257738]"
-              required
-            />
-          </div>
+          {/* Campo de Status */}
           <div className="mb-4">
             <label className="block text-sm mb-2">Status:</label>
             <select
@@ -62,6 +40,8 @@ const EditCollaboratorForm = ({
               <option value="Desligado">Desligado</option>
             </select>
           </div>
+
+          {/* Campo de Setor */}
           <div className="mb-4">
             <label className="block text-sm mb-2">Setor:</label>
             <input
@@ -73,6 +53,8 @@ const EditCollaboratorForm = ({
               required
             />
           </div>
+
+          {/* Campo de Função */}
           <div className="mb-4">
             <label className="block text-sm mb-2">Função:</label>
             <input
@@ -84,6 +66,8 @@ const EditCollaboratorForm = ({
               required
             />
           </div>
+
+          {/* Botões */}
           <div className="flex justify-end space-x-4">
             <button
               type="button"
