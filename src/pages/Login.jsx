@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { useNavigate } from "react-router-dom";
-import { auth, db } from '../firebase-config'; // Certifique-se de que o caminho está correto
+import { auth, db } from '../firebase-config';
 import { doc, getDoc } from "firebase/firestore";
 
 const Login = () => {
@@ -10,119 +10,86 @@ const Login = () => {
   const navigate = useNavigate();
 
   const handleLogin = async (event) => {
-    event.preventDefault(); // Prevenir o comportamento padrão do formulário
-
+    event.preventDefault();
     try {
-      console.log("Tentando login com credenciais:", { email, password });
-
-      // Realiza a autenticação
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
-      console.log("UID do usuário autenticado:", user.uid);
-
-      // Busca o documento no Firestore pelo UID
       const userDocRef = doc(db, "users", user.uid);
       const userDoc = await getDoc(userDocRef);
 
       if (userDoc.exists()) {
         const userData = userDoc.data();
-        console.log("Documento do Firestore encontrado:", userData);
-
-        // Redirecionar com base no tipo do usuário
         if (userData.type === "master") {
-          console.log("Redirecionando para /master-dashboard");
           navigate("/master-dashboard");
         } else if (userData.type === "common") {
-          console.log("Redirecionando para /employees");
           navigate("/employees");
-        } else {
-          console.error("Tipo de usuário desconhecido:", userData.type);
-          alert("Tipo de usuário desconhecido.");
         }
-      } else {
-        console.error("Usuário não encontrado no Firestore:", user.uid);
-        alert("Usuário não encontrado no Firestore.");
       }
     } catch (error) {
-      console.error("Erro durante o login:", error.message);
       alert("Erro ao realizar login: " + error.message);
     }
   };
 
   return (
-    <div className="h-screen flex flex-col items-center justify-center bg-[#EFEFEF]">
-      {/* Logo */}
-      <div className="h-1/5 flex items-center justify-center text-5xl font-bold text-[#257738]">
-        <h1>SSESMT</h1>
+    <div className="h-screen flex flex-col items-center justify-center bg-gray-50">
+      <div className="h-1/5 flex items-center justify-center text-4xl font-bold text-[#257738] ">
+        <h1 className='font-sans'>SSESMT</h1>
       </div>
 
-      {/* Formulário */}
-      <div className="flex flex-col items-center justify-center h-3/5">
-        <div className="bg-white p-8 shadow-md w-[400px] ">
-          <h2 className="text-center text-lg font-semibold mb-2 text-gray-500">
-            Seja bem-vindo ao SSESMT
-          </h2>
-          <p className="text-center text-sm mb-8 text-gray-500">
-            Faça login para continuar
-          </p>
+      <div className="flex flex-col items-center justify-center h-3/5 w-full max-w-sm p-6 bg-white rounded-lg shadow-lg">
+        <h2 className="text-center text-xl  font-semibold mb-4 text-gray-700">
+          Seja bem-vindo ao SSESMT
+        </h2>
+        <p className="text-center text-sm mb-6 text-gray-500 ">
+          Faça login para continuar
+        </p>
 
-          <form onSubmit={handleLogin}>
-            <div className="mb-4">
-              <label htmlFor="email" className="block text-gray-500 text-sm">
-                Email<span className="text-red-500 text-lg">*</span>
-              </label>
-              <input
-                type="email"
-                id="email"
-                className="border-2 border-[#257738] w-full p-3 text-sm focus:outline-none focus:border-[#257738] focus:ring-0"
-                placeholder="Digite seu email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </div>
-
-            <div className="mb-4 relative">
-              <label htmlFor="password" className="block text-gray-500 text-sm">
-                Senha<span className="text-red-500 text-lg">*</span>
-              </label>
-              <input
-                type="password"
-                id="password"
-                className="border-2 border-[#257738] w-full p-3 text-sm focus:outline-none focus:border-[#257738] focus:ring-0"
-                placeholder="Digite sua senha"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="button_slide slide_down flex items-center w-full mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
-            >
-              Entrar
-            </button>
-          </form>
-
-          <div className="flex items-center justify-center mt-6">
-            <a
-              href="https://w.app/f4Tct1"
-              target="blank"
-              rel="noopener noreferrer"
-            >
-              <span className="text-sm text-[#257738]">
-                Esqueci minha senha
-              </span>
-            </a>
+        <form onSubmit={handleLogin} className="w-full">
+          <div className="mb-4">
+            <label htmlFor="email" className="block text-sm text-gray-600 mb-2">Email</label>
+            <input
+              type="email"
+              id="email"
+              className="flex items-center justify-between transition-colors shadow-sm text-base py-2 px-4 bg-transparent border-input border rounded-md w-full h-9 md:text-sm focus:outline-none"
+              placeholder="Digite seu email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
           </div>
+
+          <div className="mb-4">
+            <label htmlFor="password" className="block text-sm text-gray-600 mb-2">Senha</label>
+            <input
+              type="password"
+              id="password"
+              className="flex items-center justify-between transition-colors shadow-sm text-base py-2 px-4 bg-transparent border-input border rounded-md w-full h-9 md:text-sm focus:outline-none"
+              placeholder="Digite sua senha"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </div>
+
+          <button
+            type="submit"
+            className="w-full transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer mt-4 hover:bg-[#257738] hover:text-white"
+
+          >
+            Entrar
+          </button>
+        </form>
+
+        <div className="flex items-center justify-center mt-6">
+          <a href="https://w.app/f4Tct1" target="_blank" rel="noopener noreferrer" className="text-sm  hover:underline">
+            Esqueci minha senha
+          </a>
         </div>
       </div>
 
-      {/* Footer */}
-      <div className="h-1/5 w-96 flex flex-col items-center justify-end">
+      <div className="h-1/5 w-full flex flex-col items-center justify-end">
         <p className="text-xs font-light text-gray-500">SSESMT&reg; - 2024</p>
-        <p className="text-xs font-light text-gray-500 pb-6">
-          contato@ssesmt.com.br
-        </p>
+        <p className="text-xs font-light text-gray-500 pb-6">contato@ssesmt.com.br</p>
       </div>
     </div>
   );

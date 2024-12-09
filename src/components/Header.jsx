@@ -139,7 +139,8 @@ const checkPendingAlerts = async () => {
 
   <button
     onClick={handleLogout}
-    className="button_slide slide_down flex items-center mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
+    className="transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer"
+
   >
     Sair
   </button>
