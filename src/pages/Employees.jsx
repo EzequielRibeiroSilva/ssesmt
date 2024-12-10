@@ -8,6 +8,7 @@ import { useAuth } from "../context/AuthContext";
 import Header from "../components/Header";
 import AddCollaboratorForm from "../components/AddCollaboratorForm"; // Import do novo componente
 import SearchBar from "../components/SearchBar";
+import Filters from "../components/Filters";
 
 const Employees = () => {
   const { user } = useAuth(); // Recupera o usuário autenticado
@@ -163,28 +164,15 @@ const Employees = () => {
       </section>
 
       <section>
-        <section className="max-w-[1366px] mx-auto bg-white mt-[120px]">
-          {/* Filtros */}
-          <section className="max-w-[1366px] flex items-center">
-            <button className="mr-2 transition-colors shadow-sm text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer"
+        <section className="max-w-[1366px] mx-auto bg-white mt-[120px] ">
 
-            >
-              Ativos
-            </button>
-            <button className="mr-2 transition-colors shadow-sm text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer"
-            >
-              Afastados
-            </button>
-            <button className="transition-colors shadow-sm text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer"
-            >
-              Desligados
-            </button>
-          </section>
+
+          <Filters/>
 
           {/* Ações */}
           <section className="flex items-center justify-between ">
 
-            <h1 className="text-[#257738] mt-6 ml-2 mb-2 sm:mb-0 font-bold">
+            <h1 className="font-semibold text-[#09090b]">
               Colaboradores
             </h1>
 
@@ -197,9 +185,9 @@ const Employees = () => {
             
             <button
               onClick={openForm}
-              className="transition-colors shadow-sm text-base py-1 px-3 bg-transparent border-input border rounded-md  h-9 flex items-center md:text-sm"
+              className="transition-colors shadow-sm text-base py-1 px-3 bg-transparent border-input border rounded-md  h-9 flex items-center md:text-sm hover:bg-[#ced4da]"
             >
-              Adicionar Colaborador
+              <span className="ml-2  font-semibold text-[#09090b]">Adicionar Colaborador</span>
             </button>
             </section>
           </section>
@@ -209,22 +197,22 @@ const Employees = () => {
             <table className="min-w-full divide-y-[1px] divide-gray-200 bg-white text-sm overflow-x-auto rounded-md  ">
               <thead className="ltr:text-left rtl:text-right ">
                 <tr>
-                  <th className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-500">
+                  <th className="text-left whitespace-nowrap py-4 pl-2 font-semibold text-gray-500">
                     Colaborador
                   </th>
-                  <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-medium text-gray-500">
+                  <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">
                     Matrícula
                   </th>
-                  <th className="text-left whitespace-nowrap py-4 font-medium text-gray-500">
+                  <th className="text-left whitespace-nowrap py-4 font-semibold text-gray-500">
                     Status
                   </th>
-                  <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-medium text-gray-500">
+                  <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">
                     Setor
                   </th>
-                  <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-medium text-gray-500">
+                  <th className="text-left whitespace-nowrap py-4  font-semibold text-gray-500">
                     Função
                   </th>
-                  <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-medium text-gray-500">
+                  <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">
                     Admissão
                   </th>
                 </tr>
@@ -234,24 +222,24 @@ const Employees = () => {
                   <tr
                     key={colaborador.id}
                     onClick={() => handleCollaboratorClick(colaborador.id)} // Adiciona o evento de clique
-                    className="cursor-pointer hover:bg-gray-100 "
+                    className="cursor-pointer hover:bg-[#ced4da]"
                   >
-                    <td className="text-left whitespace-nowrap py-4 pl-2  ">
+                    <td className="text-left whitespace-nowrap py-4 pl-2 font-semibold text-[#09090b] ">
                       {colaborador.name}
                     </td>
-                    <td className="text-left whitespace-nowrap py-4 hidden md:table-cell ">
+                    <td className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">
                       {colaborador.matricula}
                     </td>
-                    <td className="text-left whitespace-nowrap py-4">
+                    <td className="text-left whitespace-nowrap py-4 font-semibold text-[#09090b]">
                       {colaborador.status}
                     </td>
-                    <td className="text-left whitespace-nowrap py-4 hidden md:table-cell">
+                    <td className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">
                       {colaborador.setor}
                     </td>
-                    <td className="text-left whitespace-nowrap py-4 hidden md:table-cell">
+                    <td className="text-left whitespace-nowrap py-4 font-semibold text-[#09090b]">
                       {colaborador.funcao}
                     </td>
-                    <td className="text-left whitespace-nowrap py-4 hidden md:table-cell">
+                    <td className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">
                       {colaborador.admissao instanceof Date
                         ? colaborador.admissao.toLocaleDateString()
                         : new Date(colaborador.admissao.seconds * 1000).toLocaleDateString()}

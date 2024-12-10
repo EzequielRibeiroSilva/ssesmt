@@ -6,6 +6,8 @@ import { db } from "../firebase-config";
 // components
 import Header from "../components/Header";
 import SearchBar from "../components/SearchBar"; // Importa o componente de busca
+import Filters from "../components/Filters";
+
 
 
 const Alerts = () => {
@@ -178,20 +180,12 @@ const Alerts = () => {
             <section className="max-w-[1366px] mx-auto mt-28 px-4 ">
 
                 {/* Filtros */}
-                <section className="max-w-[1366px] flex items-center mt-10">
-                    <button className="mr-2 transition-colors shadow-sm text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer">
-                        Ativos
-                    </button>
-                    <button className="mr-2 transition-colors shadow-sm text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer">
-                        Afastados
-                    </button>
-                    <button className="mr-2 transition-colors shadow-sm text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer">
-                        Desligados
-                    </button>
-                </section>
+                <Filters/>
 
-                <section className="flex items-center justify-between mb-4">
-                    <h1 className="text-[#257738] mt-6 ml- mb-2 sm:mb-0 font-bold">Pendências de EPI</h1>
+
+
+                <section className="flex items-center justify-between ">
+                    <h1 className="font-semibold text-[#09090b]">Pendências de EPI</h1>
                     <div className="flex items-center justify-between">
 
                         <SearchBar
@@ -200,18 +194,18 @@ const Alerts = () => {
                         />
                         <button
                             onClick={markAsResolved}
-                            className="transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer mr-2 hover:bg-[#257738] hover:text-white"
+                            className="transition-colors shadow-sm text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#ced4da]"
                         >
-                            Marcar Como Resolvido
+                            <span className="font-semibold text-[#09090b]">Marcar como resolvido</span>
                         </button>
                     </div>
                 </section>
 
-                <div className="overflow-hidden">
-                    <table className="min-w-full divide-y-[1px] divide-gray-200 bg-white text-sm overflow-x-auto rounded-lg border-2 border-gray-500">
-                        <thead className="ltr:text-left rtl:text-right border-2 border-gray-600">
+                <div className="max-w-[1366px] mt-[20px] md:mt-[20px] border rounded-md">
+                    <table className="min-w-full divide-y-[1px] divide-gray-200 bg-white text-sm overflow-x-auto rounded-md  ">
+                        <thead className="ltr:text-left rtl:text-right ">
                             <tr>
-                                <th className="text-left whitespace-nowrap pl-2 font-medium text-gray-900">
+                                <th className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-500">
                                     <input
                                         type="checkbox"
                                         onChange={(e) =>
@@ -223,17 +217,17 @@ const Alerts = () => {
                                         className="h-4 w-4 mt-2 ml-2"
                                     />
                                 </th>
-                                <th className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">Colaborador</th>
-                                <th className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">Função</th>
-                                <th className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">Setor</th>
-                                <th className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">EPI</th>
-                                <th className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">Quantidade</th>
-                                <th className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">Reposição</th>
+                                <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">Colaborador</th>
+                                <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">Função</th>
+                                <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">Setor</th>
+                                <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">EPI</th>
+                                <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">Quantidade</th>
+                                <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">Reposição</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-200">
+                        <tbody className="divide-y divide-gray-200 ">
                         {filteredAlerts.map((alert) => (
-                                <tr key={alert.id} className="cursor-pointer hover:bg-gray-100 border-l-2 border-b-2 border-r-2 border-gray-600">
+                                <tr key={alert.id} className="cursor-pointer hover:bg-[#ced4da]"> 
                                     <td className="py-2 pl-2">
                                         <input
                                             type="checkbox"
@@ -242,22 +236,22 @@ const Alerts = () => {
                                             className="h-4 w-4 mt-2 ml-2"
                                         />
                                     </td>
-                                    <td className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">
+                                    <td className="text-left whitespace-nowrap py-4 font-semibold text-[#09090b]">
                                         {alert.employeeName || "Nome não informado"}
                                     </td>
-                                    <td className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">
+                                    <td className="text-left whitespace-nowrap py-4 font-semibold text-[#09090b]">
                                         {alert.employeeRole || "Função não informada"}
                                     </td>
-                                    <td className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">
+                                    <td className="text-left whitespace-nowrap py-4 font-semibold text-gray-500">
                                         {alert.employeeDepartment || "Setor não informado"}
                                     </td>
-                                    <td className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">
+                                    <td className="text-left whitespace-nowrap py-4 font-semibold text-[#09090b]">
                                         {alert.description || "EPI não informado"}
                                     </td>
-                                    <td className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">
+                                    <td className="text-left whitespace-nowrap py-4 font-semibold text-gray-500">
                                         {alert.quantity || 0}
                                     </td>
-                                    <td className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-900">
+                                    <td className="text-left whitespace-nowrap py-4 font-semibold text-[#09090b]">
                                         {alert.nextReplacement
                                             ? new Date(alert.nextReplacement).toISOString().split("T")[0].split("-").reverse().join("/")
                                             : "-"}

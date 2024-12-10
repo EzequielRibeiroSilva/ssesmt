@@ -104,7 +104,7 @@ const checkPendingAlerts = async () => {
 
   return (
     <header className="w-full fixed top-0 bg-white shadow z-10">
-      <div className="max-w-[1366px] mx-auto flex items-center justify-between px-6 py-4">
+      <div className="max-w-[1366px] mx-auto flex items-center justify-between px-10 py-4">
         {/* Nome do sistema */}
         <h1
           className="text-2xl font-bold text-[#257738]"
@@ -117,32 +117,32 @@ const checkPendingAlerts = async () => {
         {/* Conteúdo do header */}
         <div className="flex items-center space-x-4">
   {user?.type === "common" && (
-    <span className="text-lg font-medium text-gray-700">
+    <span className="ml-2  font-semibold text-[#09090b]"> 
       <span>{user.companyName || "Nome da Empresa"}</span>
       <span className="ml-3"> {cnpj}</span>
     </span>
   )}
   <Link
   to="/alerts"
-  className={`button_slide_epi slide_down_epi flex items-center px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out ${
+  className={`inline-flex items-center justify-center h-9 px-4 py-2 text-sm  rounded-md transition-colors shadow-sm bg-[#257738] text-white ${
     hasPendingAlerts
-      ? "animate-pulse text-white" // Animação e texto branco para pendências
-      : "text-[#257738]" // Cor verde para estado normal
+      ? "animate-pulse bg-[#257738] text-white border-[#257738] font-semibold" // Estilo para pendências
+      : "bg-transparent text-[#257738] border-[#257738] font-semibold" // Estilo normal
   }`}
   style={{
-    backgroundColor: hasPendingAlerts ? "#257738" : "#257738", // Fundo vermelho para pendências ou cinza claro para normal
-    border: `2px solid ${hasPendingAlerts ? "#257738" : "#257738"}`, // Borda correspondente ao estado
+    borderWidth: "1px",
   }}
 >
-  PENDÊNCIAS
+  Pendências
 </Link>
+
 
   <button
     onClick={handleLogout}
-    className="transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer"
+    className="transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#ced4da]"
 
   >
-    Sair
+    <span className="font-semibold text-[#09090b]">Sair</span>
   </button>
 </div>
 

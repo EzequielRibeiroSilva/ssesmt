@@ -123,41 +123,43 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
   };
 
   return (
-    <div className="fixed inset-0 bg-gray-700 bg-opacity-75 flex items-center justify-center z-50">
-      <div className="bg-white p-8 w-[400px]">
-        <h2 className="text-1xl font-bold mb-4 text-[#257738]">Registrar Entrega de EPI</h2>
+    <div className="fixed inset-0 bg-gray-700 bg-opacity-20  flex items-center justify-center z-50">
 
-        <label className="block text-sm mb-2">C.A</label>
+      <div className="bg-white rounded-md p-8 w-[380px]">
+
+        <h2 className="mb-4 font-semibold text-[#09090b]">Registrar Entrega de EPI</h2>
+
+        <label className="block font-medium text-sm mb-2">C.A</label>
         <input
           type="text"
           value={ca}
           onChange={(e) => setCa(e.target.value)}
-          className="border-2 border-[#257738] w-full p-3 text-sm focus:outline-none focus:border-[#257738] focus:ring-0"
-                  required
+          className="flex items-center justify-between transition-colors shadow-sm text-base py-1 px-3 bg-transparent border-input border rounded-md w-full h-9 max-w-xs md:text-sm focus:outline-none mb-4"
+          required
           placeholder="Digite o C.A do equipamento"
         />
 
-        <label className="block text-sm mb-2">Quantidade</label>
+        <label className="block font-medium text-sm mb-2">Quantidade</label>
         <input
           type="number"
           value={quantidade}
           onChange={(e) => setQuantidade(e.target.value)}
-          className="border-2 border-[#257738] w-full p-3 text-sm focus:outline-none focus:border-[#257738] focus:ring-0"
+          className="flex items-center justify-between transition-colors shadow-sm text-base py-1 px-3 bg-transparent border-input border rounded-md w-full h-9 max-w-xs md:text-sm focus:outline-none mb-4"
                   required
           placeholder="Digite a quantidade"
         />
 
-        <label className="block text-sm mb-2">Descrição</label>
+        <label className="block font-medium text-sm mb-2">Descrição</label>
         <input
           type="text"
           value={descricao}
           onChange={(e) => setDescricao(e.target.value)}
-          className="border-2 border-[#257738] w-full p-3 text-sm focus:outline-none focus:border-[#257738] focus:ring-0"
+          className="flex items-center justify-between transition-colors shadow-sm text-base py-1 px-3 bg-transparent border-input border rounded-md w-full h-9 max-w-xs md:text-sm focus:outline-none mb-4"
                   required
           placeholder="Descrição do equipamento"
         />
 
-        <label className="block text-sm mb-2">
+        <label className="block font-medium text-sm mb-2">
           Tipo de Movimentação
         </label>
         <div className="flex items-center space-x-4 mb-4">
@@ -170,7 +172,7 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
               onChange={() => setTipoMovimentacao("entrega")}
               className="text-[#257738] focus:ring-[#257738]"
             />
-            <label htmlFor="entrega" className="block text-sm mb-2">
+            <label htmlFor="entrega" className="block font-medium text-sm mb-2">
               Entrega
             </label>
           </div>
@@ -183,31 +185,31 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
               onChange={() => setTipoMovimentacao("devolucao")}
               className="text-[#257738] focus:ring-[#257738]"
             />
-            <label htmlFor="devolucao" className="block text-sm mb-2">
+            <label htmlFor="devolucao" className="block font-medium text-sm mb-2">
               Devolução
             </label>
           </div>
         </div>
 
-        <label className="block text-sm mb-2">Data</label>
+        <label className="block font-medium text-sm mb-2">Data</label>
         <input
           type="date"
           value={data}
           onChange={(e) => setData(e.target.value)}
-          className="border-2 border-[#257738] w-full p-3 text-sm focus:outline-none focus:border-[#257738] focus:ring-0"
+          className="flex items-center justify-between transition-colors shadow-sm text-base py-1 px-3 bg-transparent border-input border rounded-md w-full h-9 max-w-xs md:text-sm focus:outline-none mb-4"
                   required
         />
 
         {tipoMovimentacao === "entrega" && (
           <div>
-            <label className="block text-sm mb-2">
+            <label className="block font-medium text-sm mb-2">
               Próxima Reposição
             </label>
             <input
               type="date"
               value={proximaReposicao}
               onChange={(e) => setProximaReposicao(e.target.value)}
-              className="border-2 border-[#257738] w-full p-3 text-sm focus:outline-none focus:border-[#257738] focus:ring-0"
+              className="flex items-center justify-between transition-colors shadow-sm text-base py-1 px-3 bg-transparent border-input border rounded-md w-full h-9 max-w-xs md:text-sm focus:outline-none mb-4"
                   required
               placeholder="Digite a data da próxima reposição"
             />
@@ -216,27 +218,27 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
 
         <button
           onClick={handleOpenSignaturePad}
-          className="button_slide slide_down w-full flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
+          className="w-full transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer mb-4"
         >
           Pegar assinatura do colaborador
         </button>
 
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-end">
           <button
             onClick={handleClear}
-            className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
+            button className="transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap- justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#ced4da] mr-2"
           >
             Limpar
           </button>
           <button
             onClick={onClose}
-            className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
+            button className="transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap- justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#ced4da] mr-2"
           >
             Fechar
           </button>
           <button
             onClick={handleSave}
-            className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
+            button className="transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap- justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#ced4da]"
           >
             Salvar
           </button>
@@ -244,9 +246,9 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
       </div>
 
       {showSignaturePad && (
-        <div className="fixed inset-0 bg-gray-700 bg-opacity-5 flex items-center justify-center z-50">
-          <div className="bg-white p-4 shadow-md w-[400px] h-[712px]">
-            <h2 className="text-lg font-semibold text-gray-800 text-center">
+        <div className="fixed inset-0 bg-gray-700 bg-opacity-0  flex items-center justify-center z-50">
+          <div className="bg-white p-4 rounded-md shadow-md w-[400px] h-[712px]">
+            <h2 className="mb-4 font-semibold text-[#09090b]">
               Assinatura do Colaborador
             </h2>
             <SignatureCanvas
@@ -254,26 +256,28 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
               canvasProps={{
                 width: 365,
                 height: 570,
-                className: "border border-gray-600 border-r-8", // Adiciona borda direita mais grossa
+                className: "border rounded-md border-gray-600 border-r-8", // Adiciona borda direita mais grossa
               }}
               ref={(ref) => setSignaturePadRef(ref)}
             />
-            <div className="flex items-center justify-end">
+
+
+            <div className="flex items-center justify-end mt-4">
               <button
                 onClick={handleClearSignature}
-                className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
+                button className="transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap- justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#ced4da] mr-2"
               >
                 Limpar
               </button>
               <button
                 onClick={handleCloseSignaturePad}
-                className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
+                button className="transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap- justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#ced4da] mr-2"
               >
                 Fechar
               </button>
               <button
                 onClick={handleConfirmSignature}
-                className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
+                button className="transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap- justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#ced4da]"
               >
                 Confirmar
               </button>

@@ -288,8 +288,8 @@ const EmployeesEpiHistory = () => {
       <section className="mt-28">
         <section className="max-w-[1366px] h-screen mx-auto bg-gray- md:bg-white lg:bg-white xl:bg-white">
           {/* Ações */}
-          <section className="max-w-[1366px] h-[30px] flex  justify-between flex-col sm:flex-row mb-5 ">
-            <h1 className="pt-6 ml-2 sm:mb-0 font-bold text-sm text-[#257738]">
+          <section className="flex items-center justify-between flex-col sm:flex-row  ">
+            <h1 className="ml-2  font-semibold text-[#09090b]">
               Ficha de EPI do colaborador
             </h1>
 
@@ -305,25 +305,25 @@ const EmployeesEpiHistory = () => {
 
               <button
                 onClick={handleOpenEditForm}
-                className="transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer mr-2 hover:bg-[#257738] hover:text-white"
+                className="transition-colors shadow-sm  text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer mr-2 hover:bg-[#ced4da]"
               >
-                Editar Colaborador
+                <span className="font-semibold text-[#09090b]">Editar Colaborador</span>
               </button>
 
 
               <button
                 onClick={() => generatePDF(recuperarConteudoParaPDF, personalizacao)}
-                className="transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer mr-2 hover:bg-[#257738] hover:text-white"
+                className="transition-colors shadow-sm  text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer mr-2 hover:bg-[#ced4da]"
               >
-                <div>Gerar Ficha</div>
+                <span className="font-semibold text-[#09090b]">Gerar Ficha</span>
               </button>
 
 
               <button
                 onClick={handleOpenRegisterForm}
-                className="transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer mr-2 hover:bg-[#257738] hover:text-white"
+                className="transition-colors shadow-sm  text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer mr-2 hover:bg-[#ced4da]"
               >
-                <div>Registrar Entrega</div>
+                <span className="font-semibold text-[#09090b]">Registrar Entrega</span>
               </button>
 
             </section>
