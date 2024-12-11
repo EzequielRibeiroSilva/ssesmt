@@ -127,7 +127,7 @@ const checkPendingAlerts = async () => {
   className={`inline-flex items-center justify-center h-9 px-4 py-2 text-sm  rounded-md transition-colors shadow-sm bg-[#257738] text-white ${
     hasPendingAlerts
       ? "animate-pulse bg-[#257738] text-white border-[#257738] font-semibold" // Estilo para pendências
-      : "bg-transparent text-[#257738] border-[#257738] font-semibold" // Estilo normal
+      : "bg-[#257738]  text-white border-[#257738] font-semibold" // Estilo normal
   }`}
   style={{
     borderWidth: "1px",
@@ -139,7 +139,7 @@ const checkPendingAlerts = async () => {
 
   <button
     onClick={handleLogout}
-    className="transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#ced4da]"
+    className="transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#FAFAFA]"
 
   >
     <span className="font-semibold text-[#09090b]">Sair</span>

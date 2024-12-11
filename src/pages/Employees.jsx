@@ -157,6 +157,19 @@ const Employees = () => {
     navigate(`/employees-epi-history/${id}`); // Redireciona para a página com o ID do colaborador
   };
 
+  // função para filtrar baseado no status
+  const handleFilter = (status) => {
+    const filtered = collaborators.filter(
+      (collaborator) => collaborator.status === status
+    );
+    setFilteredCollaborators(filtered);
+  };
+
+  const handleClearFilters = () => {
+    setFilteredCollaborators(collaborators); // Restaura todos os colaboradores
+  };
+
+
   return (
     <section>
       <section>
@@ -167,28 +180,34 @@ const Employees = () => {
         <section className="max-w-[1366px] mx-auto bg-white mt-[120px] ">
 
 
-          <Filters/>
+          <Filters
+            onFilter={handleFilter}
+            onClearFilters={handleClearFilters}
+          />
+
 
           {/* Ações */}
           <section className="flex items-center justify-between ">
 
-            <h1 className="font-semibold text-[#09090b]">
+            <h1 className="font-semibold text-[#09090b] flex items-center">
+              
+              <span className="font-semibold text-[#09090b] mr-2">{collaborators.length}</span>
               Colaboradores
             </h1>
 
             <section className="flex items-center justify-between ">
-            <SearchBar
-              onSearch={handleSearch}
-              placeholder="Pesquise um colaborador"
-            />
-            
-            
-            <button
-              onClick={openForm}
-              className="transition-colors shadow-sm text-base py-1 px-3 bg-transparent border-input border rounded-md  h-9 flex items-center md:text-sm hover:bg-[#ced4da]"
-            >
-              <span className="ml-2  font-semibold text-[#09090b]">Adicionar Colaborador</span>
-            </button>
+              <SearchBar
+                onSearch={handleSearch}
+                placeholder="Pesquise um colaborador"
+              />
+
+
+              <button
+                onClick={openForm}
+                className="transition-colors shadow-sm text-base py-1 px-3 bg-transparent border-input border rounded-md  h-9 flex items-center md:text-sm hover:bg-[#FAFAFA]"
+              >
+                <span className="ml-2  font-semibold text-[#09090b]">Adicionar Colaborador</span>
+              </button>
             </section>
           </section>
 
@@ -218,11 +237,11 @@ const Employees = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200 ">
-              {filteredCollaborators.map((colaborador) => (
+                {filteredCollaborators.map((colaborador) => (
                   <tr
                     key={colaborador.id}
                     onClick={() => handleCollaboratorClick(colaborador.id)} // Adiciona o evento de clique
-                    className="cursor-pointer hover:bg-[#ced4da]"
+                    className="cursor-pointer hover:bg-[#FAFAFA]"
                   >
                     <td className="text-left whitespace-nowrap py-4 pl-2 font-semibold text-[#09090b] ">
                       {colaborador.name}

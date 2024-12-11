@@ -294,18 +294,9 @@ const EmployeesEpiHistory = () => {
             </h1>
 
             <section className="flex items-center  sm:flex">
-
-              {/* <button
-                onClick={handleOpenHistoryModal}
-                className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out"
-              >
-                Histórico de Edições
-              </button> */}
-
-
               <button
                 onClick={handleOpenEditForm}
-                className="transition-colors shadow-sm  text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer mr-2 hover:bg-[#ced4da]"
+                className="transition-colors shadow-sm  text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer mr-2 hover:bg-[#FAFAFA]"
               >
                 <span className="font-semibold text-[#09090b]">Editar Colaborador</span>
               </button>
@@ -313,7 +304,7 @@ const EmployeesEpiHistory = () => {
 
               <button
                 onClick={() => generatePDF(recuperarConteudoParaPDF, personalizacao)}
-                className="transition-colors shadow-sm  text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer mr-2 hover:bg-[#ced4da]"
+                className="transition-colors shadow-sm  text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer mr-2 hover:bg-[#FAFAFA]"
               >
                 <span className="font-semibold text-[#09090b]">Gerar Ficha</span>
               </button>

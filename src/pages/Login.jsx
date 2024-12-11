@@ -37,6 +37,8 @@ const Login = () => {
       </div>
 
       <div className="flex flex-col items-center justify-center h-3/5 w-full max-w-sm p-6 bg-white rounded-lg shadow-lg">
+
+      
         <h2 className="text-center text-xl  font-semibold mb-4 text-gray-700">
           Seja bem-vindo ao SSESMT
         </h2>
@@ -46,7 +48,7 @@ const Login = () => {
 
         <form onSubmit={handleLogin} className="w-full">
           <div className="mb-4">
-            <label htmlFor="email" className="block text-sm text-gray-600 mb-2">Email</label>
+            <label htmlFor="email" className="block font-medium text-sm mb-2">Email</label>
             <input
               type="email"
               id="email"
@@ -59,7 +61,7 @@ const Login = () => {
           </div>
 
           <div className="mb-4">
-            <label htmlFor="password" className="block text-sm text-gray-600 mb-2">Senha</label>
+            <label htmlFor="password" className="block font-medium text-sm mb-2">Senha</label>
             <input
               type="password"
               id="password"

@@ -6,7 +6,6 @@ import { db } from "../firebase-config";
 // components
 import Header from "../components/Header";
 import SearchBar from "../components/SearchBar"; // Importa o componente de busca
-import Filters from "../components/Filters";
 
 
 
@@ -169,6 +168,9 @@ const Alerts = () => {
         );
     }
 
+
+
+
     return (
         <>
             <section>
@@ -179,13 +181,12 @@ const Alerts = () => {
 
             <section className="max-w-[1366px] mx-auto mt-28 px-4 ">
 
-                {/* Filtros */}
-                <Filters/>
-
-
-
                 <section className="flex items-center justify-between ">
-                    <h1 className="font-semibold text-[#09090b]">Pendências de EPI</h1>
+                    <h1 className="font-semibold text-[#09090b] flex items-center">
+                        
+                        <span className="font-semibold text-[#09090b] mr-2">{alerts.length}</span>
+                        Pendências de EPI
+                    </h1>
                     <div className="flex items-center justify-between">
 
                         <SearchBar
@@ -194,7 +195,7 @@ const Alerts = () => {
                         />
                         <button
                             onClick={markAsResolved}
-                            className="transition-colors shadow-sm text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#ced4da]"
+                            className="transition-colors shadow-sm text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#FAFAFA]"
                         >
                             <span className="font-semibold text-[#09090b]">Marcar como resolvido</span>
                         </button>
@@ -226,8 +227,8 @@ const Alerts = () => {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-200 ">
-                        {filteredAlerts.map((alert) => (
-                                <tr key={alert.id} className="cursor-pointer hover:bg-[#ced4da]"> 
+                            {filteredAlerts.map((alert) => (
+                                <tr key={alert.id} className="cursor-pointer hover:bg-[#FAFAFA]">
                                     <td className="py-2 pl-2">
                                         <input
                                             type="checkbox"
