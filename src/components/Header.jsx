@@ -13,12 +13,13 @@ const Header = () => {
 
   const handleLogout = async () => {
     try {
-      await auth.signOut(); // Aguarda a execução do logout
-      window.location.href = "/"; // Redireciona para a página de login
+      await auth.signOut(); // Realiza o logout no Firebase
+      navigate("/", { replace: true }); // Redireciona para login e limpa o histórico
     } catch (error) {
       console.error("Erro ao realizar logout:", error);
     }
   };
+  
 
   const handleLogoClick = () => {
     if (user?.type === "common") {
