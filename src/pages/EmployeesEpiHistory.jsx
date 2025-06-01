@@ -1,8 +1,8 @@
 import { useRef, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { doc, getDoc, collection, query, where, getDocs, orderBy, updateDoc, addDoc } from "firebase/firestore";
-import { db } from "../firebase-config";
 import { useAuth } from "../context/AuthContext";
+import { getEmployeeById, updateEmployee } from "../services/employee.service";
+import { getEmployeeDeliveries } from "../services/epi.service";
 
 import generatePDF, { Margin } from 'react-to-pdf';
 
@@ -19,7 +19,6 @@ const EmployeesEpiHistory = () => {
   const [loading, setLoading] = useState(true); // Controle de carregamento
   const [isRegisterFormOpen, setIsRegisterFormOpen] = useState(false); // Modal de registro
   const [deliveryHistory, setDeliveryHistory] = useState([]); // Histórico de entregas
-  const [cnpj, setCnpj] = useState(""); // CNPJ do usuário logado
   const { user } = useAuth(); // Usuário logado
   const recuperarConteudoParaPDF = () => document.getElementById('conteudo');
   const [isEditFormOpen, setIsEditFormOpen] = useState(false);
@@ -47,44 +46,27 @@ const EmployeesEpiHistory = () => {
   const handleSaveEditForm = async (e) => {
     e.preventDefault();
     try {
-      // Obter os dados atuais do colaborador
-      const docRef = doc(db, "collaborators", id);
-      const docSnap = await getDoc(docRef);
-      const currentData = docSnap.data();
+      // Preparar dados para atualização
+      const updateData = {
+        name: editFormData.name,
+        matricula: editFormData.matricula,
+        status: editFormData.status,
+        setor: editFormData.setor,
+        funcao: editFormData.funcao,
+        admissao: editFormData.admissao,
+      };
 
-      // Verificar alterações
-      const changes = {};
-      Object.keys(editFormData).forEach((key) => {
-        if (editFormData[key] !== currentData[key]) {
-          changes[key] = editFormData[key];
-        }
-      });
-
-      // Atualizar o colaborador somente se houver mudanças
-      if (Object.keys(changes).length > 0) {
-        await updateDoc(docRef, changes);
-        console.log("Colaborador atualizado com sucesso:", changes);
-
-        // Criar registro no histórico
-        const historyRef = collection(db, "collaboratorHistory");
-        const historyData = {
-          employeeId: id,
-          changes: changes,
-          timestamp: new Date(),
-          editedBy: user.uid,
-        };
-        await addDoc(historyRef, historyData);
-        console.log("Registro de histórico salvo com sucesso no Firestore:", historyData);
-      } else {
-        console.log("Nenhuma alteração detectada, nenhuma atualização realizada.");
-      }
+      // Atualizar o colaborador usando a API
+      await updateEmployee(id, updateData);
+      console.log("Colaborador atualizado com sucesso:", updateData);
 
       // Atualizar os dados locais
       await fetchEmployeeData();
       await fetchDeliveryHistory();
       setIsEditFormOpen(false);
     } catch (error) {
-      console.error("Erro ao atualizar colaborador ou salvar histórico:", error.message);
+      console.error("Erro ao atualizar colaborador:", error);
+      alert("Erro ao atualizar colaborador. Tente novamente.");
     }
   };
 
@@ -107,15 +89,9 @@ const EmployeesEpiHistory = () => {
   // Buscar dados do colaborador
   const fetchEmployeeData = async () => {
     try {
-      const docRef = doc(db, "collaborators", id);
-      const docSnap = await getDoc(docRef);
-
-      if (docSnap.exists()) {
-        setEmployee({ id: docSnap.id, ...docSnap.data() });
-        console.log("Dados do colaborador carregados:", docSnap.data());
-      } else {
-        console.error("Colaborador não encontrado.");
-      }
+      const employeeData = await getEmployeeById(id);
+      setEmployee(employeeData);
+      console.log("Dados do colaborador carregados:", employeeData);
     } catch (error) {
       console.error("Erro ao buscar dados do colaborador:", error);
     }
@@ -124,26 +100,18 @@ const EmployeesEpiHistory = () => {
 
   const fetchDeliveryHistory = async () => {
     try {
-      // Query para buscar entregas e devoluções de EPIs
-      const deliveryQuery = query(
-        collection(db, "equipmentDeliveries"),
-        where("employeeId", "==", id),
-        orderBy("deliveryDate", "desc") // Ordenar pela data de entrega no Firestore
-      );
+      // Buscar entregas e devoluções de EPIs usando a API
+      const deliveriesData = await getEmployeeDeliveries(id);
 
-      const deliverySnapshot = await getDocs(deliveryQuery);
-
-      // Mapeia os dados da coleção equipmentDeliveries
-      const deliveries = deliverySnapshot.docs.map((doc) => {
-        const data = doc.data();
-
+      // Mapeia os dados da API
+      const deliveries = deliveriesData.map((data) => {
         return {
-          id: doc.id,
-          equipmentCA: data.equipmentCA || "-", // C.A.
+          id: data.id,
+          equipmentCA: data.Equipment?.ca || "-", // C.A.
           quantity: data.quantity || "-", // Quantidade
-          description: data.description || "-", // Descrição
+          description: data.Equipment?.description || "-", // Descrição
           deliveryDate: data.deliveryDate
-            ? new Date(data.deliveryDate.seconds * 1000)
+            ? new Date(data.deliveryDate)
               .toISOString()
               .split("T")[0]
               .split("-")
@@ -151,7 +119,7 @@ const EmployeesEpiHistory = () => {
               .join("/")
             : "-", // Data de entrega
           nextReplacement: data.nextReplacement
-            ? new Date(data.nextReplacement.seconds * 1000)
+            ? new Date(data.nextReplacement)
               .toISOString()
               .split("T")[0]
               .split("-")
@@ -160,7 +128,7 @@ const EmployeesEpiHistory = () => {
             : "-", // Próxima Reposição
           signature: data.signature || null, // Assinatura (URL da imagem ou null)
           returnDate: data.returnDate
-            ? new Date(data.returnDate.seconds * 1000)
+            ? new Date(data.returnDate)
               .toISOString()
               .split("T")[0]
               .split("-")
@@ -169,22 +137,33 @@ const EmployeesEpiHistory = () => {
             : null, // Data de devolução
           deliveryType: data.returnDate ? "devolucao" : "entrega", // Tipo baseado em returnDate
 
-          // Adiciona o campo sortDate para ordenação precisa
-          sortDate: data.returnDate
-            ? data.returnDate.seconds * 1000 // Usa returnDate se for devolução
+          // Adiciona campos para ordenação mais precisa
+          createdAt: data.createdAt, // Data de criação do registro
+          sortDate: data.createdAt
+            ? new Date(data.createdAt).getTime() // Usa createdAt como prioridade principal
             : data.deliveryDate
-              ? data.deliveryDate.seconds * 1000 // Usa deliveryDate se for entrega
+              ? new Date(data.deliveryDate).getTime() // Fallback para deliveryDate
               : 0, // Valor padrão caso falte ambos
         };
       });
 
       // Ordena os registros por sortDate (mais recente primeiro)
+      // Como o backend já ordena por createdAt DESC, mantemos essa ordem
       deliveries.sort((a, b) => b.sortDate - a.sortDate);
 
       // Atualiza o estado com os dados formatados
       setDeliveryHistory(deliveries);
 
-      console.log("Histórico de entregas e devoluções (ordenado):", deliveries);
+      console.log("Histórico de entregas e devoluções (ordenado por createdAt):", deliveries);
+      console.log("Ordem dos registros (mais recente primeiro):",
+        deliveries.map(d => ({
+          id: d.id,
+          createdAt: d.createdAt,
+          deliveryDate: d.deliveryDate,
+          deliveryType: d.deliveryType,
+          description: d.description
+        }))
+      );
     } catch (error) {
       console.error("Erro ao buscar histórico de entregas e devoluções:", error);
     }
@@ -197,31 +176,7 @@ const EmployeesEpiHistory = () => {
 
 
 
-  // Buscar CNPJ do usuário logado
-  const fetchCnpj = async () => {
-    try {
-      if (user?.uid) {
-        console.log("Buscando CNPJ para o usuário:", user.email);
-        const q = query(collection(db, "users"), where("email", "==", user.email));
-        const querySnapshot = await getDocs(q);
 
-        if (!querySnapshot.empty) {
-          const userData = querySnapshot.docs[0].data();
-          setCnpj(userData.cnpj || "CNPJ não informado");
-          console.log("CNPJ carregado:", userData.cnpj);
-        } else {
-          setCnpj("CNPJ não encontrado");
-          console.warn("Nenhum CNPJ encontrado para o usuário:", user.email);
-        }
-      } else {
-        setCnpj("Usuário não identificado");
-        console.warn("Usuário não está definido ainda.");
-      }
-    } catch (error) {
-      setCnpj("Erro ao buscar CNPJ");
-      console.error("Erro ao buscar CNPJ:", error);
-    }
-  };
 
 
 
@@ -232,10 +187,6 @@ const EmployeesEpiHistory = () => {
         setLoading(true);
         await fetchEmployeeData();
         await fetchDeliveryHistory();
-
-        if (user?.uid) {
-          await fetchCnpj();
-        }
       } catch (error) {
         console.error("Erro ao carregar os dados:", error);
       } finally {
@@ -259,8 +210,14 @@ const EmployeesEpiHistory = () => {
 
   const handleSaveFormData = async (formData) => {
     console.log("Dados do formulário recebidos:", formData);
+
+    // Recarrega o histórico para garantir que o novo registro apareça no topo
     await fetchDeliveryHistory();
+
+    // Fecha o formulário
     setIsRegisterFormOpen(false);
+
+    console.log("Histórico atualizado após salvar novo registro");
   };
 
   if (loading) {
@@ -359,19 +316,19 @@ const EmployeesEpiHistory = () => {
                 <div className="w-[25%] h-full text-sm ml-2 border-r-[1px] border-black flex items-center text-center align-middle">
                   Admissão:{" "}
                   <span className="ml-2 font-bold text-sm text-center align-middle">
-                    {new Date(employee.admissao.seconds * 1000).toLocaleDateString()}
+                    {employee.admissao ? new Date(employee.admissao).toLocaleDateString('pt-BR') : '-'}
                   </span>
                 </div>
                 <div className="w-[25%] h-full text-sm ml-2 border-r-[1px] border-black flex items-center text-center align-middle">
                   Empresa:{" "}
                   <span className="ml-2 font-bold text-sm text-center align-middle">
-                    {user?.companyName || "Empresa não identificada"}
+                    {user?.company?.name || "Empresa não identificada"}
                   </span>
                 </div>
                 <div className="w-[50%] h-full text-sm ml-2 flex items-center text-center align-middle">
                   CNPJ:{" "}
                   <span className="ml-2 font-bold text-sm text-center align-middle">
-                    {cnpj || "Carregando..."}
+                    {user?.company?.cnpj || "CNPJ não informado"}
                   </span>
                 </div>
 
@@ -480,7 +437,7 @@ const EmployeesEpiHistory = () => {
           onClose={handleCloseRegisterForm}
           onSave={handleSaveFormData}
           employeeId={employee.id} // Passando o ID do colaborador
-          registeredBy={user.uid} // Passando o ID do usuário logado
+          registeredBy={user.id} // Passando o ID do usuário logado
         />
       )}
 

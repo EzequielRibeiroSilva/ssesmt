@@ -1,7 +1,6 @@
 import PropTypes from "prop-types";
 import { useState } from "react";
-import { doc, addDoc, collection } from "firebase/firestore";
-import { db } from "../firebase-config";
+import { createDelivery } from "../services/epi.service";
 import SignatureCanvas from "react-signature-canvas";
 
 const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) => {
@@ -26,7 +25,7 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
     console.log("Campos do formulário foram limpos.");
   };
 
-  const saveToFirestore = async (formData) => {
+  const saveToAPI = async (formData) => {
     if (!employeeId) {
         console.error("Erro: employeeId está indefinido.");
         alert("Erro ao salvar os dados. ID do colaborador não encontrado.");
@@ -34,19 +33,19 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
     }
 
     try {
-        console.log("Preparando dados para salvar no Firestore...");
-        const firestoreData = {
+        console.log("Preparando dados para salvar na API...");
+        const deliveryData = {
             employeeId,
-            deliveryDate: formData.data ? new Date(formData.data) : null,
+            deliveryDate: formData.data ? new Date(formData.data).toISOString() : null,
             equipmentCA: formData.ca,
             quantity: parseInt(formData.quantidade, 10),
             description: formData.descricao,
             nextReplacement: formData.proximaReposicao
-                ? new Date(formData.proximaReposicao)
+                ? new Date(formData.proximaReposicao).toISOString()
                 : null,
             returnDate:
                 formData.tipoMovimentacao === "devolucao"
-                    ? new Date(formData.data)
+                    ? new Date(formData.data).toISOString()
                     : null,
             signature: formData.assinatura,
             deliveryType: formData.tipoMovimentacao,
@@ -54,13 +53,13 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
             status: formData.tipoMovimentacao === "entrega" ? "pendente" : "resolvido", // Adiciona o campo status
         };
 
-        console.log("Dados formatados para Firestore:", firestoreData);
+        console.log("Dados formatados para API:", deliveryData);
 
-        const docRef = await addDoc(collection(db, "equipmentDeliveries"), firestoreData);
+        const result = await createDelivery(deliveryData);
 
-        console.log("Dados salvos com sucesso no Firestore com ID:", docRef.id);
+        console.log("Dados salvos com sucesso na API:", result);
     } catch (error) {
-        console.error("Erro ao salvar no Firestore:", error);
+        console.error("Erro ao salvar na API:", error);
         alert("Erro ao salvar os dados. Por favor, tente novamente.");
     }
 };
@@ -87,8 +86,8 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
       return;
     }
 
-    // Salvar no Firestore
-    await saveToFirestore(formData);
+    // Salvar na API
+    await saveToAPI(formData);
 
     // Passar os dados para o componente pai (caso necessário)
     onSave(formData);
