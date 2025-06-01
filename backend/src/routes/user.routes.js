@@ -1,0 +1,82 @@
+const express = require('express');
+const { body } = require('express-validator');
+const userController = require('../controllers/user.controller');
+const { authenticate, authorize } = require('../middleware/auth');
+const { validate } = require('../middleware/validate');
+
+const router = express.Router();
+
+// Get current user profile
+router.get(
+  '/profile',
+  authenticate,
+  userController.getProfile
+);
+
+// Update user profile
+router.put(
+  '/profile',
+  authenticate,
+  [
+    body('email').optional().isEmail().withMessage('Please provide a valid email'),
+    body('password').optional().isLength({ min: 6 }).withMessage('Password must be at least 6 characters')
+  ],
+  validate,
+  userController.updateProfile
+);
+
+// Create a new user (master only)
+router.post(
+  '/',
+  authenticate,
+  authorize('master'),
+  [
+    body('email').isEmail().withMessage('Please provide a valid email'),
+    body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
+    body('type').isIn(['master', 'common']).withMessage('Type must be either master or common'),
+    body('status').optional().isIn(['ativo', 'inativo']).withMessage('Status must be either ativo or inativo')
+  ],
+  validate,
+  userController.createUser
+);
+
+// Get all users (master only)
+router.get(
+  '/',
+  authenticate,
+  authorize('master'),
+  userController.getAllUsers
+);
+
+// Get user by ID (master only)
+router.get(
+  '/:id',
+  authenticate,
+  authorize('master'),
+  userController.getUserById
+);
+
+// Update user (master only)
+router.put(
+  '/:id',
+  authenticate,
+  authorize('master'),
+  [
+    body('email').optional().isEmail().withMessage('Please provide a valid email'),
+    body('password').optional().isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
+    body('type').optional().isIn(['master', 'common']).withMessage('Type must be either master or common'),
+    body('status').optional().isIn(['ativo', 'inativo']).withMessage('Status must be either ativo or inativo')
+  ],
+  validate,
+  userController.updateUser
+);
+
+// Delete user (master only)
+router.delete(
+  '/:id',
+  authenticate,
+  authorize('master'),
+  userController.deleteUser
+);
+
+module.exports = router;

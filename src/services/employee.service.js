@@ -1,0 +1,55 @@
+import api from './api';
+
+export const getAllEmployees = async () => {
+  try {
+    const response = await api.get('/employees');
+    return response.data.data;
+  } catch (error) {
+    throw error.response?.data?.message || error.message || 'Failed to fetch employees';
+  }
+};
+
+export const getEmployeeById = async (id) => {
+  try {
+    const response = await api.get(`/employees/${id}`);
+    return response.data.data;
+  } catch (error) {
+    throw error.response?.data?.message || error.message || 'Failed to fetch employee';
+  }
+};
+
+export const createEmployee = async (employeeData) => {
+  try {
+    const response = await api.post('/employees', employeeData);
+    return response.data.data;
+  } catch (error) {
+    throw error.response?.data?.message || error.message || 'Failed to create employee';
+  }
+};
+
+export const updateEmployee = async (id, employeeData) => {
+  try {
+    const response = await api.put(`/employees/${id}`, employeeData);
+    return response.data.data;
+  } catch (error) {
+    throw error.response?.data?.message || error.message || 'Failed to update employee';
+  }
+};
+
+export const deleteEmployee = async (id) => {
+  try {
+    const response = await api.delete(`/employees/${id}`);
+    return response.data;
+  } catch (error) {
+    throw error.response?.data?.message || error.message || 'Failed to delete employee';
+  }
+};
+
+export const getEmployeeHistory = async (id) => {
+  try {
+    const response = await api.get(`/employees/${id}/history`);
+    return response.data.data;
+  } catch (error) {
+    throw error.response?.data?.message || error.message || 'Failed to fetch employee history';
+  }
+};

@@ -1,0 +1,331 @@
+const { Equipment, EquipmentDelivery, Employee, Company, Alert } = require('../models');
+
+// Get all equipment
+exports.getAllEquipment = async (req, res, next) => {
+  try {
+    const equipment = await Equipment.findAll({
+      order: [['description', 'ASC']]
+    });
+
+    return res.status(200).json({
+      success: true,
+      count: equipment.length,
+      data: equipment
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Get equipment by ID
+exports.getEquipmentById = async (req, res, next) => {
+  try {
+    const equipment = await Equipment.findByPk(req.params.id);
+
+    if (!equipment) {
+      return res.status(404).json({
+        success: false,
+        message: 'Equipment not found'
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: equipment
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Create new equipment
+exports.createEquipment = async (req, res, next) => {
+  try {
+    const { ca, description } = req.body;
+
+    // Check if equipment with this CA already exists
+    const existingEquipment = await Equipment.findOne({ where: { ca } });
+    if (existingEquipment) {
+      return res.status(400).json({
+        success: false,
+        message: 'Equipment with this CA already exists'
+      });
+    }
+
+    // Create new equipment
+    const newEquipment = await Equipment.create({
+      ca,
+      description
+    });
+
+    return res.status(201).json({
+      success: true,
+      data: newEquipment
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Update equipment
+exports.updateEquipment = async (req, res, next) => {
+  try {
+    const { ca, description } = req.body;
+    const equipmentId = req.params.id;
+
+    // Find the equipment
+    const equipment = await Equipment.findByPk(equipmentId);
+    
+    if (!equipment) {
+      return res.status(404).json({
+        success: false,
+        message: 'Equipment not found'
+      });
+    }
+
+    // Check if updating CA to one that already exists
+    if (ca && ca !== equipment.ca) {
+      const existingEquipment = await Equipment.findOne({ where: { ca } });
+      if (existingEquipment) {
+        return res.status(400).json({
+          success: false,
+          message: 'Equipment with this CA already exists'
+        });
+      }
+    }
+
+    // Update equipment
+    const updateData = {};
+    if (ca) updateData.ca = ca;
+    if (description) updateData.description = description;
+
+    await equipment.update(updateData);
+
+    return res.status(200).json({
+      success: true,
+      data: equipment
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Delete equipment
+exports.deleteEquipment = async (req, res, next) => {
+  try {
+    const equipment = await Equipment.findByPk(req.params.id);
+    
+    if (!equipment) {
+      return res.status(404).json({
+        success: false,
+        message: 'Equipment not found'
+      });
+    }
+
+    // Check if equipment is in use
+    const deliveries = await EquipmentDelivery.findOne({
+      where: { EquipmentId: equipment.id }
+    });
+
+    if (deliveries) {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot delete equipment that is in use'
+      });
+    }
+
+    await equipment.destroy();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Equipment deleted successfully'
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Register equipment delivery
+exports.registerDelivery = async (req, res, next) => {
+  try {
+    const {
+      employeeId,
+      equipmentCA,
+      description,
+      deliveryDate,
+      quantity,
+      nextReplacement,
+      signature,
+      deliveryType,
+      status
+    } = req.body;
+
+    // Check if employee exists and belongs to user's company
+    const employee = await Employee.findByPk(employeeId);
+    if (!employee) {
+      return res.status(404).json({
+        success: false,
+        message: 'Employee not found'
+      });
+    }
+
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company || employee.CompanyId !== company.id) {
+      return res.status(403).json({
+        success: false,
+        message: 'You are not authorized to register deliveries for this employee'
+      });
+    }
+
+    // Find or create equipment by CA
+    let equipment = await Equipment.findOne({
+      where: { ca: equipmentCA }
+    });
+
+    if (!equipment) {
+      // Create new equipment if it doesn't exist
+      equipment = await Equipment.create({
+        ca: equipmentCA,
+        description: description
+      });
+      console.log('Created new equipment:', equipment.id);
+    }
+
+    // Create delivery record
+    const newDelivery = await EquipmentDelivery.create({
+      EmployeeId: employeeId,
+      EquipmentId: equipment.id,
+      deliveryDate: new Date(deliveryDate),
+      quantity,
+      nextReplacement: nextReplacement ? new Date(nextReplacement) : null,
+      returnDate: deliveryType === 'devolucao' ? new Date(deliveryDate) : null,
+      signature,
+      deliveryType,
+      registeredBy: req.user.id,
+      status: status || (deliveryType === 'devolucao' ? 'resolvido' : 'pendente')
+    });
+
+    // Create alert for future replacement if applicable
+    if (deliveryType === 'entrega' && nextReplacement) {
+      await Alert.create({
+        EmployeeId: employeeId,
+        EquipmentDeliveryId: newDelivery.id,
+        type: 'replacement',
+        dueDate: new Date(nextReplacement),
+        message: `EPI ${equipment.description} (CA: ${equipment.ca}) needs replacement`,
+        status: 'pending'
+      });
+    }
+
+    return res.status(201).json({
+      success: true,
+      data: newDelivery
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Get equipment deliveries for an employee
+exports.getEmployeeDeliveries = async (req, res, next) => {
+  try {
+    const { employeeId } = req.params;
+
+    // Check if employee exists and belongs to user's company
+    const employee = await Employee.findByPk(employeeId);
+    if (!employee) {
+      return res.status(404).json({
+        success: false,
+        message: 'Employee not found'
+      });
+    }
+
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company || employee.CompanyId !== company.id) {
+      return res.status(403).json({
+        success: false,
+        message: 'You are not authorized to view deliveries for this employee'
+      });
+    }
+
+    // Get all deliveries for this employee
+    const deliveries = await EquipmentDelivery.findAll({
+      where: { EmployeeId: employeeId },
+      include: [{ model: Equipment }],
+      order: [
+        // First order by createdAt (when the record was created) - most recent first
+        ['createdAt', 'DESC'],
+        // Then by deliveryDate as secondary sort
+        ['deliveryDate', 'DESC']
+      ]
+    });
+
+    return res.status(200).json({
+      success: true,
+      count: deliveries.length,
+      data: deliveries
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Update equipment delivery
+exports.updateDelivery = async (req, res, next) => {
+  try {
+    const { returnDate, status } = req.body;
+    const deliveryId = req.params.id;
+
+    // Find the delivery
+    const delivery = await EquipmentDelivery.findByPk(deliveryId, {
+      include: [{ model: Employee }]
+    });
+    
+    if (!delivery) {
+      return res.status(404).json({
+        success: false,
+        message: 'Delivery record not found'
+      });
+    }
+
+    // Check if user is authorized to update this delivery
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company || delivery.Employee.CompanyId !== company.id) {
+      return res.status(403).json({
+        success: false,
+        message: 'You are not authorized to update this delivery'
+      });
+    }
+
+    // Update delivery
+    const updateData = {};
+    if (returnDate) updateData.returnDate = new Date(returnDate);
+    if (status) updateData.status = status;
+
+    await delivery.update(updateData);
+
+    // If marking as returned/resolved, update any related alerts
+    if (status === 'resolvido') {
+      await Alert.update(
+        { status: 'resolved' },
+        { where: { EquipmentDeliveryId: delivery.id } }
+      );
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: delivery
+    });
+  } catch (error) {
+    next(error);
+  }
+};
