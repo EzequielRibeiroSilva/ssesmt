@@ -1,7 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { onAuthStateChanged, signOut } from "firebase/auth";
-import { auth, db } from "../firebase-config";
-import { doc, getDoc } from "firebase/firestore";
+import { getCurrentUser, logout } from "../services/auth.service";
 
 // Criação do contexto
 export const AuthContext = createContext();
@@ -12,38 +10,24 @@ export const AuthProvider = ({ children }) => {
   const [lastActiveTime, setLastActiveTime] = useState(Date.now());
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+    // Check if user is already logged in
+    try {
+      const currentUser = getCurrentUser();
       if (currentUser) {
-        try {
-          const userDoc = await getDoc(doc(db, "users", currentUser.uid));
-          if (userDoc.exists()) {
-            const userData = userDoc.data();
-            setUser({
-              ...currentUser,
-              type: userData.type,
-              companyName: userData.empresa || "Nome não disponível",
-            });
-          } else {
-            console.warn("Documento do usuário não encontrado.");
-            setUser(currentUser);
-          }
-        } catch (error) {
-          console.error("Erro ao buscar informações do usuário:", error);
-        }
-      } else {
-        setUser(null);
+        setUser(currentUser);
       }
+    } catch (error) {
+      console.error("Error getting current user:", error);
+    } finally {
       setLoading(false);
-    });
-
-    return () => unsubscribe();
+    }
   }, []);
 
-  // Monitorar a inatividade do usuário e deslogar após 5 minutos
+  // Monitorar a inatividade do usuário e deslogar após 10 minutos
   useEffect(() => {
     const intervalId = setInterval(() => {
       if (Date.now() - lastActiveTime >= 10 * 60 * 1000) { // 10 minutos
-        signOut(auth); // Deslogar o usuário
+        handleLogout(); // Deslogar o usuário
       }
     }, 1000); // Checar a cada segundo
 
@@ -69,8 +53,23 @@ export const AuthProvider = ({ children }) => {
     };
   }, []);
 
+  const handleLogout = async () => {
+    try {
+      await logout();
+      setUser(null);
+    } catch (error) {
+      console.error("Logout error:", error);
+      setUser(null);
+    }
+  };
+
+  const login = (userData) => {
+    setUser(userData);
+    setLastActiveTime(Date.now());
+  };
+
   return (
-    <AuthContext.Provider value={{ user, loading }}>
+    <AuthContext.Provider value={{ user, loading, login, logout: handleLogout }}>
       {children}
     </AuthContext.Provider>
   );

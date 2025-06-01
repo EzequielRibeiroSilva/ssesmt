@@ -1,38 +1,42 @@
 import { useState } from 'react';
-import { signInWithEmailAndPassword } from "firebase/auth";
 import { useNavigate } from "react-router-dom";
-import { auth, db } from '../firebase-config';
-import { doc, getDoc } from "firebase/firestore";
+import { login } from '../services/auth.service';
+import { useAuth } from '../context/AuthContext';
 
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
+  const { login: setAuthUser } = useAuth();
 
   const handleLogin = async (event) => {
     event.preventDefault();
-    try {
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
-      const user = userCredential.user;
-      const userDocRef = doc(db, "users", user.uid);
-      const userDoc = await getDoc(userDocRef);
+    setIsLoading(true);
 
-      if (userDoc.exists()) {
-        const userData = userDoc.data();
-        if (userData.type === "master") {
-          navigate("/master-dashboard");
-        } else if (userData.type === "common") {
-          navigate("/employees");
-        }
+    try {
+      const response = await login(email, password);
+      const { user } = response;
+
+      // Update auth context
+      setAuthUser(user);
+
+      // Navigate based on user type
+      if (user.type === "master") {
+        navigate("/master-dashboard");
+      } else if (user.type === "common") {
+        navigate("/employees");
       }
     } catch (error) {
-      alert("Erro ao realizar login: " + error.message);
+      alert("Erro ao realizar login: " + error);
+    } finally {
+      setIsLoading(false);
     }
   };
 
   return (
     <div className="h-screen flex flex-col items-center justify-center bg-gray-50">
-      <div className="h-1/5 flex items-center justify-center text-4xl font-bold text-[#257738] ">
+      <div className="h-1/5 flex items-center justify-center text-4xl font-bold text-green-700">
         <h1 className='font-sans'>SSESMT</h1>
       </div>
 
@@ -75,10 +79,11 @@ const Login = () => {
 
           <button
             type="submit"
-            className="w-full transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer mt-4 hover:bg-[#257738] hover:text-white"
+            disabled={isLoading}
+            className="w-full transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer mt-4 hover:bg-[#257738] hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
 
           >
-            Entrar
+            {isLoading ? 'Entrando...' : 'Entrar'}
           </button>
         </form>
 
