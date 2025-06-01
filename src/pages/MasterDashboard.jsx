@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
-import { createUserWithEmailAndPassword, sendPasswordResetEmail } from "firebase/auth";
-import { collection, getDocs, doc, setDoc } from "firebase/firestore";
-import { auth, db } from "../firebase-config";
+import { getAllUsers, createUser } from "../services/user.service";
+import { sendPasswordResetEmail } from "../services/auth.service";
 
 //components
 import Header from "../components/Header";
@@ -18,14 +17,16 @@ const MasterDashboard = () => {
   });
   const [successMessage, setSuccessMessage] = useState("");
 
-  // Fetch companies from Firestore
+  // Fetch companies from API
   const fetchCompanies = async () => {
-    const querySnapshot = await getDocs(collection(db, "users"));
-    const fetchedCompanies = querySnapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
-    }));
-    setCompanies(fetchedCompanies);
+    try {
+      const users = await getAllUsers();
+      // Filter only common users (companies)
+      const companies = users.filter(user => user.type === 'common');
+      setCompanies(companies);
+    } catch (error) {
+      console.error("Erro ao buscar empresas:", error);
+    }
   };
 
   useEffect(() => {
@@ -40,22 +41,16 @@ const MasterDashboard = () => {
   const handleSave = async (e) => {
     e.preventDefault();
     try {
-      const userCredential = await createUserWithEmailAndPassword(
-        auth,
-        formData.email,
-        formData.senha
-      );
-      const uid = userCredential.user.uid;
-
-      const companyDoc = {
-        empresa: formData.empresa,
-        cnpj: formData.cnpj,
+      const userData = {
         email: formData.email,
-        status: formData.status,
+        password: formData.senha,
         type: "common",
+        status: formData.status,
+        companyName: formData.empresa,
+        cnpj: formData.cnpj,
       };
-      await setDoc(doc(db, "users", uid), companyDoc);
 
+      await createUser(userData);
       await fetchCompanies();
 
       setFormData({
@@ -69,17 +64,17 @@ const MasterDashboard = () => {
       setSuccessMessage("Empresa criada com sucesso!");
       setTimeout(() => setSuccessMessage(""), 3000);
     } catch (error) {
-      console.error("Erro ao criar empresa:", error.message);
+      console.error("Erro ao criar empresa:", error);
       alert("Erro ao criar empresa. Verifique os dados e tente novamente.");
     }
   };
 
   const handleResetPassword = async (email) => {
     try {
-      await sendPasswordResetEmail(auth, email);
+      await sendPasswordResetEmail(email);
       alert("E-mail de redefinição de senha enviado com sucesso!");
     } catch (error) {
-      console.error("Erro ao enviar e-mail de redefinição de senha:", error.message);
+      console.error("Erro ao enviar e-mail de redefinição de senha:", error);
       alert("Erro ao enviar e-mail de redefinição de senha. Tente novamente.");
     }
   };
@@ -126,7 +121,7 @@ const MasterDashboard = () => {
               <tbody>
                 {companies.map((company) => (
                   <tr key={company.id}>
-                    <td className="py-4 pl-2 text-gray-900">{company.empresa}</td>
+                    <td className="py-4 pl-2 text-gray-900">{company.companyName || company.empresa}</td>
                     <td className="py-4 pl-2 text-gray-900">{company.cnpj}</td>
                     <td className="py-4 pl-2 text-gray-900">{company.email}</td>
                     <td className="py-4 pl-2 text-gray-900">{company.status}</td>
