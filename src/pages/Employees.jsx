@@ -1,10 +1,9 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom"; // Importar useNavigate para redirecionamento
-import { db } from "../firebase-config";
-import { collection, addDoc, getDocs, query, where } from "firebase/firestore"; // Incluímos o método 'query' e 'where'
 import { useAuth } from "../context/AuthContext";
+import { getAllEmployees, createEmployee } from "../services/employee.service";
 
-// components 
+// components
 import Header from "../components/Header";
 import AddCollaboratorForm from "../components/AddCollaboratorForm"; // Import do novo componente
 import SearchBar from "../components/SearchBar";
@@ -16,7 +15,7 @@ const Employees = () => {
   const [formData, setFormData] = useState({
     name: "",
     matricula: "",
-    status: "Ativo",
+    status: "ativo",
     setor: "",
     funcao: "",
     admissao: "",
@@ -41,7 +40,7 @@ const Employees = () => {
     setFormData({
       name: "",
       matricula: "",
-      status: "Ativo",
+      status: "ativo",
       setor: "",
       funcao: "",
       admissao: "",
@@ -57,7 +56,7 @@ const Employees = () => {
     });
   };
 
-  // Função para salvar colaborador no Firestore
+  // Função para salvar colaborador usando a API
   const saveCollaborator = async (e) => {
     e.preventDefault(); // Previne o comportamento padrão do formulário
 
@@ -74,9 +73,9 @@ const Employees = () => {
     }
 
     try {
-      // Verifica se o `user.uid` está disponível
-      if (!user?.uid) {
-        throw new Error("Usuário não autenticado. Não foi possível obter o UID.");
+      // Verifica se o usuário está autenticado
+      if (!user?.id) {
+        throw new Error("Usuário não autenticado.");
       }
 
       // Converte o campo `admissao` para uma data válida
@@ -85,59 +84,54 @@ const Employees = () => {
         throw new Error("Data de admissão inválida.");
       }
 
-      // Salva no Firestore
-      const docRef = await addDoc(collection(db, "collaborators"), {
-        userId: user.uid, // Relaciona o colaborador ao usuário autenticado
+      // Prepara os dados para envio
+      const employeeData = {
         name: formData.name,
         matricula: formData.matricula,
         status: formData.status,
         setor: formData.setor,
         funcao: formData.funcao,
-        admissao: admissaoDate,
-      });
+        admissao: admissaoDate.toISOString(),
+      };
 
-      // Atualiza localmente a lista de colaboradores
-      setCollaborators((prev) => [
-        ...prev,
-        {
-          id: docRef.id,
-          userId: user.uid,
-          ...formData,
-          admissao: admissaoDate, // Converta para objeto Date
-        },
-      ]);
+      // Salva usando a API
+      const newEmployee = await createEmployee(employeeData);
 
-      closeForm(); // Fecha o formulário
+      // Recarrega a lista completa da API para garantir sincronização
+      await fetchCollaborators();
+
+      // Fecha o formulário primeiro
+      closeForm();
+
+      // Mostra mensagem de sucesso
+      alert("Colaborador adicionado com sucesso!");
     } catch (error) {
-      console.error("Erro ao salvar colaborador:", error.message);
-      alert(`Erro ao salvar colaborador: ${error.message}`);
+      console.error("Erro ao salvar colaborador:", error);
+      alert(`Erro ao salvar colaborador: ${error}`);
     }
   };
 
-  // Função para buscar colaboradores do Firestore
+  // Função para buscar colaboradores da API
   const fetchCollaborators = async () => {
     try {
-      const q = query(
-        collection(db, "collaborators"),
-        where("userId", "==", user.uid) // Filtra os colaboradores pelo 'userId'
-      );
-      const querySnapshot = await getDocs(q);
+      const collaboratorsList = await getAllEmployees();
 
-      const collaboratorsList = querySnapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
+      // Convert date strings to Date objects for display
+      const processedList = collaboratorsList.map(collaborator => ({
+        ...collaborator,
+        admissao: new Date(collaborator.admissao)
       }));
 
-      setCollaborators(collaboratorsList);
-      setFilteredCollaborators(collaboratorsList); // Inicializa com todos os colaboradores
+      setCollaborators(processedList);
+      setFilteredCollaborators(processedList); // Inicializa com todos os colaboradores
     } catch (error) {
-      console.error("Erro ao buscar colaboradores:", error.message);
+      console.error("Erro ao buscar colaboradores:", error);
     }
   };
 
   // Busca os colaboradores ao carregar o componente
   useEffect(() => {
-    if (user?.uid) {
+    if (user?.id) {
       fetchCollaborators();
     }
   }, [user]);
@@ -261,7 +255,7 @@ const Employees = () => {
                     <td className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">
                       {colaborador.admissao instanceof Date
                         ? colaborador.admissao.toLocaleDateString()
-                        : new Date(colaborador.admissao.seconds * 1000).toLocaleDateString()}
+                        : new Date(colaborador.admissao).toLocaleDateString()}
                     </td>
 
                   </tr>

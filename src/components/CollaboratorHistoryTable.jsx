@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
 import PropTypes from "prop-types";
-import { collection, query, where, getDocs, orderBy } from "firebase/firestore";
-import { db } from "../firebase-config";
+import { getEmployeeHistory } from "../services/employee.service";
 
 const CollaboratorHistoryTable = ({ isOpen, employeeId, onClose }) => {
   const [history, setHistory] = useState([]);
@@ -10,28 +9,18 @@ const CollaboratorHistoryTable = ({ isOpen, employeeId, onClose }) => {
   useEffect(() => {
     const fetchHistory = async () => {
       try {
-        // Busca os dados da coleção `collaboratorHistory` para o colaborador
-        const historyQuery = query(
-          collection(db, "collaboratorHistory"),
-          where("employeeId", "==", employeeId),
-          orderBy("timestamp", "desc") // Ordena do mais recente ao mais antigo
-        );
-
-        const historySnapshot = await getDocs(historyQuery);
-        const historyData = historySnapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
-
+        // Busca o histórico do colaborador usando a API
+        const historyData = await getEmployeeHistory(employeeId);
         setHistory(historyData);
         setLoading(false);
       } catch (error) {
         console.error("Erro ao buscar histórico de edições:", error);
+        setHistory([]);
         setLoading(false);
       }
     };
 
-    if (isOpen) fetchHistory();
+    if (isOpen && employeeId) fetchHistory();
   }, [employeeId, isOpen]);
 
   if (!isOpen) return null; // Retorna null se o modal não estiver aberto
@@ -62,7 +51,7 @@ const CollaboratorHistoryTable = ({ isOpen, employeeId, onClose }) => {
                 <tr key={edit.id}>
                   <td className="border border-gray-300 px-4 py-2">
                     {edit.timestamp
-                      ? new Date(edit.timestamp.seconds * 1000).toLocaleString("pt-BR", {
+                      ? new Date(edit.timestamp).toLocaleString("pt-BR", {
                           dateStyle: "short",
                           timeStyle: "short",
                         })

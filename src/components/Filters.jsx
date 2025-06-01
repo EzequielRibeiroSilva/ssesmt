@@ -6,19 +6,19 @@ const Filters = ({ onFilter, onClearFilters }) => {
     <div>
       <section className="max-w-[1366px] flex items-center mb-[20px] h-[40px]">
         <button
-          onClick={() => onFilter("Ativo")}
+          onClick={() => onFilter("ativo")}
           className="mr-2 transition-colors shadow-sm text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#FAFAFA]"
         >
           <span className="font-semibold text-[#09090b]">Ativo</span>
         </button>
         <button
-          onClick={() => onFilter("Afastado")}
+          onClick={() => onFilter("afastado")}
           className="mr-2 transition-colors shadow-sm text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#FAFAFA]"
         >
           <span className="font-semibold text-[#09090b]">Afastado</span>
         </button>
         <button
-          onClick={() => onFilter("Desligado")}
+          onClick={() => onFilter("desligado")}
           className="mr-2 transition-colors shadow-sm text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#FAFAFA]"
         >
           <span className="font-semibold text-[#09090b]">Desligado</span>

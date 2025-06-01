@@ -60,9 +60,9 @@ const AddCollaboratorForm = ({
               className="flex items-center justify-between transition-colors shadow-sm text-base py-1 px-3 bg-transparent border-input border rounded-md w-full h-10 max-w-xs md:text-sm focus:outline-none"
               required
             >
-              <option value="Ativo">Ativo</option>
-              <option value="Afastado">Afastado</option>
-              <option value="Desligado">Desligado</option>
+              <option value="ativo">Ativo</option>
+              <option value="afastado">Afastado</option>
+              <option value="desligado">Desligado</option>
             </select>
           </div>
           <div className="mb-4">

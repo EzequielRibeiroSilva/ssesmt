@@ -38,9 +38,9 @@ const EditCollaboratorForm = ({
               className="flex items-center justify-between transition-colors shadow-sm text-base py-1 px-3 bg-transparent border-input border rounded-md w-full h-9 max-w-xs md:text-sm"
               required
             >
-              <option value="Ativo">Ativo</option>
-              <option value="Afastado">Afastado</option>
-              <option value="Desligado">Desligado</option>
+              <option value="ativo">Ativo</option>
+              <option value="afastado">Afastado</option>
+              <option value="desligado">Desligado</option>
             </select>
           </div>
 
