@@ -72,6 +72,91 @@ button:focus-visible {
 @tailwind components;
 @tailwind utilities;
 
+/* Variáveis CSS para compatibilidade com shadcn/ui */
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+    --primary: 222.2 47.4% 11.2%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 222.2 84% 4.9%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 210 40% 96%;
+    --accent-foreground: 222.2 84% 4.9%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 222.2 84% 4.9%;
+    --radius: 0.5rem;
+  }
+}
+
+/* Padronização de fontes para todo o projeto */
+@layer base {
+  * {
+    font-family: 'Inter', sans-serif;
+  }
+
+  /* Tamanho e peso padrão para todos os elementos */
+  body, p, span, div, td, th, input, textarea, select, button, label {
+    @apply text-sm font-medium;
+  }
+
+  /* Exceções específicas */
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-semibold;
+  }
+
+  /* Botões mantêm font-medium mas com text-sm */
+  button {
+    @apply text-sm font-medium;
+  }
+
+  /* Inputs e selects - Estilo padrão shadcn/ui */
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="number"],
+  input[type="search"],
+  input[type="tel"],
+  input[type="url"],
+  input[type="date"],
+  input[type="datetime-local"],
+  input[type="time"],
+  textarea,
+  select {
+    @apply flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors;
+    @apply file:border-0 file:bg-transparent file:text-sm file:font-medium;
+    @apply placeholder:text-muted-foreground;
+    @apply focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring;
+    @apply disabled:cursor-not-allowed disabled:opacity-50;
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+  }
+
+  /* Textarea específico - altura maior */
+  textarea {
+    @apply min-h-[60px] resize-y;
+  }
+
+  /* Select específico */
+  select {
+    @apply cursor-pointer;
+  }
+
+  /* Tabelas */
+  table, thead, tbody, tr, td, th {
+    @apply text-sm font-medium;
+  }
+}
+
 /* @media print {
   .print-area {
     display: block;
