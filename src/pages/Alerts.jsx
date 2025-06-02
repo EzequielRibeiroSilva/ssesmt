@@ -1,6 +1,6 @@
 import { useAuth } from "../context/AuthContext"; // Certifique-se de que o caminho está correto
-import { useEffect, useState } from "react";
-import { getAllAlerts, updateAlertStatus } from "../services/alert.service";
+import { useEffect, useState, useCallback } from "react";
+import { getAllAlerts, updateAlertStatus, deleteAlert } from "../services/alert.service";
 
 // components
 import Header from "../components/Header";
@@ -16,7 +16,7 @@ const Alerts = () => {
     const [loading, setLoading] = useState(true); // Controle de carregamento
     const [selectedAlerts, setSelectedAlerts] = useState([]); // Estado para armazenar os itens selecionados
 
-    const fetchAlerts = async () => {
+    const fetchAlerts = useCallback(async () => {
         try {
             if (!user) {
                 console.warn("Usuário não encontrado ou não logado.");
@@ -30,9 +30,22 @@ const Alerts = () => {
             const alertsData = await getAllAlerts();
 
             // Filtrar alertas pendentes (tanto 'pending' quanto 'pendente')
-            const pendingAlerts = alertsData.filter(alert =>
-                alert.status === 'pending' || alert.status === 'pendente'
-            );
+            // Alertas resolvidos são DELETADOS do banco, então só existem pendentes
+            const pendingAlerts = alertsData.filter(alert => {
+                const status = alert.status?.toLowerCase();
+                return status === 'pending' || status === 'pendente';
+            });
+
+            console.log(`📊 Total de alertas no banco: ${alertsData.length}`);
+            console.log(`📊 Alertas pendentes: ${pendingAlerts.length}`);
+
+            // Log dos status encontrados para debug
+            const statusCounts = {};
+            alertsData.forEach(alert => {
+                const status = alert.status?.toLowerCase() || 'sem_status';
+                statusCounts[status] = (statusCounts[status] || 0) + 1;
+            });
+            console.log("📊 Status dos alertas no banco:", statusCounts);
 
             // Data atual para calcular urgência
             const today = new Date();
@@ -98,30 +111,89 @@ const Alerts = () => {
         } finally {
             setLoading(false); // Finaliza o carregamento
         }
-    };
+    }, [user]);
 
 
 
 
     // Função para marcar os alertas selecionados como resolvidos
     const markAsResolved = async () => {
-        try {
-            console.log("Marcando alertas como resolvidos:", selectedAlerts);
-            for (const alertId of selectedAlerts) {
-                await updateAlertStatus(alertId, "resolvido");
-                console.log(`Alerta marcado como resolvido: ${alertId}`);
-            }
-            // Recarrega os alertas após a atualização
-            fetchAlerts();
-            // Limpa os alertas selecionados
-            setSelectedAlerts([]);
-        } catch (error) {
-            console.error("Erro ao marcar como resolvido:", error);
+        if (selectedAlerts.length === 0) {
+            console.log("Nenhum alerta selecionado");
+            return;
         }
+
+        console.log("=== INÍCIO markAsResolved ===");
+        console.log("IDs dos alertas selecionados:", selectedAlerts);
+
+        // 1. Salva os IDs selecionados e mostra detalhes dos colaboradores
+        const alertsToResolve = [...selectedAlerts];
+
+        // Mostra detalhes dos colaboradores que serão removidos
+        const selectedAlertDetails = alerts.filter(alert => alertsToResolve.includes(alert.id));
+        console.log("📋 COLABORADORES QUE SERÃO REMOVIDOS:");
+        selectedAlertDetails.forEach(alert => {
+            console.log(`- ID: ${alert.id} | Nome: ${alert.employeeName} | Matrícula: ${alert.employeeMatricula} | EPI: ${alert.equipmentDescription}`);
+        });
+
+        console.log(`Total de alertas antes: ${alerts.length}`);
+        console.log(`Alertas filtrados antes: ${filteredAlerts.length}`);
+
+        // 2. Remove imediatamente os alertas selecionados do estado local
+        const newAlerts = alerts.filter(alert => !alertsToResolve.includes(alert.id));
+        const newFilteredAlerts = filteredAlerts.filter(alert => !alertsToResolve.includes(alert.id));
+
+        console.log(`Alertas restantes: ${newAlerts.length}`);
+        console.log(`Alertas filtrados restantes: ${newFilteredAlerts.length}`);
+
+        // Mostra quais colaboradores restaram
+        console.log("📋 COLABORADORES QUE RESTARAM:");
+        newFilteredAlerts.forEach(alert => {
+            console.log(`- ID: ${alert.id} | Nome: ${alert.employeeName} | Matrícula: ${alert.employeeMatricula}`);
+        });
+
+        // 3. Atualiza os estados
+        setAlerts(newAlerts);
+        setFilteredAlerts(newFilteredAlerts);
+        setSelectedAlerts([]);
+
+        console.log("✅ Estados atualizados com sucesso!");
+
+        // 4. DELETA os alertas do banco de dados (pendência resolvida = não deve mais existir)
+        for (const alertId of alertsToResolve) {
+            try {
+                console.log(`🗑️ Tentando deletar alerta ${alertId}...`);
+                const result = await deleteAlert(alertId);
+                console.log(`✅ Alerta ${alertId} DELETADO com sucesso:`, result);
+            } catch (apiError) {
+                console.error(`❌ Erro ao deletar alerta ${alertId}:`, apiError);
+                console.error("Detalhes do erro:", apiError.response?.data || apiError.message);
+
+                // Se falhar ao deletar, tenta marcar como resolvido como fallback
+                try {
+                    console.log(`⚠️ Tentando fallback para alerta ${alertId}...`);
+                    await updateAlertStatus(alertId, "resolved");
+                    console.log(`⚠️ Fallback: Alerta ${alertId} marcado como resolved`);
+                } catch (fallbackError) {
+                    console.error(`❌ Erro no fallback para alerta ${alertId}:`, fallbackError);
+                }
+            }
+        }
+
+        console.log("=== FIM markAsResolved ===");
     };
 
     // Lida com a seleção de um alerta
     const toggleSelectAlert = (id) => {
+        const alert = alerts.find(a => a.id === id);
+        const isCurrentlySelected = selectedAlerts.includes(id);
+
+        if (isCurrentlySelected) {
+            console.log(`❌ DESMARCANDO: ${alert?.employeeName} (ID: ${id})`);
+        } else {
+            console.log(`✅ SELECIONANDO: ${alert?.employeeName} (ID: ${id}) - EPI: ${alert?.equipmentDescription}`);
+        }
+
         setSelectedAlerts((prev) =>
             prev.includes(id) ? prev.filter((alertId) => alertId !== id) : [...prev, id]
         );
@@ -129,8 +201,13 @@ const Alerts = () => {
 
     // Função para atualizar os alertas filtrados
     const handleSearch = (query) => {
+        console.log("=== handleSearch chamado ===");
+        console.log("Query:", query);
+        console.log("Alertas disponíveis:", alerts.length);
+
         setSearchQuery(query);
         if (!query) {
+            console.log("Query vazia - mostrando todos os alertas");
             setFilteredAlerts(alerts);
             return;
         }
@@ -142,6 +219,7 @@ const Alerts = () => {
                 alert.employeeRole?.toLowerCase().includes(lowerCaseQuery) ||
                 alert.employeeDepartment?.toLowerCase().includes(lowerCaseQuery)
         );
+        console.log("Alertas filtrados:", filtered.length);
         setFilteredAlerts(filtered);
     };
 
@@ -149,7 +227,27 @@ const Alerts = () => {
         if (!authLoading) {
             fetchAlerts();
         }
-    }, [authLoading]);
+    }, [authLoading, fetchAlerts]);
+
+    // Sincronizar filteredAlerts com alerts quando não há busca
+    useEffect(() => {
+        console.log("=== Estado alerts mudou ===");
+        console.log("Novos alerts:", alerts.length);
+        console.log("SearchQuery atual:", searchQuery);
+
+        // Se não há busca ativa, sincroniza filteredAlerts com alerts
+        if (!searchQuery || searchQuery.trim() === '') {
+            console.log("Sincronizando filteredAlerts com alerts (sem busca)");
+            setFilteredAlerts(alerts);
+        } else {
+            console.log("Há busca ativa, não sincronizando automaticamente");
+        }
+    }, [alerts, searchQuery]);
+
+    useEffect(() => {
+        console.log("=== Estado filteredAlerts mudou ===");
+        console.log("Novos filteredAlerts:", filteredAlerts.length);
+    }, [filteredAlerts]);
 
     if (authLoading || loading) {
         return (
@@ -170,11 +268,10 @@ const Alerts = () => {
 
 
 
-            <section className="max-w-[1366px] mx-auto mt-28 px-4 ">
-
-                <section className="flex flex-col space-y-4">
+            <section className="mt-28">
+                <section className="max-w-[1366px] mx-auto">
                     {/* Cabeçalho com estatísticas */}
-                    <div className="flex items-center justify-between">
+                    <section className="flex items-center justify-between">
                         <div className="flex items-center space-x-4">
                             <h1 className="text-[#09090b] text-xl">
                                 Pendências de EPI
@@ -202,7 +299,7 @@ const Alerts = () => {
                                 className={`transition-colors shadow-sm py-2 px-4 border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer ${
                                     selectedAlerts.length > 0
                                         ? 'bg-green-800 text-white border-green-800 hover:bg-green-700'
-                                        : 'bg-gray-100 text-gray-400 border-gray-300 cursor-not-allowed'
+                                        : ' border-gray-300 cursor-not-allowed'
                                 }`}
                             >
                                 <span>
@@ -210,38 +307,38 @@ const Alerts = () => {
                                 </span>
                             </button>
                         </div>
-                    </div>
-                </section>
+                    </section>
 
-                <div className="max-w-[1366px] mt-[20px] md:mt-[20px] border rounded-md">
-                    <table className="min-w-full divide-y-[1px] divide-gray-200 bg-white overflow-x-auto rounded-md">
-                        <thead className="ltr:text-left rtl:text-right">
-                            <tr>
-                                <th className="text-left whitespace-nowrap py-4 pl-2 text-gray-500">
+                    <section className="mt-6">
+                    <div className="rounded-md border">
+                    <table className="w-full">
+                        <thead>
+                            <tr className="border-b transition-colors hover:bg-muted/50">
+                                <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">
                                     <input
                                         type="checkbox"
                                         onChange={(e) =>
                                             setSelectedAlerts(
-                                                e.target.checked ? alerts.map((alert) => alert.id) : []
+                                                e.target.checked ? filteredAlerts.map((alert) => alert.id) : []
                                             )
                                         }
-                                        checked={selectedAlerts.length === alerts.length}
-                                        className="h-4 w-4 mt-2 ml-2"
+                                        checked={selectedAlerts.length === filteredAlerts.length && filteredAlerts.length > 0}
+                                        className="h-4 w-4"
                                     />
                                 </th>
-                                <th className="text-left whitespace-nowrap py-4 hidden md:table-cell text-gray-500">Colaborador</th>
-                                <th className="text-left whitespace-nowrap py-4 hidden md:table-cell text-gray-500">Matrícula</th>
-                                <th className="text-left whitespace-nowrap py-4 hidden md:table-cell text-gray-500">Setor</th>
-                                <th className="text-left whitespace-nowrap py-4 hidden md:table-cell text-gray-500">EPI (CA)</th>
-                                <th className="text-left whitespace-nowrap py-4 hidden md:table-cell text-gray-500">Qtd</th>
-                                <th className="text-left whitespace-nowrap py-4 hidden md:table-cell text-gray-500">Vencimento</th>
-                                <th className="text-left whitespace-nowrap py-4 hidden md:table-cell text-gray-500">Status</th>
+                                <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Colaborador</th>
+                                <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Matrícula</th>
+                                <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Setor</th>
+                                <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">EPI (CA)</th>
+                                <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Qtd</th>
+                                <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Vencimento</th>
+                                <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Status</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-200 ">
+                        <tbody>
                             {filteredAlerts.length === 0 ? (
                                 <tr>
-                                    <td colSpan="8" className="text-center py-8">
+                                    <td colSpan="8" className="p-4 text-center">
                                         <div className="flex flex-col items-center space-y-2">
                                             <span className="text-4xl">🎉</span>
                                             <span className="text-lg text-gray-600">
@@ -261,44 +358,44 @@ const Alerts = () => {
                                 filteredAlerts.map((alert) => (
                                 <tr
                                     key={alert.id}
-                                    className={`cursor-pointer hover:bg-[#FAFAFA] ${
+                                    className={`border-b transition-colors hover:bg-muted/50 ${
                                         selectedAlerts.includes(alert.id)
                                             ? 'bg-green-100 border-l-4 border-green-800'
-                                            : 'bg-white'
+                                            : ''
                                     }`}
                                 >
-                                    <td className="py-2 pl-2">
+                                    <td className="p-4 align-middle">
                                         <input
                                             type="checkbox"
                                             onChange={() => toggleSelectAlert(alert.id)}
                                             checked={selectedAlerts.includes(alert.id)}
-                                            className="h-4 w-4 mt-2 ml-2"
+                                            className="h-4 w-4"
                                         />
                                     </td>
-                                    <td className="text-left whitespace-nowrap py-4 text-[#09090b]">
+                                    <td className="p-4 align-middle font-medium">
                                         {alert.employeeName}
                                     </td>
-                                    <td className="text-left whitespace-nowrap py-4 text-gray-600">
+                                    <td className="p-4 align-middle no-capitalize">
                                         {alert.employeeMatricula}
                                     </td>
-                                    <td className="text-left whitespace-nowrap py-4 text-gray-600">
+                                    <td className="p-4 align-middle">
                                         {alert.employeeDepartment}
                                     </td>
-                                    <td className="text-left whitespace-nowrap py-4 text-[#09090b]">
+                                    <td className="p-4 align-middle">
                                         <div className="flex flex-col">
-                                            <span>{alert.equipmentDescription}</span>
-                                            <span className="text-xs text-gray-500">CA: {alert.equipmentCA}</span>
+                                            <span className="font-medium">{alert.equipmentDescription}</span>
+                                            <span className="text-xs text-gray-500 no-capitalize">CA: {alert.equipmentCA}</span>
                                         </div>
                                     </td>
-                                    <td className="text-left whitespace-nowrap py-4 text-gray-600">
+                                    <td className="p-4 align-middle no-capitalize">
                                         {alert.quantity}
                                     </td>
-                                    <td className="text-left whitespace-nowrap py-4 text-[#09090b]">
+                                    <td className="p-4 align-middle no-capitalize">
                                         {alert.nextReplacement
                                             ? new Date(alert.nextReplacement).toLocaleDateString('pt-BR')
                                             : "-"}
                                     </td>
-                                    <td className="text-left whitespace-nowrap py-4">
+                                    <td className="p-4 align-middle">
                                         <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs ${
                                             alert.urgencyStatus === 'overdue'
                                                 ? 'bg-green-100 text-green-800'
@@ -315,7 +412,9 @@ const Alerts = () => {
                         </tbody>
 
                     </table>
-                </div>
+                    </div>
+                    </section>
+                </section>
             </section>
         </>
     );

@@ -168,8 +168,8 @@ const Equipment = () => {
                 disabled={selectedEquipments.length === 0}
                 className={`transition-colors shadow-sm text-sm py-2 px-4 border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer mr-2 ${
                   selectedEquipments.length > 0
-                    ? 'bg-red-600 text-white border-red-600 hover:bg-red-700'
-                    : 'bg-gray-100 text-gray-400 border-gray-300 cursor-not-allowed'
+                    ? 'bg-green-800 text-white border-green-800 hover:bg-green-700'
+                    : ' border-gray-300 cursor-not-allowed'
                 }`}
               >
                 <span className="font-semibold">
@@ -187,56 +187,56 @@ const Equipment = () => {
 
           {/* Tabela */}
           <section className="mt-6">
-            <div className="overflow-x-auto">
-              <table className="min-w-full bg-white border border-gray-200">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th className="text-left whitespace-nowrap py-4 hidden md:table-cell">
+            <div className="rounded-md border">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b transition-colors hover:bg-muted/50">
+                    <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">
                       <input
                         type="checkbox"
                         onChange={toggleSelectAll}
                         checked={selectedEquipments.length === filteredEquipments.length && filteredEquipments.length > 0}
-                        className="h-4 w-4 mt-2 ml-2"
+                        className="h-4 w-4"
                       />
                     </th>
-                    <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">C.A.</th>
-                    <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">Descrição do EPI</th>
-                    <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">Tipo de Proteção</th>
-                    <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">Ações</th>
+                    <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">C.A.</th>
+                    <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Descrição do EPI</th>
+                    <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Tipo de Proteção</th>
+                    <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Ações</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-200">
+                <tbody>
                   {filteredEquipments.length > 0 ? (
                     filteredEquipments.map((equipment) => (
-                      <tr key={equipment.id} className="cursor-pointer hover:bg-[#FAFAFA]">
-                        <td className="py-2 pl-2">
+                      <tr key={equipment.id} className="border-b transition-colors hover:bg-muted/50">
+                        <td className="p-4 align-middle">
                           <input
                             type="checkbox"
                             onChange={() => toggleSelectEquipment(equipment.id)}
                             checked={selectedEquipments.includes(equipment.id)}
-                            className="h-4 w-4 mt-2 ml-2"
+                            className="h-4 w-4"
                           />
                         </td>
-                        <td className="text-left whitespace-nowrap py-4 font-semibold text-[#09090b]">
+                        <td className="p-4 align-middle no-capitalize font-medium">
                           {equipment.ca}
                         </td>
-                        <td className="text-left whitespace-nowrap py-4 font-semibold text-[#09090b]">
+                        <td className="p-4 align-middle font-medium">
                           {equipment.description}
                         </td>
-                        <td className="text-left whitespace-nowrap py-4 font-semibold text-gray-500">
+                        <td className="p-4 align-middle">
                           {equipment.protectionType || 'Não especificado'}
                         </td>
-                        <td className="text-left whitespace-nowrap py-4">
+                        <td className="p-4 align-middle">
                           <div className="flex items-center space-x-2">
                             <button
                               onClick={() => handleOpenEditForm(equipment)}
-                              className="text-blue-600 hover:text-blue-800 font-medium"
+                              className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-green-100 text-green-800 hover:bg-green-200 transition-colors"
                             >
                               Editar
                             </button>
                             <button
                               onClick={() => handleDeleteEquipment(equipment.id)}
-                              className="text-red-600 hover:text-red-800 font-medium"
+                              className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-green-100 text-green-800 hover:bg-green-200 transition-colors"
                             >
                               Excluir
                             </button>
@@ -246,7 +246,7 @@ const Equipment = () => {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan="5" className="text-center py-8">
+                      <td colSpan="5" className="p-4 text-center">
                         <div className="flex flex-col items-center space-y-2">
                           <span className="text-lg font-medium text-gray-600">
                             Nenhum EPI cadastrado

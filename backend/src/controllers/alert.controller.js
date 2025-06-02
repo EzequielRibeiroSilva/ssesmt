@@ -180,3 +180,44 @@ exports.updateAlertStatus = async (req, res, next) => {
     next(error);
   }
 };
+
+// Delete alert
+exports.deleteAlert = async (req, res, next) => {
+  try {
+    const alertId = req.params.id;
+
+    // Find the alert
+    const alert = await Alert.findByPk(alertId, {
+      include: [{ model: Employee }]
+    });
+
+    if (!alert) {
+      return res.status(404).json({
+        success: false,
+        message: 'Alert not found'
+      });
+    }
+
+    // Check if user is authorized to delete this alert
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company || alert.Employee.CompanyId !== company.id) {
+      return res.status(403).json({
+        success: false,
+        message: 'You are not authorized to delete this alert'
+      });
+    }
+
+    // Delete the alert
+    await alert.destroy();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Alert deleted successfully'
+    });
+  } catch (error) {
+    next(error);
+  }
+};

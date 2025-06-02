@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate, Link } from "react-router-dom";
 import { getAllAlerts } from "../services/alert.service";
@@ -28,7 +28,7 @@ const Header = () => {
 
 
   // Função para verificar pendências de EPIs (próximos do vencimento)
-const checkPendingAlerts = async () => {
+const checkPendingAlerts = useCallback(async () => {
   try {
     if (!user) {
       console.warn("Usuário não encontrado ou não logado.");
@@ -36,8 +36,17 @@ const checkPendingAlerts = async () => {
       return;
     }
 
+    console.log("🔍 Verificando pendências de EPIs...");
+
     // Buscar alertas pendentes usando o serviço
     const alerts = await getAllAlerts();
+    console.log(`📊 Total de alertas recebidos: ${alerts?.length || 0}`);
+
+    if (!alerts || alerts.length === 0) {
+      setHasPendingAlerts(false);
+      console.log("✅ Nenhum alerta encontrado");
+      return;
+    }
 
     // Data atual
     const today = new Date();
@@ -57,18 +66,27 @@ const checkPendingAlerts = async () => {
     });
 
     // Define o estado com base no resultado da consulta
-    setHasPendingAlerts(urgentAlerts.length > 0);
+    const hasPending = urgentAlerts.length > 0;
+    setHasPendingAlerts(hasPending);
 
-    console.log(`Verificação de pendências: ${urgentAlerts.length} EPIs próximos do vencimento (≤7 dias)`);
+    console.log(`📋 Pendências encontradas: ${urgentAlerts.length} EPIs próximos do vencimento (≤7 dias)`);
+    console.log(`🚨 Animação ativa: ${hasPending ? 'SIM' : 'NÃO'}`);
   } catch (error) {
-    console.error("Erro ao verificar pendências de EPIs:", error);
+    console.error("❌ Erro ao verificar pendências de EPIs:", error);
+    console.error("Detalhes do erro:", error.response?.data || error.message);
+
+    // Se for erro 401, não fazer logout automático aqui
+    if (error.response?.status === 401) {
+      console.warn("⚠️ Erro 401 - Token pode ter expirado, mas não forçando logout do Header");
+    }
+
     setHasPendingAlerts(false);
   }
-};
+}, [user]);
 
 
   // Função para buscar o CNPJ do usuário logado
-  const fetchCnpj = async () => {
+  const fetchCnpj = useCallback(async () => {
     try {
       if (user?.company) {
         // CNPJ should be available in user data from the backend
@@ -77,7 +95,7 @@ const checkPendingAlerts = async () => {
     } catch (error) {
       console.error("Erro ao buscar CNPJ:", error);
     }
-  };
+  }, [user]);
 
   useEffect(() => {
     if (user) {
@@ -92,7 +110,7 @@ const checkPendingAlerts = async () => {
       // Cleanup do interval quando o componente for desmontado
       return () => clearInterval(interval);
     }
-  }, [user]);
+  }, [user, checkPendingAlerts, fetchCnpj]);
 
   return (
     <header className="w-full fixed top-0 bg-white shadow z-10">
@@ -118,8 +136,8 @@ const checkPendingAlerts = async () => {
   to="/alerts"
   className={`inline-flex items-center justify-center h-9 px-4 py-2 rounded-md transition-all duration-300 shadow-sm border ${
     hasPendingAlerts
-      ? "bg-green-800 text-white border-green-800 blink-animation pending-button hover:bg-green-100 hover:text-green-800" // Estilo urgente com animação usando cores do tema
-      : "bg-green-800 text-white border-green-800 hover:bg-green-700" // Estilo normal com cor do tema
+      ? "bg-green-800 text-white  blink-animation pending-button hover:bg-green-100 hover:text-green-800" // Estilo urgente com animação usando cores do tema
+      : "bg-green-800 text-white  hover:bg-green-700" // Estilo normal com cor do tema
   }`}
   style={{
     borderWidth: "1px",

@@ -35,3 +35,12 @@ export const updateAlertStatus = async (id, status) => {
     throw error.response?.data?.message || error.message || 'Failed to update alert status';
   }
 };
+
+export const deleteAlert = async (id) => {
+  try {
+    const response = await api.delete(`/alerts/${id}`);
+    return response.data;
+  } catch (error) {
+    throw error.response?.data?.message || error.message || 'Failed to delete alert';
+  }
+};

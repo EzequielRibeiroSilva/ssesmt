@@ -206,53 +206,54 @@ const Employees = () => {
           </section>
 
           {/* tabela colaboradores */}
-          <div className="max-w-[1366px] mt-[20px] md:mt-[20px] border rounded-md">
-            <table className="min-w-full divide-y-[1px] divide-gray-200 bg-white text-sm overflow-x-auto rounded-md  ">
-              <thead className="ltr:text-left rtl:text-right ">
-                <tr>
-                  <th className="text-left whitespace-nowrap py-4 pl-2 font-semibold text-gray-500">
+          <section className="mt-6">
+            <div className="rounded-md border">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b transition-colors hover:bg-muted/50">
+                  <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">
                     Colaborador
                   </th>
-                  <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">
+                  <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">
                     Matrícula
                   </th>
-                  <th className="text-left whitespace-nowrap py-4 font-semibold text-gray-500">
+                  <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">
                     Status
                   </th>
-                  <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">
+                  <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">
                     Setor
                   </th>
-                  <th className="text-left whitespace-nowrap py-4  font-semibold text-gray-500">
+                  <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">
                     Função
                   </th>
-                  <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">
+                  <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">
                     Admissão
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200 ">
+              <tbody>
                 {filteredCollaborators.map((colaborador) => (
                   <tr
                     key={colaborador.id}
                     onClick={() => handleCollaboratorClick(colaborador.id)} // Adiciona o evento de clique
-                    className="cursor-pointer hover:bg-[#FAFAFA]"
+                    className="border-b transition-colors hover:bg-muted/50 cursor-pointer"
                   >
-                    <td className="text-left whitespace-nowrap py-4 pl-2 font-semibold text-[#09090b] ">
+                    <td className="p-4 align-middle font-medium">
                       {colaborador.name}
                     </td>
-                    <td className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">
+                    <td className="p-4 align-middle no-capitalize">
                       {colaborador.matricula}
                     </td>
-                    <td className="text-left whitespace-nowrap py-4 font-semibold text-[#09090b]">
+                    <td className="p-4 align-middle">
                       {colaborador.status}
                     </td>
-                    <td className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">
+                    <td className="p-4 align-middle">
                       {colaborador.setor}
                     </td>
-                    <td className="text-left whitespace-nowrap py-4 font-semibold text-[#09090b]">
+                    <td className="p-4 align-middle">
                       {colaborador.funcao}
                     </td>
-                    <td className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">
+                    <td className="p-4 align-middle no-capitalize">
                       {colaborador.admissao instanceof Date
                         ? colaborador.admissao.toLocaleDateString()
                         : new Date(colaborador.admissao).toLocaleDateString()}
@@ -262,7 +263,8 @@ const Employees = () => {
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+          </section>
         </section>
       </section>
 

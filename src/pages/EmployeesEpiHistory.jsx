@@ -72,6 +72,27 @@ const EmployeesEpiHistory = () => {
 
 
 
+  // Função para gerar PDF ocultando colunas específicas
+  const generatePDFWithHiddenColumns = () => {
+    // Seleciona todos os elementos com a classe hide-on-print
+    const elementsToHide = document.querySelectorAll('.hide-on-print');
+
+    // Oculta os elementos
+    elementsToHide.forEach(element => {
+      element.style.display = 'none';
+    });
+
+    // Gera o PDF
+    generatePDF(recuperarConteudoParaPDF, personalizacao);
+
+    // Restaura a visibilidade dos elementos após um pequeno delay
+    setTimeout(() => {
+      elementsToHide.forEach(element => {
+        element.style.display = '';
+      });
+    }, 1000);
+  };
+
   // Gera o pdf da ficha de EPI
   const personalizacao = {
     method: 'open',
@@ -133,16 +154,7 @@ const EmployeesEpiHistory = () => {
               .reverse()
               .join("/")
             : null,
-          // 7. Validade do EPI (NOVO)
-          expirationDate: data.expirationDate
-            ? new Date(data.expirationDate)
-              .toISOString()
-              .split("T")[0]
-              .split("-")
-              .reverse()
-              .join("/")
-            : "-",
-          // 8. Próxima Reposição
+          // 7. Próxima Reposição
           nextReplacement: data.nextReplacement
             ? new Date(data.nextReplacement)
               .toISOString()
@@ -151,7 +163,7 @@ const EmployeesEpiHistory = () => {
               .reverse()
               .join("/")
             : "-",
-          // 9. Assinatura do Colaborador
+          // 8. Assinatura do Colaborador
           signature: data.signature || null,
 
           // Campos auxiliares
@@ -278,7 +290,7 @@ const EmployeesEpiHistory = () => {
 
 
               <button
-                onClick={() => generatePDF(recuperarConteudoParaPDF, personalizacao)}
+                onClick={generatePDFWithHiddenColumns}
                 className="transition-colors shadow-sm  text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer mr-2 hover:bg-[#FAFAFA]"
               >
                 <span className="font-semibold text-[#09090b]">Gerar Ficha</span>
@@ -380,8 +392,7 @@ const EmployeesEpiHistory = () => {
                       <th className="border border-black px-2 py-1 w-16 text-center align-middle">Qtd</th>
                       <th className="border border-black px-2 py-1 w-24 text-center align-middle">Data Entrega</th>
                       <th className="border border-black px-2 py-1 w-24 text-center align-middle">Data Devolução</th>
-                      <th className="border border-black px-2 py-1 w-24 text-center align-middle">Validade do EPI</th>
-                      <th className="border border-black px-2 py-1 w-28 text-center align-middle">Próxima Reposição</th>
+                      <th className="border border-black px-2 py-1 w-28 text-center align-middle hide-on-print">Próxima Reposição</th>
                       <th className="border border-black px-2 py-1 w-48 text-center align-middle">Assinatura do Colaborador</th>
                     </tr>
                   </thead>
@@ -419,17 +430,12 @@ const EmployeesEpiHistory = () => {
                             {item.deliveryType === "devolucao" ? item.deliveryDate : (item.returnDate || '-')}
                           </td>
 
-                          {/* 7. Validade do EPI */}
-                          <td className="border border-black px-2 py-1 text-center align-middle">
-                            {item.expirationDate || '-'}
-                          </td>
-
-                          {/* 8. Próxima Reposição */}
-                          <td className="border border-black px-2 py-1 text-center align-middle">
+                          {/* 7. Próxima Reposição */}
+                          <td className="border border-black px-2 py-1 text-center align-middle hide-on-print">
                             {item.nextReplacement || '-'}
                           </td>
 
-                          {/* 9. Assinatura do Colaborador */}
+                          {/* 8. Assinatura do Colaborador */}
                           <td className="border border-black px-2 py-1 text-center align-middle">
                             {item.signature ? (
                               <img
@@ -445,7 +451,7 @@ const EmployeesEpiHistory = () => {
                       ))
                     ) : (
                       <tr>
-                        <td colSpan="9" className="text-center py-2">
+                        <td colSpan="7" className="text-center py-2">
                           Nenhum histórico encontrado.
                         </td>
                       </tr>

@@ -32,4 +32,11 @@ router.put(
   alertController.updateAlertStatus
 );
 
+// Delete alert
+router.delete(
+  '/:id',
+  authenticate,
+  alertController.deleteAlert
+);
+
 module.exports = router;

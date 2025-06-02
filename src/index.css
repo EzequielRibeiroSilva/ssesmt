@@ -151,9 +151,30 @@ button:focus-visible {
     @apply cursor-pointer;
   }
 
-  /* Tabelas */
-  table, thead, tbody, tr, td, th {
-    @apply text-sm font-medium;
+  /* Tabelas - Estilo básico */
+  table {
+    @apply w-full text-sm;
+  }
+
+  th {
+    @apply px-4 py-3 text-left font-medium text-muted-foreground;
+  }
+
+  td {
+    @apply px-4 py-3 align-middle;
+    text-transform: capitalize;
+  }
+
+  /* Exceções para campos que não devem ser capitalizados */
+  td.no-capitalize {
+    text-transform: none;
+  }
+}
+
+/* Estilos específicos para impressão/PDF */
+@media print {
+  .hide-on-print {
+    display: none !important;
   }
 }
 

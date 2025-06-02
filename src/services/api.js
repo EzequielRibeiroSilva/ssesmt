@@ -26,43 +26,54 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
-    
+
     // If the error is 401 and we haven't retried yet
-    if (error.response.status === 401 && !originalRequest._retry) {
+    if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
-      
+
+      console.log("🔄 Token expirado, tentando refresh...");
+
       try {
         // Try to refresh the token
         const refreshToken = localStorage.getItem('refreshToken');
         if (!refreshToken) {
-          // No refresh token, redirect to login
-          window.location.href = '/';
+          console.warn("⚠️ Sem refresh token disponível");
+          // No refresh token, mas não força logout imediatamente
+          // Deixa o AuthContext lidar com isso
           return Promise.reject(error);
         }
-        
+
         const response = await axios.post(`${API_URL}/auth/refresh-token`, {
           refreshToken
         });
-        
+
         const { accessToken, refreshToken: newRefreshToken } = response.data;
-        
+
         // Store the new tokens
         localStorage.setItem('token', accessToken);
         localStorage.setItem('refreshToken', newRefreshToken);
-        
+
+        console.log("✅ Token renovado com sucesso");
+
         // Retry the original request with the new token
         originalRequest.headers.Authorization = `Bearer ${accessToken}`;
         return axios(originalRequest);
       } catch (refreshError) {
-        // If refresh fails, redirect to login
+        console.error("❌ Falha ao renovar token:", refreshError);
+
+        // Se refresh falhar, limpa tokens mas NÃO força redirecionamento
+        // Deixa o AuthContext lidar com o logout
         localStorage.removeItem('token');
         localStorage.removeItem('refreshToken');
         localStorage.removeItem('user');
-        window.location.href = '/';
+
+        // Não força redirecionamento aqui - deixa o AuthContext decidir
+        // window.location.href = '/';
+
         return Promise.reject(refreshError);
       }
     }
-    
+
     return Promise.reject(error);
   }
 );
