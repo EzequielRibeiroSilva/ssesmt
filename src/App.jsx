@@ -6,6 +6,7 @@ import Employees from "./pages/Employees";
 import MasterDashboard from "./pages/MasterDashboard";
 import EmployeesEpiHistory from "./pages/EmployeesEpiHistory";
 import Alerts from "./pages/Alerts";
+import Equipment from "./pages/Equipment";
 
 const App = () => {
   return (
@@ -21,6 +22,7 @@ const App = () => {
             <Route path="/master-dashboard" element={<MasterDashboard />} />
             <Route path="/employees-epi-history/:id" element={<EmployeesEpiHistory />} />
             <Route path="/alerts" element={<Alerts />} />
+            <Route path="/equipment" element={<Equipment />} />
           </Route>
 
           {/* Rota fallback */}
