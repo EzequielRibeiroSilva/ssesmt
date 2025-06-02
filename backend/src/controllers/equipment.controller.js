@@ -45,13 +45,19 @@ const getEquipmentById = async (req, res) => {
 // Criar novo EPI
 const createEquipment = async (req, res) => {
   try {
+    console.log('=== CREATE EQUIPMENT REQUEST ===');
+    console.log('User:', req.user);
+    console.log('Body:', req.body);
+    console.log('Headers:', req.headers.authorization);
+
     const { ca, description, protectionType } = req.body;
 
     // Validações
     if (!ca || !description || !protectionType) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'C.A., descrição e tipo de proteção são obrigatórios' 
+      console.log('❌ Validação falhou - campos obrigatórios');
+      return res.status(400).json({
+        success: false,
+        message: 'C.A., descrição e tipo de proteção são obrigatórios'
       });
     }
 

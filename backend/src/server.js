@@ -16,6 +16,7 @@ const employeeRoutes = require('./routes/employee.routes');
 const epiRoutes = require('./routes/epi.routes');
 const alertRoutes = require('./routes/alert.routes');
 const equipmentRoutes = require('./routes/equipment.routes');
+const enhancedSignatureRoutes = require('./routes/enhancedSignature.routes');
 
 // Import database connection
 const { sequelize } = require('./models');
@@ -42,6 +43,7 @@ app.use('/api/employees', employeeRoutes);
 app.use('/api/epis', epiRoutes);
 app.use('/api/alerts', alertRoutes);
 app.use('/api/equipment', equipmentRoutes);
+app.use('/api/enhanced-signatures', enhancedSignatureRoutes);
 
 // Error handling middleware
 app.use((err, req, res, next) => {
