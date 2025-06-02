@@ -2,6 +2,8 @@ import PropTypes from "prop-types";
 import { useState, useEffect } from "react";
 import { createDelivery, getAllEquipment } from "../services/epi.service";
 import SignatureCanvas from "react-signature-canvas";
+import EnhancedSignaturePad from "./EnhancedSignaturePad";
+import enhancedSignatureService from "../services/enhancedSignatureService";
 
 const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) => {
   const [ca, setCa] = useState("");
@@ -16,6 +18,9 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
   const [showSignaturePad, setShowSignaturePad] = useState(false);
   const [signaturePadRef, setSignaturePadRef] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [useEnhancedSignature, setUseEnhancedSignature] = useState(true);
+  const [enhancedSignatureData, setEnhancedSignatureData] = useState(null);
+  const [deliveryId, setDeliveryId] = useState(null);
 
   // Carregar lista de EPIs ao montar o componente
   useEffect(() => {
@@ -67,7 +72,7 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
     if (!employeeId) {
         console.error("Erro: employeeId está indefinido.");
         alert("Erro ao salvar os dados. ID do colaborador não encontrado.");
-        return;
+        return null;
     }
 
     try {
@@ -95,9 +100,11 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
         const result = await createDelivery(deliveryData);
 
         console.log("Dados salvos com sucesso na API:", result);
+        return result; // Retornar o resultado para obter o ID
     } catch (error) {
         console.error("Erro ao salvar na API:", error);
         alert("Erro ao salvar os dados. Por favor, tente novamente.");
+        throw error;
     }
 };
 
@@ -117,20 +124,77 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
     console.log("Dados capturados pelo formulário:", formData);
 
     // Verifica campos obrigatórios antes de salvar
-    if (!formData.selectedEquipmentId || !formData.quantidade || !formData.data || !formData.assinatura) {
-      alert("Por favor, preencha todos os campos obrigatórios e forneça a assinatura.");
+    if (!formData.selectedEquipmentId || !formData.quantidade || !formData.data) {
+      alert("Por favor, preencha todos os campos obrigatórios.");
       console.log("Formulário incompleto:", formData);
       return;
     }
 
-    // Salvar na API
-    await saveToAPI(formData);
+    // Verificar se tem assinatura (tradicional ou avançada)
+    if (!formData.assinatura && !enhancedSignatureData) {
+      alert("Por favor, forneça a assinatura.");
+      return;
+    }
 
-    // Passar os dados para o componente pai (caso necessário)
-    onSave(formData);
+    try {
+      // Salvar entrega na API tradicional primeiro
+      const deliveryResult = await saveToAPI(formData);
 
-    // Fechar o formulário
-    onClose();
+      if (!deliveryResult || !deliveryResult.id) {
+        throw new Error("Falha ao criar entrega - ID não retornado");
+      }
+
+      console.log("✅ Entrega criada com ID:", deliveryResult.id);
+
+      // Se usou assinatura avançada, criar registro de assinatura avançada
+      if (useEnhancedSignature && enhancedSignatureData) {
+        console.log("🖋️ Criando registro de assinatura avançada...");
+
+        try {
+          // Usar os dados preparados da assinatura avançada
+          const signaturePayload = {
+            documentId: deliveryResult.id, // Agora temos o ID real da entrega
+            employeeId: employeeId,
+            signatureImage: enhancedSignatureData.signatureImage,
+            signatureType: tipoMovimentacao === "entrega" ? "delivery" : "return",
+            userRole: "common",
+            companyId: null
+          };
+
+          // Se temos dados de geolocalização e contexto da assinatura preparada
+          if (enhancedSignatureData.signatureData) {
+            signaturePayload.geolocationData = enhancedSignatureData.signatureData.currentLocation;
+            signaturePayload.deviceData = enhancedSignatureData.signatureData.deviceData;
+            signaturePayload.applicationData = enhancedSignatureData.signatureData.applicationData;
+          }
+
+          console.log("📤 Payload da assinatura avançada:", {
+            documentId: signaturePayload.documentId,
+            employeeId: signaturePayload.employeeId,
+            signatureType: signaturePayload.signatureType,
+            hasGeolocation: !!signaturePayload.geolocationData,
+            hasDeviceData: !!signaturePayload.deviceData
+          });
+
+          await enhancedSignatureService.createEnhancedSignature(signaturePayload);
+
+          console.log("✅ Assinatura avançada criada com sucesso");
+        } catch (enhancedError) {
+          console.warn("⚠️ Falha na assinatura avançada, mas entrega foi salva:", enhancedError);
+          // Não bloquear o processo se a assinatura avançada falhar
+        }
+      }
+
+      // Passar os dados para o componente pai (caso necessário)
+      onSave(formData);
+
+      // Fechar o formulário
+      onClose();
+
+    } catch (error) {
+      console.error("❌ Erro no processo de salvamento:", error);
+      // O erro já foi tratado em saveToAPI
+    }
   };
 
   const handleOpenSignaturePad = () => {
@@ -156,6 +220,51 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
     } else {
       alert("Por favor, forneça a assinatura antes de confirmar.");
     }
+  };
+
+  // Funções para assinatura avançada
+  const handleEnhancedSignatureComplete = (signatureResult) => {
+    console.log("✅ Assinatura avançada concluída:", signatureResult);
+
+    // Extrair a imagem da assinatura do resultado
+    const signatureImage = signatureResult.data?.signatureImage ||
+                          signatureResult.signatureImage ||
+                          signatureResult.data?.signature_image;
+
+    if (!signatureImage) {
+      console.error("❌ Imagem da assinatura não encontrada no resultado:", signatureResult);
+      alert("Erro: Imagem da assinatura não foi capturada corretamente.");
+      return;
+    }
+
+    // Armazenar dados da assinatura avançada
+    setEnhancedSignatureData({
+      signatureImage: signatureImage,
+      signatureId: signatureResult.data?.id,
+      timestamp: signatureResult.data?.timestamp,
+      coordinates: signatureResult.data?.coordinates,
+      confidenceScore: signatureResult.data?.confidenceScore || signatureResult.data?.confidence_score,
+      fullResult: signatureResult // Guardar resultado completo para debug
+    });
+
+    // Também definir a assinatura tradicional para compatibilidade
+    setAssinatura(signatureImage);
+
+    setShowSignaturePad(false);
+    console.log("✅ Dados da assinatura armazenados:", { signatureImage: signatureImage.substring(0, 50) + "..." });
+  };
+
+  const handleEnhancedSignatureError = (error) => {
+    console.error("❌ Erro na assinatura avançada:", error);
+    alert(`Erro na assinatura avançada: ${error.message}. Você pode usar a assinatura tradicional.`);
+    setUseEnhancedSignature(false);
+  };
+
+  const handleSignatureTypeChange = (enhanced) => {
+    setUseEnhancedSignature(enhanced);
+    setAssinatura(null);
+    setEnhancedSignatureData(null);
+    console.log(`Tipo de assinatura alterado para: ${enhanced ? 'avançada' : 'tradicional'}`);
   };
 
   return (
@@ -262,11 +371,64 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
           </div>
         )}
 
+        {/* Seletor de tipo de assinatura */}
+        <div className="mb-4">
+          <label className="block font-medium text-sm mb-2">Tipo de Assinatura</label>
+          <div className="flex items-center space-x-4 mb-2">
+            <div>
+              <input
+                type="radio"
+                id="enhanced"
+                name="signatureType"
+                checked={useEnhancedSignature}
+                onChange={() => handleSignatureTypeChange(true)}
+                className="text-[#257738] focus:ring-[#257738]"
+              />
+              <label htmlFor="enhanced" className="ml-2 text-sm">
+                Assinatura Avançada (Recomendado)
+              </label>
+            </div>
+            <div>
+              <input
+                type="radio"
+                id="traditional"
+                name="signatureType"
+                checked={!useEnhancedSignature}
+                onChange={() => handleSignatureTypeChange(false)}
+                className="text-[#257738] focus:ring-[#257738]"
+              />
+              <label htmlFor="traditional" className="ml-2 text-sm">
+                Assinatura Tradicional
+              </label>
+            </div>
+          </div>
+          <p className="text-xs text-gray-500">
+            {useEnhancedSignature
+              ? "Inclui timestamp, geolocalização e verificação de integridade"
+              : "Assinatura básica sem recursos avançados"
+            }
+          </p>
+        </div>
+
+        {/* Status da assinatura */}
+        {(assinatura || enhancedSignatureData) && (
+          <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-md">
+            <p className="text-sm text-green-700 font-medium">
+              ✅ Assinatura capturada
+              {enhancedSignatureData && (
+                <span className="ml-2 text-xs">
+                  (Assinatura Digital Avançada)
+                </span>
+              )}
+            </p>
+          </div>
+        )}
+
         <button
           onClick={handleOpenSignaturePad}
           className="w-full transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer mb-4"
         >
-          Pegar assinatura do colaborador
+          {useEnhancedSignature ? "Assinatura Avançada" : "Pegar assinatura do colaborador"}
         </button>
 
         <div className="flex items-center justify-end">
@@ -292,42 +454,56 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
       </div>
 
       {showSignaturePad && (
-        <div className="fixed inset-0 bg-gray-700 bg-opacity-0  flex items-center justify-center z-50">
-          <div className="bg-white p-4 rounded-md shadow-md w-[400px] h-[712px]">
-            <h2 className="mb-4 font-semibold text-[#09090b]">
-              Assinatura do Colaborador
+        <div className="fixed inset-0 bg-gray-700 bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white p-6 rounded-lg shadow-lg max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <h2 className="mb-4 font-semibold text-[#09090b] text-lg">
+              {useEnhancedSignature ? "Assinatura Digital Avançada" : "Assinatura do Colaborador"}
             </h2>
-            <SignatureCanvas
-              penColor="black"
-              canvasProps={{
-                width: 365,
-                height: 570,
-                className: "border rounded-md border-gray-600 border-r-8", // Adiciona borda direita mais grossa
-              }}
-              ref={(ref) => setSignaturePadRef(ref)}
-            />
 
+            {useEnhancedSignature ? (
+              <EnhancedSignaturePad
+                documentId={null} // Será preenchido após criar a entrega
+                employeeId={employeeId}
+                onSignatureComplete={handleEnhancedSignatureComplete}
+                onError={handleEnhancedSignatureError}
+                signatureType={tipoMovimentacao === "entrega" ? "delivery" : "return"}
+                userRole="common"
+                companyId={null}
+              />
+            ) : (
+              <>
+                <SignatureCanvas
+                  penColor="black"
+                  canvasProps={{
+                    width: 365,
+                    height: 300,
+                    className: "border rounded-md border-gray-300",
+                  }}
+                  ref={(ref) => setSignaturePadRef(ref)}
+                />
 
-            <div className="flex items-center justify-end mt-4">
-              <button
-                onClick={handleClearSignature}
-                button className="transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap- justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#ced4da] mr-2"
-              >
-                Limpar
-              </button>
-              <button
-                onClick={handleCloseSignaturePad}
-                button className="transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap- justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#ced4da] mr-2"
-              >
-                Fechar
-              </button>
-              <button
-                onClick={handleConfirmSignature}
-                button className="transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap- justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#ced4da]"
-              >
-                Confirmar
-              </button>
-            </div>
+                <div className="flex items-center justify-end mt-4 space-x-2">
+                  <button
+                    onClick={handleClearSignature}
+                    className="transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md hover:bg-gray-50"
+                  >
+                    Limpar
+                  </button>
+                  <button
+                    onClick={handleCloseSignaturePad}
+                    className="transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md hover:bg-gray-50"
+                  >
+                    Fechar
+                  </button>
+                  <button
+                    onClick={handleConfirmSignature}
+                    className="transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+                  >
+                    Confirmar
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

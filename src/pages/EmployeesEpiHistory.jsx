@@ -165,6 +165,10 @@ const EmployeesEpiHistory = () => {
             : "-",
           // 8. Assinatura do Colaborador
           signature: data.signature || null,
+          // 8.1. Informações de assinatura avançada
+          signatureType: data.signatureType || 'traditional', // 'traditional' ou 'advanced'
+          enhancedSignatureId: data.enhancedSignatureId || null,
+          signatureConfidenceScore: data.signatureConfidenceScore || null,
 
           // Campos auxiliares
           deliveryType: data.returnDate ? "devolucao" : "entrega",
@@ -436,12 +440,17 @@ const EmployeesEpiHistory = () => {
                           </td>
 
                           {/* 8. Assinatura do Colaborador */}
-                          <td className="border border-black px-2 py-1 text-center align-middle">
+                          <td className="border border-black px-2 py-1 text-center align-middle no-capitalize">
                             {item.signature ? (
                               <img
                                 src={item.signature}
                                 alt="Assinatura do Colaborador"
-                                className="h-20 w-auto object-contain mx-auto rotate-90"
+                                className="h-20 w-auto object-contain mx-auto"
+                                style={{
+                                  transform: 'rotate(deg)',
+                                  transformOrigin: 'center center',
+                                  display: 'block'
+                                }}
                               />
                             ) : (
                               "-"
