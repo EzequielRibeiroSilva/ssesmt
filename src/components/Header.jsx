@@ -158,6 +158,17 @@ const checkPendingAlerts = useCallback(async () => {
   EPIs
 </Link>
 
+<Link
+  to="/advanced-signatures"
+  className="inline-flex items-center justify-center h-9 px-4 py-2 rounded-md transition-colors shadow-sm border bg-blue-600 border-blue-600 hover:bg-blue-700 text-white"
+  style={{
+    borderWidth: "1px",
+  }}
+  title="Assinaturas Digitais Avançadas"
+>
+  🔒 Assinaturas
+</Link>
+
   <button
     onClick={handleLogout}
     className="transition-colors shadow-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#FAFAFA]"
