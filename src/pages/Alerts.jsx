@@ -176,18 +176,18 @@ const Alerts = () => {
                     {/* Cabeçalho com estatísticas */}
                     <div className="flex items-center justify-between">
                         <div className="flex items-center space-x-4">
-                            <h1 className="font-semibold text-[#09090b] text-xl">
+                            <h1 className="text-[#09090b] text-xl">
                                 Pendências de EPI
                             </h1>
                             <div className="flex items-center space-x-2">
-                                <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                                <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-gray-100 text-gray-800">
                                     Total: {alerts.length}
                                 </span>
-                                <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">
-                                    🚨 Vencidos: {alerts.filter(a => a.urgencyStatus === 'overdue').length}
+                                <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-green-100 text-green-800">
+                                    Vencidos: {alerts.filter(a => a.urgencyStatus === 'overdue').length}
                                 </span>
-                                <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-                                    ⚠️ Urgentes: {alerts.filter(a => a.urgencyStatus === 'urgent').length}
+                                <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-yellow-100 text-yellow-800">
+                                    Urgentes: {alerts.filter(a => a.urgencyStatus === 'urgent').length}
                                 </span>
                             </div>
                         </div>
@@ -199,13 +199,13 @@ const Alerts = () => {
                             <button
                                 onClick={markAsResolved}
                                 disabled={selectedAlerts.length === 0}
-                                className={`transition-colors shadow-sm text-sm py-2 px-4 border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer ${
+                                className={`transition-colors shadow-sm py-2 px-4 border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer ${
                                     selectedAlerts.length > 0
-                                        ? 'bg-green-600 text-white border-green-600 hover:bg-green-700'
+                                        ? 'bg-green-800 text-white border-green-800 hover:bg-green-700'
                                         : 'bg-gray-100 text-gray-400 border-gray-300 cursor-not-allowed'
                                 }`}
                             >
-                                <span className="font-semibold">
+                                <span>
                                     Marcar como resolvido ({selectedAlerts.length})
                                 </span>
                             </button>
@@ -214,10 +214,10 @@ const Alerts = () => {
                 </section>
 
                 <div className="max-w-[1366px] mt-[20px] md:mt-[20px] border rounded-md">
-                    <table className="min-w-full divide-y-[1px] divide-gray-200 bg-white text-sm overflow-x-auto rounded-md  ">
-                        <thead className="ltr:text-left rtl:text-right ">
+                    <table className="min-w-full divide-y-[1px] divide-gray-200 bg-white overflow-x-auto rounded-md">
+                        <thead className="ltr:text-left rtl:text-right">
                             <tr>
-                                <th className="text-left whitespace-nowrap py-4 pl-2 font-medium text-gray-500">
+                                <th className="text-left whitespace-nowrap py-4 pl-2 text-gray-500">
                                     <input
                                         type="checkbox"
                                         onChange={(e) =>
@@ -229,13 +229,13 @@ const Alerts = () => {
                                         className="h-4 w-4 mt-2 ml-2"
                                     />
                                 </th>
-                                <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">Colaborador</th>
-                                <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">Matrícula</th>
-                                <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">Setor</th>
-                                <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">EPI (CA)</th>
-                                <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">Qtd</th>
-                                <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">Vencimento</th>
-                                <th className="text-left whitespace-nowrap py-4 hidden md:table-cell font-semibold text-gray-500">Status</th>
+                                <th className="text-left whitespace-nowrap py-4 hidden md:table-cell text-gray-500">Colaborador</th>
+                                <th className="text-left whitespace-nowrap py-4 hidden md:table-cell text-gray-500">Matrícula</th>
+                                <th className="text-left whitespace-nowrap py-4 hidden md:table-cell text-gray-500">Setor</th>
+                                <th className="text-left whitespace-nowrap py-4 hidden md:table-cell text-gray-500">EPI (CA)</th>
+                                <th className="text-left whitespace-nowrap py-4 hidden md:table-cell text-gray-500">Qtd</th>
+                                <th className="text-left whitespace-nowrap py-4 hidden md:table-cell text-gray-500">Vencimento</th>
+                                <th className="text-left whitespace-nowrap py-4 hidden md:table-cell text-gray-500">Status</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-200 ">
@@ -244,12 +244,12 @@ const Alerts = () => {
                                     <td colSpan="8" className="text-center py-8">
                                         <div className="flex flex-col items-center space-y-2">
                                             <span className="text-4xl">🎉</span>
-                                            <span className="text-lg font-medium text-gray-600">
+                                            <span className="text-lg text-gray-600">
                                                 {alerts.length === 0
                                                     ? "Nenhuma pendência de EPI encontrada!"
                                                     : "Nenhum resultado encontrado para sua busca."}
                                             </span>
-                                            <span className="text-sm text-gray-500">
+                                            <span className="text-gray-500">
                                                 {alerts.length === 0
                                                     ? "Todos os EPIs estão em dia."
                                                     : "Tente ajustar os termos da pesquisa."}
@@ -262,9 +262,9 @@ const Alerts = () => {
                                 <tr
                                     key={alert.id}
                                     className={`cursor-pointer hover:bg-[#FAFAFA] ${
-                                        alert.urgencyStatus === 'overdue' ? 'bg-red-50 border-l-4 border-red-500' :
-                                        alert.urgencyStatus === 'urgent' ? 'bg-yellow-50 border-l-4 border-yellow-500' :
-                                        'bg-white'
+                                        selectedAlerts.includes(alert.id)
+                                            ? 'bg-green-100 border-l-4 border-green-800'
+                                            : 'bg-white'
                                     }`}
                                 >
                                     <td className="py-2 pl-2">
@@ -275,40 +275,37 @@ const Alerts = () => {
                                             className="h-4 w-4 mt-2 ml-2"
                                         />
                                     </td>
-                                    <td className="text-left whitespace-nowrap py-4 font-semibold text-[#09090b]">
+                                    <td className="text-left whitespace-nowrap py-4 text-[#09090b]">
                                         {alert.employeeName}
                                     </td>
-                                    <td className="text-left whitespace-nowrap py-4 font-medium text-gray-600">
+                                    <td className="text-left whitespace-nowrap py-4 text-gray-600">
                                         {alert.employeeMatricula}
                                     </td>
-                                    <td className="text-left whitespace-nowrap py-4 font-medium text-gray-600">
+                                    <td className="text-left whitespace-nowrap py-4 text-gray-600">
                                         {alert.employeeDepartment}
                                     </td>
-                                    <td className="text-left whitespace-nowrap py-4 font-semibold text-[#09090b]">
+                                    <td className="text-left whitespace-nowrap py-4 text-[#09090b]">
                                         <div className="flex flex-col">
                                             <span>{alert.equipmentDescription}</span>
                                             <span className="text-xs text-gray-500">CA: {alert.equipmentCA}</span>
                                         </div>
                                     </td>
-                                    <td className="text-left whitespace-nowrap py-4 font-medium text-gray-600">
+                                    <td className="text-left whitespace-nowrap py-4 text-gray-600">
                                         {alert.quantity}
                                     </td>
-                                    <td className="text-left whitespace-nowrap py-4 font-semibold text-[#09090b]">
+                                    <td className="text-left whitespace-nowrap py-4 text-[#09090b]">
                                         {alert.nextReplacement
                                             ? new Date(alert.nextReplacement).toLocaleDateString('pt-BR')
                                             : "-"}
                                     </td>
                                     <td className="text-left whitespace-nowrap py-4">
-                                        <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
+                                        <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs ${
                                             alert.urgencyStatus === 'overdue'
-                                                ? 'bg-red-100 text-red-800'
+                                                ? 'bg-green-100 text-green-800'
                                                 : alert.urgencyStatus === 'urgent'
                                                 ? 'bg-yellow-100 text-yellow-800'
                                                 : 'bg-green-100 text-green-800'
                                         }`}>
-                                            {alert.urgencyStatus === 'overdue' && '🚨 '}
-                                            {alert.urgencyStatus === 'urgent' && '⚠️ '}
-                                            {alert.urgencyStatus === 'normal' && '✅ '}
                                             {alert.urgencyLabel}
                                         </span>
                                     </td>

@@ -2,13 +2,14 @@
 @keyframes blink {
   0%, 50% {
     opacity: 1;
-    background-color: #dc2626; /* red-600 */
-    box-shadow: 0 0 10px rgba(220, 38, 38, 0.5);
+    background-color: #166534; /* green-800 - Cor principal do tema */
+    box-shadow: 0 0 10px rgba(22, 101, 52, 0.5);
   }
   51%, 100% {
-    opacity: 0.7;
-    background-color: #b91c1c; /* red-700 */
-    box-shadow: 0 0 20px rgba(220, 38, 38, 0.8);
+    opacity: 0.8;
+    background-color: #dcfce7; /* green-100 - Tom mais claro para o efeito de piscar */
+    color: #166534;
+    box-shadow: 0 0 20px rgba(220, 252, 231, 0.8);
   }
 }
 
@@ -16,11 +17,11 @@
 @keyframes softPulse {
   0%, 100% {
     transform: scale(1);
-    box-shadow: 0 0 5px rgba(220, 38, 38, 0.3);
+    box-shadow: 0 0 5px rgba(22, 101, 52, 0.3);
   }
   50% {
     transform: scale(1.05);
-    box-shadow: 0 0 15px rgba(220, 38, 38, 0.6);
+    box-shadow: 0 0 15px rgba(22, 101, 52, 0.6);
   }
 }
 

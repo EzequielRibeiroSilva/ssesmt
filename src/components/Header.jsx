@@ -99,7 +99,7 @@ const checkPendingAlerts = async () => {
       <div className="max-w-[1366px] mx-auto flex items-center justify-between px-10 py-4">
         {/* Nome do sistema */}
         <h1
-          className="text-2xl font-bold text-[#257738]"
+          className="text-2xl font-bold text-green-800"
           style={{ cursor: "pointer" }}
           onClick={handleLogoClick}
         >
@@ -109,33 +109,43 @@ const checkPendingAlerts = async () => {
         {/* Conteúdo do header */}
         <div className="flex items-center space-x-4">
   {user?.type === "common" && (
-    <span className="ml-2  font-semibold text-[#09090b]">
+    <span className="ml-2 text-[#09090b]">
       <span>{user.company?.name || "Nome da Empresa"}</span>
       <span className="ml-3"> {cnpj}</span>
     </span>
   )}
   <Link
   to="/alerts"
-  className={`inline-flex items-center justify-center h-9 px-4 py-2 text-sm rounded-md transition-all duration-300 shadow-sm font-semibold border ${
+  className={`inline-flex items-center justify-center h-9 px-4 py-2 rounded-md transition-all duration-300 shadow-sm border ${
     hasPendingAlerts
-      ? "bg-red-600 text-white border-red-600 blink-animation pending-button hover:bg-red-700" // Estilo urgente com animação
-      : "bg-[#257738] text-white border-[#257738] hover:bg-[#1e5a2b]" // Estilo normal
+      ? "bg-green-800 text-white border-green-800 blink-animation pending-button hover:bg-green-100 hover:text-green-800" // Estilo urgente com animação usando cores do tema
+      : "bg-green-800 text-white border-green-800 hover:bg-green-700" // Estilo normal com cor do tema
   }`}
   style={{
     borderWidth: "1px",
   }}
   title={hasPendingAlerts ? "Há EPIs próximos do vencimento (≤7 dias)" : "Verificar pendências de EPIs"}
 >
-  {hasPendingAlerts ? "⚠️ Pendências" : "Pendências"}
+  Pendências
 </Link>
 
+<Link
+  to="/equipment"
+  className="inline-flex items-center justify-center h-9 px-4 py-2 rounded-md transition-colors shadow-sm border bg-background border-input hover:bg-[#FAFAFA] text-[#09090b]"
+  style={{
+    borderWidth: "1px",
+  }}
+  title="Gerenciar EPIs cadastrados"
+>
+  EPIs
+</Link>
 
   <button
     onClick={handleLogout}
-    className="transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#FAFAFA]"
+    className="transition-colors shadow-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#FAFAFA]"
 
   >
-    <span className="font-semibold text-[#09090b]">Sair</span>
+    <span className="text-[#09090b]">Sair</span>
   </button>
 </div>
 
