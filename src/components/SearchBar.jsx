@@ -16,8 +16,7 @@ const SearchBar = ({ placeholder, onSearch }) => {
         type="text"
         value={searchTerm}
         onChange={handleInputChange}
-        className="flex items-center justify-between transition-colors shadow-sm text-base py-1 px-3 bg-transparent border-input border rounded-md w-[320px] h-9 max-w-xs md:text-sm mr-2 focus:outline-none"
-
+        className="w-[320px] max-w-xs mr-2"
         placeholder={placeholder}
       />
     </div>
