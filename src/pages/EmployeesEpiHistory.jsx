@@ -103,13 +103,19 @@ const EmployeesEpiHistory = () => {
       // Buscar entregas e devoluções de EPIs usando a API
       const deliveriesData = await getEmployeeDeliveries(id);
 
-      // Mapeia os dados da API
+      // Mapeia os dados da API com os novos campos
       const deliveries = deliveriesData.map((data) => {
         return {
           id: data.id,
-          equipmentCA: data.Equipment?.ca || "-", // C.A.
-          quantity: data.quantity || "-", // Quantidade
-          description: data.Equipment?.description || "-", // Descrição
+          // 1. C.A.
+          equipmentCA: data.Equipment?.ca || "-",
+          // 2. Descrição do EPI
+          description: data.Equipment?.description || "-",
+          // 3. Tipo de Proteção (NOVO)
+          protectionType: data.Equipment?.protectionType || "Não especificado",
+          // 4. Qtd
+          quantity: data.quantity || "-",
+          // 5. Data Entrega
           deliveryDate: data.deliveryDate
             ? new Date(data.deliveryDate)
               .toISOString()
@@ -117,16 +123,8 @@ const EmployeesEpiHistory = () => {
               .split("-")
               .reverse()
               .join("/")
-            : "-", // Data de entrega
-          nextReplacement: data.nextReplacement
-            ? new Date(data.nextReplacement)
-              .toISOString()
-              .split("T")[0]
-              .split("-")
-              .reverse()
-              .join("/")
-            : "-", // Próxima Reposição
-          signature: data.signature || null, // Assinatura (URL da imagem ou null)
+            : "-",
+          // 6. Data Devolução
           returnDate: data.returnDate
             ? new Date(data.returnDate)
               .toISOString()
@@ -134,16 +132,36 @@ const EmployeesEpiHistory = () => {
               .split("-")
               .reverse()
               .join("/")
-            : null, // Data de devolução
-          deliveryType: data.returnDate ? "devolucao" : "entrega", // Tipo baseado em returnDate
+            : null,
+          // 7. Validade do EPI (NOVO)
+          expirationDate: data.expirationDate
+            ? new Date(data.expirationDate)
+              .toISOString()
+              .split("T")[0]
+              .split("-")
+              .reverse()
+              .join("/")
+            : "-",
+          // 8. Próxima Reposição
+          nextReplacement: data.nextReplacement
+            ? new Date(data.nextReplacement)
+              .toISOString()
+              .split("T")[0]
+              .split("-")
+              .reverse()
+              .join("/")
+            : "-",
+          // 9. Assinatura do Colaborador
+          signature: data.signature || null,
 
-          // Adiciona campos para ordenação mais precisa
-          createdAt: data.createdAt, // Data de criação do registro
+          // Campos auxiliares
+          deliveryType: data.returnDate ? "devolucao" : "entrega",
+          createdAt: data.createdAt,
           sortDate: data.createdAt
-            ? new Date(data.createdAt).getTime() // Usa createdAt como prioridade principal
+            ? new Date(data.createdAt).getTime()
             : data.deliveryDate
-              ? new Date(data.deliveryDate).getTime() // Fallback para deliveryDate
-              : 0, // Valor padrão caso falte ambos
+              ? new Date(data.deliveryDate).getTime()
+              : 0,
         };
       });
 
@@ -356,46 +374,62 @@ const EmployeesEpiHistory = () => {
                 <table className="history-table w-full border-collapse border border-black text-sm text-center align-middle">
                   <thead>
                     <tr>
-                      <th className="border border-black px-2 py-1 w-24 text-center align-middle">C.A</th>
-                      <th className="border border-black px-2 py-1 w-24 text-center align-middle">Quantidade</th>
-                      <th className="border border-black px-2 py-1 w-96 text-center align-middle">Descrição</th>
-                      <th className="border border-black px-2 py-1 w-32 text-center align-middle">Data</th>
-                      <th className="border border-black px-2 py-1 w-40 text-center align-middle">Próxima Reposição</th>
-                      <th className="border border-black px-2 py-1 w-60 text-center align-middle">Assinatura</th>
+                      <th className="border border-black px-2 py-1 w-20 text-center align-middle">C.A.</th>
+                      <th className="border border-black px-2 py-1 w-64 text-center align-middle">Descrição do EPI</th>
+                      <th className="border border-black px-2 py-1 w-32 text-center align-middle">Tipo de Proteção</th>
+                      <th className="border border-black px-2 py-1 w-16 text-center align-middle">Qtd</th>
+                      <th className="border border-black px-2 py-1 w-24 text-center align-middle">Data Entrega</th>
+                      <th className="border border-black px-2 py-1 w-24 text-center align-middle">Data Devolução</th>
+                      <th className="border border-black px-2 py-1 w-24 text-center align-middle">Validade do EPI</th>
+                      <th className="border border-black px-2 py-1 w-28 text-center align-middle">Próxima Reposição</th>
+                      <th className="border border-black px-2 py-1 w-48 text-center align-middle">Assinatura do Colaborador</th>
                     </tr>
                   </thead>
                   <tbody>
                     {deliveryHistory.length > 0 ? (
                       deliveryHistory.map((item) => (
                         <tr key={item.id}>
-                          {/* C.A */}
+                          {/* 1. C.A. */}
                           <td className="border border-black px-2 py-1 text-center align-middle">
-                            {item.equipmentCA}
-                          </td>
-                          {/* Quantidade */}
-                          <td className="border border-black px-2 py-1 text-center align-middle">
-                            {item.quantity}
-                          </td>
-                          {/* Descrição */}
-                          <td className="border border-black px-2 py-1 text-center align-middle">
-                            {item.description}
-                          </td>
-                          {/* Data */}
-                          <td className="border border-black px-2 py-1 text-center align-middle">
-                            {item.deliveryDate} {/* Exibe a data de entrega */}
-                            {item.deliveryType === "devolucao" && ( // Se for devolução, exibe a mensagem abaixo
-                              <>
-                                <br />
-                                <span>Devolução</span>
-                              </>
-                            )}
+                            {item.equipmentCA || '-'}
                           </td>
 
-                          {/* Próxima Reposição */}
+                          {/* 2. Descrição do EPI */}
                           <td className="border border-black px-2 py-1 text-center align-middle">
-                            {item.nextReplacement}
+                            {item.description || '-'}
                           </td>
-                          {/* Assinatura */}
+
+                          {/* 3. Tipo de Proteção */}
+                          <td className="border border-black px-2 py-1 text-center align-middle">
+                            {item.protectionType || 'Não especificado'}
+                          </td>
+
+                          {/* 4. Qtd */}
+                          <td className="border border-black px-2 py-1 text-center align-middle">
+                            {item.quantity || '-'}
+                          </td>
+
+                          {/* 5. Data Entrega */}
+                          <td className="border border-black px-2 py-1 text-center align-middle">
+                            {item.deliveryType === "entrega" ? item.deliveryDate : '-'}
+                          </td>
+
+                          {/* 6. Data Devolução */}
+                          <td className="border border-black px-2 py-1 text-center align-middle">
+                            {item.deliveryType === "devolucao" ? item.deliveryDate : (item.returnDate || '-')}
+                          </td>
+
+                          {/* 7. Validade do EPI */}
+                          <td className="border border-black px-2 py-1 text-center align-middle">
+                            {item.expirationDate || '-'}
+                          </td>
+
+                          {/* 8. Próxima Reposição */}
+                          <td className="border border-black px-2 py-1 text-center align-middle">
+                            {item.nextReplacement || '-'}
+                          </td>
+
+                          {/* 9. Assinatura do Colaborador */}
                           <td className="border border-black px-2 py-1 text-center align-middle">
                             {item.signature ? (
                               <img
@@ -411,7 +445,7 @@ const EmployeesEpiHistory = () => {
                       ))
                     ) : (
                       <tr>
-                        <td colSpan="6" className="text-center py-2">
+                        <td colSpan="9" className="text-center py-2">
                           Nenhum histórico encontrado.
                         </td>
                       </tr>

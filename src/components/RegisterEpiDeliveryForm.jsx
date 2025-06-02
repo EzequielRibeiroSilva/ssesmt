@@ -1,23 +1,61 @@
 import PropTypes from "prop-types";
-import { useState } from "react";
-import { createDelivery } from "../services/epi.service";
+import { useState, useEffect } from "react";
+import { createDelivery, getAllEquipment } from "../services/epi.service";
 import SignatureCanvas from "react-signature-canvas";
 
 const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) => {
   const [ca, setCa] = useState("");
   const [quantidade, setQuantidade] = useState("");
-  const [descricao, setDescricao] = useState("");
+  const [selectedEquipmentId, setSelectedEquipmentId] = useState("");
+  const [selectedEquipment, setSelectedEquipment] = useState(null);
+  const [equipmentList, setEquipmentList] = useState([]);
   const [tipoMovimentacao, setTipoMovimentacao] = useState("entrega");
   const [data, setData] = useState("");
   const [proximaReposicao, setProximaReposicao] = useState("");
   const [assinatura, setAssinatura] = useState(null);
   const [showSignaturePad, setShowSignaturePad] = useState(false);
   const [signaturePadRef, setSignaturePadRef] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  // Carregar lista de EPIs ao montar o componente
+  useEffect(() => {
+    const fetchEquipment = async () => {
+      try {
+        setLoading(true);
+        const equipment = await getAllEquipment();
+        setEquipmentList(equipment);
+        console.log("EPIs carregados:", equipment);
+      } catch (error) {
+        console.error("Erro ao carregar EPIs:", error);
+        alert("Erro ao carregar lista de EPIs. Tente novamente.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchEquipment();
+  }, []);
+
+  // Função para lidar com a seleção de EPI
+  const handleEquipmentSelect = (equipmentId) => {
+    const equipment = equipmentList.find(eq => eq.id === equipmentId);
+    if (equipment) {
+      setSelectedEquipmentId(equipmentId);
+      setSelectedEquipment(equipment);
+      setCa(equipment.ca);
+      console.log("EPI selecionado:", equipment);
+    } else {
+      setSelectedEquipmentId("");
+      setSelectedEquipment(null);
+      setCa("");
+    }
+  };
 
   const handleClear = () => {
     setCa("");
     setQuantidade("");
-    setDescricao("");
+    setSelectedEquipmentId("");
+    setSelectedEquipment(null);
     setTipoMovimentacao("entrega");
     setData("");
     setProximaReposicao("");
@@ -37,9 +75,8 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
         const deliveryData = {
             employeeId,
             deliveryDate: formData.data ? new Date(formData.data).toISOString() : null,
-            equipmentCA: formData.ca,
+            equipmentId: formData.selectedEquipmentId, // Enviar o ID do equipamento
             quantity: parseInt(formData.quantidade, 10),
-            description: formData.descricao,
             nextReplacement: formData.proximaReposicao
                 ? new Date(formData.proximaReposicao).toISOString()
                 : null,
@@ -50,7 +87,7 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
             signature: formData.assinatura,
             deliveryType: formData.tipoMovimentacao,
             registeredBy,
-            status: formData.tipoMovimentacao === "entrega" ? "pendente" : "resolvido", // Adiciona o campo status
+            status: formData.tipoMovimentacao === "entrega" ? "pendente" : "resolvido",
         };
 
         console.log("Dados formatados para API:", deliveryData);
@@ -70,7 +107,7 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
     const formData = {
       ca,
       quantidade,
-      descricao,
+      selectedEquipmentId,
       tipoMovimentacao,
       data,
       proximaReposicao: tipoMovimentacao === "entrega" ? proximaReposicao : null,
@@ -80,7 +117,7 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
     console.log("Dados capturados pelo formulário:", formData);
 
     // Verifica campos obrigatórios antes de salvar
-    if (!formData.ca || !formData.quantidade || !formData.descricao || !formData.data || !formData.assinatura) {
+    if (!formData.selectedEquipmentId || !formData.quantidade || !formData.data || !formData.assinatura) {
       alert("Por favor, preencha todos os campos obrigatórios e forneça a assinatura.");
       console.log("Formulário incompleto:", formData);
       return;
@@ -128,15 +165,35 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
 
         <h2 className="mb-4 font-semibold text-[#09090b]">Registrar Entrega de EPI</h2>
 
-        <label className="block font-medium text-sm mb-2">C.A</label>
-        <input
-          type="text"
-          value={ca}
-          onChange={(e) => setCa(e.target.value)}
-          className="flex items-center justify-between transition-colors shadow-sm text-base py-1 px-3 bg-transparent border-input border rounded-md w-full h-9 max-w-xs md:text-sm focus:outline-none mb-4"
-          required
-          placeholder="Digite o C.A do equipamento"
-        />
+        <label className="block font-medium text-sm mb-2">Selecionar EPI</label>
+        {loading ? (
+          <div className="flex items-center justify-center py-2 mb-4">
+            <p className="text-sm text-gray-500">Carregando EPIs...</p>
+          </div>
+        ) : (
+          <select
+            value={selectedEquipmentId}
+            onChange={(e) => handleEquipmentSelect(e.target.value)}
+            className="flex items-center justify-between transition-colors shadow-sm text-base py-1 px-3 bg-transparent border-input border rounded-md w-full h-9 max-w-xs md:text-sm focus:outline-none mb-4"
+            required
+          >
+            <option value="">Selecione um EPI</option>
+            {equipmentList.map((equipment) => (
+              <option key={equipment.id} value={equipment.id}>
+                {equipment.ca} - {equipment.description}
+              </option>
+            ))}
+          </select>
+        )}
+
+        {selectedEquipment && (
+          <div className="mb-4 p-3 bg-gray-50 rounded-md border">
+            <p className="text-sm font-medium text-gray-700">EPI Selecionado:</p>
+            <p className="text-sm text-gray-600">C.A.: {selectedEquipment.ca}</p>
+            <p className="text-sm text-gray-600">Descrição: {selectedEquipment.description}</p>
+            <p className="text-sm text-gray-600">Tipo de Proteção: {selectedEquipment.protectionType || 'Não especificado'}</p>
+          </div>
+        )}
 
         <label className="block font-medium text-sm mb-2">Quantidade</label>
         <input
@@ -144,18 +201,8 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
           value={quantidade}
           onChange={(e) => setQuantidade(e.target.value)}
           className="flex items-center justify-between transition-colors shadow-sm text-base py-1 px-3 bg-transparent border-input border rounded-md w-full h-9 max-w-xs md:text-sm focus:outline-none mb-4"
-                  required
+          required
           placeholder="Digite a quantidade"
-        />
-
-        <label className="block font-medium text-sm mb-2">Descrição</label>
-        <input
-          type="text"
-          value={descricao}
-          onChange={(e) => setDescricao(e.target.value)}
-          className="flex items-center justify-between transition-colors shadow-sm text-base py-1 px-3 bg-transparent border-input border rounded-md w-full h-9 max-w-xs md:text-sm focus:outline-none mb-4"
-                  required
-          placeholder="Descrição do equipamento"
         />
 
         <label className="block font-medium text-sm mb-2">
