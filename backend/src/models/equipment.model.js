@@ -14,6 +14,12 @@ module.exports = (sequelize) => {
     description: {
       type: DataTypes.STRING,
       allowNull: false
+    },
+    protectionType: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      defaultValue: 'Não especificado',
+      comment: 'Tipo de proteção oferecida pelo EPI (ex: Proteção da cabeça, Proteção auditiva, etc.)'
     }
   }, {
     timestamps: true

@@ -46,15 +46,6 @@ router.delete(
 router.post(
   '/delivery',
   authenticate,
-  [
-    body('employeeId').isUUID().withMessage('Valid employee ID is required'),
-    body('equipmentCA').notEmpty().withMessage('Equipment CA is required'),
-    body('description').notEmpty().withMessage('Equipment description is required'),
-    body('deliveryDate').isISO8601().withMessage('Valid delivery date is required'),
-    body('quantity').isInt({ min: 1 }).withMessage('Quantity must be at least 1'),
-    body('deliveryType').isIn(['entrega', 'devolucao']).withMessage('Delivery type must be either entrega or devolucao')
-  ],
-  validate,
   epiController.registerDelivery
 );
 

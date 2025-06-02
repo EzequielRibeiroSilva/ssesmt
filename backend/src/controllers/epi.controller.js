@@ -148,8 +148,13 @@ exports.deleteEquipment = async (req, res, next) => {
 // Register equipment delivery
 exports.registerDelivery = async (req, res, next) => {
   try {
+    console.log('=== REGISTER DELIVERY REQUEST ===');
+    console.log('Request body:', JSON.stringify(req.body, null, 2));
+    console.log('Request headers:', req.headers);
+
     const {
       employeeId,
+      equipmentId,
       equipmentCA,
       description,
       deliveryDate,
@@ -180,18 +185,37 @@ exports.registerDelivery = async (req, res, next) => {
       });
     }
 
-    // Find or create equipment by CA
-    let equipment = await Equipment.findOne({
-      where: { ca: equipmentCA }
-    });
+    // Find equipment by ID (new approach) or by CA (legacy support)
+    let equipment;
 
-    if (!equipment) {
-      // Create new equipment if it doesn't exist
-      equipment = await Equipment.create({
-        ca: equipmentCA,
-        description: description
+    if (equipmentId) {
+      // New approach: use equipmentId directly
+      equipment = await Equipment.findByPk(equipmentId);
+      if (!equipment) {
+        return res.status(404).json({
+          success: false,
+          message: 'Equipment not found'
+        });
+      }
+    } else if (equipmentCA) {
+      // Legacy approach: find or create by CA
+      equipment = await Equipment.findOne({
+        where: { ca: equipmentCA }
       });
-      console.log('Created new equipment:', equipment.id);
+
+      if (!equipment) {
+        // Create new equipment if it doesn't exist
+        equipment = await Equipment.create({
+          ca: equipmentCA,
+          description: description
+        });
+        console.log('Created new equipment:', equipment.id);
+      }
+    } else {
+      return res.status(400).json({
+        success: false,
+        message: 'Either equipmentId or equipmentCA is required'
+      });
     }
 
     // Create delivery record
