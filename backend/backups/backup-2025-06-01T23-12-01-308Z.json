@@ -1,0 +1,103 @@
+{
+  "timestamp": "2025-06-01T23:12:01.386Z",
+  "version": "1.0.0",
+  "data": {
+    "users": [
+      {
+        "id": "d39e3a19-a0b3-4c01-958f-f4a35eb7647e",
+        "email": "admin@ssesmt.com",
+        "password": "$2b$10$hYjddiPbnl7XZSh9.AgQX.O1U9TWKs0gfaXiJ2yQlt.hiXDLa2516",
+        "type": "master",
+        "status": "ativo",
+        "createdAt": "2025-06-01T23:05:01.010Z",
+        "updatedAt": "2025-06-01T23:05:01.010Z",
+        "Company": {
+          "id": "d9e7314f-c2f6-485a-93a3-cab17f4d1765",
+          "name": "SSESMT Admin",
+          "cnpj": "00000000000000",
+          "status": "ativo",
+          "createdAt": "2025-06-01T23:05:01.149Z",
+          "updatedAt": "2025-06-01T23:05:01.149Z",
+          "UserId": "d39e3a19-a0b3-4c01-958f-f4a35eb7647e"
+        }
+      },
+      {
+        "id": "6d9e0fb6-47c0-4557-98db-fd3d2d2d2197",
+        "email": "behringer@example.com",
+        "password": "$2b$10$33M.XJEqbczh6LvcGbFF1eQu115cnBWQMqC2pwrqXMtuDBKiP/Ls.",
+        "type": "common",
+        "status": "ativo",
+        "createdAt": "2025-06-01T23:05:01.154Z",
+        "updatedAt": "2025-06-01T23:05:01.154Z",
+        "Company": {
+          "id": "e59e0566-dbd4-4082-9d3a-77e2aada0a15",
+          "name": "Empresa behringer",
+          "cnpj": "72209944273019",
+          "status": "ativo",
+          "createdAt": "2025-06-01T23:05:01.259Z",
+          "updatedAt": "2025-06-01T23:05:01.259Z",
+          "UserId": "6d9e0fb6-47c0-4557-98db-fd3d2d2d2197"
+        }
+      },
+      {
+        "id": "4cb91233-d1ab-4fe8-8ac2-6afca409d873",
+        "email": "usuario@empresa.com",
+        "password": "$2b$10$S4IVWiAqHS2vex5GWTgRhuilXOaNI77JWh1zfqIXvIXkj26K4QXqO",
+        "type": "common",
+        "status": "ativo",
+        "createdAt": "2025-06-01T23:05:01.262Z",
+        "updatedAt": "2025-06-01T23:05:01.262Z",
+        "Company": {
+          "id": "6c3b60c6-5ff2-43b6-952a-c73ad4f12ddf",
+          "name": "Empresa Teste",
+          "cnpj": "12345678901234",
+          "status": "ativo",
+          "createdAt": "2025-06-01T23:05:01.367Z",
+          "updatedAt": "2025-06-01T23:05:01.367Z",
+          "UserId": "4cb91233-d1ab-4fe8-8ac2-6afca409d873"
+        }
+      }
+    ],
+    "companies": [
+      {
+        "id": "d9e7314f-c2f6-485a-93a3-cab17f4d1765",
+        "name": "SSESMT Admin",
+        "cnpj": "00000000000000",
+        "status": "ativo",
+        "createdAt": "2025-06-01T23:05:01.149Z",
+        "updatedAt": "2025-06-01T23:05:01.149Z",
+        "UserId": "d39e3a19-a0b3-4c01-958f-f4a35eb7647e"
+      },
+      {
+        "id": "e59e0566-dbd4-4082-9d3a-77e2aada0a15",
+        "name": "Empresa behringer",
+        "cnpj": "72209944273019",
+        "status": "ativo",
+        "createdAt": "2025-06-01T23:05:01.259Z",
+        "updatedAt": "2025-06-01T23:05:01.259Z",
+        "UserId": "6d9e0fb6-47c0-4557-98db-fd3d2d2d2197"
+      },
+      {
+        "id": "6c3b60c6-5ff2-43b6-952a-c73ad4f12ddf",
+        "name": "Empresa Teste",
+        "cnpj": "12345678901234",
+        "status": "ativo",
+        "createdAt": "2025-06-01T23:05:01.367Z",
+        "updatedAt": "2025-06-01T23:05:01.367Z",
+        "UserId": "4cb91233-d1ab-4fe8-8ac2-6afca409d873"
+      }
+    ],
+    "employees": [],
+    "equipment": [],
+    "deliveries": [],
+    "alerts": []
+  },
+  "counts": {
+    "users": 3,
+    "companies": 3,
+    "employees": 0,
+    "equipment": 0,
+    "deliveries": 0,
+    "alerts": 0
+  }
+}
