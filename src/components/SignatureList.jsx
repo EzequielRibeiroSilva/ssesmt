@@ -1,25 +1,27 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Search, 
-  Filter, 
-  Eye, 
-  Download, 
-  Shield, 
-  MapPin, 
-  Clock, 
-  CheckCircle, 
+import {
+  Search,
+  Filter,
+  Eye,
+  Download,
+  Shield,
+  MapPin,
+  Clock,
+  CheckCircle,
   AlertTriangle,
   ChevronDown,
   Calendar
 } from 'lucide-react';
+import { useUnit } from '../context/UnitContext';
 import enhancedSignatureService from '../services/enhancedSignatureService';
 import SignatureDetailsModal from './SignatureDetailsModal';
 
-const SignatureList = ({ 
-  employeeId = null, 
+const SignatureList = ({
+  employeeId = null,
   documentId = null,
-  className = '' 
+  className = ''
 }) => {
+  const { selectedUnit, isMultiUnit } = useUnit();
   const [signatures, setSignatures] = useState([]);
   const [filteredSignatures, setFilteredSignatures] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -35,8 +37,12 @@ const SignatureList = ({
   const [showFilters, setShowFilters] = useState(false);
 
   useEffect(() => {
-    loadSignatures();
-  }, [employeeId, documentId]);
+    // Para contas simples, selectedUnit pode ser null, mas ainda assim devemos carregar
+    // Para contas multi-unidades, aguardar selectedUnit ser definido
+    if (selectedUnit || !isMultiUnit) {
+      loadSignatures();
+    }
+  }, [employeeId, documentId, selectedUnit, isMultiUnit]);
 
   useEffect(() => {
     applyFilters();
@@ -56,12 +62,13 @@ const SignatureList = ({
         // Buscar assinaturas de um documento específico
         signaturesData = await enhancedSignatureService.getDocumentSignatures(documentId);
       } else {
-        // Buscar todas as assinaturas do sistema
-        console.log('📋 Carregando todas as assinaturas do sistema...');
+        // Buscar todas as assinaturas do sistema filtradas por unidade
+        console.log(`📋 Carregando assinaturas da unidade: ${selectedUnit?.name}...`);
         try {
           signaturesData = await enhancedSignatureService.getAllSignatures({
             limit: 50,
-            page: 1
+            page: 1,
+            unitId: selectedUnit?.id
           });
           console.log('✅ Assinaturas carregadas:', signaturesData);
         } catch (apiError) {
@@ -285,12 +292,24 @@ const SignatureList = ({
       {/* Header e filtros */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-semibold text-gray-900">
-            Assinaturas Digitais
-            <span className="ml-2 text-sm font-normal text-gray-500">
-              ({filteredSignatures.length} de {signatures.length})
-            </span>
-          </h2>
+          <div>
+            <h2 className="text-xl font-semibold text-gray-900">
+              Assinaturas Digitais
+              <span className="ml-2 text-sm font-normal text-gray-500">
+                ({filteredSignatures.length} de {signatures.length})
+              </span>
+            </h2>
+            {selectedUnit && (
+              <p className="text-sm text-gray-600 mt-1">
+                {isMultiUnit ? `Unidade: ${selectedUnit.name}` : selectedUnit.name}
+                {selectedUnit.isMainUnit && (
+                  <span className="ml-2 text-xs bg-green-100 text-green-800 px-1 rounded">
+                    Matriz
+                  </span>
+                )}
+              </p>
+            )}
+          </div>
           
           <button
             onClick={() => setShowFilters(!showFilters)}

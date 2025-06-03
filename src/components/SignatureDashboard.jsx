@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Shield, 
-  TrendingUp, 
-  MapPin, 
-  Clock, 
-  AlertTriangle, 
+import {
+  Shield,
+  TrendingUp,
+  MapPin,
+  Clock,
+  AlertTriangle,
   CheckCircle,
   BarChart3,
   PieChart,
@@ -12,10 +12,12 @@ import {
   Download,
   RefreshCw
 } from 'lucide-react';
+import { useUnit } from '../context/UnitContext';
 import enhancedSignatureService from '../services/enhancedSignatureService';
 import SignatureDetailsModal from './SignatureDetailsModal';
 
 const SignatureDashboard = ({ className = '' }) => {
+  const { selectedUnit, isMultiUnit } = useUnit();
   const [stats, setStats] = useState(null);
   const [recentSignatures, setRecentSignatures] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -25,16 +27,20 @@ const SignatureDashboard = ({ className = '' }) => {
   const [showDetailsModal, setShowDetailsModal] = useState(false);
 
   useEffect(() => {
-    loadDashboardData();
-  }, [selectedPeriod]);
+    // Para contas simples, selectedUnit pode ser null, mas ainda assim devemos carregar
+    // Para contas multi-unidades, aguardar selectedUnit ser definido
+    if (selectedUnit || !isMultiUnit) {
+      loadDashboardData();
+    }
+  }, [selectedPeriod, selectedUnit, isMultiUnit]);
 
   const loadDashboardData = async () => {
     try {
       setLoading(true);
       setError(null);
 
-      // Carregar estatísticas
-      const statsData = await enhancedSignatureService.getSignatureStats(selectedPeriod);
+      // Carregar estatísticas filtradas por unidade
+      const statsData = await enhancedSignatureService.getSignatureStats(selectedPeriod, selectedUnit?.id);
       setStats(statsData.data);
 
       // Simular dados de assinaturas recentes (substituir por API real)
@@ -139,7 +145,19 @@ const SignatureDashboard = ({ className = '' }) => {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold text-gray-900">Dashboard de Assinaturas</h2>
-          <p className="text-gray-600">Monitoramento e análise de assinaturas digitais avançadas</p>
+          <div className="flex items-center space-x-2">
+            <p className="text-gray-600">Monitoramento e análise de assinaturas digitais avançadas</p>
+            {selectedUnit && (
+              <span className="text-sm text-gray-500">
+                • {isMultiUnit ? `Unidade: ${selectedUnit.name}` : selectedUnit.name}
+                {selectedUnit.isMainUnit && (
+                  <span className="ml-1 text-xs bg-green-100 text-green-800 px-1 rounded">
+                    Matriz
+                  </span>
+                )}
+              </span>
+            )}
+          </div>
         </div>
         
         <div className="flex items-center space-x-4">
