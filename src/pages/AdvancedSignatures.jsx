@@ -19,7 +19,7 @@ const AdvancedSignatures = () => {
   const tabs = [
     {
       id: 'dashboard',
-      label: 'Dashboard',
+      label: 'Painel',
       icon: BarChart3,
       description: 'Visão geral e estatísticas'
     },
@@ -101,7 +101,7 @@ const AdvancedSignatures = () => {
         <div className="bg-white p-6 rounded-lg shadow border">
           <div className="flex items-center mb-4">
             <Clock className="w-5 h-5 text-green-600 mr-2" />
-            <h3 className="text-lg font-medium text-gray-900">Timestamp</h3>
+            <h3 className="text-lg font-medium text-gray-900">Carimbo de Tempo</h3>
           </div>
           
           <div className="space-y-4">
@@ -295,7 +295,7 @@ const AdvancedSignatures = () => {
                 <div className="w-2 h-2 bg-blue-500 rounded-full mr-2"></div>
                 <span className="text-sm font-medium text-blue-800">NTP Sincronizado</span>
               </div>
-              <p className="text-xs text-blue-600 mt-1">Timestamp preciso disponível</p>
+              <p className="text-xs text-blue-600 mt-1">Carimbo de tempo preciso disponível</p>
             </div>
             
             <div className="bg-purple-50 border border-purple-200 rounded-lg p-3">
@@ -343,7 +343,7 @@ const AdvancedSignatures = () => {
             <div>
               <h3 className="text-sm font-medium text-blue-800">Precisa de ajuda?</h3>
               <p className="text-sm text-blue-700 mt-1">
-                As assinaturas avançadas oferecem maior segurança jurídica através de timestamp preciso, 
+                As assinaturas avançadas oferecem maior segurança jurídica através de carimbo de tempo preciso,
                 geolocalização e verificação de integridade. Para mais informações, consulte a documentação.
               </p>
               <button className="text-sm text-blue-600 hover:text-blue-800 mt-2 underline">

@@ -73,7 +73,8 @@ const SignatureDetailsModal = ({
 
   const getStatusColor = (status) => {
     switch (status) {
-      case 'verified': return 'text-green-600 bg-green-100';
+      case 'verified':
+      case 'verificada': return 'text-green-600 bg-green-100';
       case 'tampered': return 'text-red-600 bg-red-100';
       case 'suspicious': return 'text-amber-600 bg-amber-100';
       default: return 'text-gray-600 bg-gray-100';
@@ -82,7 +83,8 @@ const SignatureDetailsModal = ({
 
   const getStatusIcon = (status) => {
     switch (status) {
-      case 'verified': return <CheckCircle className="w-4 h-4" />;
+      case 'verified':
+      case 'verificada': return <CheckCircle className="w-4 h-4" />;
       case 'tampered': return <AlertTriangle className="w-4 h-4" />;
       case 'suspicious': return <AlertTriangle className="w-4 h-4" />;
       default: return <Eye className="w-4 h-4" />;
@@ -90,7 +92,7 @@ const SignatureDetailsModal = ({
   };
 
   const formatTimestamp = (timestamp) => {
-    if (!timestamp) return 'N/A';
+    if (!timestamp) return 'Não disponível';
     return new Date(timestamp).toLocaleString('pt-BR', {
       year: 'numeric',
       month: '2-digit',
@@ -102,8 +104,18 @@ const SignatureDetailsModal = ({
   };
 
   const formatCoordinates = (lat, lng) => {
-    if (!lat || !lng) return 'N/A';
+    if (!lat || !lng) return 'Não disponível';
     return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+  };
+
+  const translateStatus = (status) => {
+    switch (status) {
+      case 'verified': return 'Verificada';
+      case 'verificada': return 'Verificada';
+      case 'tampered': return 'Violada';
+      case 'suspicious': return 'Suspeita';
+      default: return status;
+    }
   };
 
   const renderOverviewTab = () => (
@@ -127,7 +139,7 @@ const SignatureDetailsModal = ({
             <div className="flex items-center">
               <div className={`flex items-center px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(verification.overall_status)}`}>
                 {getStatusIcon(verification.overall_status)}
-                <span className="ml-2 capitalize">{verification.overall_status}</span>
+                <span className="ml-2">{translateStatus(verification.overall_status)}</span>
               </div>
             </div>
             <div className="text-right">
@@ -151,10 +163,10 @@ const SignatureDetailsModal = ({
               <span className="ml-2 font-medium">{formatTimestamp(signature?.timestamp?.utc)}</span>
             </div>
             <div className="text-xs text-gray-500 ml-6">
-              Timezone: {signature?.timestamp?.timezone || 'N/A'}
+              Fuso horário: {signature?.timestamp?.timezone || 'Não disponível'}
             </div>
             <div className="text-xs text-gray-500 ml-6">
-              Precisão: {signature?.timestamp?.precision || 'N/A'}
+              Precisão: {signature?.timestamp?.precision || 'Não disponível'}
             </div>
           </div>
         </div>
@@ -199,7 +211,7 @@ const SignatureDetailsModal = ({
             </span>
           </div>
           <div className="text-xs text-gray-500">
-            Fingerprint: {signature?.context?.device?.fingerprint?.substring(0, 16)}...
+            Impressão digital: {signature?.context?.device?.fingerprint?.substring(0, 16)}...
           </div>
         </div>
       </div>
@@ -231,10 +243,10 @@ const SignatureDetailsModal = ({
               ) : (
                 <div className="space-y-1">
                   <div className="text-xs text-gray-500">
-                    Hash Atual: <span className="font-mono">{detail.current_hash?.substring(0, 32)}...</span>
+                    Código atual: <span className="font-mono">{detail.current_hash?.substring(0, 32)}...</span>
                   </div>
                   <div className="text-xs text-gray-500">
-                    Hash Armazenado: <span className="font-mono">{detail.stored_hash?.substring(0, 32)}...</span>
+                    Código armazenado: <span className="font-mono">{detail.stored_hash?.substring(0, 32)}...</span>
                   </div>
                 </div>
               )}
@@ -314,8 +326,8 @@ const SignatureDetailsModal = ({
             </div>
             <div>
               <strong>Status:</strong><br />
-              <span className={`font-medium ${verification?.overall_status === 'verified' ? 'text-green-600' : 'text-red-600'}`}>
-                {verification?.overall_status?.toUpperCase()}
+              <span className={`font-medium ${(verification?.overall_status === 'verified' || verification?.overall_status === 'verificada') ? 'text-green-600' : 'text-red-600'}`}>
+                {translateStatus(verification?.overall_status)}
               </span>
             </div>
             <div>
@@ -357,7 +369,7 @@ const SignatureDetailsModal = ({
             {[
               { id: 'overview', label: 'Visão Geral', icon: Eye },
               { id: 'location', label: 'Localização', icon: MapPin },
-              { id: 'timeline', label: 'Timeline', icon: Clock },
+              { id: 'timeline', label: 'Linha do Tempo', icon: Clock },
               { id: 'integrity', label: 'Integridade', icon: Shield },
               { id: 'certificate', label: 'Certificado', icon: Download }
             ].map(({ id, label, icon: Icon }) => (

@@ -48,59 +48,74 @@ const SignatureList = ({
       setError(null);
 
       let signaturesData;
-      
+
       if (employeeId) {
+        // Buscar assinaturas de um funcionário específico
         signaturesData = await enhancedSignatureService.getEmployeeSignatures(employeeId);
       } else if (documentId) {
+        // Buscar assinaturas de um documento específico
         signaturesData = await enhancedSignatureService.getDocumentSignatures(documentId);
       } else {
-        // Simular dados para demonstração
-        signaturesData = {
-          data: [
-            {
-              id: 'sig-001',
-              employee: { name: 'João Silva', matricula: '001' },
-              document: { type: 'EPI Delivery', id: 'doc-001' },
-              timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000),
-              status: 'verified',
-              confidenceScore: 95,
-              geolocation: {
-                coordinates: { latitude: -23.5505, longitude: -46.6333, accuracy: 10 },
-                validation: { within_work_area: true }
+        // Buscar todas as assinaturas do sistema
+        console.log('📋 Carregando todas as assinaturas do sistema...');
+        try {
+          signaturesData = await enhancedSignatureService.getAllSignatures({
+            limit: 50,
+            page: 1
+          });
+          console.log('✅ Assinaturas carregadas:', signaturesData);
+        } catch (apiError) {
+          console.warn('⚠️ Erro na API, usando dados de fallback:', apiError.message);
+
+          // Fallback para dados simulados se a API falhar
+          signaturesData = {
+            data: [
+              {
+                id: 'fallback-001',
+                employee: { name: 'João Silva (Demo)', matricula: '001' },
+                document: { type: 'EPI Delivery', id: 'doc-001' },
+                timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000),
+                status: 'verified',
+                confidenceScore: 95,
+                geolocation: {
+                  coordinates: { latitude: -23.5505, longitude: -46.6333, accuracy: 10 },
+                  validation: { within_work_area: true }
+                },
+                verificationCount: 1
               },
-              verificationCount: 1
-            },
-            {
-              id: 'sig-002',
-              employee: { name: 'Maria Santos', matricula: '002' },
-              document: { type: 'EPI Return', id: 'doc-002' },
-              timestamp: new Date(Date.now() - 5 * 60 * 60 * 1000),
-              status: 'verified',
-              confidenceScore: 88,
-              geolocation: {
-                coordinates: { latitude: -23.5515, longitude: -46.6343, accuracy: 15 },
-                validation: { within_work_area: true }
-              },
-              verificationCount: 2
-            },
-            {
-              id: 'sig-003',
-              employee: { name: 'Pedro Costa', matricula: '003' },
-              document: { type: 'EPI Delivery', id: 'doc-003' },
-              timestamp: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000),
-              status: 'suspicious',
-              confidenceScore: 65,
-              geolocation: null,
-              verificationCount: 3
+              {
+                id: 'fallback-002',
+                employee: { name: 'Maria Santos (Demo)', matricula: '002' },
+                document: { type: 'EPI Return', id: 'doc-002' },
+                timestamp: new Date(Date.now() - 5 * 60 * 60 * 1000),
+                status: 'verified',
+                confidenceScore: 88,
+                geolocation: {
+                  coordinates: { latitude: -23.5515, longitude: -46.6343, accuracy: 15 },
+                  validation: { within_work_area: true }
+                },
+                verificationCount: 2
+              }
+            ],
+            pagination: {
+              total: 2,
+              page: 1,
+              limit: 50,
+              totalPages: 1
             }
-          ]
-        };
+          };
+        }
       }
-      
+
       setSignatures(signaturesData.data || []);
+      console.log(`📊 ${signaturesData.data?.length || 0} assinaturas carregadas na interface`);
+
     } catch (error) {
       console.error('❌ Erro ao carregar assinaturas:', error);
-      setError(error.message);
+      setError(`Erro ao carregar assinaturas: ${error.message}`);
+
+      // Em caso de erro total, usar array vazio
+      setSignatures([]);
     } finally {
       setLoading(false);
     }
@@ -163,9 +178,41 @@ const SignatureList = ({
     setShowDetailsModal(true);
   };
 
+  const handleDownloadPDF = async (signatureId, employeeName) => {
+    try {
+      console.log(`📄 Iniciando download do PDF para assinatura: ${signatureId}`);
+
+      // Fazer download do PDF
+      const pdfBlob = await enhancedSignatureService.downloadSignaturePDF(signatureId);
+
+      // Criar URL temporária para o blob
+      const url = window.URL.createObjectURL(pdfBlob);
+
+      // Criar elemento de link temporário para download
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `certificado-assinatura-${employeeName?.replace(/\s+/g, '-') || 'funcionario'}-${signatureId.substring(0, 8)}.pdf`;
+
+      // Adicionar ao DOM, clicar e remover
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      // Limpar URL temporária
+      window.URL.revokeObjectURL(url);
+
+      console.log('✅ Download do PDF concluído');
+
+    } catch (error) {
+      console.error('❌ Erro ao fazer download do PDF:', error);
+      alert('Erro ao fazer download do PDF. Tente novamente.');
+    }
+  };
+
   const getStatusColor = (status) => {
     switch (status) {
-      case 'verified': return 'text-green-600 bg-green-100';
+      case 'verified':
+      case 'verificada': return 'text-green-600 bg-green-100';
       case 'suspicious': return 'text-amber-600 bg-amber-100';
       case 'tampered': return 'text-red-600 bg-red-100';
       default: return 'text-gray-600 bg-gray-100';
@@ -174,7 +221,8 @@ const SignatureList = ({
 
   const getStatusIcon = (status) => {
     switch (status) {
-      case 'verified': return CheckCircle;
+      case 'verified':
+      case 'verificada': return CheckCircle;
       case 'suspicious': return AlertTriangle;
       case 'tampered': return AlertTriangle;
       default: return Shield;
@@ -196,6 +244,16 @@ const SignatureList = ({
     if (score >= 70) return 'text-blue-600';
     if (score >= 50) return 'text-amber-600';
     return 'text-red-600';
+  };
+
+  const translateStatus = (status) => {
+    switch (status) {
+      case 'verified': return 'Verificada';
+      case 'verificada': return 'Verificada';
+      case 'suspicious': return 'Suspeita';
+      case 'tampered': return 'Violada';
+      default: return status;
+    }
   };
 
   if (loading) {
@@ -317,25 +375,25 @@ const SignatureList = ({
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/5">
                     Funcionário
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/6">
                     Documento
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/6">
                     Data/Hora
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/8">
                     Status
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/12">
                     Confiança
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/6">
                     Localização
                   </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-20">
                     Ações
                   </th>
                 </tr>
@@ -357,7 +415,12 @@ const SignatureList = ({
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="text-sm text-gray-900">{signature.document?.type}</div>
-                        <div className="text-sm text-gray-500">{signature.document?.id}</div>
+                        <div
+                          className="text-sm text-gray-500 font-mono cursor-help"
+                          title={signature.document?.id || 'N/A'}
+                        >
+                          {signature.document?.id ? `${signature.document.id.substring(0, 8)}...` : 'N/A'}
+                        </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center text-sm text-gray-900">
@@ -368,7 +431,7 @@ const SignatureList = ({
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(signature.status)}`}>
                           <StatusIcon className="w-3 h-3 mr-1" />
-                          {signature.status}
+                          {translateStatus(signature.status)}
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
@@ -385,17 +448,22 @@ const SignatureList = ({
                             </span>
                           </div>
                         ) : (
-                          <span className="text-sm text-gray-400">N/A</span>
+                          <span className="text-sm text-gray-400">Não disponível</span>
                         )}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                         <button
                           onClick={() => handleViewSignature(signature.id)}
                           className="text-blue-600 hover:text-blue-900 mr-3"
+                          title="Ver detalhes da assinatura"
                         >
                           <Eye className="w-4 h-4" />
                         </button>
-                        <button className="text-gray-600 hover:text-gray-900">
+                        <button
+                          onClick={() => handleDownloadPDF(signature.id, signature.employee?.name)}
+                          className="text-gray-600 hover:text-gray-900"
+                          title="Baixar certificado PDF"
+                        >
                           <Download className="w-4 h-4" />
                         </button>
                       </td>
