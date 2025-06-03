@@ -1,11 +1,14 @@
 import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "../context/AuthContext";
+import { useUnit } from "../context/UnitContext";
 import { useNavigate, Link } from "react-router-dom";
-import { getAllAlerts } from "../services/alert.service";
+import { getPendingAlerts } from "../services/alert.service";
+import UnitSelector from "./UnitSelector";
 import "../styles/animations.css";
 
 const Header = () => {
   const { user, logout } = useAuth();
+  const { selectedUnit } = useUnit();
   const navigate = useNavigate();
   const [hasPendingAlerts, setHasPendingAlerts] = useState(false); // Estado para pendências de EPIs
   const [cnpj, setCnpj] = useState(""); // Estado para armazenar o CNPJ
@@ -38,8 +41,9 @@ const checkPendingAlerts = useCallback(async () => {
 
     console.log("🔍 Verificando pendências de EPIs...");
 
-    // Buscar alertas pendentes usando o serviço
-    const alerts = await getAllAlerts();
+    // Buscar alertas pendentes usando o serviço com filtro de unidade
+    const unitId = selectedUnit?.id || null;
+    const alerts = await getPendingAlerts(unitId);
     console.log(`📊 Total de alertas recebidos: ${alerts?.length || 0}`);
 
     if (!alerts || alerts.length === 0) {
@@ -82,7 +86,7 @@ const checkPendingAlerts = useCallback(async () => {
 
     setHasPendingAlerts(false);
   }
-}, [user]);
+}, [user, selectedUnit]);
 
 
   // Função para buscar o CNPJ do usuário logado
@@ -98,7 +102,7 @@ const checkPendingAlerts = useCallback(async () => {
   }, [user]);
 
   useEffect(() => {
-    if (user) {
+    if (user && selectedUnit) {
       checkPendingAlerts();
       fetchCnpj();
 
@@ -110,7 +114,7 @@ const checkPendingAlerts = useCallback(async () => {
       // Cleanup do interval quando o componente for desmontado
       return () => clearInterval(interval);
     }
-  }, [user, checkPendingAlerts, fetchCnpj]);
+  }, [user, selectedUnit, checkPendingAlerts, fetchCnpj]);
 
   return (
     <header className="w-full fixed top-0 bg-white shadow z-10">
@@ -127,10 +131,13 @@ const checkPendingAlerts = useCallback(async () => {
         {/* Conteúdo do header */}
         <div className="flex items-center space-x-4">
   {user?.type === "common" && (
-    <span className="ml-2 text-[#09090b]">
-      <span>{user.company?.name || "Nome da Empresa"}</span>
-      <span className="ml-3"> {cnpj}</span>
-    </span>
+    <div className="flex items-center space-x-4">
+      <span className="text-[#09090b]">
+        <span>{user.company?.name || "Nome da Empresa"}</span>
+        <span className="ml-3">{cnpj}</span>
+      </span>
+      <UnitSelector />
+    </div>
   )}
   <Link
   to="/alerts"
@@ -168,6 +175,19 @@ const checkPendingAlerts = useCallback(async () => {
 >
   🔒 Assinaturas
 </Link>
+
+{user?.type === 'common' && (
+  <Link
+    to="/my-units"
+    className="inline-flex items-center justify-center h-9 px-4 py-2 rounded-md transition-colors shadow-sm border bg-purple-600 border-purple-600 hover:bg-purple-700 text-white"
+    style={{
+      borderWidth: "1px",
+    }}
+    title="Gerenciar minhas unidades/filiais"
+  >
+    🏢 Minhas Unidades
+  </Link>
+)}
 
   <button
     onClick={handleLogout}
