@@ -9,9 +9,14 @@ export const getAllAlerts = async () => {
   }
 };
 
-export const getPendingAlerts = async () => {
+export const getPendingAlerts = async (unitId = null) => {
   try {
-    const response = await api.get('/alerts/pending');
+    const params = {};
+    if (unitId) {
+      params.unitId = unitId;
+    }
+
+    const response = await api.get('/alerts/pending', { params });
     return response.data.data;
   } catch (error) {
     throw error.response?.data?.message || error.message || 'Failed to fetch pending alerts';

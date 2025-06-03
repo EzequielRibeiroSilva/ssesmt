@@ -62,3 +62,15 @@ export const updateUserProfile = async (userData) => {
     throw error.response?.data?.message || error.message || 'Failed to update profile';
   }
 };
+
+export const resetUserPassword = async (email, newPassword) => {
+  try {
+    const response = await api.post('/users/reset-password', {
+      email,
+      newPassword
+    });
+    return response.data;
+  } catch (error) {
+    throw error.response?.data?.message || error.message || 'Failed to reset password';
+  }
+};

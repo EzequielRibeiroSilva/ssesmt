@@ -1,8 +1,13 @@
 import api from './api';
 
-export const getAllEmployees = async () => {
+export const getAllEmployees = async (unitId = null) => {
   try {
-    const response = await api.get('/employees');
+    const params = {};
+    if (unitId) {
+      params.unitId = unitId;
+    }
+
+    const response = await api.get('/employees', { params });
     return response.data.data;
   } catch (error) {
     throw error.response?.data?.message || error.message || 'Failed to fetch employees';
