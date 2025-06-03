@@ -1,8 +1,10 @@
-const { Employee, Company, EquipmentDelivery, sequelize } = require('../models');
+const { Employee, Company, Unit, EquipmentDelivery, sequelize } = require('../models');
 
 // Get all employees for the current user's company
 exports.getAllEmployees = async (req, res, next) => {
   try {
+    const { unitId } = req.query; // Novo parâmetro para filtrar por unidade
+
     // Find the company associated with the current user
     const company = await Company.findOne({
       where: { UserId: req.user.id }
@@ -15,16 +17,50 @@ exports.getAllEmployees = async (req, res, next) => {
       });
     }
 
-    // Get all employees for this company
+    // Construir filtros
+    const whereClause = { CompanyId: company.id };
+
+    // Se unitId foi fornecido, filtrar por unidade
+    if (unitId) {
+      // Verificar se a unidade pertence à empresa do usuário
+      const unit = await Unit.findOne({
+        where: {
+          id: unitId,
+          CompanyId: company.id
+        }
+      });
+
+      if (!unit) {
+        return res.status(404).json({
+          success: false,
+          message: 'Unit not found or not authorized'
+        });
+      }
+
+      whereClause.UnitId = unitId;
+    }
+
+    // Get employees with unit information
     const employees = await Employee.findAll({
-      where: { CompanyId: company.id },
+      where: whereClause,
+      include: [
+        {
+          model: Unit,
+          as: 'unit',
+          attributes: ['id', 'name', 'cnpj', 'isMainUnit'],
+          required: false // LEFT JOIN para incluir employees sem unidade
+        }
+      ],
       order: [['name', 'ASC']]
     });
 
     return res.status(200).json({
       success: true,
       count: employees.length,
-      data: employees
+      data: employees,
+      filters: {
+        unitId: unitId || null
+      }
     });
   } catch (error) {
     next(error);
@@ -69,7 +105,7 @@ exports.getEmployeeById = async (req, res, next) => {
 // Create a new employee
 exports.createEmployee = async (req, res, next) => {
   try {
-    const { name, matricula, setor, funcao, admissao, status } = req.body;
+    const { name, matricula, setor, funcao, admissao, status, unitId } = req.body;
 
     // Find the company associated with the current user
     const company = await Company.findOne({
@@ -83,6 +119,38 @@ exports.createEmployee = async (req, res, next) => {
       });
     }
 
+    // Validar unidade se fornecida
+    let validatedUnitId = null;
+    if (unitId) {
+      const unit = await Unit.findOne({
+        where: {
+          id: unitId,
+          CompanyId: company.id
+        }
+      });
+
+      if (!unit) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid unit ID or unit does not belong to your company'
+        });
+      }
+
+      validatedUnitId = unitId;
+    } else {
+      // Se não foi fornecida unidade, usar a unidade principal
+      const mainUnit = await Unit.findOne({
+        where: {
+          CompanyId: company.id,
+          isMainUnit: true
+        }
+      });
+
+      if (mainUnit) {
+        validatedUnitId = mainUnit.id;
+      }
+    }
+
     // Create new employee
     const newEmployee = await Employee.create({
       name,
@@ -91,12 +159,24 @@ exports.createEmployee = async (req, res, next) => {
       funcao,
       admissao,
       status: status || 'ativo',
-      CompanyId: company.id
+      CompanyId: company.id,
+      UnitId: validatedUnitId
+    });
+
+    // Buscar o colaborador criado com informações da unidade
+    const employeeWithUnit = await Employee.findByPk(newEmployee.id, {
+      include: [
+        {
+          model: Unit,
+          as: 'unit',
+          attributes: ['id', 'name', 'cnpj', 'isMainUnit']
+        }
+      ]
     });
 
     return res.status(201).json({
       success: true,
-      data: newEmployee
+      data: employeeWithUnit
     });
   } catch (error) {
     next(error);

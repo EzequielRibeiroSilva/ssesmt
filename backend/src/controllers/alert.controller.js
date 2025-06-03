@@ -1,4 +1,4 @@
-const { Alert, Employee, EquipmentDelivery, Equipment, Company } = require('../models');
+const { Alert, Employee, EquipmentDelivery, Equipment, Company, Unit } = require('../models');
 
 // Get all alerts for the current user's company
 exports.getAllAlerts = async (req, res, next) => {
@@ -44,6 +44,8 @@ exports.getAllAlerts = async (req, res, next) => {
 // Get pending alerts for the current user's company
 exports.getPendingAlerts = async (req, res, next) => {
   try {
+    const { unitId } = req.query; // Novo parâmetro para filtrar por unidade
+
     // Find the company associated with the current user
     const company = await Company.findOne({
       where: { UserId: req.user.id }
@@ -56,14 +58,45 @@ exports.getPendingAlerts = async (req, res, next) => {
       });
     }
 
-    // Get pending alerts for employees in this company
+    // Construir filtros para Employee
+    const employeeWhere = { CompanyId: company.id };
+
+    // Se unitId foi fornecido, filtrar por unidade
+    if (unitId) {
+      // Verificar se a unidade pertence à empresa do usuário
+      const unit = await Unit.findOne({
+        where: {
+          id: unitId,
+          CompanyId: company.id
+        }
+      });
+
+      if (!unit) {
+        return res.status(404).json({
+          success: false,
+          message: 'Unit not found or not authorized'
+        });
+      }
+
+      employeeWhere.UnitId = unitId;
+    }
+
+    // Get pending alerts for employees in this company/unit
     const alerts = await Alert.findAll({
       where: { status: 'pending' },
       include: [
         {
           model: Employee,
-          where: { CompanyId: company.id },
-          attributes: ['id', 'name', 'matricula', 'setor', 'funcao']
+          where: employeeWhere,
+          attributes: ['id', 'name', 'matricula', 'setor', 'funcao', 'UnitId'],
+          include: [
+            {
+              model: Unit,
+              as: 'unit',
+              attributes: ['id', 'name', 'cnpj', 'isMainUnit'],
+              required: false
+            }
+          ]
         },
         {
           model: EquipmentDelivery,
@@ -76,7 +109,10 @@ exports.getPendingAlerts = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       count: alerts.length,
-      data: alerts
+      data: alerts,
+      filters: {
+        unitId: unitId || null
+      }
     });
   } catch (error) {
     next(error);

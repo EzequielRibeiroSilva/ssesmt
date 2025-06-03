@@ -1,4 +1,4 @@
-const { User, Company } = require('../models');
+const { User, Company, Unit, Employee } = require('../models');
 
 // Get current user profile
 exports.getProfile = async (req, res, next) => {
@@ -47,7 +47,7 @@ exports.updateProfile = async (req, res, next) => {
 // Create a new user (master only)
 exports.createUser = async (req, res, next) => {
   try {
-    const { email, password, type, status, companyName, cnpj } = req.body;
+    const { email, password, type, status, companyName, cnpj, accountType, unitLimit } = req.body;
 
     // Check if user already exists
     const existingUser = await User.findOne({ where: { email } });
@@ -58,24 +58,52 @@ exports.createUser = async (req, res, next) => {
       });
     }
 
+    // Validar accountType e unitLimit
+    const finalAccountType = accountType || 'simple';
+    let finalUnitLimit = unitLimit || 1;
+
+    // Se for conta simples, forçar limite 1
+    if (finalAccountType === 'simple') {
+      finalUnitLimit = 1;
+    }
+
+    // Se for conta multi, garantir limite mínimo de 2
+    if (finalAccountType === 'multi' && finalUnitLimit < 2) {
+      finalUnitLimit = 5; // Padrão para contas multi
+    }
+
     // Create new user
     const newUser = await User.create({
       email,
       password,
       type: type || 'common',
-      status: status || 'ativo'
+      status: status || 'ativo',
+      accountType: finalAccountType,
+      unitLimit: finalUnitLimit
     });
 
-    // If user is common type, create a company for them
+    // If user is common type, create a company and default unit for them
     if ((type || 'common') === 'common') {
       const defaultCompanyName = companyName || `Empresa ${newUser.email.split('@')[0]}`;
       const defaultCnpj = cnpj || `${Math.floor(Math.random() * 90000000000000) + 10000000000000}`;
 
-      await Company.create({
+      // Create company
+      const newCompany = await Company.create({
         name: defaultCompanyName,
         cnpj: defaultCnpj,
         status: 'ativo',
         UserId: newUser.id
+      });
+
+      // Create default unit (matriz)
+      await Unit.create({
+        name: defaultCompanyName,
+        cnpj: defaultCnpj,
+        address: '',
+        phone: '',
+        email: '',
+        isMainUnit: true,
+        CompanyId: newCompany.id
       });
     }
 
@@ -85,7 +113,9 @@ exports.createUser = async (req, res, next) => {
         id: newUser.id,
         email: newUser.email,
         type: newUser.type,
-        status: newUser.status
+        status: newUser.status,
+        accountType: newUser.accountType,
+        unitLimit: newUser.unitLimit
       }
     });
   } catch (error) {
@@ -98,13 +128,61 @@ exports.getAllUsers = async (req, res, next) => {
   try {
     const users = await User.findAll({
       attributes: { exclude: ['password'] },
-      include: [{ model: Company }]
+      include: [
+        {
+          model: Company,
+          include: [
+            {
+              model: Unit,
+              as: 'units',
+              attributes: ['id', 'name', 'isMainUnit'],
+              include: [
+                {
+                  model: Employee,
+                  as: 'employees',
+                  attributes: ['id']
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    });
+
+    // Processar dados para incluir estatísticas
+    const usersWithStats = users.map(user => {
+      const userData = user.toJSON();
+
+      if (userData.Company && userData.Company.units) {
+        const totalUnits = userData.Company.units.length;
+        const totalEmployees = userData.Company.units.reduce((total, unit) => {
+          return total + (unit.employees ? unit.employees.length : 0);
+        }, 0);
+
+        userData.stats = {
+          totalUnits,
+          totalEmployees,
+          unitsUsed: totalUnits,
+          unitsLimit: userData.unitLimit || 1,
+          canCreateMoreUnits: totalUnits < (userData.unitLimit || 1)
+        };
+      } else {
+        userData.stats = {
+          totalUnits: 0,
+          totalEmployees: 0,
+          unitsUsed: 0,
+          unitsLimit: userData.unitLimit || 1,
+          canCreateMoreUnits: true
+        };
+      }
+
+      return userData;
     });
 
     return res.status(200).json({
       success: true,
       count: users.length,
-      data: users
+      data: usersWithStats
     });
   } catch (error) {
     next(error);
@@ -138,13 +216,28 @@ exports.getUserById = async (req, res, next) => {
 // Update user (master only)
 exports.updateUser = async (req, res, next) => {
   try {
-    const { email, password, type, status } = req.body;
+    const { email, password, type, status, accountType, unitLimit } = req.body;
     const updateData = {};
 
     if (email) updateData.email = email;
     if (password) updateData.password = password;
     if (type) updateData.type = type;
     if (status) updateData.status = status;
+
+    // Validar e atualizar accountType e unitLimit
+    if (accountType) {
+      updateData.accountType = accountType;
+
+      // Se mudou para simples, forçar limite 1
+      if (accountType === 'simple') {
+        updateData.unitLimit = 1;
+      }
+    }
+
+    if (unitLimit && updateData.accountType !== 'simple') {
+      // Só permitir alterar unitLimit se não for conta simples
+      updateData.unitLimit = unitLimit;
+    }
 
     const [updated] = await User.update(updateData, {
       where: { id: req.params.id },
@@ -165,6 +258,46 @@ exports.updateUser = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       data: updatedUser
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Reset user password (master only)
+exports.resetPassword = async (req, res, next) => {
+  try {
+    const { email, newPassword } = req.body;
+
+    if (!email || !newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email and new password are required'
+      });
+    }
+
+    // Find user by email
+    const user = await User.findOne({ where: { email } });
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    // Update password
+    await User.update(
+      { password: newPassword },
+      {
+        where: { id: user.id },
+        individualHooks: true // Ensure password hashing hooks run
+      }
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: 'Password reset successfully'
     });
   } catch (error) {
     next(error);

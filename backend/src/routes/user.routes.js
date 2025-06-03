@@ -34,7 +34,11 @@ router.post(
     body('email').isEmail().withMessage('Please provide a valid email'),
     body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
     body('type').isIn(['master', 'common']).withMessage('Type must be either master or common'),
-    body('status').optional().isIn(['ativo', 'inativo']).withMessage('Status must be either ativo or inativo')
+    body('status').optional().isIn(['ativo', 'inativo']).withMessage('Status must be either ativo or inativo'),
+    body('accountType').optional().isIn(['simple', 'multi']).withMessage('Account type must be either simple or multi'),
+    body('unitLimit').optional().isInt({ min: 1, max: 100 }).withMessage('Unit limit must be between 1 and 100'),
+    body('companyName').optional().notEmpty().withMessage('Company name cannot be empty'),
+    body('cnpj').optional().isLength({ min: 14, max: 14 }).withMessage('CNPJ must have 14 digits')
   ],
   validate,
   userController.createUser
@@ -65,10 +69,25 @@ router.put(
     body('email').optional().isEmail().withMessage('Please provide a valid email'),
     body('password').optional().isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
     body('type').optional().isIn(['master', 'common']).withMessage('Type must be either master or common'),
-    body('status').optional().isIn(['ativo', 'inativo']).withMessage('Status must be either ativo or inativo')
+    body('status').optional().isIn(['ativo', 'inativo']).withMessage('Status must be either ativo or inativo'),
+    body('accountType').optional().isIn(['simple', 'multi']).withMessage('Account type must be either simple or multi'),
+    body('unitLimit').optional().isInt({ min: 1, max: 100 }).withMessage('Unit limit must be between 1 and 100')
   ],
   validate,
   userController.updateUser
+);
+
+// Reset user password (master only)
+router.post(
+  '/reset-password',
+  authenticate,
+  authorize('master'),
+  [
+    body('email').isEmail().withMessage('Please provide a valid email'),
+    body('newPassword').isLength({ min: 6 }).withMessage('New password must be at least 6 characters')
+  ],
+  validate,
+  userController.resetPassword
 );
 
 // Delete user (master only)
