@@ -478,8 +478,11 @@ class EnhancedSignatureController {
         status,
         employeeName,
         dateFrom,
-        dateTo
+        dateTo,
+        unitId
       } = req.query;
+
+      console.log('📋 Parâmetros recebidos:', { page, limit, status, employeeName, dateFrom, dateTo, unitId });
 
       const offset = (page - 1) * limit;
 
@@ -503,17 +506,26 @@ class EnhancedSignatureController {
         }
       }
 
+      // Construir filtros para Employee
+      const employeeWhere = {};
+      if (employeeName) {
+        employeeWhere.name = {
+          [require('sequelize').Op.iLike]: `%${employeeName}%`
+        };
+      }
+      if (unitId) {
+        employeeWhere.UnitId = unitId;
+        console.log(`🏢 Filtrando por unidade: ${unitId}`);
+      }
+
       const deliveries = await EquipmentDelivery.findAndCountAll({
         where,
         include: [
           {
             model: Employee,
             as: 'Employee',
-            where: employeeName ? {
-              name: {
-                [require('sequelize').Op.iLike]: `%${employeeName}%`
-              }
-            } : undefined
+            where: Object.keys(employeeWhere).length > 0 ? employeeWhere : undefined,
+            required: true // INNER JOIN para garantir que só retorne entregas com funcionários válidos
           },
           { model: Equipment, as: 'Equipment' }
         ],
@@ -619,16 +631,17 @@ class EnhancedSignatureController {
    */
   async getSignatureStats(req, res, next) {
     try {
-      const { period = '30' } = req.query; // dias
-      console.log(`📊 Gerando estatísticas para período de ${period} dias`);
+      const { period = '30', unitId } = req.query; // dias
+      console.log(`📊 Gerando estatísticas para período de ${period} dias${unitId ? ` - Unidade: ${unitId}` : ''}`);
 
       const startDate = new Date();
       startDate.setDate(startDate.getDate() - parseInt(period));
 
       // Buscar estatísticas das entregas com assinatura (sistema legado)
-      const { EquipmentDelivery } = require('../models');
+      const { EquipmentDelivery, Employee } = require('../models');
 
-      const totalSignatures = await EquipmentDelivery.count({
+      // Construir query base
+      const baseQuery = {
         where: {
           signature: {
             [require('sequelize').Op.ne]: null
@@ -637,7 +650,21 @@ class EnhancedSignatureController {
             [require('sequelize').Op.gte]: startDate
           }
         }
-      });
+      };
+
+      // Se unitId for fornecido, incluir filtro por funcionários da unidade
+      if (unitId) {
+        baseQuery.include = [
+          {
+            model: Employee,
+            as: 'Employee',
+            where: { UnitId: unitId },
+            required: true
+          }
+        ];
+      }
+
+      const totalSignatures = await EquipmentDelivery.count(baseQuery);
 
       // Para entregas legadas, assumir que todas são verificadas
       const stats = [
@@ -648,14 +675,28 @@ class EnhancedSignatureController {
         }
       ];
 
-      // Calcular estatísticas adicionais
-      const totalDeliveries = await EquipmentDelivery.count({
+      // Calcular estatísticas adicionais (total de entregas)
+      const totalDeliveriesQuery = {
         where: {
           createdAt: {
             [require('sequelize').Op.gte]: startDate
           }
         }
-      });
+      };
+
+      // Aplicar mesmo filtro de unidade para total de entregas
+      if (unitId) {
+        totalDeliveriesQuery.include = [
+          {
+            model: Employee,
+            as: 'Employee',
+            where: { UnitId: unitId },
+            required: true
+          }
+        ];
+      }
+
+      const totalDeliveries = await EquipmentDelivery.count(totalDeliveriesQuery);
 
       const signatureRate = totalDeliveries > 0 ? Math.round((totalSignatures / totalDeliveries) * 100) : 0;
 

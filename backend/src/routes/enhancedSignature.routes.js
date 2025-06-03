@@ -110,7 +110,11 @@ router.get(
     query('hasLocation')
       .optional()
       .isBoolean()
-      .withMessage('hasLocation deve ser true ou false')
+      .withMessage('hasLocation deve ser true ou false'),
+    query('unitId')
+      .optional()
+      .isUUID()
+      .withMessage('unitId deve ser um UUID válido')
   ],
   validate,
   enhancedSignatureController.getAllSignatures
@@ -126,7 +130,11 @@ router.get(
     query('period')
       .optional()
       .isInt({ min: 1, max: 365 })
-      .withMessage('period deve ser um número entre 1 e 365 dias')
+      .withMessage('period deve ser um número entre 1 e 365 dias'),
+    query('unitId')
+      .optional()
+      .isUUID()
+      .withMessage('unitId deve ser um UUID válido')
   ],
   validate,
   enhancedSignatureController.getSignatureStats
