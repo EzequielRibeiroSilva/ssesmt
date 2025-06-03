@@ -29,6 +29,19 @@ module.exports = (sequelize) => {
       type: DataTypes.ENUM('ativo', 'inativo'),
       allowNull: false,
       defaultValue: 'ativo'
+    },
+    // NOVOS CAMPOS PARA SISTEMA MULTI-UNIDADES
+    accountType: {
+      type: DataTypes.ENUM('simple', 'multi'),
+      allowNull: false,
+      defaultValue: 'simple',
+      comment: 'Tipo de conta: simple (1 unidade) ou multi (múltiplas unidades)'
+    },
+    unitLimit: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 1,
+      comment: 'Limite máximo de unidades que o usuário pode criar'
     }
   }, {
     timestamps: true,

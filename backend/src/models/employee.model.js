@@ -31,6 +31,12 @@ module.exports = (sequelize) => {
       type: DataTypes.ENUM('ativo', 'afastado', 'desligado'),
       allowNull: false,
       defaultValue: 'ativo'
+    },
+    // NOVO CAMPO PARA SISTEMA MULTI-UNIDADES
+    UnitId: {
+      type: DataTypes.UUID,
+      allowNull: true, // Opcional para manter compatibilidade durante migração
+      comment: 'ID da unidade à qual o colaborador pertence'
     }
   }, {
     timestamps: true

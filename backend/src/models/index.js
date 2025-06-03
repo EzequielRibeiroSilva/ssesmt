@@ -18,6 +18,7 @@ const sequelize = new Sequelize(
 // Import models
 const User = require('./user.model')(sequelize);
 const Company = require('./company.model')(sequelize);
+const Unit = require('./unit.model')(sequelize);
 const Employee = require('./employee.model')(sequelize);
 const Equipment = require('./equipment.model')(sequelize);
 const EquipmentDelivery = require('./equipmentDelivery.model')(sequelize);
@@ -60,12 +61,22 @@ EnhancedSignature.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 Employee.hasMany(EnhancedSignature, { foreignKey: 'employeeId', as: 'enhancedSignatures' });
 EnhancedSignature.belongsTo(Employee, { foreignKey: 'employeeId', as: 'employee' });
 
+// NOVOS RELACIONAMENTOS PARA SISTEMA MULTI-UNIDADES
+// Company → Units (1:N)
+Company.hasMany(Unit, { foreignKey: 'CompanyId', as: 'units' });
+Unit.belongsTo(Company, { foreignKey: 'CompanyId', as: 'company' });
+
+// Unit → Employees (1:N) - NOVO relacionamento principal
+Unit.hasMany(Employee, { foreignKey: 'UnitId', as: 'employees' });
+Employee.belongsTo(Unit, { foreignKey: 'UnitId', as: 'unit' });
+
 // Export models and sequelize instance
 module.exports = {
   sequelize,
   Sequelize,
   User,
   Company,
+  Unit,
   Employee,
   Equipment,
   EquipmentDelivery,
