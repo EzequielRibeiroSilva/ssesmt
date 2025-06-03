@@ -132,6 +132,7 @@ class EnhancedSignatureService {
       if (options.dateTo) params.append('dateTo', options.dateTo);
       if (options.confidenceMin) params.append('confidenceMin', options.confidenceMin);
       if (options.hasLocation !== undefined) params.append('hasLocation', options.hasLocation);
+      if (options.unitId) params.append('unitId', options.unitId);
 
       const url = `${this.baseUrl}/all${params.toString() ? '?' + params.toString() : ''}`;
       const response = await api.get(url);
@@ -183,11 +184,16 @@ class EnhancedSignatureService {
   /**
    * Obtém estatísticas de assinaturas
    * @param {number} period - Período em dias
+   * @param {string} unitId - ID da unidade (opcional)
    * @returns {Promise<Object>} Estatísticas
    */
-  async getSignatureStats(period = 30) {
+  async getSignatureStats(period = 30, unitId = null) {
     try {
-      const response = await api.get(`${this.baseUrl}/stats?period=${period}`);
+      const params = new URLSearchParams();
+      params.append('period', period);
+      if (unitId) params.append('unitId', unitId);
+
+      const response = await api.get(`${this.baseUrl}/stats?${params.toString()}`);
       return response.data;
     } catch (error) {
       console.error('❌ Erro ao obter estatísticas:', error);
