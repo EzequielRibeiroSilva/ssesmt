@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { getEmployeeById, updateEmployee } from "../services/employee.service";
 import { getEmployeeDeliveries } from "../services/epi.service";
+import enhancedSignatureService from "../services/enhancedSignatureService";
 
 import generatePDF, { Margin } from 'react-to-pdf';
 
@@ -11,6 +12,9 @@ import Header from "../components/Header";
 import RegisterEpiDeliveryForm from "../components/RegisterEpiDeliveryForm";
 import EditCollaboratorForm from "../components/EditCollaboratorForm";
 import CollaboratorHistoryTable from "../components/CollaboratorHistoryTable";
+
+// Icons
+import { FileText } from "lucide-react";
 
 
 const EmployeesEpiHistory = () => {
@@ -67,6 +71,17 @@ const EmployeesEpiHistory = () => {
     } catch (error) {
       console.error("Erro ao atualizar colaborador:", error);
       alert("Erro ao atualizar colaborador. Tente novamente.");
+    }
+  };
+
+  // Função para fazer download do histórico de assinaturas do funcionário
+  const handleDownloadEmployeeReport = async () => {
+    try {
+      console.log(`📊 Iniciando download do histórico de assinaturas para: ${employee.name}`);
+      await enhancedSignatureService.downloadEmployeeReport(employee.id);
+    } catch (error) {
+      console.error('❌ Erro ao fazer download do histórico de assinaturas:', error);
+      alert('Erro ao fazer download do histórico de assinaturas. Tente novamente.');
     }
   };
 
@@ -277,41 +292,68 @@ const EmployeesEpiHistory = () => {
       </section>
 
       <section className="mt-28">
-        {/* Container centralizado para toda a página */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Ações */}
-          <section className="flex items-center justify-between flex-col sm:flex-row mb-6">
-            <h1 className="font-semibold text-[#09090b] text-xl">
-              Ficha de EPI do colaborador
-            </h1>
+        {/* Container centralizado para toda a página - MESMA LARGURA DA FICHA */}
+        <div className="flex justify-center pb-6">
+          <div className="max-w-6xl w-full px-4 sm:px-6 lg:px-8">
 
-            <section className="flex items-center gap-2 mt-4 sm:mt-0">
-              <button
-                onClick={handleOpenEditForm}
-                className="transition-colors shadow-sm text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#FAFAFA]"
-              >
-                <span className="font-semibold text-[#09090b]">Editar Colaborador</span>
-              </button>
+            {/* CARDS DE ESTATÍSTICAS - FORA DA ÁREA DE IMPRESSÃO */}
+            <div className="grid grid-cols-2 gap-4 mb-6">
+              <div className="bg-blue-50 border border-blue-200 p-4 rounded">
+                <h4 className="font-semibold text-blue-800">Total de Entregas</h4>
+                <p className="text-2xl font-bold text-blue-600">
+                  {deliveryHistory.filter(item => item.deliveryType === "entrega").length}
+                </p>
+              </div>
+              <div className="bg-green-50 border border-green-200 p-4 rounded">
+                <h4 className="font-semibold text-green-800">Total de Devoluções</h4>
+                <p className="text-2xl font-bold text-green-600">
+                  {deliveryHistory.filter(item => item.deliveryType === "devolucao").length}
+                </p>
+              </div>
+            </div>
 
-              <button
-                onClick={generatePDFWithHiddenColumns}
-                className="transition-colors shadow-sm text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#FAFAFA]"
-              >
-                <span className="font-semibold text-[#09090b]">Gerar Ficha</span>
-              </button>
+            {/* Ações */}
+            <section className="flex items-center justify-between flex-col sm:flex-row mb-6">
+              <h1 className="font-semibold text-[#09090b] text-xl">
+                Ficha de EPI do colaborador
+              </h1>
 
-              <button
-                onClick={handleOpenRegisterForm}
-                className="transition-colors shadow-sm text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#ced4da]"
-              >
-                <span className="font-semibold text-[#09090b]">Registrar Entrega</span>
-              </button>
+              <section className="flex items-center gap-2 mt-4 sm:mt-0">
+                <button
+                  onClick={handleOpenEditForm}
+                  className="transition-colors shadow-sm text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#FAFAFA]"
+                >
+                  <span className="font-semibold text-[#09090b]">Editar Colaborador</span>
+                </button>
+
+                <button
+                  onClick={generatePDFWithHiddenColumns}
+                  className="transition-colors shadow-sm text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#FAFAFA]"
+                >
+                  <span className="font-semibold text-[#09090b]">Gerar Ficha</span>
+                </button>
+
+                <button
+                  onClick={handleDownloadEmployeeReport}
+                  className="transition-colors shadow-sm text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#FAFAFA]"
+                  title="Download histórico de assinaturas"
+                >
+                  <FileText className="h-4 w-4" />
+                  <span className="font-semibold text-[#09090b]">Histórico de Assinaturas</span>
+                </button>
+
+                <button
+                  onClick={handleOpenRegisterForm}
+                  className="transition-colors shadow-sm text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#ced4da]"
+                >
+                  <span className="font-semibold text-[#09090b]">Registrar Entrega</span>
+                </button>
+              </section>
             </section>
-          </section>
 
-          {/* Área para ser impressa - Centralizada */}
-          <section id="conteudo" className="flex justify-center pb-6">
-            <div className="a4-container bg-white max-w-6xl w-full" style={{ minHeight: '100vh', padding: '2rem', fontFamily: 'Arial, sans-serif', boxShadow: '0 0 10px rgba(0,0,0,0.1)' }}>
+            {/* Área para ser impressa - Centralizada */}
+            <section id="conteudo" className="pb-6">
+              <div className="a4-container bg-white w-full" style={{ minHeight: '100vh', padding: '2rem', fontFamily: 'Arial, sans-serif', boxShadow: '0 0 10px rgba(0,0,0,0.1)' }}>
 
               {/* CABEÇALHO PRINCIPAL */}
               <div className="text-center mb-6">
@@ -465,24 +507,11 @@ const EmployeesEpiHistory = () => {
                 </div>
               </div>
 
-              {/* TOTAL DE ENTREGAS E DEVOLUÇÕES */}
-              <div className="grid grid-cols-2 gap-4 mt-6">
-                <div className="bg-blue-50 border border-blue-200 p-4 rounded">
-                  <h4 className="font-semibold text-blue-800">Total de Entregas</h4>
-                  <p className="text-2xl font-bold text-blue-600">
-                    {deliveryHistory.filter(item => item.deliveryType === "entrega").length}
-                  </p>
-                </div>
-                <div className="bg-green-50 border border-green-200 p-4 rounded">
-                  <h4 className="font-semibold text-green-800">Total de Devoluções</h4>
-                  <p className="text-2xl font-bold text-green-600">
-                    {deliveryHistory.filter(item => item.deliveryType === "devolucao").length}
-                  </p>
-                </div>
-              </div>
+              {/* Cards de estatísticas removidos daqui - movidos para fora da área de impressão */}
 
             </div>
           </section>
+          </div>
         </div>
       </section>
 

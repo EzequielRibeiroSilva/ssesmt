@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom"; // Importar useNavigate para redirecionamento
 import { useAuth } from "../context/AuthContext";
+import { useUnit } from "../context/UnitContext";
 import { getAllEmployees, createEmployee } from "../services/employee.service";
-import enhancedSignatureService from "../services/enhancedSignatureService";
 
 // components
 import Header from "../components/Header";
@@ -11,10 +11,11 @@ import SearchBar from "../components/SearchBar";
 import Filters from "../components/Filters";
 
 // icons
-import { FileText, Download, FolderOpen } from "lucide-react";
+// Removidos: FileText, FolderOpen (não são mais necessários)
 
 const Employees = () => {
   const { user } = useAuth(); // Recupera o usuário autenticado
+  const { selectedUnit, isMultiUnit } = useUnit(); // Recupera a unidade selecionada
   const [isFormOpen, setIsFormOpen] = useState(false); // Controle do formulário
   const [formData, setFormData] = useState({
     name: "",
@@ -96,6 +97,7 @@ const Employees = () => {
         setor: formData.setor,
         funcao: formData.funcao,
         admissao: admissaoDate.toISOString(),
+        unitId: selectedUnit?.id || null, // Incluir a unidade selecionada
       };
 
       // Salva usando a API
@@ -118,7 +120,9 @@ const Employees = () => {
   // Função para buscar colaboradores da API
   const fetchCollaborators = async () => {
     try {
-      const collaboratorsList = await getAllEmployees();
+      // Usar a unidade selecionada para filtrar colaboradores
+      const unitId = selectedUnit?.id || null;
+      const collaboratorsList = await getAllEmployees(unitId);
 
       // Convert date strings to Date objects for display
       const processedList = collaboratorsList.map(collaborator => ({
@@ -133,12 +137,12 @@ const Employees = () => {
     }
   };
 
-  // Busca os colaboradores ao carregar o componente
+  // Busca os colaboradores ao carregar o componente e quando a unidade mudar
   useEffect(() => {
-    if (user?.id) {
+    if (user?.id && selectedUnit) {
       fetchCollaborators();
     }
-  }, [user]);
+  }, [user, selectedUnit]);
 
   const handleSearch = (searchTerm) => {
     const lowerCaseTerm = searchTerm.toLowerCase();
@@ -167,27 +171,7 @@ const Employees = () => {
     setFilteredCollaborators(collaborators); // Restaura todos os colaboradores
   };
 
-  // Função para fazer download do relatório de assinaturas do funcionário
-  const handleDownloadEmployeeReport = async (employeeId, employeeName) => {
-    try {
-      console.log(`📊 Iniciando download do relatório para: ${employeeName}`);
-      await enhancedSignatureService.downloadEmployeeReport(employeeId);
-    } catch (error) {
-      console.error('❌ Erro ao fazer download do relatório:', error);
-      alert('Erro ao fazer download do relatório. Tente novamente.');
-    }
-  };
-
-  // Função para fazer download da ficha de EPI do funcionário
-  const handleDownloadEPIForm = async (employeeId, employeeName) => {
-    try {
-      console.log(`📋 Iniciando download da ficha de EPI para: ${employeeName}`);
-      await enhancedSignatureService.downloadEmployeeEPIForm(employeeId);
-    } catch (error) {
-      console.error('❌ Erro ao fazer download da ficha de EPI:', error);
-      alert('Erro ao fazer download da ficha de EPI. Tente novamente.');
-    }
-  };
+  // Funções de download removidas - agora estão na página employees-epi-history
 
 
   return (
@@ -209,11 +193,22 @@ const Employees = () => {
           {/* Ações */}
           <section className="flex items-center justify-between ">
 
-            <h1 className="font-semibold text-[#09090b] flex items-center">
-              
-              <span className="font-semibold text-[#09090b] mr-2">{collaborators.length}</span>
-              Colaboradores
-            </h1>
+            <div>
+              <h1 className="font-semibold text-[#09090b] flex items-center">
+                <span className="font-semibold text-[#09090b] mr-2">{collaborators.length}</span>
+                Colaboradores
+              </h1>
+              {selectedUnit && (
+                <p className="text-sm text-gray-600 mt-1">
+                  {isMultiUnit ? `Unidade: ${selectedUnit.name}` : selectedUnit.name}
+                  {selectedUnit.isMainUnit && (
+                    <span className="ml-2 text-xs bg-green-100 text-green-800 px-1 rounded">
+                      Matriz
+                    </span>
+                  )}
+                </p>
+              )}
+            </div>
 
             <section className="flex items-center justify-between ">
               <SearchBar
@@ -246,6 +241,11 @@ const Employees = () => {
                   <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">
                     Status
                   </th>
+                  {isMultiUnit && (
+                    <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">
+                      Unidade
+                    </th>
+                  )}
                   <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">
                     Setor
                   </th>
@@ -255,9 +255,7 @@ const Employees = () => {
                   <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">
                     Admissão
                   </th>
-                  <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">
-                    Ações
-                  </th>
+                  {/* Coluna de ações removida */}
                 </tr>
               </thead>
               <tbody>
@@ -276,6 +274,19 @@ const Employees = () => {
                     <td className="p-4 align-middle">
                       {colaborador.status}
                     </td>
+                    {isMultiUnit && (
+                      <td className="p-4 align-middle">
+                        <div className="flex items-center space-x-1">
+                          <span>🏢</span>
+                          <span>{colaborador.unit?.name || 'Sem unidade'}</span>
+                          {colaborador.unit?.isMainUnit && (
+                            <span className="text-xs bg-green-100 text-green-800 px-1 rounded">
+                              Matriz
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                    )}
                     <td className="p-4 align-middle">
                       {colaborador.setor}
                     </td>
@@ -287,30 +298,7 @@ const Employees = () => {
                         ? colaborador.admissao.toLocaleDateString()
                         : new Date(colaborador.admissao).toLocaleDateString()}
                     </td>
-                    <td className="p-4 align-middle">
-                      <div className="flex gap-2">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation(); // Evita que o clique na linha seja acionado
-                            handleDownloadEmployeeReport(colaborador.id, colaborador.name);
-                          }}
-                          className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-8 w-8"
-                          title="Download relatório de assinaturas"
-                        >
-                          <FileText className="h-4 w-4" />
-                        </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation(); // Evita que o clique na linha seja acionado
-                            handleDownloadEPIForm(colaborador.id, colaborador.name);
-                          }}
-                          className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-8 w-8"
-                          title="Download ficha de EPI"
-                        >
-                          <FolderOpen className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </td>
+                    {/* Coluna de ações removida */}
 
                   </tr>
                 ))}

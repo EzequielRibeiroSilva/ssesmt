@@ -1,6 +1,7 @@
 import { useAuth } from "../context/AuthContext"; // Certifique-se de que o caminho está correto
+import { useUnit } from "../context/UnitContext";
 import { useEffect, useState, useCallback } from "react";
-import { getAllAlerts, updateAlertStatus, deleteAlert } from "../services/alert.service";
+import { getPendingAlerts, updateAlertStatus, deleteAlert } from "../services/alert.service";
 
 // components
 import Header from "../components/Header";
@@ -10,6 +11,7 @@ import SearchBar from "../components/SearchBar"; // Importa o componente de busc
 
 const Alerts = () => {
     const { user, loading: authLoading } = useAuth(); // Obtenha o usuário logado e o estado de carregamento do AuthContext
+    const { selectedUnit, isMultiUnit } = useUnit(); // Recupera a unidade selecionada
     const [alerts, setAlerts] = useState([]); // Estado para armazenar os alertas
     const [filteredAlerts, setFilteredAlerts] = useState([]); // Estado para os alertas filtrados
     const [searchQuery, setSearchQuery] = useState(""); // Estado para a busca
@@ -26,8 +28,9 @@ const Alerts = () => {
 
             setLoading(true);
 
-            // Buscar alertas usando a API
-            const alertsData = await getAllAlerts();
+            // Buscar alertas usando a API com filtro de unidade
+            const unitId = selectedUnit?.id || null;
+            const alertsData = await getPendingAlerts(unitId);
 
             // Filtrar alertas pendentes (tanto 'pending' quanto 'pendente')
             // Alertas resolvidos são DELETADOS do banco, então só existem pendentes
@@ -76,6 +79,7 @@ const Alerts = () => {
                     employeeMatricula: alert.Employee?.matricula || "N/A",
                     employeeRole: alert.Employee?.funcao || "Função não informada",
                     employeeDepartment: alert.Employee?.setor || "Setor não informado",
+                    employeeUnit: alert.Employee?.unit?.name || "Unidade não informada",
                     equipmentCA: alert.EquipmentDelivery?.Equipment?.ca || "N/A",
                     equipmentDescription: alert.EquipmentDelivery?.Equipment?.description || "EPI não informado",
                     quantity: alert.EquipmentDelivery?.quantity || 0,
@@ -111,7 +115,7 @@ const Alerts = () => {
         } finally {
             setLoading(false); // Finaliza o carregamento
         }
-    }, [user]);
+    }, [user, selectedUnit]);
 
 
 
@@ -224,10 +228,10 @@ const Alerts = () => {
     };
 
     useEffect(() => {
-        if (!authLoading) {
+        if (!authLoading && selectedUnit) {
             fetchAlerts();
         }
-    }, [authLoading, fetchAlerts]);
+    }, [authLoading, selectedUnit, fetchAlerts]);
 
     // Sincronizar filteredAlerts com alerts quando não há busca
     useEffect(() => {
@@ -273,9 +277,21 @@ const Alerts = () => {
                     {/* Cabeçalho com estatísticas */}
                     <section className="flex items-center justify-between">
                         <div className="flex items-center space-x-4">
-                            <h1 className="text-[#09090b] text-xl">
-                                Pendências de EPI
-                            </h1>
+                            <div>
+                                <h1 className="text-[#09090b] text-xl">
+                                    Pendências de EPI
+                                </h1>
+                                {selectedUnit && (
+                                    <p className="text-sm text-gray-600 mt-1">
+                                        {isMultiUnit ? `Unidade: ${selectedUnit.name}` : selectedUnit.name}
+                                        {selectedUnit.isMainUnit && (
+                                            <span className="ml-2 text-xs bg-green-100 text-green-800 px-1 rounded">
+                                                Matriz
+                                            </span>
+                                        )}
+                                    </p>
+                                )}
+                            </div>
                             <div className="flex items-center space-x-2">
                                 <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-gray-100 text-gray-800">
                                     Total: {alerts.length}
