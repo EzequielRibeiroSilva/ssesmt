@@ -266,25 +266,56 @@ class EnhancedSignatureService {
   }
 
   /**
-   * Abre a página oficial de EPI do funcionário para download da ficha
+   * Baixa a ficha de EPI do funcionário usando a API do backend
    * @param {string} employeeId - ID do funcionário
-   * @returns {Promise<void>} Redirecionamento para página oficial
+   * @returns {Promise<void>} Download automático da ficha
    */
   async downloadEmployeeEPIForm(employeeId) {
     try {
-      console.log(`📋 Abrindo página oficial de EPI do funcionário: ${employeeId}`);
+      console.log(`🚀 INICIANDO DOWNLOAD DA FICHA DE EPI - Funcionário: ${employeeId}`);
 
-      // Redirecionar para a página employees-epi-history do funcionário específico
-      // Agora com o novo layout profissional implementado
-      const url = `/employees-epi-history/${employeeId}`;
-      window.open(url, '_blank');
+      const response = await api.get(`/epis/delivery/employee/${employeeId}/download-form`, {
+        responseType: 'blob'
+      });
 
-      console.log(`✅ Página oficial de EPI aberta: ${url}`);
+      console.log('📄 Resposta recebida do backend:', response);
+
+      // Criar URL do blob
+      const blob = new Blob([response.data], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(blob);
+
+      // Criar link temporário para download
+      const link = document.createElement('a');
+      link.href = url;
+
+      // Nome do arquivo baseado no cabeçalho ou padrão
+      const contentDisposition = response.headers['content-disposition'];
+      let filename = 'ficha-epi-funcionario.pdf';
+
+      if (contentDisposition) {
+        const filenameMatch = contentDisposition.match(/filename="(.+)"/);
+        if (filenameMatch) {
+          filename = filenameMatch[1];
+        }
+      }
+
+      console.log(`📁 Nome do arquivo: ${filename}`);
+
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+
+      // Limpeza
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      console.log(`✅ Download da ficha de EPI concluído: ${filename}`);
       return { success: true };
 
     } catch (error) {
-      console.error('❌ Erro ao abrir página oficial de EPI:', error);
-      throw new Error('Erro ao abrir página de EPI. Tente novamente.');
+      console.error('❌ Erro ao fazer download da ficha de EPI:', error);
+      console.error('❌ Detalhes do erro:', error.response?.data, error.response?.status);
+      throw new Error('Erro ao fazer download da ficha de EPI. Tente novamente.');
     }
   }
 
