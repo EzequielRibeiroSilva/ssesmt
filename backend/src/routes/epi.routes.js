@@ -55,6 +55,12 @@ router.get(
   epiController.getEmployeeDeliveries
 );
 
+router.get(
+  '/delivery/employee/:employeeId/download-form',
+  authenticate,
+  epiController.downloadEmployeeEPIForm
+);
+
 router.put(
   '/delivery/:id',
   authenticate,

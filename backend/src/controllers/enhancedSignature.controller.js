@@ -892,7 +892,7 @@ async function getEmployeeReportData(employeeId) {
   try {
     // Importar modelos
     const models = require('../models');
-    const { Employee, EquipmentDelivery, Equipment, EnhancedSignature, User } = models;
+    const { Employee, EquipmentDelivery, Equipment, EnhancedSignature, User, Sequelize } = models;
 
     // Buscar funcionário
     const employee = await Employee.findByPk(employeeId);
@@ -904,7 +904,7 @@ async function getEmployeeReportData(employeeId) {
     const deliveries = await EquipmentDelivery.findAll({
       where: {
         EmployeeId: employeeId,
-        signature: { [models.Sequelize.Op.ne]: null } // Apenas entregas com assinatura
+        signature: { [Sequelize.Op.ne]: null } // Apenas entregas com assinatura
       },
       include: [
         { model: Equipment, as: 'Equipment' }

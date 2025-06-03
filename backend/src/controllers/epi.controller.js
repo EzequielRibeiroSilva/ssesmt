@@ -1,4 +1,5 @@
 const { Equipment, EquipmentDelivery, Employee, Company, Alert } = require('../models');
+const PDFGeneratorService = require('../services/pdfGeneratorService');
 
 // Get all equipment
 exports.getAllEquipment = async (req, res, next) => {
@@ -350,6 +351,99 @@ exports.updateDelivery = async (req, res, next) => {
       data: delivery
     });
   } catch (error) {
+    next(error);
+  }
+};
+
+// Download employee EPI form
+exports.downloadEmployeeEPIForm = async (req, res, next) => {
+  try {
+    const { employeeId } = req.params;
+    console.log(`📋 Gerando ficha de EPI para funcionário: ${employeeId}`);
+
+    // Check if employee exists and belongs to user's company
+    const employee = await Employee.findByPk(employeeId, {
+      include: [{ model: Company }]
+    });
+
+    if (!employee) {
+      return res.status(404).json({
+        success: false,
+        message: 'Employee not found'
+      });
+    }
+
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company || employee.CompanyId !== company.id) {
+      return res.status(403).json({
+        success: false,
+        message: 'You are not authorized to download EPI form for this employee'
+      });
+    }
+
+    // Get all deliveries for this employee
+    const deliveries = await EquipmentDelivery.findAll({
+      where: { EmployeeId: employeeId },
+      include: [{ model: Equipment }],
+      order: [
+        ['createdAt', 'DESC'],
+        ['deliveryDate', 'DESC']
+      ]
+    });
+
+    // Generate EPI form data
+    const formData = {
+      employee: {
+        id: employee.id,
+        name: employee.name,
+        matricula: employee.matricula,
+        setor: employee.setor,
+        funcao: employee.funcao,
+        admissao: employee.admissao,
+        status: employee.status
+      },
+      company: {
+        name: employee.Company?.name || company.name,
+        cnpj: employee.Company?.cnpj || company.cnpj
+      },
+      deliveries: deliveries.map(delivery => ({
+        id: delivery.id,
+        equipment: {
+          ca: delivery.Equipment?.ca || 'N/A',
+          description: delivery.Equipment?.description || 'EPI não especificado',
+          protectionType: delivery.Equipment?.protectionType || 'N/A'
+        },
+        deliveryDate: delivery.deliveryDate,
+        quantity: delivery.quantity,
+        nextReplacement: delivery.nextReplacement,
+        returnDate: delivery.returnDate,
+        deliveryType: delivery.deliveryType || 'entrega',
+        status: delivery.status || 'pendente',
+        signature: delivery.signature,
+        createdAt: delivery.createdAt
+      })),
+      generatedAt: new Date().toISOString(),
+      generatedBy: req.user.email
+    };
+
+    // Generate PDF
+    console.log('📄 Gerando PDF da ficha de EPI...');
+    const pdfBuffer = await PDFGeneratorService.generateEPIForm(formData);
+
+    // Set response headers for PDF download
+    const fileName = `ficha-epi-${employee.name.replace(/\s+/g, '-')}-${Date.now()}.pdf`;
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+    res.setHeader('Content-Length', pdfBuffer.length);
+
+    console.log(`✅ PDF gerado e enviado: ${fileName}`);
+    return res.send(pdfBuffer);
+
+  } catch (error) {
+    console.error('❌ Erro ao gerar ficha de EPI:', error);
     next(error);
   }
 };

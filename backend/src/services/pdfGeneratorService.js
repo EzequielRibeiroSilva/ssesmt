@@ -520,6 +520,294 @@ class PDFGeneratorService {
          .text('Sistema SSESMT - Gestão de EPIs', 50, 775);
     }
   }
+
+  /**
+   * Gera ficha de EPI oficial do funcionário (layout idêntico à aplicação)
+   */
+  async generateEPIForm(formData) {
+    return new Promise((resolve, reject) => {
+      try {
+        const doc = new PDFDocument({
+          margin: 20,
+          size: 'A4'
+        });
+
+        const buffers = [];
+        doc.on('data', buffers.push.bind(buffers));
+        doc.on('end', () => {
+          const pdfData = Buffer.concat(buffers);
+          resolve(pdfData);
+        });
+
+        // Layout oficial da ficha de EPI
+        this.addOfficialEPIFormLayout(doc, formData);
+
+        doc.end();
+
+      } catch (error) {
+        console.error('❌ Erro ao gerar PDF da ficha de EPI:', error);
+        reject(error);
+      }
+    });
+  }
+
+  /**
+   * Adiciona layout oficial completo da ficha de EPI
+   */
+  addOfficialEPIFormLayout(doc, formData) {
+    const { employee, company, deliveries } = formData;
+    let currentY = 30;
+
+    // Borda externa da ficha
+    doc.rect(20, 20, 555, 750).stroke();
+
+    // CABEÇALHO 1: FICHA DE ENTREGA DE E.P.I
+    doc.rect(20, 20, 555, 30).fillAndStroke('#D3D3D3', '#000000');
+    doc.fillColor('#000000')
+       .fontSize(10)
+       .font('Helvetica-Bold')
+       .text('FICHA DE ENTREGA DE E.P.I - EQUIPAMENTO DE PROTEÇÃO INDIVIDUAL', 25, 32, {
+         width: 545,
+         align: 'center'
+       });
+
+    currentY = 50;
+
+    // CABEÇALHO 2: SETOR DE SEGURANÇA
+    doc.rect(20, currentY, 555, 30).fillAndStroke('#FFFFFF', '#000000');
+    doc.fillColor('#000000')
+       .fontSize(10)
+       .font('Helvetica-Bold')
+       .text('SETOR DE SEGURANÇA DO TRABALHO TERMO DE COMPROMISSO DE ENTREGA DE E.P.I.', 25, currentY + 12, {
+         width: 545,
+         align: 'center'
+       });
+
+    currentY = 80;
+
+    // LINHA 1: Nome, Matrícula, Status, Setor
+    this.addEmployeeInfoRow1(doc, currentY, employee);
+    currentY += 30;
+
+    // LINHA 2: Função, Admissão, Empresa, CNPJ
+    this.addEmployeeInfoRow2(doc, currentY, employee, company);
+    currentY += 30;
+
+    // SEÇÃO DE DECLARAÇÃO
+    currentY = this.addDeclarationSection(doc, currentY);
+
+    // HISTÓRICO DE ENTREGAS
+    this.addEPIHistoryTable(doc, currentY, deliveries);
+  }
+
+  /**
+   * Adiciona primeira linha de dados do funcionário (Nome, Matrícula, Status, Setor)
+   */
+  addEmployeeInfoRow1(doc, yPos, employee) {
+    // Linha completa com bordas
+    doc.rect(20, yPos, 555, 30).stroke();
+
+    // Nome (40% da largura)
+    doc.rect(20, yPos, 222, 30).stroke();
+    doc.fontSize(9)
+       .font('Helvetica')
+       .fillColor('#000000')
+       .text('Nome:', 25, yPos + 12)
+       .font('Helvetica-Bold')
+       .text(employee.name, 55, yPos + 12);
+
+    // Matrícula (20% da largura)
+    doc.rect(242, yPos, 111, 30).stroke();
+    doc.font('Helvetica')
+       .text('Matrícula:', 247, yPos + 12)
+       .font('Helvetica-Bold')
+       .text(employee.matricula, 290, yPos + 12);
+
+    // Status (20% da largura)
+    doc.rect(353, yPos, 111, 30).stroke();
+    doc.font('Helvetica')
+       .text('Status:', 358, yPos + 12)
+       .font('Helvetica-Bold')
+       .text(employee.status, 390, yPos + 12);
+
+    // Setor (20% da largura)
+    doc.rect(464, yPos, 111, 30).stroke();
+    doc.font('Helvetica')
+       .text('Setor:', 469, yPos + 12)
+       .font('Helvetica-Bold')
+       .text(employee.setor, 495, yPos + 12);
+  }
+
+  /**
+   * Adiciona segunda linha de dados do funcionário (Função, Admissão, Empresa, CNPJ)
+   */
+  addEmployeeInfoRow2(doc, yPos, employee, company) {
+    // Linha completa com bordas
+    doc.rect(20, yPos, 555, 30).stroke();
+
+    // Função (25% da largura)
+    doc.rect(20, yPos, 138, 30).stroke();
+    doc.fontSize(9)
+       .font('Helvetica')
+       .fillColor('#000000')
+       .text('Função:', 25, yPos + 12)
+       .font('Helvetica-Bold')
+       .text(employee.funcao, 60, yPos + 12);
+
+    // Admissão (25% da largura)
+    doc.rect(158, yPos, 138, 30).stroke();
+    const admissaoFormatted = employee.admissao
+      ? new Date(employee.admissao).toLocaleDateString('pt-BR')
+      : '-';
+    doc.font('Helvetica')
+       .text('Admissão:', 163, yPos + 12)
+       .font('Helvetica-Bold')
+       .text(admissaoFormatted, 210, yPos + 12);
+
+    // Empresa (25% da largura)
+    doc.rect(296, yPos, 138, 30).stroke();
+    doc.font('Helvetica')
+       .text('Empresa:', 301, yPos + 12)
+       .font('Helvetica-Bold')
+       .text(company?.name || 'Não informado', 340, yPos + 12);
+
+    // CNPJ (25% da largura)
+    doc.rect(434, yPos, 141, 30).stroke();
+    doc.font('Helvetica')
+       .text('CNPJ:', 439, yPos + 12)
+       .font('Helvetica-Bold')
+       .text(company?.cnpj || 'Não informado', 470, yPos + 12);
+  }
+
+  /**
+   * Adiciona seção de declaração oficial
+   */
+  addDeclarationSection(doc, yPos) {
+    // Seção de declaração com altura de 230px
+    doc.rect(20, yPos, 555, 230).stroke();
+
+    // Título "Declaro que:"
+    doc.fontSize(9)
+       .font('Helvetica-Bold')
+       .fillColor('#000000')
+       .text('Declaro que:', 30, yPos + 20);
+
+    // Texto 1
+    doc.fontSize(9)
+       .font('Helvetica')
+       .text('1 - Recebi da empresa os equipamentos de proteção individual – EPI abaixo relacionados, comprometendo-me a utilizá-los na execução de minhas tarefas e atividades, zelando pela sua conservação e devolvê-los em caso de desligamento.', 30, yPos + 45, {
+         width: 535,
+         align: 'justify'
+       });
+
+    // Texto 2
+    doc.text('2 - Estou ciente de que o descumprimento das normas implicará em medidas cabíveis, conforme a legislação vigente.', 30, yPos + 105, {
+       width: 535,
+       align: 'justify'
+    });
+
+    // Texto 3
+    doc.text('3 - Caso ocorra perda ou dano dos equipamentos, autorizo a dedução dos valores do meu salário, conforme estipulado pela empresa.', 30, yPos + 145, {
+       width: 535,
+       align: 'justify'
+    });
+
+    return yPos + 230;
+  }
+
+  /**
+   * Adiciona tabela oficial de histórico de EPIs
+   */
+  addEPIHistoryTable(doc, yPos, deliveries) {
+    // Título "Histórico de Entregas"
+    doc.fontSize(10)
+       .font('Helvetica-Bold')
+       .fillColor('#000000')
+       .text('Histórico de Entregas', 20, yPos + 10, { align: 'center', width: 555 });
+
+    yPos += 30;
+
+    // Cabeçalho da tabela
+    const tableY = yPos;
+    const rowHeight = 25;
+    const colWidths = [60, 150, 100, 40, 80, 80, 85]; // Larguras das colunas
+    const colHeaders = ['C.A.', 'Descrição do EPI', 'Tipo de Proteção', 'Qtd', 'Data Entrega', 'Data Devolução', 'Assinatura do Colaborador'];
+
+    // Desenhar cabeçalho
+    let currentX = 20;
+    colHeaders.forEach((header, index) => {
+      doc.rect(currentX, tableY, colWidths[index], rowHeight).stroke();
+      doc.fontSize(8)
+         .font('Helvetica-Bold')
+         .text(header, currentX + 2, tableY + 8, {
+           width: colWidths[index] - 4,
+           align: 'center'
+         });
+      currentX += colWidths[index];
+    });
+
+    // Dados das entregas
+    let currentRowY = tableY + rowHeight;
+    deliveries.forEach((delivery) => {
+      if (currentRowY > 750) {
+        doc.addPage();
+        currentRowY = 50;
+      }
+
+      currentX = 20;
+      const rowData = [
+        delivery.equipment?.ca || '-',
+        delivery.equipment?.description || '-',
+        delivery.equipment?.protectionType || 'Não especificado',
+        delivery.quantity?.toString() || '-',
+        delivery.deliveryType === 'entrega' ? (delivery.deliveryDate || '-') : '-',
+        delivery.deliveryType === 'devolucao' ? (delivery.deliveryDate || '-') : (delivery.returnDate || '-'),
+        delivery.signature ? '[Assinatura]' : '-'
+      ];
+
+      // Desenhar células da linha
+      rowData.forEach((data, index) => {
+        doc.rect(currentX, currentRowY, colWidths[index], rowHeight).stroke();
+
+        if (index === 6 && delivery.signature) {
+          // Para assinatura, tentar inserir a imagem se possível
+          doc.fontSize(7)
+             .font('Helvetica')
+             .text('[Assinatura Digital]', currentX + 2, currentRowY + 8, {
+               width: colWidths[index] - 4,
+               align: 'center'
+             });
+        } else {
+          doc.fontSize(7)
+             .font('Helvetica')
+             .text(data, currentX + 2, currentRowY + 8, {
+               width: colWidths[index] - 4,
+               align: 'center'
+             });
+        }
+
+        currentX += colWidths[index];
+      });
+
+      currentRowY += rowHeight;
+    });
+
+    // Se não há entregas, mostrar linha vazia
+    if (deliveries.length === 0) {
+      currentX = 20;
+      colWidths.forEach((width) => {
+        doc.rect(currentX, currentRowY, width, rowHeight).stroke();
+        currentX += width;
+      });
+
+      doc.fontSize(8)
+         .font('Helvetica')
+         .text('Nenhum histórico encontrado.', 20, currentRowY + 8, {
+           width: 555,
+           align: 'center'
+         });
+    }
+  }
 }
 
 module.exports = new PDFGeneratorService();

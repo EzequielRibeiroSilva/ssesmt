@@ -63,6 +63,7 @@ EnhancedSignature.belongsTo(Employee, { foreignKey: 'employeeId', as: 'employee'
 // Export models and sequelize instance
 module.exports = {
   sequelize,
+  Sequelize,
   User,
   Company,
   Employee,

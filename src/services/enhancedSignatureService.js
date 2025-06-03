@@ -266,6 +266,29 @@ class EnhancedSignatureService {
   }
 
   /**
+   * Abre a página oficial de EPI do funcionário para download da ficha
+   * @param {string} employeeId - ID do funcionário
+   * @returns {Promise<void>} Redirecionamento para página oficial
+   */
+  async downloadEmployeeEPIForm(employeeId) {
+    try {
+      console.log(`📋 Abrindo página oficial de EPI do funcionário: ${employeeId}`);
+
+      // Redirecionar para a página employees-epi-history do funcionário específico
+      // Agora com o novo layout profissional implementado
+      const url = `/employees-epi-history/${employeeId}`;
+      window.open(url, '_blank');
+
+      console.log(`✅ Página oficial de EPI aberta: ${url}`);
+      return { success: true };
+
+    } catch (error) {
+      console.error('❌ Erro ao abrir página oficial de EPI:', error);
+      throw new Error('Erro ao abrir página de EPI. Tente novamente.');
+    }
+  }
+
+  /**
    * Verificação em lote de assinaturas
    * @param {Array<string>} signatureIds - IDs das assinaturas
    * @returns {Promise<Object>} Resultados da verificação

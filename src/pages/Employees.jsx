@@ -11,7 +11,7 @@ import SearchBar from "../components/SearchBar";
 import Filters from "../components/Filters";
 
 // icons
-import { FileText, Download } from "lucide-react";
+import { FileText, Download, FolderOpen } from "lucide-react";
 
 const Employees = () => {
   const { user } = useAuth(); // Recupera o usuário autenticado
@@ -178,6 +178,17 @@ const Employees = () => {
     }
   };
 
+  // Função para fazer download da ficha de EPI do funcionário
+  const handleDownloadEPIForm = async (employeeId, employeeName) => {
+    try {
+      console.log(`📋 Iniciando download da ficha de EPI para: ${employeeName}`);
+      await enhancedSignatureService.downloadEmployeeEPIForm(employeeId);
+    } catch (error) {
+      console.error('❌ Erro ao fazer download da ficha de EPI:', error);
+      alert('Erro ao fazer download da ficha de EPI. Tente novamente.');
+    }
+  };
+
 
   return (
     <section>
@@ -277,16 +288,28 @@ const Employees = () => {
                         : new Date(colaborador.admissao).toLocaleDateString()}
                     </td>
                     <td className="p-4 align-middle">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation(); // Evita que o clique na linha seja acionado
-                          handleDownloadEmployeeReport(colaborador.id, colaborador.name);
-                        }}
-                        className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-8 w-8"
-                        title="Download relatório de assinaturas"
-                      >
-                        <FileText className="h-4 w-4" />
-                      </button>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation(); // Evita que o clique na linha seja acionado
+                            handleDownloadEmployeeReport(colaborador.id, colaborador.name);
+                          }}
+                          className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-8 w-8"
+                          title="Download relatório de assinaturas"
+                        >
+                          <FileText className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation(); // Evita que o clique na linha seja acionado
+                            handleDownloadEPIForm(colaborador.id, colaborador.name);
+                          }}
+                          className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-8 w-8"
+                          title="Download ficha de EPI"
+                        >
+                          <FolderOpen className="h-4 w-4" />
+                        </button>
+                      </div>
                     </td>
 
                   </tr>

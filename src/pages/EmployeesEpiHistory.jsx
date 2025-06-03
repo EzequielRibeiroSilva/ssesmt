@@ -277,175 +277,170 @@ const EmployeesEpiHistory = () => {
       </section>
 
       <section className="mt-28">
-        <section className="max-w-[1366px] h-screen mx-auto bg-gray- md:bg-white lg:bg-white xl:bg-white">
+        {/* Container centralizado para toda a página */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Ações */}
-          <section className="flex items-center justify-between flex-col sm:flex-row  ">
-            <h1 className="ml-2  font-semibold text-[#09090b]">
+          <section className="flex items-center justify-between flex-col sm:flex-row mb-6">
+            <h1 className="font-semibold text-[#09090b] text-xl">
               Ficha de EPI do colaborador
             </h1>
 
-            <section className="flex items-center  sm:flex">
+            <section className="flex items-center gap-2 mt-4 sm:mt-0">
               <button
                 onClick={handleOpenEditForm}
-                className="transition-colors shadow-sm  text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer mr-2 hover:bg-[#FAFAFA]"
+                className="transition-colors shadow-sm text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#FAFAFA]"
               >
                 <span className="font-semibold text-[#09090b]">Editar Colaborador</span>
               </button>
 
-
               <button
                 onClick={generatePDFWithHiddenColumns}
-                className="transition-colors shadow-sm  text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer mr-2 hover:bg-[#FAFAFA]"
+                className="transition-colors shadow-sm text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#FAFAFA]"
               >
                 <span className="font-semibold text-[#09090b]">Gerar Ficha</span>
               </button>
 
-
               <button
                 onClick={handleOpenRegisterForm}
-                className="transition-colors shadow-sm  text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer mr-2 hover:bg-[#ced4da]"
+                className="transition-colors shadow-sm text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#ced4da]"
               >
                 <span className="font-semibold text-[#09090b]">Registrar Entrega</span>
               </button>
-
             </section>
           </section>
 
-          {/* Área para ser impressa */}
-          <section id="conteudo" className=" hidden md:table-cell pb-6">
-            <div className="a4-container mt-3 mx-2 border-black border-[1px]">
-              <div className="header w-full h-[30px] bg-gray-400 flex items-center justify-center border-black border-b-[1px]">
-                <p className="text-sm font-bold text-center align-middle">
-                  FICHA DE ENTREGA DE E.P.I - EQUIPAMENTO DE PROTEÇÃO INDIVIDUAL
-                </p>
-              </div>
-              <div className="header w-full h-[30px] flex items-center justify-center border-black border-b-[1px] text-center align-middle">
-                <p className="text-sm font-bold text-center align-middle">
-                  SETOR DE SEGURANÇA DO TRABALHO TERMO DE COMPROMISSO DE ENTREGA DE E.P.I.
+          {/* Área para ser impressa - Centralizada */}
+          <section id="conteudo" className="flex justify-center pb-6">
+            <div className="a4-container bg-white max-w-6xl w-full" style={{ minHeight: '100vh', padding: '2rem', fontFamily: 'Arial, sans-serif', boxShadow: '0 0 10px rgba(0,0,0,0.1)' }}>
+
+              {/* CABEÇALHO PRINCIPAL */}
+              <div className="text-center mb-6">
+                <h1 className="text-xl font-bold  mb-2">
+                  FICHA DE ENTREGA DE E.P.I. - EQUIPAMENTO DE PROTEÇÃO INDIVIDUAL 
+                </h1>
+                <p className="text-base text-gray-600">
+                  SETOR SEGURNAÇA DO TRABALHO TERMO DE COMPROMISSO DE ENTREGA DE E.P.I. 
                 </p>
               </div>
 
-              {/* Tabela de informações do colaborador */}
-              <div className="employee-info w-full h-[30px] border-b border-black flex items-center justify-start text-center align-middle">
-                <div className="w-[40%] ml-2 h-full text-sm border-r-[1px] border-black flex items-center text-center align-middle ">
-                  Nome:{" "}
-                  <span className="ml-2 font-bold text-sm text-center align-middle ">{employee.name}</span>
-                </div>
-                <div className="w-[20%] h-full ml-2 text-sm border-r-[1px] border-black flex items-center text-center align-middle">
-                  Matrícula: <span className="ml-2 font-bold text-center align-middle ">{employee.matricula}</span>
-                </div>
-                <div className="w-[20%] h-full ml-2 text-sm border-r-[1px] border-black flex items-center text-center align-middle">
-                  Status: <span className="ml-2 font-bold text-sm text-center align-middle">{employee.status}</span>
-                </div>
-                <div className="w-[20%] h-full ml-2 text-sm flex items-center text-center align-middle">
-                  Setor: <span className="ml-2 font-bold text-sm text-center align-middle">{employee.setor}</span>
+              {/* INFORMAÇÕES DA EMPRESA */}
+              <div className="border border-gray-300 p-4 mb-6 bg-gray-50">
+                <div className="text-center">
+                  <h2 className="text-lg font-semibold text-gray-800">
+                    Empresa: {user?.company?.name || "Empresa behringer"} 
+                  </h2>
+                  <h3 className="text-sm text-gray-600">
+                    CNPJ: {user?.company?.cnpj || "72209944273018"}
+                  </h3>
                 </div>
               </div>
 
-              <div className="company-info w-full h-[30px] flex items-center border-b border-black text-center align-middle">
-                <div className="w-[25%] h-full ml-2 text-sm border-r-[1px] border-black flex items-center text-center align-middle">
-                  Função:{" "}
-                  <span className="ml-2 font-bold text-sm text-center align-middle">{employee.funcao}</span>
+              {/* DADOS DO FUNCIONÁRIO */}
+              <div className="border border-gray-300 mb-6">
+                <h3 className="bg-gray-200 p-3 text-lg font-semibold text-gray-800 border-b border-gray-300">
+                  DADOS DO FUNCIONÁRIO
+                </h3>
+                <div className="p-4 space-y-3">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <span className="font-medium text-gray-700">Nome: </span>
+                      <span className="text-gray-900">{employee.name}</span>
+                    </div>
+                    <div>
+                      <span className="font-medium text-gray-700">Matrícula: </span>
+                      <span className="text-gray-900">{employee.matricula}</span>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <span className="font-medium text-gray-700">Setor: </span>
+                      <span className="text-gray-900">{employee.setor}</span>
+                    </div>
+                    <div>
+                      <span className="font-medium text-gray-700">Status: </span>
+                      <span className="text-gray-900">{employee.status}</span>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <span className="font-medium text-gray-700">Função: </span>
+                      <span className="text-gray-900">{employee.funcao}</span>
+                    </div>
+                    <div>
+                      <span className="font-medium text-gray-700">Data de Admissão: </span>
+                      <span className="text-gray-900">
+                        {employee.admissao ? new Date(employee.admissao).toLocaleDateString('pt-BR') : '-'}
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <div className="w-[25%] h-full text-sm ml-2 border-r-[1px] border-black flex items-center text-center align-middle">
-                  Admissão:{" "}
-                  <span className="ml-2 font-bold text-sm text-center align-middle">
-                    {employee.admissao ? new Date(employee.admissao).toLocaleDateString('pt-BR') : '-'}
-                  </span>
-                </div>
-                <div className="w-[25%] h-full text-sm ml-2 border-r-[1px] border-black flex items-center text-center align-middle">
-                  Empresa:{" "}
-                  <span className="ml-2 font-bold text-sm text-center align-middle">
-                    {user?.company?.name || "Empresa não identificada"}
-                  </span>
-                </div>
-                <div className="w-[50%] h-full text-sm ml-2 flex items-center text-center align-middle">
-                  CNPJ:{" "}
-                  <span className="ml-2 font-bold text-sm text-center align-middle">
-                    {user?.company?.cnpj || "CNPJ não informado"}
-                  </span>
-                </div>
-
               </div>
 
-              {/* Informativos da ficha */}
-              <section className="info-section max-w-[1366px] h-[230px] px-10 py-10 border-b border-black">
-                <h1 className="text-xs font-medium mb-5">Declaro que:</h1>
-                <p className="text-xs mb-5 mr-10">
-                  1 - Recebi da empresa os equipamentos de proteção individual – EPI abaixo relacionados, comprometendo-me a utilizá-los na execução de minhas tarefas e atividades, zelando pela sua conservação e devolvê-los em caso de desligamento.
-                </p>
-                <p className="text-xs mb-5">
-                  2 - Estou ciente de que o descumprimento das normas implicará em medidas cabíveis, conforme a legislação vigente.
-                </p>
-                <p className="text-xs">
-                  3 - Caso ocorra perda ou dano dos equipamentos, autorizo a dedução dos valores do meu salário, conforme estipulado pela empresa.
-                </p>
-              </section>
-
-              {/* Histórico de entregas */}
-              <div className="delivery-history mt-4 text-center align-middle">
-                <h2 className="text-sm font-bold text-center mb-2 ">
-                  Histórico de Entregas
-                </h2>
-                <table className="history-table w-full border-collapse border border-black text-sm text-center align-middle">
-                  <thead>
-                    <tr>
-                      <th className="border border-black px-2 py-1 w-20 text-center align-middle">C.A.</th>
-                      <th className="border border-black px-2 py-1 w-64 text-center align-middle">Descrição do EPI</th>
-                      <th className="border border-black px-2 py-1 w-32 text-center align-middle">Tipo de Proteção</th>
-                      <th className="border border-black px-2 py-1 w-16 text-center align-middle">Qtd</th>
-                      <th className="border border-black px-2 py-1 w-24 text-center align-middle">Data Entrega</th>
-                      <th className="border border-black px-2 py-1 w-24 text-center align-middle">Data Devolução</th>
-                      <th className="border border-black px-2 py-1 w-28 text-center align-middle hide-on-print">Próxima Reposição</th>
-                      <th className="border border-black px-2 py-1 w-48 text-center align-middle">Assinatura do Colaborador</th>
-                    </tr>
-                  </thead>
+              {/* HISTÓRICO DE EPIs */}
+              <div className="border border-gray-300 mb-6">
+                <h3 className="bg-gray-200 p-3 text-lg font-semibold text-gray-800 border-b border-gray-300">
+                  HISTÓRICO DE EPIs
+                </h3>
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse text-sm">
+                    <thead>
+                      <tr className="bg-gray-100">
+                        <th className="border border-gray-300 px-3 py-2 text-center font-medium text-gray-700">C.A.</th>
+                        <th className="border border-gray-300 px-3 py-2 text-left font-medium text-gray-700">Descrição do EPI</th>
+                        <th className="border border-gray-300 px-3 py-2 text-left font-medium text-gray-700">Tipo de Proteção</th>
+                        <th className="border border-gray-300 px-3 py-2 text-center font-medium text-gray-700">Qtd</th>
+                        <th className="border border-gray-300 px-3 py-2 text-center font-medium text-gray-700">Data Entrega</th>
+                        <th className="border border-gray-300 px-3 py-2 text-center font-medium text-gray-700">Data Devolução</th>
+                        <th className="border border-gray-300 px-3 py-2 text-center font-medium text-gray-700 hide-on-print">Próxima Reposição</th>
+                        <th className="border border-gray-300 px-3 py-2 text-center font-medium text-gray-700">Assinatura do Colaborador</th>
+                      </tr>
+                    </thead>
                   <tbody>
                     {deliveryHistory.length > 0 ? (
                       deliveryHistory.map((item) => (
-                        <tr key={item.id}>
+                        <tr key={item.id} className="hover:bg-gray-50">
                           {/* 1. C.A. */}
-                          <td className="border border-black px-2 py-1 text-center align-middle">
+                          <td className="border border-gray-300 px-3 py-2 text-center">
                             {item.equipmentCA || '-'}
                           </td>
 
                           {/* 2. Descrição do EPI */}
-                          <td className="border border-black px-2 py-1 text-center align-middle">
+                          <td className="border border-gray-300 px-3 py-2">
                             {item.description || '-'}
                           </td>
 
                           {/* 3. Tipo de Proteção */}
-                          <td className="border border-black px-2 py-1 text-center align-middle">
+                          <td className="border border-gray-300 px-3 py-2">
                             {item.protectionType || 'Não especificado'}
                           </td>
 
                           {/* 4. Qtd */}
-                          <td className="border border-black px-2 py-1 text-center align-middle">
+                          <td className="border border-gray-300 px-3 py-2 text-center">
                             {item.quantity || '-'}
                           </td>
 
                           {/* 5. Data Entrega */}
-                          <td className="border border-black px-2 py-1 text-center align-middle">
+                          <td className="border border-gray-300 px-3 py-2 text-center">
                             {item.deliveryType === "entrega" ? item.deliveryDate : '-'}
                           </td>
 
                           {/* 6. Data Devolução */}
-                          <td className="border border-black px-2 py-1 text-center align-middle">
+                          <td className="border border-gray-300 px-3 py-2 text-center">
                             {item.deliveryType === "devolucao" ? item.deliveryDate : (item.returnDate || '-')}
                           </td>
 
                           {/* 7. Próxima Reposição */}
-                          <td className="border border-black px-2 py-1 text-center align-middle hide-on-print">
+                          <td className="border border-gray-300 px-3 py-2 text-center hide-on-print">
                             {item.nextReplacement || '-'}
                           </td>
 
                           {/* 8. Assinatura do Colaborador */}
-                          <td className="border border-black px-2 py-1 text-center align-middle no-capitalize">
+                          <td className="border border-gray-300 px-3 py-2 text-center">
                             {item.signature ? (
                               <img
                                 src={item.signature}
                                 alt="Assinatura do Colaborador"
-                                className="h-20 w-auto object-contain mx-auto"
+                                className="h-16 w-auto object-contain mx-auto"
                                 style={{
                                   transform: 'rotate(deg)',
                                   transformOrigin: 'center center',
@@ -460,21 +455,35 @@ const EmployeesEpiHistory = () => {
                       ))
                     ) : (
                       <tr>
-                        <td colSpan="7" className="text-center py-2">
+                        <td colSpan="8" className="border border-gray-300 px-3 py-4 text-center text-gray-500">
                           Nenhum histórico encontrado.
                         </td>
                       </tr>
                     )}
                   </tbody>
-
-
-
-                </table>
+                  </table>
+                </div>
               </div>
+
+              {/* TOTAL DE ENTREGAS E DEVOLUÇÕES */}
+              <div className="grid grid-cols-2 gap-4 mt-6">
+                <div className="bg-blue-50 border border-blue-200 p-4 rounded">
+                  <h4 className="font-semibold text-blue-800">Total de Entregas</h4>
+                  <p className="text-2xl font-bold text-blue-600">
+                    {deliveryHistory.filter(item => item.deliveryType === "entrega").length}
+                  </p>
+                </div>
+                <div className="bg-green-50 border border-green-200 p-4 rounded">
+                  <h4 className="font-semibold text-green-800">Total de Devoluções</h4>
+                  <p className="text-2xl font-bold text-green-600">
+                    {deliveryHistory.filter(item => item.deliveryType === "devolucao").length}
+                  </p>
+                </div>
+              </div>
+
             </div>
           </section>
-
-        </section>
+        </div>
       </section>
 
       
