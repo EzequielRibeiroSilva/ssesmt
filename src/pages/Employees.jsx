@@ -2,12 +2,16 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom"; // Importar useNavigate para redirecionamento
 import { useAuth } from "../context/AuthContext";
 import { getAllEmployees, createEmployee } from "../services/employee.service";
+import enhancedSignatureService from "../services/enhancedSignatureService";
 
 // components
 import Header from "../components/Header";
 import AddCollaboratorForm from "../components/AddCollaboratorForm"; // Import do novo componente
 import SearchBar from "../components/SearchBar";
 import Filters from "../components/Filters";
+
+// icons
+import { FileText, Download } from "lucide-react";
 
 const Employees = () => {
   const { user } = useAuth(); // Recupera o usuário autenticado
@@ -163,6 +167,17 @@ const Employees = () => {
     setFilteredCollaborators(collaborators); // Restaura todos os colaboradores
   };
 
+  // Função para fazer download do relatório de assinaturas do funcionário
+  const handleDownloadEmployeeReport = async (employeeId, employeeName) => {
+    try {
+      console.log(`📊 Iniciando download do relatório para: ${employeeName}`);
+      await enhancedSignatureService.downloadEmployeeReport(employeeId);
+    } catch (error) {
+      console.error('❌ Erro ao fazer download do relatório:', error);
+      alert('Erro ao fazer download do relatório. Tente novamente.');
+    }
+  };
+
 
   return (
     <section>
@@ -229,6 +244,9 @@ const Employees = () => {
                   <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">
                     Admissão
                   </th>
+                  <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">
+                    Ações
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -257,6 +275,18 @@ const Employees = () => {
                       {colaborador.admissao instanceof Date
                         ? colaborador.admissao.toLocaleDateString()
                         : new Date(colaborador.admissao).toLocaleDateString()}
+                    </td>
+                    <td className="p-4 align-middle">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation(); // Evita que o clique na linha seja acionado
+                          handleDownloadEmployeeReport(colaborador.id, colaborador.name);
+                        }}
+                        className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-8 w-8"
+                        title="Download relatório de assinaturas"
+                      >
+                        <FileText className="h-4 w-4" />
+                      </button>
                     </td>
 
                   </tr>
