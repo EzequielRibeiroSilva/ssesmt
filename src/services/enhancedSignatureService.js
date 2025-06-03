@@ -115,6 +115,36 @@ class EnhancedSignatureService {
   }
 
   /**
+   * Lista todas as assinaturas do sistema
+   * @param {Object} options - Opções de filtro e paginação
+   * @returns {Promise<Object>} Lista de assinaturas
+   */
+  async getAllSignatures(options = {}) {
+    try {
+      console.log('📋 Buscando todas as assinaturas do sistema...');
+
+      const params = new URLSearchParams();
+      if (options.page) params.append('page', options.page);
+      if (options.limit) params.append('limit', options.limit);
+      if (options.status) params.append('status', options.status);
+      if (options.employeeName) params.append('employeeName', options.employeeName);
+      if (options.dateFrom) params.append('dateFrom', options.dateFrom);
+      if (options.dateTo) params.append('dateTo', options.dateTo);
+      if (options.confidenceMin) params.append('confidenceMin', options.confidenceMin);
+      if (options.hasLocation !== undefined) params.append('hasLocation', options.hasLocation);
+
+      const url = `${this.baseUrl}/all${params.toString() ? '?' + params.toString() : ''}`;
+      const response = await api.get(url);
+
+      console.log(`✅ ${response.data.data.length} assinaturas encontradas`);
+      return response.data;
+    } catch (error) {
+      console.error('❌ Erro ao listar todas as assinaturas:', error);
+      throw error;
+    }
+  }
+
+  /**
    * Lista assinaturas de um documento
    * @param {string} documentId - ID do documento
    * @returns {Promise<Object>} Lista de assinaturas
@@ -162,6 +192,76 @@ class EnhancedSignatureService {
     } catch (error) {
       console.error('❌ Erro ao obter estatísticas:', error);
       throw error;
+    }
+  }
+
+  /**
+   * Faz download do PDF de certificado de assinatura
+   * @param {string} signatureId - ID da assinatura
+   * @returns {Promise<Blob>} Blob do PDF
+   */
+  async downloadSignaturePDF(signatureId) {
+    try {
+      console.log(`📄 Fazendo download do PDF da assinatura: ${signatureId}`);
+
+      const response = await api.get(`${this.baseUrl}/${signatureId}/download`, {
+        responseType: 'blob'
+      });
+
+      console.log('✅ PDF baixado com sucesso');
+      return response.data;
+    } catch (error) {
+      console.error('❌ Erro ao baixar PDF:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Faz download do relatório consolidado de assinaturas do funcionário
+   * @param {string} employeeId - ID do funcionário
+   * @returns {Promise<void>} Download automático
+   */
+  async downloadEmployeeReport(employeeId) {
+    try {
+      console.log(`📊 Fazendo download do relatório do funcionário: ${employeeId}`);
+
+      const response = await api.get(`${this.baseUrl}/employee/${employeeId}/download`, {
+        responseType: 'blob'
+      });
+
+      // Criar URL do blob
+      const blob = new Blob([response.data], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(blob);
+
+      // Criar link temporário para download
+      const link = document.createElement('a');
+      link.href = url;
+
+      // Nome do arquivo baseado no cabeçalho ou padrão
+      const contentDisposition = response.headers['content-disposition'];
+      let filename = 'relatorio-funcionario.pdf';
+
+      if (contentDisposition) {
+        const filenameMatch = contentDisposition.match(/filename="(.+)"/);
+        if (filenameMatch) {
+          filename = filenameMatch[1];
+        }
+      }
+
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+
+      // Limpeza
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      console.log(`✅ Download do relatório concluído: ${filename}`);
+      return { success: true };
+
+    } catch (error) {
+      console.error('❌ Erro ao fazer download do relatório:', error);
+      throw new Error('Erro ao fazer download do relatório. Tente novamente.');
     }
   }
 
