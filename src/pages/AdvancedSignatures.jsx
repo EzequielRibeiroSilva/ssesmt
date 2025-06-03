@@ -1,19 +1,21 @@
 import React, { useState } from 'react';
-import { 
-  Shield, 
-  BarChart3, 
-  List, 
-  Settings, 
+import {
+  Shield,
+  BarChart3,
+  List,
+  Settings,
   HelpCircle,
   TrendingUp,
   MapPin,
   Clock
 } from 'lucide-react';
+import { useUnit } from '../context/UnitContext';
 import Header from '../components/Header';
 import SignatureDashboard from '../components/SignatureDashboard';
 import SignatureList from '../components/SignatureList';
 
 const AdvancedSignatures = () => {
+  const { selectedUnit, isMultiUnit } = useUnit();
   const [activeTab, setActiveTab] = useState('dashboard');
 
   const tabs = [
@@ -274,9 +276,21 @@ const AdvancedSignatures = () => {
             <Shield className="w-8 h-8 text-blue-600 mr-3" />
             <div>
               <h1 className="text-3xl font-bold text-gray-900">Assinaturas Digitais Avançadas</h1>
-              <p className="text-gray-600">
-                Sistema de assinaturas com timestamp, geolocalização e verificação de integridade
-              </p>
+              <div className="flex items-center space-x-2">
+                <p className="text-gray-600">
+                  Sistema de assinaturas com timestamp, geolocalização e verificação de integridade
+                </p>
+                {selectedUnit && (
+                  <span className="text-sm text-gray-500">
+                    • {isMultiUnit ? `Unidade: ${selectedUnit.name}` : selectedUnit.name}
+                    {selectedUnit.isMainUnit && (
+                      <span className="ml-1 text-xs bg-green-100 text-green-800 px-1 rounded">
+                        Matriz
+                      </span>
+                    )}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
