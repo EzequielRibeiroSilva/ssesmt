@@ -73,6 +73,104 @@ router.post(
 );
 
 /**
+ * GET /enhanced-signatures/all
+ * Listar todas as assinaturas do sistema
+ */
+router.get(
+  '/all',
+  [
+    query('page')
+      .optional()
+      .isInt({ min: 1 })
+      .withMessage('page deve ser um número inteiro positivo'),
+    query('limit')
+      .optional()
+      .isInt({ min: 1, max: 100 })
+      .withMessage('limit deve ser um número entre 1 e 100'),
+    query('status')
+      .optional()
+      .isIn(['verified', 'suspicious', 'tampered'])
+      .withMessage('status deve ser: verified, suspicious ou tampered'),
+    query('employeeName')
+      .optional()
+      .isString()
+      .withMessage('employeeName deve ser uma string'),
+    query('dateFrom')
+      .optional()
+      .isISO8601()
+      .withMessage('dateFrom deve ser uma data válida'),
+    query('dateTo')
+      .optional()
+      .isISO8601()
+      .withMessage('dateTo deve ser uma data válida'),
+    query('confidenceMin')
+      .optional()
+      .isInt({ min: 0, max: 100 })
+      .withMessage('confidenceMin deve ser um número entre 0 e 100'),
+    query('hasLocation')
+      .optional()
+      .isBoolean()
+      .withMessage('hasLocation deve ser true ou false')
+  ],
+  validate,
+  enhancedSignatureController.getAllSignatures
+);
+
+/**
+ * GET /enhanced-signatures/stats
+ * Estatísticas de assinaturas
+ */
+router.get(
+  '/stats',
+  [
+    query('period')
+      .optional()
+      .isInt({ min: 1, max: 365 })
+      .withMessage('period deve ser um número entre 1 e 365 dias')
+  ],
+  validate,
+  enhancedSignatureController.getSignatureStats
+);
+
+/**
+ * GET /enhanced-signatures/document/:documentId
+ * Listar assinaturas de um documento
+ */
+router.get(
+  '/document/:documentId',
+  [
+    param('documentId')
+      .isUUID()
+      .withMessage('documentId deve ser um UUID válido')
+  ],
+  validate,
+  enhancedSignatureController.getDocumentSignatures
+);
+
+/**
+ * GET /enhanced-signatures/employee/:employeeId
+ * Listar assinaturas de um funcionário
+ */
+router.get(
+  '/employee/:employeeId',
+  [
+    param('employeeId')
+      .isUUID()
+      .withMessage('employeeId deve ser um UUID válido'),
+    query('page')
+      .optional()
+      .isInt({ min: 1 })
+      .withMessage('page deve ser um número inteiro positivo'),
+    query('limit')
+      .optional()
+      .isInt({ min: 1, max: 100 })
+      .withMessage('limit deve ser um número entre 1 e 100')
+  ],
+  validate,
+  enhancedSignatureController.getEmployeeSignatures
+);
+
+/**
  * GET /enhanced-signatures/:id
  * Buscar assinatura por ID
  */
@@ -118,57 +216,33 @@ router.get(
 );
 
 /**
- * GET /enhanced-signatures/document/:documentId
- * Listar assinaturas de um documento
+ * GET /enhanced-signatures/:id/download
+ * Download do PDF de certificado de assinatura
  */
 router.get(
-  '/document/:documentId',
+  '/:id/download',
   [
-    param('documentId')
-      .isUUID()
-      .withMessage('documentId deve ser um UUID válido')
+    param('id')
+      .notEmpty()
+      .withMessage('ID é obrigatório')
   ],
   validate,
-  enhancedSignatureController.getDocumentSignatures
+  enhancedSignatureController.downloadSignaturePDF
 );
 
 /**
- * GET /enhanced-signatures/employee/:employeeId
- * Listar assinaturas de um funcionário
+ * GET /enhanced-signatures/employee/:employeeId/download
+ * Download do relatório consolidado de assinaturas do funcionário
  */
 router.get(
-  '/employee/:employeeId',
+  '/employee/:employeeId/download',
   [
     param('employeeId')
       .isUUID()
-      .withMessage('employeeId deve ser um UUID válido'),
-    query('page')
-      .optional()
-      .isInt({ min: 1 })
-      .withMessage('page deve ser um número inteiro positivo'),
-    query('limit')
-      .optional()
-      .isInt({ min: 1, max: 100 })
-      .withMessage('limit deve ser um número entre 1 e 100')
+      .withMessage('ID do funcionário deve ser um UUID válido')
   ],
   validate,
-  enhancedSignatureController.getEmployeeSignatures
-);
-
-/**
- * GET /enhanced-signatures/stats
- * Estatísticas de assinaturas
- */
-router.get(
-  '/stats',
-  [
-    query('period')
-      .optional()
-      .isInt({ min: 1, max: 365 })
-      .withMessage('period deve ser um número entre 1 e 365 dias')
-  ],
-  validate,
-  enhancedSignatureController.getSignatureStats
+  enhancedSignatureController.downloadEmployeeReport
 );
 
 /**
