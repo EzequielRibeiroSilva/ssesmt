@@ -57,9 +57,13 @@ export const AuthProvider = ({ children }) => {
     try {
       await logout();
       setUser(null);
+      // Limpar dados específicos do usuário do localStorage
+      localStorage.removeItem('selectedUnit');
     } catch (error) {
       console.error("Logout error:", error);
       setUser(null);
+      // Limpar dados específicos do usuário do localStorage mesmo em caso de erro
+      localStorage.removeItem('selectedUnit');
     }
   };
 

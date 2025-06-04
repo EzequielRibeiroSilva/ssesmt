@@ -38,7 +38,16 @@ router.post(
     body('accountType').optional().isIn(['simple', 'multi']).withMessage('Account type must be either simple or multi'),
     body('unitLimit').optional().isInt({ min: 1, max: 100 }).withMessage('Unit limit must be between 1 and 100'),
     body('companyName').optional().notEmpty().withMessage('Company name cannot be empty'),
-    body('cnpj').optional().isLength({ min: 14, max: 14 }).withMessage('CNPJ must have 14 digits')
+    body('cnpj').optional().custom((value) => {
+      if (value) {
+        // Remove formatação e verifica se tem 14 dígitos
+        const cleanCnpj = value.replace(/[^\d]/g, '');
+        if (cleanCnpj.length !== 14) {
+          throw new Error('CNPJ deve ter 14 dígitos');
+        }
+      }
+      return true;
+    })
   ],
   validate,
   userController.createUser

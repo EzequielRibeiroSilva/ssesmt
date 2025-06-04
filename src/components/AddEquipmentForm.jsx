@@ -1,8 +1,14 @@
 import React, { useState } from "react";
 import { createEquipment } from "../services/equipmentService";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { X } from "lucide-react";
 
-const AddEquipmentForm = ({ onClose, onSave }) => {
+const AddEquipmentForm = ({ isOpen, onClose, onSave }) => {
   const [formData, setFormData] = useState({
     ca: "",
     description: "",
@@ -31,8 +37,23 @@ const AddEquipmentForm = ({ onClose, onSave }) => {
       ...prev,
       [name]: value
     }));
-    
+
     // Limpa erro do campo quando usuário digita
+    if (errors[name]) {
+      setErrors(prev => ({
+        ...prev,
+        [name]: ""
+      }));
+    }
+  };
+
+  const handleSelectChange = (name, value) => {
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
+
+    // Limpa erro do campo quando usuário seleciona
     if (errors[name]) {
       setErrors(prev => ({
         ...prev,
@@ -91,97 +112,73 @@ const AddEquipmentForm = ({ onClose, onSave }) => {
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg p-6 w-full max-w-md mx-4">
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl font-semibold text-gray-900">Cadastrar Novo EPI</h2>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600"
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle>Cadastrar Novo EPI</DialogTitle>
+        </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* C.A. */}
-          <div>
-            <label htmlFor="ca" className="block mb-1">
-              C.A. (Certificado de Aprovação) *
-            </label>
-            <input
-              type="text"
+          <div className="space-y-2">
+            <Label htmlFor="ca">C.A. (Certificado de Aprovação) *</Label>
+            <Input
               id="ca"
               name="ca"
               value={formData.ca}
               onChange={handleChange}
-              className={`w-full ${errors.ca ? 'border-red-500' : ''}`}
               placeholder="Ex: 12345"
+              className={errors.ca ? 'border-red-500' : ''}
             />
             {errors.ca && <p className="text-red-500 text-xs mt-1">{errors.ca}</p>}
           </div>
 
           {/* Descrição */}
-          <div>
-            <label htmlFor="description" className="block mb-1">
-              Descrição do EPI *
-            </label>
-            <input
-              type="text"
+          <div className="space-y-2">
+            <Label htmlFor="description">Descrição do EPI *</Label>
+            <Input
               id="description"
               name="description"
               value={formData.description}
               onChange={handleChange}
-              className={`w-full ${errors.description ? 'border-red-500' : ''}`}
               placeholder="Ex: Capacete de Segurança Branco"
+              className={errors.description ? 'border-red-500' : ''}
             />
             {errors.description && <p className="text-red-500 text-xs mt-1">{errors.description}</p>}
           </div>
 
           {/* Tipo de Proteção */}
-          <div>
-            <label htmlFor="protectionType" className="block mb-1">
-              Tipo de Proteção *
-            </label>
-            <select
-              id="protectionType"
-              name="protectionType"
+          <div className="space-y-2">
+            <Label htmlFor="protectionType">Tipo de Proteção *</Label>
+            <Select
               value={formData.protectionType}
-              onChange={handleChange}
-              className={`w-full ${errors.protectionType ? 'border-red-500' : ''}`}
+              onValueChange={(value) => handleSelectChange('protectionType', value)}
             >
-              <option value="">Selecione o tipo de proteção</option>
-              {protectionTypes.map((type) => (
-                <option key={type} value={type}>
-                  {type}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger className={errors.protectionType ? 'border-red-500' : ''}>
+                <SelectValue placeholder="Selecione o tipo de proteção" />
+              </SelectTrigger>
+              <SelectContent>
+                {protectionTypes.map((type) => (
+                  <SelectItem key={type} value={type}>
+                    {type}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             {errors.protectionType && <p className="text-red-500 text-xs mt-1">{errors.protectionType}</p>}
           </div>
 
-          {/* Botões */}
-          <div className="flex justify-end space-x-3 pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 bg-gray-100 border border-gray-300 rounded-md hover:bg-gray-200"
-            >
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
               Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="px-4 py-2 bg-green-800 text-white border border-green-800 rounded-md hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
+            </Button>
+            <Button type="submit" disabled={loading}>
               {loading ? "Cadastrando..." : "Cadastrar EPI"}
-            </button>
-          </div>
+            </Button>
+          </DialogFooter>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 };
 

@@ -8,15 +8,17 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 // Icons
 import { Building2, Plus, Edit, Key, Users, AlertCircle, CheckCircle } from "lucide-react";
 
 const MasterDashboard = () => {
+  // Teste simples para verificar se o componente renderiza
   const [showModal, setShowModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
@@ -86,7 +88,7 @@ const MasterDashboard = () => {
         type: "common",
         status: formData.status,
         companyName: formData.empresa,
-        cnpj: formData.cnpj,
+        cnpj: formData.cnpj.replace(/[^\d]/g, ''), // Remove formatação do CNPJ
         accountType: formData.accountType,
         unitLimit: parseInt(formData.unitLimit),
       };
@@ -304,300 +306,124 @@ const MasterDashboard = () => {
         </CardContent>
       </Card>
 
-      {showModal && (
-        <div className="fixed inset-0 bg-gray-700 bg-opacity-75 flex items-center justify-center">
-          <div className="bg-white p-8 rounded-lg">
-            <form onSubmit={handleSave}>
-              <div className="mb-4">
-                <label className="block mb-2 text-sm" htmlFor="empresa">
-                  Empresa:
-                </label>
-                <input
-                  type="text"
-                  id="empresa"
-                  name="empresa"
-                  value={formData.empresa}
+      {/* Modal de Criação */}
+      <Dialog open={showModal} onOpenChange={setShowModal}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Cadastrar Nova Empresa</DialogTitle>
+            <DialogDescription>
+              Preencha os dados para criar uma nova empresa no sistema.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSave} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="empresa">Empresa *</Label>
+              <Input
+                id="empresa"
+                name="empresa"
+                value={formData.empresa}
+                onChange={handleInputChange}
+                required
+                placeholder="Nome da empresa"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="cnpj">CNPJ *</Label>
+              <Input
+                id="cnpj"
+                name="cnpj"
+                value={formData.cnpj}
+                onChange={handleInputChange}
+                required
+                placeholder="00000000000000"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="email">Email *</Label>
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                value={formData.email}
+                onChange={handleInputChange}
+                required
+                placeholder="email@empresa.com"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="senha">Senha *</Label>
+              <Input
+                id="senha"
+                name="senha"
+                type="password"
+                value={formData.senha}
+                onChange={handleInputChange}
+                required
+                placeholder="Senha de acesso"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="status">Status</Label>
+              <Select value={formData.status} onValueChange={(value) => setFormData({...formData, status: value})}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ativo">Ativo</SelectItem>
+                  <SelectItem value="inativo">Bloqueado</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="accountType">Tipo de Conta</Label>
+              <Select value={formData.accountType} onValueChange={(value) => setFormData({...formData, accountType: value})}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="simple">Conta Simples (1 unidade)</SelectItem>
+                  <SelectItem value="multi">Conta Multi-Unidades</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {formData.accountType === 'multi' && (
+              <div className="space-y-2">
+                <Label htmlFor="unitLimit">Limite de Unidades</Label>
+                <Input
+                  id="unitLimit"
+                  name="unitLimit"
+                  type="number"
+                  min="2"
+                  max="100"
+                  value={formData.unitLimit}
                   onChange={handleInputChange}
-                  className="border p-2 w-full rounded-lg"
+                  placeholder="Número máximo de unidades"
                 />
+                <p className="text-xs text-muted-foreground">
+                  Número máximo de unidades que o usuário pode criar (2-100)
+                </p>
               </div>
+            )}
 
-              <div className="mb-4">
-                <label className="block mb-2 text-sm" htmlFor="cnpj">
-                  CNPJ:
-                </label>
-                <input
-                  type="text"
-                  id="cnpj"
-                  name="cnpj"
-                  value={formData.cnpj}
-                  onChange={handleInputChange}
-                  className="border p-2 w-full rounded-lg"
-                />
-              </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setShowModal(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit">
+                Salvar
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
-              <div className="mb-4">
-                <label className="block mb-2 text-sm" htmlFor="email">
-                  Email:
-                </label>
-                <input
-                  type="email"
-                  id="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleInputChange}
-                  className="border p-2 w-full rounded-lg"
-                />
-              </div>
-
-              <div className="mb-4">
-                <label className="block mb-2 text-sm" htmlFor="senha">
-                  Senha:
-                </label>
-                <input
-                  type="password"
-                  id="senha"
-                  name="senha"
-                  value={formData.senha}
-                  onChange={handleInputChange}
-                  className="border p-2 w-full rounded-lg"
-                />
-              </div>
-
-              <div className="mb-4">
-                <label className="block mb-2 text-sm" htmlFor="status">
-                  Status:
-                </label>
-                <select
-                  id="status"
-                  name="status"
-                  value={formData.status}
-                  onChange={handleInputChange}
-                  className="border p-2 w-full rounded-lg"
-                >
-                  <option value="ativo">Ativo</option>
-                  <option value="inativo">Bloqueado</option>
-                </select>
-              </div>
-
-              <div className="mb-4">
-                <label className="block mb-2 text-sm" htmlFor="accountType">
-                  Tipo de Conta:
-                </label>
-                <select
-                  id="accountType"
-                  name="accountType"
-                  value={formData.accountType}
-                  onChange={handleInputChange}
-                  className="border p-2 w-full rounded-lg"
-                >
-                  <option value="simple">Conta Simples (1 unidade)</option>
-                  <option value="multi">Conta Multi-Unidades</option>
-                </select>
-              </div>
-
-              {formData.accountType === 'multi' && (
-                <div className="mb-4">
-                  <label className="block mb-2 text-sm" htmlFor="unitLimit">
-                    Limite de Unidades:
-                  </label>
-                  <input
-                    type="number"
-                    id="unitLimit"
-                    name="unitLimit"
-                    min="2"
-                    max="100"
-                    value={formData.unitLimit}
-                    onChange={handleInputChange}
-                    className="border p-2 w-full rounded-lg"
-                  />
-                  <p className="text-xs text-gray-500 mt-1">
-                    Número máximo de unidades que o usuário pode criar (2-100)
-                  </p>
-                </div>
-              )}
-
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="bg-gray-200 px-4 py-2 rounded-md mr-2"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="bg-blue-500 text-white px-4 py-2 rounded-md"
-                >
-                  Salvar
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Modal de Edição */}
-      {showEditModal && editingUser && (
-        <div className="fixed inset-0 bg-gray-700 bg-opacity-75 flex items-center justify-center z-50">
-          <div className="bg-white p-8 rounded-lg max-w-md w-full">
-            <h2 className="text-xl font-bold mb-4">Editar Usuário</h2>
-            <form onSubmit={handleSaveEdit}>
-              <div className="mb-4">
-                <label className="block mb-2 text-sm font-medium">
-                  Empresa: {editingUser.Company?.name || editingUser.companyName}
-                </label>
-                <label className="block mb-2 text-sm text-gray-600">
-                  Email: {editingUser.email}
-                </label>
-              </div>
-
-              <div className="mb-4">
-                <label className="block mb-2 text-sm font-medium" htmlFor="editStatus">
-                  Status:
-                </label>
-                <select
-                  id="editStatus"
-                  name="status"
-                  value={editFormData.status}
-                  onChange={(e) => setEditFormData({...editFormData, status: e.target.value})}
-                  className="border p-2 w-full rounded-lg"
-                >
-                  <option value="ativo">Ativo</option>
-                  <option value="inativo">Bloqueado</option>
-                </select>
-              </div>
-
-              <div className="mb-4">
-                <label className="block mb-2 text-sm font-medium" htmlFor="editAccountType">
-                  Tipo de Conta:
-                </label>
-                <select
-                  id="editAccountType"
-                  name="accountType"
-                  value={editFormData.accountType}
-                  onChange={(e) => {
-                    const newAccountType = e.target.value;
-                    setEditFormData({
-                      ...editFormData,
-                      accountType: newAccountType,
-                      unitLimit: newAccountType === 'simple' ? 1 : (editFormData.unitLimit < 2 ? 5 : editFormData.unitLimit)
-                    });
-                  }}
-                  className="border p-2 w-full rounded-lg"
-                >
-                  <option value="simple">Conta Simples (1 unidade)</option>
-                  <option value="multi">Conta Multi-Unidades</option>
-                </select>
-              </div>
-
-              {editFormData.accountType === 'multi' && (
-                <div className="mb-4">
-                  <label className="block mb-2 text-sm font-medium" htmlFor="editUnitLimit">
-                    Limite de Unidades:
-                  </label>
-                  <input
-                    type="number"
-                    id="editUnitLimit"
-                    name="unitLimit"
-                    min="2"
-                    max="100"
-                    value={editFormData.unitLimit}
-                    onChange={(e) => setEditFormData({...editFormData, unitLimit: parseInt(e.target.value)})}
-                    className="border p-2 w-full rounded-lg"
-                  />
-                  <p className="text-xs text-gray-500 mt-1">
-                    Atual: {editingUser.stats?.totalUnits || 0} unidades em uso
-                  </p>
-                </div>
-              )}
-
-              <div className="flex justify-end space-x-2">
-                <button
-                  type="button"
-                  onClick={() => setShowEditModal(false)}
-                  className="bg-gray-200 px-4 py-2 rounded-md"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="bg-green-500 text-white px-4 py-2 rounded-md hover:bg-green-600"
-                >
-                  Salvar
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Modal de Redefinição de Senha */}
-      {showPasswordModal && passwordResetUser && (
-        <div className="fixed inset-0 bg-gray-700 bg-opacity-75 flex items-center justify-center z-50">
-          <div className="bg-white p-8 rounded-lg max-w-md w-full">
-            <h2 className="text-xl font-bold mb-4">Redefinir Senha</h2>
-            <form onSubmit={handleResetPassword}>
-              <div className="mb-4">
-                <label className="block mb-2 text-sm font-medium">
-                  Usuário: {passwordResetUser.Company?.name || passwordResetUser.companyName}
-                </label>
-                <label className="block mb-2 text-sm text-gray-600">
-                  Email: {passwordResetUser.email}
-                </label>
-              </div>
-
-              <div className="mb-4">
-                <label className="block mb-2 text-sm font-medium" htmlFor="newPassword">
-                  Nova Senha:
-                </label>
-                <input
-                  type="password"
-                  id="newPassword"
-                  value={passwordData.newPassword}
-                  onChange={(e) => setPasswordData({...passwordData, newPassword: e.target.value})}
-                  className="border p-2 w-full rounded-lg"
-                  placeholder="Digite a nova senha"
-                  required
-                  minLength="6"
-                />
-              </div>
-
-              <div className="mb-4">
-                <label className="block mb-2 text-sm font-medium" htmlFor="confirmPassword">
-                  Confirmar Senha:
-                </label>
-                <input
-                  type="password"
-                  id="confirmPassword"
-                  value={passwordData.confirmPassword}
-                  onChange={(e) => setPasswordData({...passwordData, confirmPassword: e.target.value})}
-                  className="border p-2 w-full rounded-lg"
-                  placeholder="Confirme a nova senha"
-                  required
-                  minLength="6"
-                />
-              </div>
-
-              <div className="flex justify-end space-x-2">
-                <button
-                  type="button"
-                  onClick={() => setShowPasswordModal(false)}
-                  className="bg-gray-200 px-4 py-2 rounded-md"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="bg-blue-500 text-white px-4 py-2 rounded-md hover:bg-blue-600"
-                >
-                  Redefinir Senha
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

@@ -336,17 +336,8 @@ exports.deleteUnit = async (req, res, next) => {
       });
     }
 
-    // Verificar se é a única unidade da empresa
-    const unitCount = await Unit.count({
-      where: { CompanyId: company.id }
-    });
-
-    if (unitCount <= 1) {
-      return res.status(400).json({
-        success: false,
-        message: 'Cannot delete the last unit of the company'
-      });
-    }
+    // NOTE: Removed restriction about deleting the last unit
+    // Users can now delete all units if needed since no default unit is created
 
     // Deletar unidade
     await unit.destroy();

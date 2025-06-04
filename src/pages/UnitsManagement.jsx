@@ -3,6 +3,20 @@ import { useAuth } from '../context/AuthContext';
 import { useUnit } from '../context/UnitContext';
 import { createUnit, updateUnit, deleteUnit } from '../services/unit.service';
 
+// ShadCN UI Components
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+
+// Icons
+import { Building2, Plus, Edit, Trash2, MapPin, Phone, Mail, Users, AlertCircle } from "lucide-react";
+
 
 const UnitsManagement = () => {
   const { user } = useAuth();
@@ -258,132 +272,114 @@ const UnitsManagement = () => {
       </div>
 
       {/* Modal de Criação/Edição */}
-      {showModal && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-          <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
-            <div className="mt-3">
-              <h3 className="text-lg font-medium text-gray-900 mb-4">
-                {editingUnit ? 'Editar Unidade' : 'Nova Unidade'}
-              </h3>
-              
-              <form onSubmit={handleSubmit}>
-                <div className="mb-4">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Nome da Unidade *
-                  </label>
-                  <input
-                    type="text"
-                    name="name"
-                    value={formData.name}
-                    onChange={handleInputChange}
-                    required
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-                    placeholder="Ex: Loja Centro, Filial Norte"
-                  />
-                </div>
+      <Dialog open={showModal} onOpenChange={setShowModal}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>
+              {editingUnit ? 'Editar Unidade' : 'Nova Unidade'}
+            </DialogTitle>
+            <DialogDescription>
+              {editingUnit
+                ? 'Atualize as informações da unidade.'
+                : 'Preencha os dados para criar uma nova unidade.'
+              }
+            </DialogDescription>
+          </DialogHeader>
 
-                <div className="mb-4">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    CNPJ *
-                  </label>
-                  <input
-                    type="text"
-                    name="cnpj"
-                    value={formData.cnpj}
-                    onChange={handleInputChange}
-                    required
-                    maxLength="14"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-                    placeholder="00000000000000"
-                  />
-                </div>
-
-                <div className="mb-4">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Endereço
-                  </label>
-                  <textarea
-                    name="address"
-                    value={formData.address}
-                    onChange={handleInputChange}
-                    rows="2"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-                    placeholder="Endereço completo da unidade"
-                  />
-                </div>
-
-                <div className="mb-4">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Telefone
-                  </label>
-                  <input
-                    type="text"
-                    name="phone"
-                    value={formData.phone}
-                    onChange={handleInputChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-                    placeholder="(11) 99999-9999"
-                  />
-                </div>
-
-                <div className="mb-4">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Email
-                  </label>
-                  <input
-                    type="email"
-                    name="email"
-                    value={formData.email}
-                    onChange={handleInputChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500"
-                    placeholder="contato@unidade.com"
-                  />
-                </div>
-
-                {!editingUnit && (
-                  <div className="mb-4">
-                    <label className="flex items-center">
-                      <input
-                        type="checkbox"
-                        name="isMainUnit"
-                        checked={formData.isMainUnit}
-                        onChange={handleInputChange}
-                        className="mr-2"
-                      />
-                      <span className="text-sm text-gray-700">
-                        Esta é a unidade principal (matriz)
-                      </span>
-                    </label>
-                  </div>
-                )}
-
-                {errorMessage && (
-                  <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
-                    {errorMessage}
-                  </div>
-                )}
-
-                <div className="flex justify-end space-x-3">
-                  <button
-                    type="button"
-                    onClick={handleCloseModal}
-                    className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 border border-gray-300 rounded-md hover:bg-gray-200"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="px-4 py-2 text-sm font-medium text-white bg-green-600 border border-transparent rounded-md hover:bg-green-700 disabled:opacity-50"
-                  >
-                    {loading ? 'Salvando...' : (editingUnit ? 'Atualizar' : 'Criar')}
-                  </button>
-                </div>
-              </form>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="name">Nome da Unidade *</Label>
+              <Input
+                id="name"
+                name="name"
+                value={formData.name}
+                onChange={handleInputChange}
+                required
+                placeholder="Ex: Loja Centro, Filial Norte"
+              />
             </div>
-          </div>
-        </div>
-      )}
+
+            <div className="space-y-2">
+              <Label htmlFor="cnpj">CNPJ *</Label>
+              <Input
+                id="cnpj"
+                name="cnpj"
+                value={formData.cnpj}
+                onChange={handleInputChange}
+                required
+                maxLength={14}
+                placeholder="00000000000000"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="address">Endereço Completo</Label>
+              <Textarea
+                id="address"
+                name="address"
+                value={formData.address}
+                onChange={handleInputChange}
+                rows={3}
+                placeholder="Rua, número, bairro, cidade, CEP"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="phone">Telefone</Label>
+              <Input
+                id="phone"
+                name="phone"
+                value={formData.phone}
+                onChange={handleInputChange}
+                placeholder="(11) 99999-9999"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                value={formData.email}
+                onChange={handleInputChange}
+                placeholder="contato@unidade.com"
+              />
+            </div>
+
+            {!editingUnit && (
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="isMainUnit"
+                  checked={formData.isMainUnit}
+                  onCheckedChange={(checked) =>
+                    setFormData(prev => ({ ...prev, isMainUnit: checked }))
+                  }
+                />
+                <Label htmlFor="isMainUnit" className="text-sm">
+                  Esta é a unidade principal (matriz)
+                </Label>
+              </div>
+            )}
+
+            {errorMessage && (
+              <Alert variant="destructive">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>{errorMessage}</AlertDescription>
+              </Alert>
+            )}
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={handleCloseModal}>
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={loading}>
+                {loading ? 'Salvando...' : (editingUnit ? 'Atualizar' : 'Criar')}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

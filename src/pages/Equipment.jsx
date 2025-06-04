@@ -288,12 +288,11 @@ const Equipment = () => {
       </Card>
 
       {/* Modal de Cadastro */}
-      {isAddFormOpen && (
-        <AddEquipmentForm
-          onClose={handleCloseAddForm}
-          onSave={handleSaveAddForm}
-        />
-      )}
+      <AddEquipmentForm
+        isOpen={isAddFormOpen}
+        onClose={handleCloseAddForm}
+        onSave={handleSaveAddForm}
+      />
 
       {/* Modal de Edição */}
       {isEditFormOpen && (

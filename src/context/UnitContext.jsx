@@ -15,7 +15,12 @@ export const UnitProvider = ({ children }) => {
     if (user && user.type === 'common') {
       loadUnits();
     } else {
+      // Para usuários master, não carregamos unidades mas definimos loading como false
       setLoading(false);
+      setUnits([]);
+      setSelectedUnit(null);
+      // Limpar localStorage quando não há usuário ou é master
+      localStorage.removeItem('selectedUnit');
     }
   }, [user]);
 
@@ -26,14 +31,36 @@ export const UnitProvider = ({ children }) => {
       const unitsData = await getAllUnits();
       setUnits(unitsData);
 
-      // Se não há unidade selecionada, selecionar a primeira (ou matriz)
-      if (!selectedUnit && unitsData.length > 0) {
+      // Verificar se a unidade selecionada no localStorage ainda é válida
+      const stored = localStorage.getItem('selectedUnit');
+      let validSelectedUnit = null;
+
+      if (stored) {
+        try {
+          const storedUnit = JSON.parse(stored);
+          const unitExists = unitsData.some(unit => unit.id === storedUnit.id);
+          if (unitExists) {
+            validSelectedUnit = storedUnit;
+          } else {
+            // Unidade não existe mais ou não pertence ao usuário, limpar localStorage
+            localStorage.removeItem('selectedUnit');
+          }
+        } catch (error) {
+          localStorage.removeItem('selectedUnit');
+        }
+      }
+
+      // Se não há unidade selecionada válida, selecionar a primeira (ou matriz)
+      if (!validSelectedUnit && unitsData.length > 0) {
         const mainUnit = unitsData.find(unit => unit.isMainUnit) || unitsData[0];
         selectUnit(mainUnit);
+      } else if (validSelectedUnit) {
+        setSelectedUnit(validSelectedUnit);
       }
     } catch (error) {
       console.error('Erro ao carregar unidades:', error);
       setUnits([]);
+      localStorage.removeItem('selectedUnit');
     } finally {
       setLoading(false);
     }
@@ -52,19 +79,26 @@ export const UnitProvider = ({ children }) => {
   // Recuperar unidade selecionada do localStorage
   const getSelectedUnit = () => {
     if (selectedUnit) return selectedUnit;
-    
+
     const stored = localStorage.getItem('selectedUnit');
-    if (stored) {
+    if (stored && user) {
       try {
         const unit = JSON.parse(stored);
-        setSelectedUnit(unit);
-        return unit;
+        // Verificar se a unidade pertence ao usuário atual
+        const unitBelongsToUser = units.some(userUnit => userUnit.id === unit.id);
+        if (unitBelongsToUser) {
+          setSelectedUnit(unit);
+          return unit;
+        } else {
+          // Unidade não pertence ao usuário atual, remover do localStorage
+          localStorage.removeItem('selectedUnit');
+        }
       } catch (error) {
         console.error('Erro ao recuperar unidade do localStorage:', error);
         localStorage.removeItem('selectedUnit');
       }
     }
-    
+
     return null;
   };
 

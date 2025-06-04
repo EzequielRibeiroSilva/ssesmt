@@ -171,14 +171,13 @@ const MyUnits = () => {
         </div>
 
         {limitInfo?.canCreateMore && (
-          <Dialog open={showModal} onOpenChange={setShowModal}>
-            <DialogTrigger asChild>
-              <Button className="flex items-center space-x-2">
-                <Plus className="h-4 w-4" />
-                <span>Nova Unidade</span>
-              </Button>
-            </DialogTrigger>
-          </Dialog>
+          <Button
+            className="flex items-center space-x-2"
+            onClick={() => setShowModal(true)}
+          >
+            <Plus className="h-4 w-4" />
+            <span>Nova Unidade</span>
+          </Button>
         )}
       </div>
 
@@ -242,14 +241,10 @@ const MyUnits = () => {
                 Comece criando sua primeira unidade para organizar seus colaboradores.
               </p>
               {limitInfo?.canCreateMore && (
-                <Dialog open={showModal} onOpenChange={setShowModal}>
-                  <DialogTrigger asChild>
-                    <Button>
-                      <Plus className="h-4 w-4 mr-2" />
-                      Criar Primeira Unidade
-                    </Button>
-                  </DialogTrigger>
-                </Dialog>
+                <Button onClick={() => setShowModal(true)}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Criar Primeira Unidade
+                </Button>
               )}
             </div>
           ) : (
@@ -305,21 +300,15 @@ const MyUnits = () => {
                     </div>
 
                     <div className="flex space-x-2 pt-2">
-                      <Dialog open={showModal && editingUnit?.id === unit.id} onOpenChange={(open) => {
-                        if (!open) handleCloseModal();
-                      }}>
-                        <DialogTrigger asChild>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="flex-1"
-                            onClick={() => handleEdit(unit)}
-                          >
-                            <Edit className="h-4 w-4 mr-1" />
-                            Editar
-                          </Button>
-                        </DialogTrigger>
-                      </Dialog>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="flex-1"
+                        onClick={() => handleEdit(unit)}
+                      >
+                        <Edit className="h-4 w-4 mr-1" />
+                        Editar
+                      </Button>
 
                       {!unit.isMainUnit && (
                         <AlertDialog>
@@ -355,106 +344,109 @@ const MyUnits = () => {
         </CardContent>
       </Card>
 
-      {/* Modal de Criação/Edição */}
-      <DialogContent className="sm:max-w-[425px]">
-        <DialogHeader>
-          <DialogTitle>
-            {editingUnit ? 'Editar Unidade' : 'Nova Unidade'}
-          </DialogTitle>
-          <DialogDescription>
-            {editingUnit
-              ? 'Atualize as informações da unidade.'
-              : 'Preencha os dados para criar uma nova unidade.'
-            }
-          </DialogDescription>
-        </DialogHeader>
+      {/* Modal do formulário */}
+      <Dialog open={showModal} onOpenChange={setShowModal}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>
+              {editingUnit ? 'Editar Unidade' : 'Nova Unidade'}
+            </DialogTitle>
+            <DialogDescription>
+              {editingUnit
+                ? 'Atualize as informações da unidade.'
+                : 'Preencha os dados para criar uma nova unidade.'
+              }
+            </DialogDescription>
+          </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="name">Nome da Unidade *</Label>
-            <Input
-              id="name"
-              name="name"
-              value={formData.name}
-              onChange={handleInputChange}
-              required
-              placeholder="Ex: Loja Centro, Filial Norte"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="cnpj">CNPJ *</Label>
-            <Input
-              id="cnpj"
-              name="cnpj"
-              value={formData.cnpj}
-              onChange={handleInputChange}
-              required
-              maxLength={14}
-              placeholder="00000000000000"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="address">Endereço Completo</Label>
-            <Textarea
-              id="address"
-              name="address"
-              value={formData.address}
-              onChange={handleInputChange}
-              rows={3}
-              placeholder="Rua, número, bairro, cidade, CEP"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="phone">Telefone</Label>
-            <Input
-              id="phone"
-              name="phone"
-              value={formData.phone}
-              onChange={handleInputChange}
-              placeholder="(11) 99999-9999"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              value={formData.email}
-              onChange={handleInputChange}
-              placeholder="contato@unidade.com"
-            />
-          </div>
-
-          {!editingUnit && (
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="isMainUnit"
-                checked={formData.isMainUnit}
-                onCheckedChange={(checked) =>
-                  setFormData(prev => ({ ...prev, isMainUnit: checked }))
-                }
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="name">Nome da Unidade *</Label>
+              <Input
+                id="name"
+                name="name"
+                value={formData.name}
+                onChange={handleInputChange}
+                required
+                placeholder="Ex: Loja Centro, Filial Norte"
               />
-              <Label htmlFor="isMainUnit" className="text-sm">
-                Esta é a unidade principal (matriz)
-              </Label>
             </div>
-          )}
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={handleCloseModal}>
-              Cancelar
-            </Button>
-            <Button type="submit">
-              {editingUnit ? 'Atualizar' : 'Criar'}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
+            <div className="space-y-2">
+              <Label htmlFor="cnpj">CNPJ *</Label>
+              <Input
+                id="cnpj"
+                name="cnpj"
+                value={formData.cnpj}
+                onChange={handleInputChange}
+                required
+                maxLength={14}
+                placeholder="00000000000000"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="address">Endereço Completo</Label>
+              <Textarea
+                id="address"
+                name="address"
+                value={formData.address}
+                onChange={handleInputChange}
+                rows={3}
+                placeholder="Rua, número, bairro, cidade, CEP"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="phone">Telefone</Label>
+              <Input
+                id="phone"
+                name="phone"
+                value={formData.phone}
+                onChange={handleInputChange}
+                placeholder="(11) 99999-9999"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                value={formData.email}
+                onChange={handleInputChange}
+                placeholder="contato@unidade.com"
+              />
+            </div>
+
+            {!editingUnit && (
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="isMainUnit"
+                  checked={formData.isMainUnit}
+                  onCheckedChange={(checked) =>
+                    setFormData(prev => ({ ...prev, isMainUnit: checked }))
+                  }
+                />
+                <Label htmlFor="isMainUnit" className="text-sm">
+                  Esta é a unidade principal (matriz)
+                </Label>
+              </div>
+            )}
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={handleCloseModal}>
+                Cancelar
+              </Button>
+              <Button type="submit">
+                {editingUnit ? 'Atualizar' : 'Criar'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
     </div>
   );
 };

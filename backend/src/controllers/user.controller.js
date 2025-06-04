@@ -47,6 +47,8 @@ exports.updateProfile = async (req, res, next) => {
 // Create a new user (master only)
 exports.createUser = async (req, res, next) => {
   try {
+    console.log('=== CREATE USER REQUEST ===');
+    console.log('Request body:', req.body);
     const { email, password, type, status, companyName, cnpj, accountType, unitLimit } = req.body;
 
     // Check if user already exists
@@ -82,29 +84,23 @@ exports.createUser = async (req, res, next) => {
       unitLimit: finalUnitLimit
     });
 
-    // If user is common type, create a company and default unit for them
+    // If user is common type, create a company for them (but NO default unit)
     if ((type || 'common') === 'common') {
       const defaultCompanyName = companyName || `Empresa ${newUser.email.split('@')[0]}`;
-      const defaultCnpj = cnpj || `${Math.floor(Math.random() * 90000000000000) + 10000000000000}`;
+      // Limpar CNPJ removendo formatação
+      const cleanCnpj = cnpj ? cnpj.replace(/[^\d]/g, '') : `${Math.floor(Math.random() * 90000000000000) + 10000000000000}`;
 
-      // Create company
-      const newCompany = await Company.create({
+      // Create company only - user will create units manually
+      await Company.create({
         name: defaultCompanyName,
-        cnpj: defaultCnpj,
+        cnpj: cleanCnpj,
         status: 'ativo',
         UserId: newUser.id
       });
 
-      // Create default unit (matriz)
-      await Unit.create({
-        name: defaultCompanyName,
-        cnpj: defaultCnpj,
-        address: '',
-        phone: '',
-        email: '',
-        isMainUnit: true,
-        CompanyId: newCompany.id
-      });
+      // NOTE: No default unit is created here!
+      // User must create units manually in the "Unidades" section
+      // This ensures proper unit limit counting
     }
 
     return res.status(201).json({
@@ -119,7 +115,15 @@ exports.createUser = async (req, res, next) => {
       }
     });
   } catch (error) {
-    next(error);
+    console.error('=== CREATE USER ERROR ===');
+    console.error('Error details:', error);
+    console.error('Error message:', error.message);
+    console.error('Error stack:', error.stack);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Internal server error: ' + error.message
+    });
   }
 };
 

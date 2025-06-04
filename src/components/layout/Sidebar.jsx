@@ -49,6 +49,12 @@ const Sidebar = ({ open, setOpen }) => {
         return;
       }
 
+      // Para usuários master, não verificamos alertas de unidades específicas
+      if (user.type === 'master') {
+        setHasPendingAlerts(false);
+        return;
+      }
+
       // Buscar alertas pendentes usando o serviço com filtro de unidade
       const unitId = selectedUnit?.id || null;
       const alerts = await getPendingAlerts(unitId);
@@ -86,16 +92,18 @@ const Sidebar = ({ open, setOpen }) => {
 
   // useEffect para verificar alertas periodicamente
   useEffect(() => {
-    if (user && selectedUnit) {
+    if (user) {
       checkPendingAlerts();
 
-      // Verificar pendências a cada 5 minutos
-      const interval = setInterval(() => {
-        checkPendingAlerts();
-      }, 5 * 60 * 1000); // 5 minutos
+      // Verificar pendências a cada 5 minutos apenas para usuários comuns
+      if (user.type === 'common') {
+        const interval = setInterval(() => {
+          checkPendingAlerts();
+        }, 5 * 60 * 1000); // 5 minutos
 
-      // Cleanup do interval quando o componente for desmontado
-      return () => clearInterval(interval);
+        // Cleanup do interval quando o componente for desmontado
+        return () => clearInterval(interval);
+      }
     }
   }, [user, selectedUnit, checkPendingAlerts]);
 

@@ -1,5 +1,10 @@
 // components/EditCollaboratorForm.jsx
 import PropTypes from "prop-types";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const EditCollaboratorForm = ({
   isOpen,
@@ -16,79 +21,71 @@ const EditCollaboratorForm = ({
     });
   };
 
-  if (!isOpen) return null;
+  const handleSelectChange = (name, value) => {
+    setFormData({
+      ...formData,
+      [name]: value,
+    });
+  };
 
   return (
-    <div className=" fixed inset-0 bg-gray-700 bg-opacity-20  flex items-center justify-center z-50">
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle>Editar Colaborador</DialogTitle>
+        </DialogHeader>
 
-      <div className="bg-white rounded-md p-8 w-[380px]">
-
-        <h2 className="mb-4 font-semibold text-[#09090b]">
-          Editar Colaborador
-        </h2>
-
-        <form onSubmit={onSave}>
+        <form onSubmit={onSave} className="space-y-4">
           {/* Campo de Status */}
-          <div className="mb-4">
-            <label className="block mb-2">Status:</label>
-            <select
-              name="status"
-              value={formData.status}
-              onChange={handleInputChange}
-              className="w-full"
-              required
-            >
-              <option value="ativo">Ativo</option>
-              <option value="afastado">Afastado</option>
-              <option value="desligado">Desligado</option>
-            </select>
+          <div className="space-y-2">
+            <Label htmlFor="status">Status</Label>
+            <Select value={formData.status} onValueChange={(value) => handleSelectChange('status', value)}>
+              <SelectTrigger>
+                <SelectValue placeholder="Selecione o status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ativo">Ativo</SelectItem>
+                <SelectItem value="afastado">Afastado</SelectItem>
+                <SelectItem value="desligado">Desligado</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           {/* Campo de Setor */}
-          <div className="mb-4">
-            <label className="block mb-2">Setor:</label>
-            <input
-              type="text"
+          <div className="space-y-2">
+            <Label htmlFor="setor">Setor</Label>
+            <Input
+              id="setor"
               name="setor"
               value={formData.setor}
               onChange={handleInputChange}
-              className="w-full"
               required
             />
           </div>
 
           {/* Campo de Função */}
-          <div className="mb-4">
-            <label className="block mb-2">Função:</label>
-            <input
-              type="text"
+          <div className="space-y-2">
+            <Label htmlFor="funcao">Função</Label>
+            <Input
+              id="funcao"
               name="funcao"
               value={formData.funcao}
               onChange={handleInputChange}
-              className="w-full"
               required
             />
           </div>
 
-          {/* Botões */}
-          <div className="flex justify-end space-x-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 bg-gray-100 border border-gray-300 rounded-md hover:bg-gray-200"
-            >
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
               Fechar
-            </button>
-            <button
-              type="submit"
-              className="px-4 py-2 bg-green-800 text-white border border-green-800 rounded-md hover:bg-green-700"
-            >
+            </Button>
+            <Button type="submit">
               Salvar
-            </button>
-          </div>
+            </Button>
+          </DialogFooter>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 };
 
