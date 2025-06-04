@@ -555,7 +555,7 @@ class PDFGeneratorService {
    * Adiciona layout oficial completo da ficha de EPI (NOVO DESIGN PROFISSIONAL)
    */
   addOfficialEPIFormLayout(doc, formData) {
-    const { employee, company, deliveries } = formData;
+    const { employee, unit, deliveries } = formData;
     let currentY = 40;
 
     // CABEÇALHO PRINCIPAL AZUL - FICHA DE CONTROLE DE EPI
@@ -587,11 +587,31 @@ class PDFGeneratorService {
     doc.fillColor('#000000')
        .fontSize(12)
        .font('Helvetica-Bold')
-       .text(`Empresa: ${company?.name || 'Não informado'}`, 50, currentY + 12);
+       .text(`${unit?.name || 'Unidade não informada'}`, 50, currentY + 12);
 
     doc.fontSize(10)
        .font('Helvetica')
-       .text(`CNPJ: ${company?.cnpj || 'Não informado'}`, 50, currentY + 25);
+       .text(`CNPJ: ${unit?.cnpj || 'Não informado'}`, 50, currentY + 25);
+
+    // Adicionar informações adicionais da unidade se disponíveis
+    let additionalY = currentY + 45;
+    if (unit?.address) {
+      doc.text(`Endereço: ${unit.address}`, 50, additionalY);
+      additionalY += 15;
+    }
+    if (unit?.phone) {
+      doc.text(`Telefone: ${unit.phone}`, 50, additionalY);
+      additionalY += 15;
+    }
+    if (unit?.email) {
+      doc.text(`Email: ${unit.email}`, 50, additionalY);
+      additionalY += 15;
+    }
+    if (unit?.isMainUnit !== undefined) {
+      doc.fontSize(8)
+         .fillColor('#666')
+         .text(unit.isMainUnit ? 'Matriz' : 'Filial', 50, additionalY);
+    }
 
     currentY = 135;
 

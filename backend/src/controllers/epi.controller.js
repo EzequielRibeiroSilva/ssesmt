@@ -1,4 +1,4 @@
-const { Equipment, EquipmentDelivery, Employee, Company, Alert } = require('../models');
+const { Equipment, EquipmentDelivery, Employee, Company, Unit, Alert } = require('../models');
 const PDFGeneratorService = require('../services/pdfGeneratorService');
 
 // Get all equipment
@@ -363,7 +363,14 @@ exports.downloadEmployeeEPIForm = async (req, res, next) => {
 
     // Check if employee exists and belongs to user's company
     const employee = await Employee.findByPk(employeeId, {
-      include: [{ model: Company }]
+      include: [
+        { model: Company },
+        {
+          model: Unit,
+          as: 'unit',
+          attributes: ['id', 'name', 'cnpj', 'address', 'phone', 'email', 'isMainUnit']
+        }
+      ]
     });
 
     if (!employee) {
@@ -405,9 +412,13 @@ exports.downloadEmployeeEPIForm = async (req, res, next) => {
         admissao: employee.admissao,
         status: employee.status
       },
-      company: {
-        name: employee.Company?.name || company.name,
-        cnpj: employee.Company?.cnpj || company.cnpj
+      unit: {
+        name: employee.unit?.name || 'Unidade não especificada',
+        cnpj: employee.unit?.cnpj || company.cnpj,
+        address: employee.unit?.address || null,
+        phone: employee.unit?.phone || null,
+        email: employee.unit?.email || null,
+        isMainUnit: employee.unit?.isMainUnit || false
       },
       deliveries: deliveries.map(delivery => ({
         id: delivery.id,

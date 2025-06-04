@@ -1,6 +1,7 @@
 import { useRef, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useUnit } from "../context/UnitContext";
 import { getEmployeeById, updateEmployee } from "../services/employee.service";
 import { getEmployeeDeliveries } from "../services/epi.service";
 import enhancedSignatureService from "../services/enhancedSignatureService";
@@ -30,6 +31,7 @@ const EmployeesEpiHistory = () => {
   const [isRegisterFormOpen, setIsRegisterFormOpen] = useState(false); // Modal de registro
   const [deliveryHistory, setDeliveryHistory] = useState([]); // Histórico de entregas
   const { user } = useAuth(); // Usuário logado
+  const { selectedUnit } = useUnit(); // Unidade selecionada
   const recuperarConteudoParaPDF = () => document.getElementById('conteudo');
   const [isEditFormOpen, setIsEditFormOpen] = useState(false);
   const [editFormData, setEditFormData] = useState({}); // Dados para o formulário de edição
@@ -373,15 +375,35 @@ const EmployeesEpiHistory = () => {
                 </p>
               </div>
 
-              {/* INFORMAÇÕES DA EMPRESA */}
+              {/* INFORMAÇÕES DA UNIDADE */}
               <div className="border border-gray-300 p-4 mb-6 bg-gray-50">
                 <div className="text-center">
                   <h2 className="text-lg font-semibold text-gray-800">
-                    Empresa: {user?.company?.name || "Empresa behringer"} 
+                    {selectedUnit?.name || "Nome da Unidade"}
                   </h2>
-                  <h3 className="text-sm text-gray-600">
-                    CNPJ: {user?.company?.cnpj || "72209944273018"}
+                  <h3 className="text-sm text-gray-600 mb-2">
+                    CNPJ: {selectedUnit?.cnpj || "00.000.000/0000-00"}
                   </h3>
+                  {selectedUnit?.address && (
+                    <p className="text-sm text-gray-600 mb-1">
+                      Endereço: {selectedUnit.address}
+                    </p>
+                  )}
+                  {selectedUnit?.phone && (
+                    <p className="text-sm text-gray-600 mb-1">
+                      Telefone: {selectedUnit.phone}
+                    </p>
+                  )}
+                  {selectedUnit?.email && (
+                    <p className="text-sm text-gray-600 mb-1">
+                      Email: {selectedUnit.email}
+                    </p>
+                  )}
+                  {selectedUnit?.isMainUnit !== undefined && (
+                    <p className="text-xs text-gray-500 mt-2">
+                      {selectedUnit.isMainUnit ? "Matriz" : "Filial"}
+                    </p>
+                  )}
                 </div>
               </div>
 
