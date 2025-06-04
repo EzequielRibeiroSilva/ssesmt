@@ -2,7 +2,16 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useUnit } from '../context/UnitContext';
 import { getAllUnits, createUnit, updateUnit, deleteUnit, getUserLimitInfo } from '../services/unit.service';
-import Header from '../components/Header';
+
+// ShadCN UI Components
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+
+// Icons
+import { Building2, Plus, Edit, Trash2, MapPin } from "lucide-react";
+
 
 const MyUnits = () => {
   const { user } = useAuth();
@@ -133,7 +142,6 @@ const MyUnits = () => {
   if (loading) {
     return (
       <div className="max-w-[1366px] h-screen mx-auto">
-        <Header />
         <div className="pt-20 px-4 flex justify-center items-center h-64">
           <div className="text-gray-600">Carregando...</div>
         </div>
@@ -143,7 +151,6 @@ const MyUnits = () => {
 
   return (
     <div className="max-w-[1366px] h-screen mx-auto">
-      <Header />
 
       <div className="pt-20 px-4">
         {/* Cabeçalho da página */}

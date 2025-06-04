@@ -1,7 +1,8 @@
-import { BrowserRouter as Router, Route, Routes, Navigate } from "react-router-dom"; // Adicione Navigate
+import { BrowserRouter as Router, Route, Routes, Navigate } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { UnitProvider } from "./context/UnitContext";
 import PrivateRoute from "./components/PrivateRoute";
+import AppLayout from "./components/layout/AppLayout";
 import Login from "./pages/Login";
 import Employees from "./pages/Employees";
 import MasterDashboard from "./pages/MasterDashboard";
@@ -18,23 +19,26 @@ const App = () => {
       <UnitProvider>
         <Router>
           <Routes>
-            {/* Rota pública */}
-            <Route path="/" element={<Login />} />
+            {/* Rotas públicas */}
+            <Route path="/login" element={<Login />} />
+            <Route path="/" element={<Navigate to="/login" />} />
 
-            {/* Rotas protegidas */}
+            {/* Rotas protegidas com layout */}
             <Route element={<PrivateRoute />}>
-              <Route path="/employees" element={<Employees />} />
-              <Route path="/master-dashboard" element={<MasterDashboard />} />
-              <Route path="/units" element={<UnitsManagement />} />
-              <Route path="/my-units" element={<MyUnits />} />
-              <Route path="/employees-epi-history/:id" element={<EmployeesEpiHistory />} />
-              <Route path="/alerts" element={<Alerts />} />
-              <Route path="/equipment" element={<Equipment />} />
-              <Route path="/advanced-signatures" element={<AdvancedSignatures />} />
+              <Route element={<AppLayout />}>
+                <Route path="/employees" element={<Employees />} />
+                <Route path="/master-dashboard" element={<MasterDashboard />} />
+                <Route path="/units" element={<UnitsManagement />} />
+                <Route path="/my-units" element={<MyUnits />} />
+                <Route path="/employees-epi-history/:id" element={<EmployeesEpiHistory />} />
+                <Route path="/alerts" element={<Alerts />} />
+                <Route path="/equipment" element={<Equipment />} />
+                <Route path="/advanced-signatures" element={<AdvancedSignatures />} />
+              </Route>
             </Route>
 
             {/* Rota fallback */}
-            <Route path="*" element={<Navigate to="/" />} />
+            <Route path="*" element={<Navigate to="/login" />} />
           </Routes>
         </Router>
       </UnitProvider>

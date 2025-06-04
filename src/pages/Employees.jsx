@@ -1,17 +1,24 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom"; // Importar useNavigate para redirecionamento
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useUnit } from "../context/UnitContext";
 import { getAllEmployees, createEmployee } from "../services/employee.service";
 
-// components
-import Header from "../components/Header";
-import AddCollaboratorForm from "../components/AddCollaboratorForm"; // Import do novo componente
+// ShadCN UI Components
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+
+// Custom components
+import AddCollaboratorForm from "../components/AddCollaboratorForm";
 import SearchBar from "../components/SearchBar";
 import Filters from "../components/Filters";
 
-// icons
-// Removidos: FileText, FolderOpen (não são mais necessários)
+// Icons
+import { Plus, Users, Eye } from "lucide-react";
 
 const Employees = () => {
   const { user } = useAuth(); // Recupera o usuário autenticado
@@ -27,6 +34,7 @@ const Employees = () => {
   }); // Dados do formulário
   const [collaborators, setCollaborators] = useState([]); // Lista de colaboradores
   const [filteredCollaborators, setFilteredCollaborators] = useState([]); // Lista filtrada
+  const [loading, setLoading] = useState(true); // Estado de carregamento
   const navigate = useNavigate(); // Hook para redirecionamento
 
   // Função para abrir o formulário
@@ -120,6 +128,7 @@ const Employees = () => {
   // Função para buscar colaboradores da API
   const fetchCollaborators = async () => {
     try {
+      setLoading(true);
       // Usar a unidade selecionada para filtrar colaboradores
       const unitId = selectedUnit?.id || null;
       const collaboratorsList = await getAllEmployees(unitId);
@@ -134,6 +143,8 @@ const Employees = () => {
       setFilteredCollaborators(processedList); // Inicializa com todos os colaboradores
     } catch (error) {
       console.error("Erro ao buscar colaboradores:", error);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -141,6 +152,8 @@ const Employees = () => {
   useEffect(() => {
     if (user?.id && selectedUnit) {
       fetchCollaborators();
+    } else {
+      setLoading(false);
     }
   }, [user, selectedUnit]);
 
@@ -174,151 +187,183 @@ const Employees = () => {
   // Funções de download removidas - agora estão na página employees-epi-history
 
 
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <Skeleton className="h-8 w-48" />
+          <Skeleton className="h-10 w-40" />
+        </div>
+        <Card>
+          <CardContent className="p-6">
+            <div className="space-y-4">
+              {[...Array(5)].map((_, i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
-    <section>
-      <section>
-        <Header />
-      </section>
+    <TooltipProvider>
+      <div className="space-y-6">
+        {/* Filtros */}
+        <Filters
+          onFilter={handleFilter}
+          onClearFilters={handleClearFilters}
+        />
 
-      <section>
-        <section className="max-w-[1366px] mx-auto bg-white mt-[120px] ">
-
-
-          <Filters
-            onFilter={handleFilter}
-            onClearFilters={handleClearFilters}
-          />
-
-
-          {/* Ações */}
-          <section className="flex items-center justify-between ">
-
-            <div>
-              <h1 className="font-semibold text-[#09090b] flex items-center">
-                <span className="font-semibold text-[#09090b] mr-2">{collaborators.length}</span>
-                Colaboradores
+        {/* Header */}
+        <div className="flex items-center justify-between">
+          <div className="space-y-1">
+            <div className="flex items-center space-x-2">
+              <Users className="h-5 w-5 text-muted-foreground" />
+              <h1 className="text-2xl font-semibold tracking-tight">
+                {collaborators.length} Colaboradores
               </h1>
-              {selectedUnit && (
-                <p className="text-sm text-gray-600 mt-1">
+            </div>
+            {selectedUnit && (
+              <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+                <span>
                   {isMultiUnit ? `Unidade: ${selectedUnit.name}` : selectedUnit.name}
-                  {selectedUnit.isMainUnit && (
-                    <span className="ml-2 text-xs bg-green-100 text-green-800 px-1 rounded">
-                      Matriz
-                    </span>
-                  )}
-                </p>
-              )}
-            </div>
+                </span>
+                {selectedUnit.isMainUnit && (
+                  <Badge variant="secondary" className="text-xs">
+                    Matriz
+                  </Badge>
+                )}
+              </div>
+            )}
+          </div>
 
-            <section className="flex items-center justify-between ">
-              <SearchBar
-                onSearch={handleSearch}
-                placeholder="Pesquise um colaborador"
-              />
+          <div className="flex items-center space-x-4">
+            <SearchBar
+              onSearch={handleSearch}
+              placeholder="Pesquise um colaborador"
+            />
+            <Button onClick={openForm} className="flex items-center space-x-2">
+              <Plus className="h-4 w-4" />
+              <span>Adicionar Colaborador</span>
+            </Button>
+          </div>
+        </div>
 
+        {/* Tabela de Colaboradores */}
+        <Card>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Colaborador</TableHead>
+                  <TableHead>Matrícula</TableHead>
+                  <TableHead>Status</TableHead>
+                  {isMultiUnit && <TableHead>Unidade</TableHead>}
+                  <TableHead>Setor</TableHead>
+                  <TableHead>Função</TableHead>
+                  <TableHead>Admissão</TableHead>
+                  <TableHead className="w-[100px]">Ações</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredCollaborators.length > 0 ? (
+                  filteredCollaborators.map((colaborador) => (
+                    <TableRow
+                      key={colaborador.id}
+                      className="cursor-pointer"
+                      onClick={() => handleCollaboratorClick(colaborador.id)}
+                    >
+                      <TableCell className="font-medium">
+                        {colaborador.name}
+                      </TableCell>
+                      <TableCell className="font-mono text-sm">
+                        {colaborador.matricula}
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={
+                            colaborador.status === 'ativo' ? 'default' :
+                            colaborador.status === 'afastado' ? 'secondary' : 'destructive'
+                          }
+                        >
+                          {colaborador.status}
+                        </Badge>
+                      </TableCell>
+                      {isMultiUnit && (
+                        <TableCell>
+                          <div className="flex items-center space-x-2">
+                            <span className="text-muted-foreground">🏢</span>
+                            <span>{colaborador.unit?.name || 'Sem unidade'}</span>
+                            {colaborador.unit?.isMainUnit && (
+                              <Badge variant="outline" className="text-xs">
+                                Matriz
+                              </Badge>
+                            )}
+                          </div>
+                        </TableCell>
+                      )}
+                      <TableCell>{colaborador.setor}</TableCell>
+                      <TableCell>{colaborador.funcao}</TableCell>
+                      <TableCell className="font-mono text-sm">
+                        {colaborador.admissao instanceof Date
+                          ? colaborador.admissao.toLocaleDateString('pt-BR')
+                          : new Date(colaborador.admissao).toLocaleDateString('pt-BR')}
+                      </TableCell>
+                      <TableCell>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleCollaboratorClick(colaborador.id);
+                              }}
+                            >
+                              <Eye className="h-4 w-4" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Ver histórico de EPIs</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell
+                      colSpan={isMultiUnit ? 8 : 7}
+                      className="text-center py-8 text-muted-foreground"
+                    >
+                      <div className="flex flex-col items-center space-y-2">
+                        <Users className="h-8 w-8 text-muted-foreground/50" />
+                        <span>Nenhum colaborador encontrado</span>
+                        <span className="text-sm">
+                          Clique em "Adicionar Colaborador" para começar
+                        </span>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
 
-              <button
-                onClick={openForm}
-                className="transition-colors shadow-sm text-base py-1 px-3 bg-transparent border-input border rounded-md  h-9 flex items-center md:text-sm hover:bg-[#FAFAFA]"
-              >
-                <span className="ml-2  font-semibold text-[#09090b]">Adicionar Colaborador</span>
-              </button>
-            </section>
-          </section>
-
-          {/* tabela colaboradores */}
-          <section className="mt-6">
-            <div className="rounded-md border">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b transition-colors hover:bg-muted/50">
-                  <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">
-                    Colaborador
-                  </th>
-                  <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">
-                    Matrícula
-                  </th>
-                  <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">
-                    Status
-                  </th>
-                  {isMultiUnit && (
-                    <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">
-                      Unidade
-                    </th>
-                  )}
-                  <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">
-                    Setor
-                  </th>
-                  <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">
-                    Função
-                  </th>
-                  <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">
-                    Admissão
-                  </th>
-                  {/* Coluna de ações removida */}
-                </tr>
-              </thead>
-              <tbody>
-                {filteredCollaborators.map((colaborador) => (
-                  <tr
-                    key={colaborador.id}
-                    onClick={() => handleCollaboratorClick(colaborador.id)} // Adiciona o evento de clique
-                    className="border-b transition-colors hover:bg-muted/50 cursor-pointer"
-                  >
-                    <td className="p-4 align-middle font-medium">
-                      {colaborador.name}
-                    </td>
-                    <td className="p-4 align-middle no-capitalize">
-                      {colaborador.matricula}
-                    </td>
-                    <td className="p-4 align-middle">
-                      {colaborador.status}
-                    </td>
-                    {isMultiUnit && (
-                      <td className="p-4 align-middle">
-                        <div className="flex items-center space-x-1">
-                          <span>🏢</span>
-                          <span>{colaborador.unit?.name || 'Sem unidade'}</span>
-                          {colaborador.unit?.isMainUnit && (
-                            <span className="text-xs bg-green-100 text-green-800 px-1 rounded">
-                              Matriz
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                    )}
-                    <td className="p-4 align-middle">
-                      {colaborador.setor}
-                    </td>
-                    <td className="p-4 align-middle">
-                      {colaborador.funcao}
-                    </td>
-                    <td className="p-4 align-middle no-capitalize">
-                      {colaborador.admissao instanceof Date
-                        ? colaborador.admissao.toLocaleDateString()
-                        : new Date(colaborador.admissao).toLocaleDateString()}
-                    </td>
-                    {/* Coluna de ações removida */}
-
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            </div>
-          </section>
-        </section>
-      </section>
-
-      {/* Formulário Modal */}
-      <AddCollaboratorForm
-        isOpen={isFormOpen}
-        onClose={closeForm}
-        onSave={saveCollaborator}
-        formData={formData}
-        setFormData={setFormData}
-        clearForm={clearForm}
-      />
-    </section>
+        {/* Formulário Modal */}
+        <AddCollaboratorForm
+          isOpen={isFormOpen}
+          onClose={closeForm}
+          onSave={saveCollaborator}
+          formData={formData}
+          setFormData={setFormData}
+          clearForm={clearForm}
+        />
+      </div>
+    </TooltipProvider>
   );
 };
 

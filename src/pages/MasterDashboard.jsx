@@ -1,8 +1,19 @@
 import { useState, useEffect } from "react";
 import { getAllUsers, createUser, updateUser, resetUserPassword } from "../services/user.service";
 
-//components
-import Header from "../components/Header";
+// ShadCN UI Components
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+
+// Icons
+import { Building2, Plus, Edit, Key, Users, AlertCircle, CheckCircle } from "lucide-react";
 
 const MasterDashboard = () => {
   const [showModal, setShowModal] = useState(false);
@@ -166,125 +177,131 @@ const MasterDashboard = () => {
   };
 
   return (
-    <div className="max-w-[1366px] h-screen mx-auto">
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="space-y-1">
+          <div className="flex items-center space-x-2">
+            <Building2 className="h-5 w-5 text-muted-foreground" />
+            <h1 className="text-2xl font-semibold tracking-tight">
+              Painel Master
+            </h1>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Gerencie todas as empresas do sistema
+          </p>
+        </div>
 
-      {/* header */}
-      <Header/>
-
-      <div>
-        <button
-          onClick={() => setShowModal(true)}
-          className="bg-[#E7F8F4] text-[#257738] px-4 py-2 rounded font-semibold mt-10"
-        >
-          Cadastrar Nova Empresa
-        </button>
+        <Button onClick={() => setShowModal(true)} className="flex items-center space-x-2">
+          <Plus className="h-4 w-4" />
+          <span>Cadastrar Nova Empresa</span>
+        </Button>
       </div>
 
+      {/* Alerts */}
       {successMessage && (
-        <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mt-4">
-          <p>{successMessage}</p>
-        </div>
+        <Alert>
+          <CheckCircle className="h-4 w-4" />
+          <AlertDescription>{successMessage}</AlertDescription>
+        </Alert>
       )}
 
       {errorMessage && (
-        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mt-4">
-          <p>{errorMessage}</p>
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>{errorMessage}</AlertDescription>
+        </Alert>
       )}
 
-      <div>
-        {companies.length === 0 ? (
-          <div className="text-center my-4">
-            <p>Não há empresas cadastradas.</p>
-          </div>
-        ) : (
-          <div className="max-w-[1366px] mt-[20px] rounded-lg border border-gray-200">
-            <table className="min-w-full divide-y-[1px] divide-gray-200 bg-white text-sm overflow-x-auto rounded-lg">
-              <thead className="ltr:text-left rtl:text-right">
-                <tr>
-                  <th className="py-4 pl-2 font-medium text-gray-900">Empresa</th>
-                  <th className="py-4 pl-2 font-medium text-gray-900">CNPJ</th>
-                  <th className="py-4 pl-2 font-medium text-gray-900">Email</th>
-                  <th className="py-4 pl-2 font-medium text-gray-900">Status</th>
-                  <th className="py-4 pl-2 font-medium text-gray-900">Tipo de Conta</th>
-                  <th className="py-4 pl-2 font-medium text-gray-900">Unidades</th>
-                  <th className="py-4 pl-2 font-medium text-gray-900">Colaboradores</th>
-                  <th className="py-4 pl-2 font-medium text-gray-900">Ações</th>
-                </tr>
-              </thead>
-              <tbody>
+      {/* Tabela de Empresas */}
+      <Card>
+        <CardContent className="p-0">
+          {companies.length === 0 ? (
+            <div className="text-center py-8">
+              <Building2 className="h-8 w-8 text-muted-foreground/50 mx-auto mb-2" />
+              <p className="text-muted-foreground">Não há empresas cadastradas.</p>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Empresa</TableHead>
+                  <TableHead>CNPJ</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Tipo de Conta</TableHead>
+                  <TableHead>Unidades</TableHead>
+                  <TableHead>Colaboradores</TableHead>
+                  <TableHead className="w-[150px]">Ações</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {companies.map((company) => (
-                  <tr key={company.id}>
-                    <td className="py-4 pl-2 text-gray-900">
+                  <TableRow key={company.id}>
+                    <TableCell className="font-medium">
                       {company.Company?.name || company.companyName || company.empresa}
-                    </td>
-                    <td className="py-4 pl-2 text-gray-900">
+                    </TableCell>
+                    <TableCell className="font-mono text-sm">
                       {company.Company?.cnpj || company.cnpj}
-                    </td>
-                    <td className="py-4 pl-2 text-gray-900">{company.email}</td>
-                    <td className="py-4 pl-2">
-                      <span className={`px-2 py-1 rounded text-xs ${
-                        company.status === 'ativo'
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-red-100 text-red-800'
-                      }`}>
+                    </TableCell>
+                    <TableCell>{company.email}</TableCell>
+                    <TableCell>
+                      <Badge variant={company.status === 'ativo' ? 'default' : 'destructive'}>
                         {company.status}
-                      </span>
-                    </td>
-                    <td className="py-4 pl-2">
-                      <span className={`px-2 py-1 rounded text-xs ${
-                        company.accountType === 'multi'
-                          ? 'bg-blue-100 text-blue-800'
-                          : 'bg-gray-100 text-gray-800'
-                      }`}>
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={company.accountType === 'multi' ? 'secondary' : 'outline'}>
                         {company.accountType === 'multi' ? 'Multi-Unidades' : 'Simples'}
-                      </span>
-                    </td>
-                    <td className="py-4 pl-2 text-gray-900">
-                      <div className="flex flex-col">
-                        <span className="font-medium">
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className="space-y-1">
+                        <div className="font-medium">
                           {company.stats?.totalUnits || 0}/{company.unitLimit}
-                        </span>
-                        <span className="text-xs text-gray-500">
+                        </div>
+                        <div className="text-xs text-muted-foreground">
                           {company.stats?.canCreateMoreUnits ? 'Disponível' : 'Limite atingido'}
-                        </span>
+                        </div>
                       </div>
-                    </td>
-                    <td className="py-4 pl-2 text-gray-900">
-                      <div className="flex flex-col">
-                        <span className="font-medium">
+                    </TableCell>
+                    <TableCell>
+                      <div className="space-y-1">
+                        <div className="font-medium">
                           {company.stats?.totalEmployees || 0}
-                        </span>
-                        <span className="text-xs text-gray-500">
+                        </div>
+                        <div className="text-xs text-muted-foreground">
                           colaboradores
-                        </span>
+                        </div>
                       </div>
-                    </td>
-                    <td className="py-4 pl-2">
-                      <div className="flex space-x-2">
-                        <button
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center space-x-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           onClick={() => handleEdit(company)}
-                          className="bg-green-500 text-white px-2 py-1 rounded text-xs hover:bg-green-600"
                           title="Editar usuário"
                         >
-                          ✏️ Editar
-                        </button>
-                        <button
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           onClick={() => handleOpenPasswordReset(company)}
-                          className="bg-blue-500 text-white px-2 py-1 rounded text-xs hover:bg-blue-600"
                           title="Redefinir senha"
                         >
-                          🔑 Senha
-                        </button>
+                          <Key className="h-4 w-4" />
+                        </Button>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
 
       {showModal && (
         <div className="fixed inset-0 bg-gray-700 bg-opacity-75 flex items-center justify-center">

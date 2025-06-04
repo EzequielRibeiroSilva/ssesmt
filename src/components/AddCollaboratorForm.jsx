@@ -1,4 +1,9 @@
 import PropTypes from "prop-types";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const AddCollaboratorForm = ({
   isOpen,
@@ -16,113 +21,113 @@ const AddCollaboratorForm = ({
     });
   };
 
-  if (!isOpen) return null;
+  const handleSelectChange = (name, value) => {
+    setFormData({
+      ...formData,
+      [name]: value,
+    });
+  };
 
   return (
-    <div className="fixed inset-0 bg-gray-700 bg-opacity-20  flex items-center justify-center z-50">
-
-      <div className="bg-white rounded-md p-8 w-[380px]">
-
-        <h2 className="mb-4 font-semibold text-[#09090b]">
-          Adicionar Colaborador
-        </h2>
-
-        <form onSubmit={onSave}>
-          {/* Campos do formulário */}
-          <div className="mb-4">
-            <label className="block mb-2">Nome:</label>
-            <input
-              type="text"
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle>Adicionar Colaborador</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={onSave} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="name">Nome</Label>
+            <Input
+              id="name"
               name="name"
               value={formData.name}
               onChange={handleInputChange}
-              className="w-full"
               required
             />
           </div>
-          <div className="mb-4">
-            <label className="block mb-2">Matrícula:</label>
-            <input
-              type="text"
+
+          <div className="space-y-2">
+            <Label htmlFor="matricula">Matrícula</Label>
+            <Input
+              id="matricula"
               name="matricula"
               value={formData.matricula}
               onChange={handleInputChange}
-              className="w-full"
               required
             />
           </div>
-          <div className="mb-4">
-            <label className="block mb-2">Status:</label>
-            <select
-              name="status"
-              value={formData.status}
-              onChange={handleInputChange}
-              className="w-full"
-              required
-            >
-              <option value="ativo">Ativo</option>
-              <option value="afastado">Afastado</option>
-              <option value="desligado">Desligado</option>
-            </select>
+
+          <div className="space-y-2">
+            <Label htmlFor="status">Status</Label>
+            <Select value={formData.status} onValueChange={(value) => handleSelectChange("status", value)}>
+              <SelectTrigger>
+                <SelectValue placeholder="Selecione o status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ativo">Ativo</SelectItem>
+                <SelectItem value="afastado">Afastado</SelectItem>
+                <SelectItem value="desligado">Desligado</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
-          <div className="mb-4">
-            <label className="block mb-2">Setor:</label>
-            <input
-              type="text"
+
+          <div className="space-y-2">
+            <Label htmlFor="setor">Setor</Label>
+            <Input
+              id="setor"
               name="setor"
               value={formData.setor}
               onChange={handleInputChange}
-              className="w-full"
               required
             />
           </div>
-          <div className="mb-4">
-            <label className="block mb-2">Função:</label>
-            <input
-              type="text"
+
+          <div className="space-y-2">
+            <Label htmlFor="funcao">Função</Label>
+            <Input
+              id="funcao"
               name="funcao"
               value={formData.funcao}
               onChange={handleInputChange}
-              className="w-full"
               required
             />
           </div>
-          <div className="mb-4">
-            <label className="block mb-2">Admissão:</label>
-            <input
+
+          <div className="space-y-2">
+            <Label htmlFor="admissao">Admissão</Label>
+            <Input
+              id="admissao"
               type="date"
               name="admissao"
               value={formData.admissao}
               onChange={handleInputChange}
-              className="w-full"
               required
             />
           </div>
-          <div className="flex justify-end space-x-2">
-            <button
+          <div className="flex justify-end space-x-2 pt-4">
+            <Button
               type="button"
+              variant="outline"
               onClick={clearForm}
-              className="px-4 py-2 bg-gray-100 border border-gray-300 rounded-md hover:bg-gray-200"
             >
               Limpar
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="outline"
               onClick={onClose}
-              className="px-4 py-2 bg-gray-100 border border-gray-300 rounded-md hover:bg-gray-200"
             >
               Fechar
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
-              className="px-4 py-2 bg-green-800 text-white border border-green-800 rounded-md hover:bg-green-700"
             >
               Salvar
-            </button>
+            </Button>
           </div>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 };
 

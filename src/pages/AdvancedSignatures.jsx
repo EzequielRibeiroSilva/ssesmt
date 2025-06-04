@@ -9,8 +9,13 @@ import {
   MapPin,
   Clock
 } from 'lucide-react';
+
+// ShadCN UI Components
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+
 import { useUnit } from '../context/UnitContext';
-import Header from '../components/Header';
 import SignatureDashboard from '../components/SignatureDashboard';
 import SignatureList from '../components/SignatureList';
 
@@ -267,7 +272,6 @@ const AdvancedSignatures = () => {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <Header />
       
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header da página */}
@@ -322,33 +326,41 @@ const AdvancedSignatures = () => {
           </div>
         </div>
 
-        {/* Navegação por abas */}
-        <div className="mb-6">
-          <nav className="flex space-x-8">
-            {tabs.map(({ id, label, icon: Icon, description }) => (
-              <button
-                key={id}
-                onClick={() => setActiveTab(id)}
-                className={`flex items-center py-4 px-1 border-b-2 font-medium text-sm ${
-                  activeTab === id
-                    ? 'border-blue-500 text-blue-600'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                }`}
-              >
-                <Icon className="w-4 h-4 mr-2" />
-                <div className="text-left">
-                  <div>{label}</div>
-                  <div className="text-xs text-gray-400">{description}</div>
-                </div>
-              </button>
+        {/* Navegação por abas com ShadCN */}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+          <TabsList className="grid w-full grid-cols-3">
+            {tabs.map(({ id, label, icon: Icon }) => (
+              <TabsTrigger key={id} value={id} className="flex items-center space-x-2">
+                <Icon className="w-4 h-4" />
+                <span>{label}</span>
+              </TabsTrigger>
             ))}
-          </nav>
-        </div>
+          </TabsList>
 
-        {/* Conteúdo da aba */}
-        <div className="bg-white rounded-lg shadow-sm border p-6">
-          {renderTabContent()}
-        </div>
+          <TabsContent value="dashboard">
+            <Card>
+              <CardContent className="p-6">
+                <SignatureDashboard />
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="signatures">
+            <Card>
+              <CardContent className="p-6">
+                <SignatureList />
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="settings">
+            <Card>
+              <CardContent className="p-6">
+                <SettingsTab />
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
 
         {/* Ajuda */}
         <div className="mt-8 bg-blue-50 border border-blue-200 rounded-lg p-4">

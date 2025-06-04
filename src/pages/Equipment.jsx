@@ -1,10 +1,24 @@
 import React, { useState, useEffect, useContext } from "react";
 import { AuthContext } from "../context/AuthContext";
-import Header from "../components/Header";
+
+// ShadCN UI Components
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Checkbox } from "@/components/ui/checkbox";
+
+// Custom components
 import SearchBar from "../components/SearchBar";
 import AddEquipmentForm from "../components/AddEquipmentForm";
 import EditEquipmentForm from "../components/EditEquipmentForm";
+
+// Services
 import { getEquipments, deleteEquipment } from "../services/equipmentService";
+
+// Icons
+import { HardHat, Plus, Edit, Trash2, Shield } from "lucide-react";
 
 const Equipment = () => {
   const { user } = useContext(AuthContext);
@@ -138,132 +152,139 @@ const Equipment = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-screen">
-        <p>Carregando EPIs...</p>
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <Skeleton className="h-8 w-48" />
+          <Skeleton className="h-10 w-40" />
+        </div>
+        <Card>
+          <CardContent className="p-6">
+            <div className="space-y-4">
+              {[...Array(5)].map((_, i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </div>
+          </CardContent>
+        </Card>
       </div>
     );
   }
 
   return (
-    <>
-      <section>
-        <Header />
-      </section>
-
-      <section className="mt-28">
-        <section className="max-w-[1366px] mx-auto bg-gray- md:bg-white lg:bg-white xl:bg-white">
-          {/* Cabeçalho */}
-          <section className="flex items-center justify-between">
-            <h1 className="font-semibold text-[#09090b] flex items-center">
-              <span className="font-semibold text-[#09090b] mr-2">{filteredEquipments.length}</span>
-              EPIs Cadastrados
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="space-y-1">
+          <div className="flex items-center space-x-2">
+            <HardHat className="h-5 w-5 text-muted-foreground" />
+            <h1 className="text-2xl font-semibold tracking-tight">
+              {filteredEquipments.length} EPIs Cadastrados
             </h1>
-            <div className="flex items-center justify-between">
-              <SearchBar
-                onSearch={handleSearch}
-                placeholder="Pesquise um EPI"
-              />
-              <button
-                onClick={handleDeleteSelected}
-                disabled={selectedEquipments.length === 0}
-                className={`transition-colors shadow-sm text-sm py-2 px-4 border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer mr-2 ${
-                  selectedEquipments.length > 0
-                    ? 'bg-green-800 text-white border-green-800 hover:bg-green-700'
-                    : ' border-gray-300 cursor-not-allowed'
-                }`}
-              >
-                <span className="font-semibold">
-                  Excluir ({selectedEquipments.length})
-                </span>
-              </button>
-              <button
-                onClick={handleOpenAddForm}
-                className="transition-colors shadow-sm text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#FAFAFA]"
-              >
-                <span className="font-semibold text-[#09090b]">Cadastrar EPI</span>
-              </button>
-            </div>
-          </section>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Gerencie os equipamentos de proteção individual da empresa
+          </p>
+        </div>
 
-          {/* Tabela */}
-          <section className="mt-6">
-            <div className="rounded-md border">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b transition-colors hover:bg-muted/50">
-                    <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">
-                      <input
-                        type="checkbox"
-                        onChange={toggleSelectAll}
-                        checked={selectedEquipments.length === filteredEquipments.length && filteredEquipments.length > 0}
-                        className="h-4 w-4"
+        <div className="flex items-center space-x-4">
+          <SearchBar
+            onSearch={handleSearch}
+            placeholder="Pesquise um EPI"
+          />
+          <Button
+            onClick={handleDeleteSelected}
+            disabled={selectedEquipments.length === 0}
+            variant={selectedEquipments.length > 0 ? "destructive" : "secondary"}
+            className="flex items-center space-x-2"
+          >
+            <Trash2 className="h-4 w-4" />
+            <span>Excluir ({selectedEquipments.length})</span>
+          </Button>
+          <Button onClick={handleOpenAddForm} className="flex items-center space-x-2">
+            <Plus className="h-4 w-4" />
+            <span>Cadastrar EPI</span>
+          </Button>
+        </div>
+      </div>
+
+      {/* Tabela de EPIs */}
+      <Card>
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-[50px]">
+                  <Checkbox
+                    checked={selectedEquipments.length === filteredEquipments.length && filteredEquipments.length > 0}
+                    onCheckedChange={toggleSelectAll}
+                  />
+                </TableHead>
+                <TableHead>C.A.</TableHead>
+                <TableHead>Descrição do EPI</TableHead>
+                <TableHead>Tipo de Proteção</TableHead>
+                <TableHead className="w-[150px]">Ações</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredEquipments.length > 0 ? (
+                filteredEquipments.map((equipment) => (
+                  <TableRow key={equipment.id}>
+                    <TableCell>
+                      <Checkbox
+                        checked={selectedEquipments.includes(equipment.id)}
+                        onCheckedChange={() => toggleSelectEquipment(equipment.id)}
                       />
-                    </th>
-                    <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">C.A.</th>
-                    <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Descrição do EPI</th>
-                    <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Tipo de Proteção</th>
-                    <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Ações</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredEquipments.length > 0 ? (
-                    filteredEquipments.map((equipment) => (
-                      <tr key={equipment.id} className="border-b transition-colors hover:bg-muted/50">
-                        <td className="p-4 align-middle">
-                          <input
-                            type="checkbox"
-                            onChange={() => toggleSelectEquipment(equipment.id)}
-                            checked={selectedEquipments.includes(equipment.id)}
-                            className="h-4 w-4"
-                          />
-                        </td>
-                        <td className="p-4 align-middle no-capitalize font-medium">
-                          {equipment.ca}
-                        </td>
-                        <td className="p-4 align-middle font-medium">
-                          {equipment.description}
-                        </td>
-                        <td className="p-4 align-middle">
-                          {equipment.protectionType || 'Não especificado'}
-                        </td>
-                        <td className="p-4 align-middle">
-                          <div className="flex items-center space-x-2">
-                            <button
-                              onClick={() => handleOpenEditForm(equipment)}
-                              className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-green-100 text-green-800 hover:bg-green-200 transition-colors"
-                            >
-                              Editar
-                            </button>
-                            <button
-                              onClick={() => handleDeleteEquipment(equipment.id)}
-                              className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-green-100 text-green-800 hover:bg-green-200 transition-colors"
-                            >
-                              Excluir
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan="5" className="p-4 text-center">
-                        <div className="flex flex-col items-center space-y-2">
-                          <span className="text-lg font-medium text-gray-600">
-                            Nenhum EPI cadastrado
-                          </span>
-                          <span className="text-sm text-gray-500">
-                            Clique em "Cadastrar EPI" para adicionar o primeiro EPI
-                          </span>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        </section>
-      </section>
+                    </TableCell>
+                    <TableCell className="font-mono text-sm font-medium">
+                      {equipment.ca}
+                    </TableCell>
+                    <TableCell className="font-medium">
+                      {equipment.description}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline">
+                        {equipment.protectionType || 'Não especificado'}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center space-x-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleOpenEditForm(equipment)}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDeleteEquipment(equipment.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center py-8">
+                    <div className="flex flex-col items-center space-y-2">
+                      <Shield className="h-8 w-8 text-muted-foreground/50" />
+                      <span className="text-lg font-medium text-muted-foreground">
+                        Nenhum EPI cadastrado
+                      </span>
+                      <span className="text-sm text-muted-foreground">
+                        Clique em "Cadastrar EPI" para adicionar o primeiro EPI
+                      </span>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
 
       {/* Modal de Cadastro */}
       {isAddFormOpen && (
@@ -283,7 +304,7 @@ const Equipment = () => {
           setFormData={setEditFormData}
         />
       )}
-    </>
+    </div>
   );
 };
 

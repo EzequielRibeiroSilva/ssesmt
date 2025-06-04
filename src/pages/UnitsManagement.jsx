@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useUnit } from '../context/UnitContext';
 import { createUnit, updateUnit, deleteUnit } from '../services/unit.service';
-import Header from '../components/Header';
+
 
 const UnitsManagement = () => {
   const { user } = useAuth();
@@ -114,9 +114,7 @@ const UnitsManagement = () => {
 
   return (
     <div className="max-w-[1366px] h-screen mx-auto">
-      <Header />
-
-      <div className="pt-20 px-4">
+      <div className="pt-8 px-4">
         <div className="flex justify-between items-center mb-6">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">Gestão de Unidades</h1>

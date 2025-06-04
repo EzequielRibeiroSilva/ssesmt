@@ -1,11 +1,21 @@
-import { useAuth } from "../context/AuthContext"; // Certifique-se de que o caminho está correto
+import { useAuth } from "../context/AuthContext";
 import { useUnit } from "../context/UnitContext";
 import { useEffect, useState, useCallback } from "react";
 import { getPendingAlerts, updateAlertStatus, deleteAlert } from "../services/alert.service";
 
-// components
-import Header from "../components/Header";
-import SearchBar from "../components/SearchBar"; // Importa o componente de busca
+// ShadCN UI Components
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Checkbox } from "@/components/ui/checkbox";
+
+// Custom components
+import SearchBar from "../components/SearchBar";
+
+// Icons
+import { AlertTriangle, CheckCircle, Clock, Users } from "lucide-react";
 
 
 
@@ -255,184 +265,200 @@ const Alerts = () => {
 
     if (authLoading || loading) {
         return (
-            <div className="flex items-center justify-center h-screen">
-                <p>Carregando...</p>
+            <div className="space-y-6">
+                <div className="flex items-center justify-between">
+                    <Skeleton className="h-8 w-48" />
+                    <Skeleton className="h-10 w-40" />
+                </div>
+                <Card>
+                    <CardContent className="p-6">
+                        <div className="space-y-4">
+                            {[...Array(5)].map((_, i) => (
+                                <Skeleton key={i} className="h-12 w-full" />
+                            ))}
+                        </div>
+                    </CardContent>
+                </Card>
             </div>
         );
     }
 
-
-
-
     return (
-        <>
-            <section>
-                <Header />
-            </section>
-
-
-
-            <section className="mt-28">
-                <section className="max-w-[1366px] mx-auto">
-                    {/* Cabeçalho com estatísticas */}
-                    <section className="flex items-center justify-between">
-                        <div className="flex items-center space-x-4">
-                            <div>
-                                <h1 className="text-[#09090b] text-xl">
-                                    Pendências de EPI
-                                </h1>
-                                {selectedUnit && (
-                                    <p className="text-sm text-gray-600 mt-1">
-                                        {isMultiUnit ? `Unidade: ${selectedUnit.name}` : selectedUnit.name}
-                                        {selectedUnit.isMainUnit && (
-                                            <span className="ml-2 text-xs bg-green-100 text-green-800 px-1 rounded">
-                                                Matriz
-                                            </span>
-                                        )}
-                                    </p>
-                                )}
-                            </div>
-                            <div className="flex items-center space-x-2">
-                                <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-gray-100 text-gray-800">
-                                    Total: {alerts.length}
-                                </span>
-                                <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-green-100 text-green-800">
-                                    Vencidos: {alerts.filter(a => a.urgencyStatus === 'overdue').length}
-                                </span>
-                                <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-yellow-100 text-yellow-800">
-                                    Urgentes: {alerts.filter(a => a.urgencyStatus === 'urgent').length}
-                                </span>
-                            </div>
+        <div className="space-y-6">
+            {/* Header com estatísticas */}
+            <div className="flex items-center justify-between">
+                <div className="space-y-1">
+                    <div className="flex items-center space-x-2">
+                        <AlertTriangle className="h-5 w-5 text-muted-foreground" />
+                        <h1 className="text-2xl font-semibold tracking-tight">
+                            Pendências de EPI
+                        </h1>
+                    </div>
+                    {selectedUnit && (
+                        <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+                            <span>
+                                {isMultiUnit ? `Unidade: ${selectedUnit.name}` : selectedUnit.name}
+                            </span>
+                            {selectedUnit.isMainUnit && (
+                                <Badge variant="secondary" className="text-xs">
+                                    Matriz
+                                </Badge>
+                            )}
                         </div>
+                    )}
+                </div>
+
+                <div className="flex items-center space-x-4">
+                    <SearchBar
+                        onSearch={handleSearch}
+                        placeholder="Pesquise um colaborador"
+                    />
+                    <Button
+                        onClick={markAsResolved}
+                        disabled={selectedAlerts.length === 0}
+                        variant={selectedAlerts.length > 0 ? "default" : "secondary"}
+                        className="flex items-center space-x-2"
+                    >
+                        <CheckCircle className="h-4 w-4" />
+                        <span>Marcar como resolvido ({selectedAlerts.length})</span>
+                    </Button>
+                </div>
+            </div>
+
+            {/* Cards de estatísticas */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <Card>
+                    <CardContent className="p-4">
                         <div className="flex items-center space-x-2">
-                            <SearchBar
-                                onSearch={handleSearch}
-                                placeholder="Pesquise um colaborador"
-                            />
-                            <button
-                                onClick={markAsResolved}
-                                disabled={selectedAlerts.length === 0}
-                                className={`transition-colors shadow-sm py-2 px-4 border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer ${
-                                    selectedAlerts.length > 0
-                                        ? 'bg-green-800 text-white border-green-800 hover:bg-green-700'
-                                        : ' border-gray-300 cursor-not-allowed'
-                                }`}
-                            >
-                                <span>
-                                    Marcar como resolvido ({selectedAlerts.length})
-                                </span>
-                            </button>
+                            <Users className="h-4 w-4 text-muted-foreground" />
+                            <span className="text-sm font-medium">Total</span>
                         </div>
-                    </section>
+                        <p className="text-2xl font-bold">{alerts.length}</p>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardContent className="p-4">
+                        <div className="flex items-center space-x-2">
+                            <AlertTriangle className="h-4 w-4 text-destructive" />
+                            <span className="text-sm font-medium">Vencidos</span>
+                        </div>
+                        <p className="text-2xl font-bold text-destructive">
+                            {alerts.filter(a => a.urgencyStatus === 'overdue').length}
+                        </p>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardContent className="p-4">
+                        <div className="flex items-center space-x-2">
+                            <Clock className="h-4 w-4 text-yellow-600" />
+                            <span className="text-sm font-medium">Urgentes</span>
+                        </div>
+                        <p className="text-2xl font-bold text-yellow-600">
+                            {alerts.filter(a => a.urgencyStatus === 'urgent').length}
+                        </p>
+                    </CardContent>
+                </Card>
+            </div>
 
-                    <section className="mt-6">
-                    <div className="rounded-md border">
-                    <table className="w-full">
-                        <thead>
-                            <tr className="border-b transition-colors hover:bg-muted/50">
-                                <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">
-                                    <input
-                                        type="checkbox"
-                                        onChange={(e) =>
+            {/* Tabela de Alertas */}
+            <Card>
+                <CardContent className="p-0">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead className="w-[50px]">
+                                    <Checkbox
+                                        checked={selectedAlerts.length === filteredAlerts.length && filteredAlerts.length > 0}
+                                        onCheckedChange={(checked) =>
                                             setSelectedAlerts(
-                                                e.target.checked ? filteredAlerts.map((alert) => alert.id) : []
+                                                checked ? filteredAlerts.map((alert) => alert.id) : []
                                             )
                                         }
-                                        checked={selectedAlerts.length === filteredAlerts.length && filteredAlerts.length > 0}
-                                        className="h-4 w-4"
                                     />
-                                </th>
-                                <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Colaborador</th>
-                                <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Matrícula</th>
-                                <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Setor</th>
-                                <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">EPI (CA)</th>
-                                <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Qtd</th>
-                                <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Vencimento</th>
-                                <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                                </TableHead>
+                                <TableHead>Colaborador</TableHead>
+                                <TableHead>Matrícula</TableHead>
+                                <TableHead>Setor</TableHead>
+                                <TableHead>EPI (CA)</TableHead>
+                                <TableHead>Qtd</TableHead>
+                                <TableHead>Vencimento</TableHead>
+                                <TableHead>Status</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
                             {filteredAlerts.length === 0 ? (
-                                <tr>
-                                    <td colSpan="8" className="p-4 text-center">
+                                <TableRow>
+                                    <TableCell colSpan={8} className="text-center py-8">
                                         <div className="flex flex-col items-center space-y-2">
                                             <span className="text-4xl">🎉</span>
-                                            <span className="text-lg text-gray-600">
+                                            <span className="text-lg font-medium text-muted-foreground">
                                                 {alerts.length === 0
                                                     ? "Nenhuma pendência de EPI encontrada!"
                                                     : "Nenhum resultado encontrado para sua busca."}
                                             </span>
-                                            <span className="text-gray-500">
+                                            <span className="text-sm text-muted-foreground">
                                                 {alerts.length === 0
                                                     ? "Todos os EPIs estão em dia."
                                                     : "Tente ajustar os termos da pesquisa."}
                                             </span>
                                         </div>
-                                    </td>
-                                </tr>
+                                    </TableCell>
+                                </TableRow>
                             ) : (
                                 filteredAlerts.map((alert) => (
-                                <tr
-                                    key={alert.id}
-                                    className={`border-b transition-colors hover:bg-muted/50 ${
-                                        selectedAlerts.includes(alert.id)
-                                            ? 'bg-green-100 border-l-4 border-green-800'
-                                            : ''
-                                    }`}
-                                >
-                                    <td className="p-4 align-middle">
-                                        <input
-                                            type="checkbox"
-                                            onChange={() => toggleSelectAlert(alert.id)}
-                                            checked={selectedAlerts.includes(alert.id)}
-                                            className="h-4 w-4"
-                                        />
-                                    </td>
-                                    <td className="p-4 align-middle font-medium">
-                                        {alert.employeeName}
-                                    </td>
-                                    <td className="p-4 align-middle no-capitalize">
-                                        {alert.employeeMatricula}
-                                    </td>
-                                    <td className="p-4 align-middle">
-                                        {alert.employeeDepartment}
-                                    </td>
-                                    <td className="p-4 align-middle">
-                                        <div className="flex flex-col">
-                                            <span className="font-medium">{alert.equipmentDescription}</span>
-                                            <span className="text-xs text-gray-500 no-capitalize">CA: {alert.equipmentCA}</span>
-                                        </div>
-                                    </td>
-                                    <td className="p-4 align-middle no-capitalize">
-                                        {alert.quantity}
-                                    </td>
-                                    <td className="p-4 align-middle no-capitalize">
-                                        {alert.nextReplacement
-                                            ? new Date(alert.nextReplacement).toLocaleDateString('pt-BR')
-                                            : "-"}
-                                    </td>
-                                    <td className="p-4 align-middle">
-                                        <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs ${
-                                            alert.urgencyStatus === 'overdue'
-                                                ? 'bg-green-100 text-green-800'
-                                                : alert.urgencyStatus === 'urgent'
-                                                ? 'bg-yellow-100 text-yellow-800'
-                                                : 'bg-green-100 text-green-800'
-                                        }`}>
-                                            {alert.urgencyLabel}
-                                        </span>
-                                    </td>
-                                </tr>
+                                    <TableRow
+                                        key={alert.id}
+                                        className={selectedAlerts.includes(alert.id) ? 'bg-muted/50' : ''}
+                                    >
+                                        <TableCell>
+                                            <Checkbox
+                                                checked={selectedAlerts.includes(alert.id)}
+                                                onCheckedChange={() => toggleSelectAlert(alert.id)}
+                                            />
+                                        </TableCell>
+                                        <TableCell className="font-medium">
+                                            {alert.employeeName}
+                                        </TableCell>
+                                        <TableCell className="font-mono text-sm">
+                                            {alert.employeeMatricula}
+                                        </TableCell>
+                                        <TableCell>
+                                            {alert.employeeDepartment}
+                                        </TableCell>
+                                        <TableCell>
+                                            <div className="space-y-1">
+                                                <div className="font-medium">{alert.equipmentDescription}</div>
+                                                <div className="text-xs text-muted-foreground font-mono">
+                                                    CA: {alert.equipmentCA}
+                                                </div>
+                                            </div>
+                                        </TableCell>
+                                        <TableCell className="font-mono text-sm">
+                                            {alert.quantity}
+                                        </TableCell>
+                                        <TableCell className="font-mono text-sm">
+                                            {alert.nextReplacement
+                                                ? new Date(alert.nextReplacement).toLocaleDateString('pt-BR')
+                                                : "-"}
+                                        </TableCell>
+                                        <TableCell>
+                                            <Badge
+                                                variant={
+                                                    alert.urgencyStatus === 'overdue' ? 'destructive' :
+                                                    alert.urgencyStatus === 'urgent' ? 'secondary' : 'default'
+                                                }
+                                            >
+                                                {alert.urgencyLabel}
+                                            </Badge>
+                                        </TableCell>
+                                    </TableRow>
                                 ))
                             )}
-                        </tbody>
-
-                    </table>
-                    </div>
-                    </section>
-                </section>
-            </section>
-        </>
+                        </TableBody>
+                    </Table>
+                </CardContent>
+            </Card>
+        </div>
     );
 };
 

@@ -7,14 +7,19 @@ import enhancedSignatureService from "../services/enhancedSignatureService";
 
 import generatePDF, { Margin } from 'react-to-pdf';
 
+// ShadCN UI Components
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+
 // Components
-import Header from "../components/Header";
 import RegisterEpiDeliveryForm from "../components/RegisterEpiDeliveryForm";
 import EditCollaboratorForm from "../components/EditCollaboratorForm";
 import CollaboratorHistoryTable from "../components/CollaboratorHistoryTable";
 
 // Icons
-import { FileText } from "lucide-react";
+import { FileText, Edit, Download, FileSignature, Users } from "lucide-react";
 
 
 const EmployeesEpiHistory = () => {
@@ -287,11 +292,7 @@ const EmployeesEpiHistory = () => {
 
   return (
     <>
-      <section>
-        <Header />
-      </section>
-
-      <section className="mt-28">
+      <section className="mt-8">
         {/* Container centralizado para toda a página - MESMA LARGURA DA FICHA */}
         <div className="flex justify-center pb-6">
           <div className="max-w-6xl w-full px-4 sm:px-6 lg:px-8">
@@ -319,35 +320,41 @@ const EmployeesEpiHistory = () => {
               </h1>
 
               <section className="flex items-center gap-2 mt-4 sm:mt-0">
-                <button
+                <Button
+                  variant="outline"
                   onClick={handleOpenEditForm}
-                  className="transition-colors shadow-sm text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#FAFAFA]"
+                  className="flex items-center space-x-2"
                 >
-                  <span className="font-semibold text-[#09090b]">Editar Colaborador</span>
-                </button>
+                  <Edit className="h-4 w-4" />
+                  <span>Editar Colaborador</span>
+                </Button>
 
-                <button
+                <Button
+                  variant="outline"
                   onClick={generatePDFWithHiddenColumns}
-                  className="transition-colors shadow-sm text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#FAFAFA]"
+                  className="flex items-center space-x-2"
                 >
-                  <span className="font-semibold text-[#09090b]">Gerar Ficha</span>
-                </button>
+                  <Download className="h-4 w-4" />
+                  <span>Gerar Ficha</span>
+                </Button>
 
-                <button
+                <Button
+                  variant="outline"
                   onClick={handleDownloadEmployeeReport}
-                  className="transition-colors shadow-sm text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#FAFAFA]"
+                  className="flex items-center space-x-2"
                   title="Download histórico de assinaturas"
                 >
                   <FileText className="h-4 w-4" />
-                  <span className="font-semibold text-[#09090b]">Histórico de Assinaturas</span>
-                </button>
+                  <span>Histórico de Assinaturas</span>
+                </Button>
 
-                <button
+                <Button
                   onClick={handleOpenRegisterForm}
-                  className="transition-colors shadow-sm text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#ced4da]"
+                  className="flex items-center space-x-2"
                 >
-                  <span className="font-semibold text-[#09090b]">Registrar Entrega</span>
-                </button>
+                  <FileSignature className="h-4 w-4" />
+                  <span>Registrar Entrega</span>
+                </Button>
               </section>
             </section>
 
