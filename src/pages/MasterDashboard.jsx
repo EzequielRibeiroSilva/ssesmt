@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { getAllUsers, createUser, updateUser, resetUserPassword } from "../services/user.service";
+import { toast } from "sonner";
 
 // ShadCN UI Components
 import { Button } from "@/components/ui/button";
@@ -107,7 +108,7 @@ const MasterDashboard = () => {
       setTimeout(() => setSuccessMessage(""), 3000);
     } catch (error) {
       console.error("Erro ao criar empresa:", error);
-      alert("Erro ao criar empresa. Verifique os dados e tente novamente.");
+      toast.error("Erro ao criar empresa. Verifique os dados e tente novamente.");
     }
   };
 

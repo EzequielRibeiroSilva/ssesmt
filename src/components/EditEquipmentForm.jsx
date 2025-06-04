@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { updateEquipment } from "../services/equipmentService";
+import { toast } from "sonner";
 
 const EditEquipmentForm = ({ isOpen, onClose, onSave, formData, setFormData }) => {
   const [loading, setLoading] = useState(false);
@@ -69,10 +70,11 @@ const EditEquipmentForm = ({ isOpen, onClose, onSave, formData, setFormData }) =
         protectionType: formData.protectionType,
       });
       console.log("EPI atualizado com sucesso:", updatedEquipment);
+      toast.success("EPI atualizado com sucesso!");
       onSave(updatedEquipment);
     } catch (error) {
       console.error("Erro ao atualizar EPI:", error);
-      alert("Erro ao atualizar EPI. Tente novamente.");
+      toast.error("Erro ao atualizar EPI. Tente novamente.");
     } finally {
       setLoading(false);
     }

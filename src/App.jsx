@@ -12,6 +12,7 @@ import EmployeesEpiHistory from "./pages/EmployeesEpiHistory";
 import Alerts from "./pages/Alerts";
 import Equipment from "./pages/Equipment";
 import AdvancedSignatures from "./pages/AdvancedSignatures";
+import { Toaster } from "sonner";
 
 const App = () => {
   return (
@@ -40,6 +41,12 @@ const App = () => {
             {/* Rota fallback */}
             <Route path="*" element={<Navigate to="/login" />} />
           </Routes>
+          <Toaster
+            position="top-right"
+            richColors
+            closeButton
+            duration={4000}
+          />
         </Router>
       </UnitProvider>
     </AuthProvider>

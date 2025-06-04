@@ -109,6 +109,12 @@ const Sidebar = ({ open, setOpen }) => {
         current: location.pathname === '/employees'
       },
       {
+        name: 'Unidades',
+        href: '/my-units',
+        icon: Building2,
+        current: location.pathname === '/my-units'
+      },
+      {
         name: 'Alertas',
         href: '/alerts',
         icon: AlertTriangle,

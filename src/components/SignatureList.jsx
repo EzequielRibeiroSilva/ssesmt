@@ -15,6 +15,7 @@ import {
 import { useUnit } from '../context/UnitContext';
 import enhancedSignatureService from '../services/enhancedSignatureService';
 import SignatureDetailsModal from './SignatureDetailsModal';
+import { toast } from "sonner";
 
 const SignatureList = ({
   employeeId = null,
@@ -212,7 +213,7 @@ const SignatureList = ({
 
     } catch (error) {
       console.error('❌ Erro ao fazer download do PDF:', error);
-      alert('Erro ao fazer download do PDF. Tente novamente.');
+      toast.error('Erro ao fazer download do PDF. Tente novamente.');
     }
   };
 

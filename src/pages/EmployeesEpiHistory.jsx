@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { getEmployeeById, updateEmployee } from "../services/employee.service";
 import { getEmployeeDeliveries } from "../services/epi.service";
 import enhancedSignatureService from "../services/enhancedSignatureService";
+import { toast } from "sonner";
 
 import generatePDF, { Margin } from 'react-to-pdf';
 
@@ -75,7 +76,7 @@ const EmployeesEpiHistory = () => {
       setIsEditFormOpen(false);
     } catch (error) {
       console.error("Erro ao atualizar colaborador:", error);
-      alert("Erro ao atualizar colaborador. Tente novamente.");
+      toast.error("Erro ao atualizar colaborador. Tente novamente.");
     }
   };
 
@@ -86,7 +87,7 @@ const EmployeesEpiHistory = () => {
       await enhancedSignatureService.downloadEmployeeReport(employee.id);
     } catch (error) {
       console.error('❌ Erro ao fazer download do histórico de assinaturas:', error);
-      alert('Erro ao fazer download do histórico de assinaturas. Tente novamente.');
+      toast.error('Erro ao fazer download do histórico de assinaturas. Tente novamente.');
     }
   };
 

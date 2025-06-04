@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useUnit } from "../context/UnitContext";
 import { getAllEmployees, createEmployee } from "../services/employee.service";
+import { toast } from "sonner";
 
 // ShadCN UI Components
 import { Button } from "@/components/ui/button";
@@ -81,7 +82,7 @@ const Employees = () => {
       !formData.funcao ||
       !formData.admissao
     ) {
-      alert("Por favor, preencha todos os campos obrigatórios.");
+      toast.error("Por favor, preencha todos os campos obrigatórios.");
       return;
     }
 
@@ -118,10 +119,10 @@ const Employees = () => {
       closeForm();
 
       // Mostra mensagem de sucesso
-      alert("Colaborador adicionado com sucesso!");
+      toast.success("Colaborador adicionado com sucesso!");
     } catch (error) {
       console.error("Erro ao salvar colaborador:", error);
-      alert(`Erro ao salvar colaborador: ${error}`);
+      toast.error(`Erro ao salvar colaborador: ${error}`);
     }
   };
 

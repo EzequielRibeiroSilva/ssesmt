@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext } from "react";
 import { AuthContext } from "../context/AuthContext";
+import { toast } from "sonner";
 
 // ShadCN UI Components
 import { Button } from "@/components/ui/button";
@@ -128,7 +129,7 @@ const Equipment = () => {
         console.log("EPI excluído com sucesso");
       } catch (error) {
         console.error("Erro ao excluir EPI:", error);
-        alert("Erro ao excluir EPI. Tente novamente.");
+        toast.error("Erro ao excluir EPI. Tente novamente.");
       }
     }
   };
@@ -145,7 +146,7 @@ const Equipment = () => {
         console.log("EPIs excluídos com sucesso");
       } catch (error) {
         console.error("Erro ao excluir EPIs:", error);
-        alert("Erro ao excluir EPIs. Tente novamente.");
+        toast.error("Erro ao excluir EPIs. Tente novamente.");
       }
     }
   };

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { createEquipment } from "../services/equipmentService";
+import { toast } from "sonner";
 
 const AddEquipmentForm = ({ onClose, onSave }) => {
   const [formData, setFormData] = useState({
@@ -70,7 +71,7 @@ const AddEquipmentForm = ({ onClose, onSave }) => {
     try {
       const newEquipment = await createEquipment(formData);
       console.log("EPI cadastrado com sucesso:", newEquipment);
-      alert("EPI cadastrado com sucesso!");
+      toast.success("EPI cadastrado com sucesso!");
       onSave(newEquipment);
     } catch (error) {
       console.error("Erro ao cadastrar EPI:", error);
@@ -78,11 +79,11 @@ const AddEquipmentForm = ({ onClose, onSave }) => {
       // Tratamento de erro mais específico
       if (error.response?.status === 400) {
         const message = error.response.data?.message || "Dados inválidos";
-        alert(`Erro: ${message}`);
+        toast.error(`Erro: ${message}`);
       } else if (error.response?.status === 401) {
-        alert("Erro: Você não tem permissão para cadastrar EPIs");
+        toast.error("Erro: Você não tem permissão para cadastrar EPIs");
       } else {
-        alert("Erro ao cadastrar EPI. Verifique sua conexão e tente novamente.");
+        toast.error("Erro ao cadastrar EPI. Verifique sua conexão e tente novamente.");
       }
     } finally {
       setLoading(false);

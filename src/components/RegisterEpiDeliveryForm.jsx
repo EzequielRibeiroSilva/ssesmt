@@ -4,6 +4,7 @@ import { createDelivery, getAllEquipment } from "../services/epi.service";
 import SignatureCanvas from "react-signature-canvas";
 import EnhancedSignaturePad from "./EnhancedSignaturePad";
 import enhancedSignatureService from "../services/enhancedSignatureService";
+import { toast } from "sonner";
 
 const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) => {
   const [ca, setCa] = useState("");
@@ -32,7 +33,7 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
         console.log("EPIs carregados:", equipment);
       } catch (error) {
         console.error("Erro ao carregar EPIs:", error);
-        alert("Erro ao carregar lista de EPIs. Tente novamente.");
+        toast.error("Erro ao carregar lista de EPIs. Tente novamente.");
       } finally {
         setLoading(false);
       }
@@ -71,7 +72,7 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
   const saveToAPI = async (formData) => {
     if (!employeeId) {
         console.error("Erro: employeeId está indefinido.");
-        alert("Erro ao salvar os dados. ID do colaborador não encontrado.");
+        toast.error("Erro ao salvar os dados. ID do colaborador não encontrado.");
         return null;
     }
 
@@ -103,7 +104,7 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
         return result; // Retornar o resultado para obter o ID
     } catch (error) {
         console.error("Erro ao salvar na API:", error);
-        alert("Erro ao salvar os dados. Por favor, tente novamente.");
+        toast.error("Erro ao salvar os dados. Por favor, tente novamente.");
         throw error;
     }
 };
@@ -125,14 +126,14 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
 
     // Verifica campos obrigatórios antes de salvar
     if (!formData.selectedEquipmentId || !formData.quantidade || !formData.data) {
-      alert("Por favor, preencha todos os campos obrigatórios.");
+      toast.error("Por favor, preencha todos os campos obrigatórios.");
       console.log("Formulário incompleto:", formData);
       return;
     }
 
     // Verificar se tem assinatura (tradicional ou avançada)
     if (!formData.assinatura && !enhancedSignatureData) {
-      alert("Por favor, forneça a assinatura.");
+      toast.error("Por favor, forneça a assinatura.");
       return;
     }
 
@@ -188,6 +189,9 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
       // Passar os dados para o componente pai (caso necessário)
       onSave(formData);
 
+      // Mostrar mensagem de sucesso
+      toast.success("Entrega de EPI registrada com sucesso!");
+
       // Fechar o formulário
       onClose();
 
@@ -218,7 +222,7 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
       setShowSignaturePad(false);
       console.log("Assinatura confirmada:", signatureData);
     } else {
-      alert("Por favor, forneça a assinatura antes de confirmar.");
+      toast.error("Por favor, forneça a assinatura antes de confirmar.");
     }
   };
 
@@ -233,7 +237,7 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
 
     if (!signatureImage) {
       console.error("❌ Imagem da assinatura não encontrada no resultado:", signatureResult);
-      alert("Erro: Imagem da assinatura não foi capturada corretamente.");
+      toast.error("Erro: Imagem da assinatura não foi capturada corretamente.");
       return;
     }
 
@@ -256,7 +260,7 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
 
   const handleEnhancedSignatureError = (error) => {
     console.error("❌ Erro na assinatura avançada:", error);
-    alert(`Erro na assinatura avançada: ${error.message}. Você pode usar a assinatura tradicional.`);
+    toast.error(`Erro na assinatura avançada: ${error.message}. Você pode usar a assinatura tradicional.`);
     setUseEnhancedSignature(false);
   };
 
