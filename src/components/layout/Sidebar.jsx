@@ -38,6 +38,8 @@ const Sidebar = ({ open, setOpen }) => {
     const unit = units.find(u => u.id === unitId);
     if (unit) {
       selectUnit(unit);
+      // Redirecionar automaticamente para a página de colaboradores
+      navigate('/employees');
     }
   };
 
