@@ -32,6 +32,7 @@ const Employees = () => {
     setor: "",
     funcao: "",
     admissao: "",
+    unitId: "", // Campo para seleção de unidade
   }); // Dados do formulário
   const [collaborators, setCollaborators] = useState([]); // Lista de colaboradores
   const [filteredCollaborators, setFilteredCollaborators] = useState([]); // Lista filtrada
@@ -58,6 +59,7 @@ const Employees = () => {
       setor: "",
       funcao: "",
       admissao: "",
+      unitId: "", // Limpar também a unidade selecionada
     });
   };
 
@@ -106,7 +108,7 @@ const Employees = () => {
         setor: formData.setor,
         funcao: formData.funcao,
         admissao: admissaoDate.toISOString(),
-        unitId: selectedUnit?.id || null, // Incluir a unidade selecionada
+        unitId: formData.unitId || selectedUnit?.id || null, // Usar unidade do formulário ou a selecionada
       };
 
       // Salva usando a API

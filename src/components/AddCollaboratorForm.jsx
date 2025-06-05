@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useUnit } from "@/context/UnitContext";
 
 const AddCollaboratorForm = ({
   isOpen,
@@ -13,6 +14,8 @@ const AddCollaboratorForm = ({
   setFormData,
   clearForm,
 }) => {
+  const { units, isMultiUnit } = useUnit();
+
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData({
@@ -45,6 +48,30 @@ const AddCollaboratorForm = ({
               required
             />
           </div>
+
+          {/* Campo de Seleção de Unidade - apenas para usuários multi-unidade */}
+          {isMultiUnit && units.length > 1 && (
+            <div className="space-y-2">
+              <Label htmlFor="unitId">Unidade</Label>
+              <Select value={formData.unitId || ""} onValueChange={(value) => handleSelectChange("unitId", value)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione a unidade" />
+                </SelectTrigger>
+                <SelectContent>
+                  {units.map((unit) => (
+                    <SelectItem key={unit.id} value={unit.id}>
+                      <div className="flex items-center space-x-2">
+                        <span>{unit.name}</span>
+                        {unit.isMainUnit && (
+                          <span className="text-xs text-muted-foreground">(Matriz)</span>
+                        )}
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           <div className="space-y-2">
             <Label htmlFor="matricula">Matrícula</Label>
