@@ -12,13 +12,19 @@ import EmployeesEpiHistory from "./pages/EmployeesEpiHistory";
 import Alerts from "./pages/Alerts";
 import Equipment from "./pages/Equipment";
 import AdvancedSignatures from "./pages/AdvancedSignatures";
+import UserSettings from "./pages/UserSettings";
 import { Toaster } from "sonner";
 
 const App = () => {
   return (
     <AuthProvider>
       <UnitProvider>
-        <Router>
+        <Router
+          future={{
+            v7_startTransition: true,
+            v7_relativeSplatPath: true
+          }}
+        >
           <Routes>
             {/* Rotas públicas */}
             <Route path="/login" element={<Login />} />
@@ -35,6 +41,7 @@ const App = () => {
                 <Route path="/alerts" element={<Alerts />} />
                 <Route path="/equipment" element={<Equipment />} />
                 <Route path="/advanced-signatures" element={<AdvancedSignatures />} />
+                <Route path="/settings" element={<UserSettings />} />
               </Route>
             </Route>
 

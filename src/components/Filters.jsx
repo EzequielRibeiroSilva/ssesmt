@@ -26,8 +26,9 @@ const Filters = ({ onFilter, onClearFilters }) => {
       >
         Desligado
       </Button>
+      
       <Button
-        variant="ghost"
+        variant="outline"
         size="sm"
         onClick={onClearFilters}
       >

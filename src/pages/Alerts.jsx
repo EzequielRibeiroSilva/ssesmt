@@ -389,8 +389,7 @@ const Alerts = () => {
                             {filteredAlerts.length === 0 ? (
                                 <TableRow>
                                     <TableCell colSpan={8} className="text-center py-8">
-                                        <div className="flex flex-col items-center space-y-2">
-                                            <span className="text-4xl">🎉</span>
+                                        <div className="flex flex-col items-center space-y-2">                                            
                                             <span className="text-lg font-medium text-muted-foreground">
                                                 {alerts.length === 0
                                                     ? "Nenhuma pendência de EPI encontrada!"

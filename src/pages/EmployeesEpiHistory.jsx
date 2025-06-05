@@ -318,7 +318,7 @@ const EmployeesEpiHistory = () => {
 
             {/* Ações */}
             <section className="flex items-center justify-between flex-col sm:flex-row mb-6">
-              <h1 className="font-semibold text-[#09090b] text-xl">
+              <h1 className="font-semibold text-[#09090b]">
                 Ficha de EPI do colaborador
               </h1>
 
