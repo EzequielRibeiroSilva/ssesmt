@@ -1,19 +1,33 @@
-const { Equipment } = require('../models');
+const { Equipment, Company } = require('../models');
 const { Op } = require('sequelize');
 
 // Buscar todos os EPIs da empresa
 const getAllEquipments = async (req, res) => {
   try {
+    // SEGURANÇA: Buscar empresa do usuário logado
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Empresa não encontrada para este usuário'
+      });
+    }
+
+    // FILTRAR APENAS EPIs DA EMPRESA DO USUÁRIO
     const equipments = await Equipment.findAll({
+      where: { CompanyId: company.id },
       order: [['createdAt', 'DESC']]
     });
 
     res.json(equipments);
   } catch (error) {
     console.error('Erro ao buscar EPIs:', error);
-    res.status(500).json({ 
-      success: false, 
-      message: 'Erro interno do servidor' 
+    res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
     });
   }
 };
@@ -23,21 +37,39 @@ const getEquipmentById = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const equipment = await Equipment.findByPk(id);
+    // SEGURANÇA: Buscar empresa do usuário logado
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Empresa não encontrada para este usuário'
+      });
+    }
+
+    // FILTRAR APENAS EPIs DA EMPRESA DO USUÁRIO
+    const equipment = await Equipment.findOne({
+      where: {
+        id: id,
+        CompanyId: company.id
+      }
+    });
 
     if (!equipment) {
-      return res.status(404).json({ 
-        success: false, 
-        message: 'EPI não encontrado' 
+      return res.status(404).json({
+        success: false,
+        message: 'EPI não encontrado ou não autorizado'
       });
     }
 
     res.json(equipment);
   } catch (error) {
     console.error('Erro ao buscar EPI:', error);
-    res.status(500).json({ 
-      success: false, 
-      message: 'Erro interno do servidor' 
+    res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
     });
   }
 };
@@ -61,22 +93,39 @@ const createEquipment = async (req, res) => {
       });
     }
 
-    // Verificar se já existe um EPI com o mesmo C.A.
-    const existingEquipment = await Equipment.findOne({ 
-      where: { ca } 
+    // SEGURANÇA: Buscar empresa do usuário logado
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
     });
 
-    if (existingEquipment) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'Já existe um EPI cadastrado com este C.A.' 
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Empresa não encontrada para este usuário'
       });
     }
 
+    // VERIFICAR C.A. DUPLICADO APENAS NA EMPRESA DO USUÁRIO
+    const existingEquipment = await Equipment.findOne({
+      where: {
+        ca: ca.trim(),
+        CompanyId: company.id
+      }
+    });
+
+    if (existingEquipment) {
+      return res.status(400).json({
+        success: false,
+        message: 'Já existe um EPI cadastrado com este C.A. na sua empresa'
+      });
+    }
+
+    // CRIAR EPI ASSOCIADO À EMPRESA DO USUÁRIO
     const equipment = await Equipment.create({
       ca: ca.trim(),
       description: description.trim(),
-      protectionType: protectionType.trim()
+      protectionType: protectionType.trim(),
+      CompanyId: company.id
     });
 
     res.status(201).json({
@@ -101,33 +150,52 @@ const updateEquipment = async (req, res) => {
 
     // Validações
     if (!ca || !description || !protectionType) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'C.A., descrição e tipo de proteção são obrigatórios' 
+      return res.status(400).json({
+        success: false,
+        message: 'C.A., descrição e tipo de proteção são obrigatórios'
       });
     }
 
-    const equipment = await Equipment.findByPk(id);
+    // SEGURANÇA: Buscar empresa do usuário logado
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Empresa não encontrada para este usuário'
+      });
+    }
+
+    // VERIFICAR SE O EPI PERTENCE À EMPRESA DO USUÁRIO
+    const equipment = await Equipment.findOne({
+      where: {
+        id: id,
+        CompanyId: company.id
+      }
+    });
 
     if (!equipment) {
-      return res.status(404).json({ 
-        success: false, 
-        message: 'EPI não encontrado' 
+      return res.status(404).json({
+        success: false,
+        message: 'EPI não encontrado ou não autorizado'
       });
     }
 
-    // Verificar se já existe outro EPI com o mesmo C.A.
-    const existingEquipment = await Equipment.findOne({ 
-      where: { 
-        ca,
+    // VERIFICAR C.A. DUPLICADO APENAS NA EMPRESA DO USUÁRIO
+    const existingEquipment = await Equipment.findOne({
+      where: {
+        ca: ca.trim(),
+        CompanyId: company.id,
         id: { [Op.ne]: id } // Excluir o próprio EPI da verificação
-      } 
+      }
     });
 
     if (existingEquipment) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'Já existe outro EPI cadastrado com este C.A.' 
+      return res.status(400).json({
+        success: false,
+        message: 'Já existe outro EPI cadastrado com este C.A. na sua empresa'
       });
     }
 
@@ -156,12 +224,30 @@ const deleteEquipment = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const equipment = await Equipment.findByPk(id);
+    // SEGURANÇA: Buscar empresa do usuário logado
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Empresa não encontrada para este usuário'
+      });
+    }
+
+    // VERIFICAR SE O EPI PERTENCE À EMPRESA DO USUÁRIO
+    const equipment = await Equipment.findOne({
+      where: {
+        id: id,
+        CompanyId: company.id
+      }
+    });
 
     if (!equipment) {
-      return res.status(404).json({ 
-        success: false, 
-        message: 'EPI não encontrado' 
+      return res.status(404).json({
+        success: false,
+        message: 'EPI não encontrado ou não autorizado'
       });
     }
 
@@ -187,8 +273,21 @@ const deleteEquipment = async (req, res) => {
 const searchEquipments = async (req, res) => {
   try {
     const { ca, description, protectionType } = req.query;
-    
-    const whereClause = {};
+
+    // SEGURANÇA: Buscar empresa do usuário logado
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Empresa não encontrada para este usuário'
+      });
+    }
+
+    // FILTRAR APENAS EPIs DA EMPRESA DO USUÁRIO
+    const whereClause = { CompanyId: company.id };
 
     if (ca) {
       whereClause.ca = { [Op.iLike]: `%${ca}%` };
@@ -210,9 +309,9 @@ const searchEquipments = async (req, res) => {
     res.json(equipments);
   } catch (error) {
     console.error('Erro ao buscar EPIs com filtros:', error);
-    res.status(500).json({ 
-      success: false, 
-      message: 'Erro interno do servidor' 
+    res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
     });
   }
 };

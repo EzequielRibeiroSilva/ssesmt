@@ -33,6 +33,10 @@ Company.belongsTo(User);
 Company.hasMany(Employee);
 Employee.belongsTo(Company);
 
+// RELACIONAMENTO CRÍTICO PARA ISOLAMENTO DE DADOS
+Company.hasMany(Equipment, { foreignKey: 'CompanyId', as: 'equipments' });
+Equipment.belongsTo(Company, { foreignKey: 'CompanyId', as: 'company' });
+
 Employee.hasMany(EquipmentDelivery);
 EquipmentDelivery.belongsTo(Employee);
 
