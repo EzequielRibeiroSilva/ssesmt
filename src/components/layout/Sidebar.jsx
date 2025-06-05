@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { useState, useEffect, useCallback } from "react";
 import { getPendingAlerts } from "@/services/alert.service";
@@ -382,32 +383,47 @@ const Sidebar = ({ open, setOpen }) => {
               </div>
             </nav>
 
-            {/* User Info & Logout */}
+            {/* User Info & Settings */}
             <div className="flex-shrink-0 px-4">
               <Separator className="mb-4" />
               <div className="flex items-center justify-between">
-                <div className="flex items-center">
+                <button
+                  onClick={() => navigate('/settings')}
+                  className="flex items-center flex-1 hover:bg-muted rounded-lg p-2 transition-colors"
+                >
                   <div className="flex-shrink-0">
-                    <div className="w-8 h-8 bg-muted rounded-full flex items-center justify-center">
-                      <span className="text-sm font-medium">
-                        {user?.name?.charAt(0)?.toUpperCase()}
-                      </span>
+                    {user?.avatar ? (
+                      <img
+                        src={user.avatar}
+                        alt="Avatar"
+                        className="w-8 h-8 rounded-full object-cover"
+                        onError={(e) => {
+                          e.target.style.display = 'none';
+                          e.target.nextSibling.style.display = 'flex';
+                        }}
+                      />
+                    ) : null}
+                    <div
+                      className={`w-8 h-8 bg-muted rounded-full flex items-center justify-center text-sm font-medium ${user?.avatar ? 'hidden' : 'flex'}`}
+                    >
+                      {user?.name?.charAt(0)?.toUpperCase() || user?.email?.charAt(0)?.toUpperCase()}
                     </div>
                   </div>
-                  <div className="ml-3">
+                  <div className="ml-3 min-w-0 flex-1 text-left">
                     <p className="text-sm font-medium text-foreground truncate">
-                      {user?.name}
+                      {user?.name || user?.email}
                     </p>
                     <Badge variant="secondary" className="text-xs">
                       {user?.type === 'master' ? 'Master' : 'Usuário'}
                     </Badge>
                   </div>
-                </div>
+                </button>
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={handleLogout}
-                  className="text-muted-foreground hover:text-foreground"
+                  className="text-primary hover:text-primary/80 hover:bg-primary/10 ml-2"
+                  title="Sair"
                 >
                   <LogOut className="h-4 w-4" />
                 </Button>
@@ -633,32 +649,50 @@ const Sidebar = ({ open, setOpen }) => {
               </div>
             </nav>
 
-            {/* User Info & Logout */}
+            {/* User Info & Settings */}
             <div className="flex-shrink-0 px-4">
               <Separator className="mb-4" />
               <div className="flex items-center justify-between">
-                <div className="flex items-center">
+                <button
+                  onClick={() => {
+                    navigate('/settings');
+                    setOpen(false);
+                  }}
+                  className="flex items-center flex-1 hover:bg-muted rounded-lg p-2 transition-colors"
+                >
                   <div className="flex-shrink-0">
-                    <div className="w-8 h-8 bg-muted rounded-full flex items-center justify-center">
-                      <span className="text-sm font-medium">
-                        {user?.name?.charAt(0)?.toUpperCase()}
-                      </span>
+                    {user?.avatar ? (
+                      <img
+                        src={user.avatar}
+                        alt="Avatar"
+                        className="w-8 h-8 rounded-full object-cover"
+                        onError={(e) => {
+                          e.target.style.display = 'none';
+                          e.target.nextSibling.style.display = 'flex';
+                        }}
+                      />
+                    ) : null}
+                    <div
+                      className={`w-8 h-8 bg-muted rounded-full flex items-center justify-center text-sm font-medium ${user?.avatar ? 'hidden' : 'flex'}`}
+                    >
+                      {user?.name?.charAt(0)?.toUpperCase() || user?.email?.charAt(0)?.toUpperCase()}
                     </div>
                   </div>
-                  <div className="ml-3">
+                  <div className="ml-3 min-w-0 flex-1 text-left">
                     <p className="text-sm font-medium text-foreground truncate">
-                      {user?.name}
+                      {user?.name || user?.email}
                     </p>
                     <Badge variant="secondary" className="text-xs">
                       {user?.type === 'master' ? 'Master' : 'Usuário'}
                     </Badge>
                   </div>
-                </div>
+                </button>
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={handleLogout}
-                  className="text-muted-foreground hover:text-foreground"
+                  className="text-primary hover:text-primary/80 hover:bg-primary/10 ml-2"
+                  title="Sair"
                 >
                   <LogOut className="h-4 w-4" />
                 </Button>
