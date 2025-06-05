@@ -4,7 +4,21 @@ const PDFGeneratorService = require('../services/pdfGeneratorService');
 // Get all equipment
 exports.getAllEquipment = async (req, res, next) => {
   try {
+    // SEGURANÇA: Buscar empresa do usuário logado
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Empresa não encontrada para este usuário'
+      });
+    }
+
+    // FILTRAR APENAS EPIs DA EMPRESA DO USUÁRIO
     const equipment = await Equipment.findAll({
+      where: { CompanyId: company.id },
       order: [['description', 'ASC']]
     });
 
@@ -21,7 +35,25 @@ exports.getAllEquipment = async (req, res, next) => {
 // Get equipment by ID
 exports.getEquipmentById = async (req, res, next) => {
   try {
-    const equipment = await Equipment.findByPk(req.params.id);
+    // SEGURANÇA: Buscar empresa do usuário logado
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Empresa não encontrada para este usuário'
+      });
+    }
+
+    // FILTRAR APENAS EPIs DA EMPRESA DO USUÁRIO
+    const equipment = await Equipment.findOne({
+      where: {
+        id: req.params.id,
+        CompanyId: company.id
+      }
+    });
 
     if (!equipment) {
       return res.status(404).json({
@@ -42,10 +74,27 @@ exports.getEquipmentById = async (req, res, next) => {
 // Create new equipment
 exports.createEquipment = async (req, res, next) => {
   try {
-    const { ca, description } = req.body;
+    const { ca, description, protectionType } = req.body;
 
-    // Check if equipment with this CA already exists
-    const existingEquipment = await Equipment.findOne({ where: { ca } });
+    // SEGURANÇA: Buscar empresa do usuário logado
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Empresa não encontrada para este usuário'
+      });
+    }
+
+    // Check if equipment with this CA already exists FOR THIS COMPANY
+    const existingEquipment = await Equipment.findOne({
+      where: {
+        ca,
+        CompanyId: company.id
+      }
+    });
     if (existingEquipment) {
       return res.status(400).json({
         success: false,
@@ -53,10 +102,12 @@ exports.createEquipment = async (req, res, next) => {
       });
     }
 
-    // Create new equipment
+    // Create new equipment ASSOCIATED TO USER'S COMPANY
     const newEquipment = await Equipment.create({
       ca,
-      description
+      description,
+      protectionType,
+      CompanyId: company.id
     });
 
     return res.status(201).json({
@@ -71,12 +122,29 @@ exports.createEquipment = async (req, res, next) => {
 // Update equipment
 exports.updateEquipment = async (req, res, next) => {
   try {
-    const { ca, description } = req.body;
+    const { ca, description, protectionType } = req.body;
     const equipmentId = req.params.id;
 
-    // Find the equipment
-    const equipment = await Equipment.findByPk(equipmentId);
-    
+    // SEGURANÇA: Buscar empresa do usuário logado
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Empresa não encontrada para este usuário'
+      });
+    }
+
+    // Find the equipment ONLY FROM USER'S COMPANY
+    const equipment = await Equipment.findOne({
+      where: {
+        id: equipmentId,
+        CompanyId: company.id
+      }
+    });
+
     if (!equipment) {
       return res.status(404).json({
         success: false,
@@ -84,9 +152,14 @@ exports.updateEquipment = async (req, res, next) => {
       });
     }
 
-    // Check if updating CA to one that already exists
+    // Check if updating CA to one that already exists FOR THIS COMPANY
     if (ca && ca !== equipment.ca) {
-      const existingEquipment = await Equipment.findOne({ where: { ca } });
+      const existingEquipment = await Equipment.findOne({
+        where: {
+          ca,
+          CompanyId: company.id
+        }
+      });
       if (existingEquipment) {
         return res.status(400).json({
           success: false,
@@ -99,6 +172,7 @@ exports.updateEquipment = async (req, res, next) => {
     const updateData = {};
     if (ca) updateData.ca = ca;
     if (description) updateData.description = description;
+    if (protectionType) updateData.protectionType = protectionType;
 
     await equipment.update(updateData);
 
@@ -114,8 +188,26 @@ exports.updateEquipment = async (req, res, next) => {
 // Delete equipment
 exports.deleteEquipment = async (req, res, next) => {
   try {
-    const equipment = await Equipment.findByPk(req.params.id);
-    
+    // SEGURANÇA: Buscar empresa do usuário logado
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Empresa não encontrada para este usuário'
+      });
+    }
+
+    // Find equipment ONLY FROM USER'S COMPANY
+    const equipment = await Equipment.findOne({
+      where: {
+        id: req.params.id,
+        CompanyId: company.id
+      }
+    });
+
     if (!equipment) {
       return res.status(404).json({
         success: false,
