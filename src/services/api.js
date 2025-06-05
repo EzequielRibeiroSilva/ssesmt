@@ -47,11 +47,16 @@ api.interceptors.response.use(
           refreshToken
         });
 
-        const { accessToken, refreshToken: newRefreshToken } = response.data;
+        const { accessToken, refreshToken: newRefreshToken, user } = response.data;
 
         // Store the new tokens
         localStorage.setItem('token', accessToken);
         localStorage.setItem('refreshToken', newRefreshToken);
+
+        // Update user data if provided
+        if (user) {
+          localStorage.setItem('user', JSON.stringify(user));
+        }
 
         console.log("✅ Token renovado com sucesso");
 

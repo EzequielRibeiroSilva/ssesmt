@@ -64,6 +64,13 @@ exports.login = async (req, res, next) => {
         id: user.id,
         email: user.email,
         type: user.type,
+        status: user.status,
+        accountType: user.accountType,
+        unitLimit: user.unitLimit,
+        name: user.name,
+        phone: user.phone,
+        address: user.address,
+        avatar: user.avatar,
         company: user.Company ? {
           id: user.Company.id,
           name: user.Company.name,
@@ -108,6 +115,18 @@ exports.refreshToken = async (req, res, next) => {
 
     return res.status(200).json({
       success: true,
+      user: {
+        id: user.id,
+        email: user.email,
+        type: user.type,
+        status: user.status,
+        accountType: user.accountType,
+        unitLimit: user.unitLimit,
+        name: user.name,
+        phone: user.phone,
+        address: user.address,
+        avatar: user.avatar
+      },
       accessToken: tokens.accessToken,
       refreshToken: tokens.refreshToken
     });
