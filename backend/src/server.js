@@ -18,6 +18,7 @@ const epiRoutes = require('./routes/epi.routes');
 const alertRoutes = require('./routes/alert.routes');
 const equipmentRoutes = require('./routes/equipment.routes');
 const enhancedSignatureRoutes = require('./routes/enhancedSignature.routes');
+const profileRoutes = require('./routes/profile.routes');
 
 // Import database connection
 const { sequelize } = require('./models');
@@ -29,12 +30,25 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 // Middleware
-app.use(helmet());
-app.use(cors());
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: "cross-origin" }
+}));
+app.use(cors({
+  origin: ['http://localhost:5173', 'http://localhost:3000'],
+  credentials: true
+}));
 app.use(morgan('dev'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(passport.initialize());
+
+// Servir arquivos estáticos (uploads) com headers CORS corretos
+app.use('/uploads', (req, res, next) => {
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Methods', 'GET');
+  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept');
+  next();
+}, express.static('uploads'));
 
 // Routes
 app.use('/api/auth', authRoutes);
@@ -46,6 +60,7 @@ app.use('/api/epis', epiRoutes);
 app.use('/api/alerts', alertRoutes);
 app.use('/api/equipment', equipmentRoutes);
 app.use('/api/enhanced-signatures', enhancedSignatureRoutes);
+app.use('/api/profile', profileRoutes);
 
 // Error handling middleware
 app.use((err, req, res, next) => {

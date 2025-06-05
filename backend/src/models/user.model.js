@@ -42,6 +42,27 @@ module.exports = (sequelize) => {
       allowNull: false,
       defaultValue: 1,
       comment: 'Limite máximo de unidades que o usuário pode criar'
+    },
+    // CAMPOS DE PERFIL DO USUÁRIO
+    name: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      comment: 'Nome completo do usuário'
+    },
+    phone: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      comment: 'Telefone de contato do usuário'
+    },
+    address: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      comment: 'Endereço completo do usuário'
+    },
+    avatar: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      comment: 'URL ou caminho da foto de perfil do usuário'
     }
   }, {
     timestamps: true,

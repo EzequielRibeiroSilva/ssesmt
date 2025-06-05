@@ -72,8 +72,14 @@ export const AuthProvider = ({ children }) => {
     setLastActiveTime(Date.now());
   };
 
+  const updateUserData = (userData) => {
+    setUser(userData);
+    // Atualizar também no localStorage para persistir
+    localStorage.setItem('user', JSON.stringify(userData));
+  };
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout: handleLogout }}>
+    <AuthContext.Provider value={{ user, loading, login, logout: handleLogout, updateUserData }}>
       {children}
     </AuthContext.Provider>
   );
