@@ -24,6 +24,7 @@ const Equipment = require('./equipment.model')(sequelize);
 const EquipmentDelivery = require('./equipmentDelivery.model')(sequelize);
 const Alert = require('./alert.model')(sequelize);
 const EmployeeHistory = require('./employeeHistory.model')(sequelize);
+const EmployeeEvent = require('./employeeEvent.model')(sequelize);
 const EnhancedSignature = require('./enhancedSignature')(sequelize, require('sequelize').DataTypes);
 
 // Define associations
@@ -54,6 +55,13 @@ EmployeeHistory.belongsTo(Employee, { foreignKey: 'employeeId' });
 
 User.hasMany(EmployeeHistory, { foreignKey: 'updatedBy' });
 EmployeeHistory.belongsTo(User, { foreignKey: 'updatedBy' });
+
+// EmployeeEvent associations
+Employee.hasMany(EmployeeEvent, { foreignKey: 'employeeId', as: 'events' });
+EmployeeEvent.belongsTo(Employee, { foreignKey: 'employeeId', as: 'employee' });
+
+User.hasMany(EmployeeEvent, { foreignKey: 'createdBy', as: 'createdEvents' });
+EmployeeEvent.belongsTo(User, { foreignKey: 'createdBy', as: 'creator' });
 
 // Enhanced Signature associations
 EquipmentDelivery.hasMany(EnhancedSignature, { foreignKey: 'documentId', as: 'enhancedSignatures' });
@@ -86,5 +94,6 @@ module.exports = {
   EquipmentDelivery,
   Alert,
   EmployeeHistory,
+  EmployeeEvent,
   EnhancedSignature
 };

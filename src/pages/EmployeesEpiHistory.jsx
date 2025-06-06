@@ -1,19 +1,17 @@
-import { useRef, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useUnit } from "../context/UnitContext";
 import { getEmployeeById, updateEmployee } from "../services/employee.service";
 import { getEmployeeDeliveries } from "../services/epi.service";
 import enhancedSignatureService from "../services/enhancedSignatureService";
+import employeeEventService from "../services/employeeEvent.service";
 import { toast } from "sonner";
 
 import generatePDF, { Margin } from 'react-to-pdf';
 
 // ShadCN UI Components
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
 
 // Components
 import RegisterEpiDeliveryForm from "../components/RegisterEpiDeliveryForm";
@@ -21,7 +19,7 @@ import EditCollaboratorForm from "../components/EditCollaboratorForm";
 import CollaboratorHistoryTable from "../components/CollaboratorHistoryTable";
 
 // Icons
-import { FileText, Edit, Download, FileSignature, Users } from "lucide-react";
+import { FileText, Edit, Download, FileSignature } from "lucide-react";
 
 
 const EmployeesEpiHistory = () => {
@@ -30,11 +28,13 @@ const EmployeesEpiHistory = () => {
   const [loading, setLoading] = useState(true); // Controle de carregamento
   const [isRegisterFormOpen, setIsRegisterFormOpen] = useState(false); // Modal de registro
   const [deliveryHistory, setDeliveryHistory] = useState([]); // Histórico de entregas
+  const [employeeEvents, setEmployeeEvents] = useState([]); // Eventos do colaborador
   const { user } = useAuth(); // Usuário logado
   const { selectedUnit } = useUnit(); // Unidade selecionada
   const recuperarConteudoParaPDF = () => document.getElementById('conteudo');
   const [isEditFormOpen, setIsEditFormOpen] = useState(false);
   const [editFormData, setEditFormData] = useState({}); // Dados para o formulário de edição
+  const [originalEmployeeData, setOriginalEmployeeData] = useState({}); // Dados originais para comparação
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
 
   // abre e fecha modal que exibe as ediçoes feitas no colaborador
@@ -48,11 +48,16 @@ const EmployeesEpiHistory = () => {
 
   const handleOpenEditForm = () => {
     setEditFormData(employee); // Preenche com os dados atuais do colaborador
+    setOriginalEmployeeData(employee); // Salva os dados originais para comparação
     setIsEditFormOpen(true);
   };
 
-  const handleCloseEditForm = () => {
+  const handleCloseEditForm = async () => {
     setIsEditFormOpen(false);
+
+    // Recarregar dados para mostrar eventos atualizados
+    await fetchEmployeeEvents();
+    await fetchDeliveryHistory();
   };
 
   const handleSaveEditForm = async (e) => {
@@ -226,6 +231,18 @@ const EmployeesEpiHistory = () => {
     }
   };
 
+  // Função para buscar eventos do colaborador
+  const fetchEmployeeEvents = async () => {
+    try {
+      const response = await employeeEventService.getEmployeeEvents(id);
+      setEmployeeEvents(response.data || []);
+      console.log("Eventos do colaborador carregados:", response.data);
+    } catch (error) {
+      console.error("Erro ao buscar eventos do colaborador:", error);
+      // Não mostrar toast de erro para eventos, pois é funcionalidade nova
+    }
+  };
+
 
 
 
@@ -244,6 +261,7 @@ const EmployeesEpiHistory = () => {
         setLoading(true);
         await fetchEmployeeData();
         await fetchDeliveryHistory();
+        await fetchEmployeeEvents();
       } catch (error) {
         console.error("Erro ao carregar os dados:", error);
       } finally {
@@ -270,12 +288,43 @@ const EmployeesEpiHistory = () => {
 
     // Recarrega o histórico para garantir que o novo registro apareça no topo
     await fetchDeliveryHistory();
+    await fetchEmployeeEvents();
 
     // Fecha o formulário
     setIsRegisterFormOpen(false);
 
     console.log("Histórico atualizado após salvar novo registro");
   };
+
+  // Função para combinar eventos e entregas para exibição na tabela
+  const getCombinedHistoryForTable = () => {
+    const combined = [];
+
+    // Adicionar entregas/devoluções
+    deliveryHistory.forEach(item => {
+      combined.push({
+        type: 'delivery',
+        date: new Date(item.createdAt),
+        data: item
+      });
+    });
+
+    // Adicionar eventos
+    employeeEvents.forEach(event => {
+      combined.push({
+        type: 'event',
+        date: new Date(event.eventDate),
+        data: event
+      });
+    });
+
+    // Ordenar por data (mais recente primeiro)
+    combined.sort((a, b) => b.date - a.date);
+
+    return combined;
+  };
+
+
 
   if (loading) {
     return (
@@ -448,6 +497,8 @@ const EmployeesEpiHistory = () => {
                 </div>
               </div>
 
+
+
               {/* HISTÓRICO DE EPIs */}
               <div className="border border-gray-300 mb-6">
                 <h3 className="bg-gray-200 p-3 text-lg font-semibold text-gray-800 border-b border-gray-300">
@@ -468,63 +519,101 @@ const EmployeesEpiHistory = () => {
                       </tr>
                     </thead>
                   <tbody>
-                    {deliveryHistory.length > 0 ? (
-                      deliveryHistory.map((item) => (
-                        <tr key={item.id} className="hover:bg-gray-50">
-                          {/* 1. C.A. */}
-                          <td className="border border-gray-300 px-3 py-2 text-center">
-                            {item.equipmentCA || '-'}
-                          </td>
+                    {getCombinedHistoryForTable().length > 0 ? (
+                      getCombinedHistoryForTable().map((item, index) => {
+                        if (item.type === 'event') {
+                          // Renderizar linha de evento
+                          const event = item.data;
+                          const eventTypeLabels = {
+                            function_change: 'Mudança de Função',
+                            sector_change: 'Mudança de Setor',
+                            status_change: 'Mudança de Status',
+                            unit_transfer: 'Transferência de Unidade'
+                          };
 
-                          {/* 2. Descrição do EPI */}
-                          <td className="border border-gray-300 px-3 py-2">
-                            {item.description || '-'}
-                          </td>
+                          return (
+                            <tr key={`event-${event.id}-${index}`} className="bg-blue-50 border-l-4 border-l-blue-500">
+                              <td colSpan="8" className="border border-gray-300 px-3 py-3">
+                                <div className="flex items-center justify-between">
+                                  <div>
+                                    <div className="font-semibold text-blue-700 text-sm">
+                                      📋 {eventTypeLabels[event.eventType] || 'Evento'}
+                                    </div>
+                                    <div className="text-sm text-gray-600 mt-1">
+                                      <strong>De:</strong> {event.previousValue} → <strong>Para:</strong> {event.newValue}
+                                    </div>
+                                    <div className="text-sm text-gray-600">
+                                      <strong>Motivo:</strong> {event.reason}
+                                    </div>
+                                  </div>
+                                  <div className="text-xs text-gray-500">
+                                    {new Date(event.eventDate).toLocaleDateString('pt-BR')} às {new Date(event.eventDate).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                                  </div>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        } else {
+                          // Renderizar linha de EPI
+                          const delivery = item.data;
+                          return (
+                            <tr key={`delivery-${delivery.id}-${index}`} className="hover:bg-gray-50">
+                              {/* 1. C.A. */}
+                              <td className="border border-gray-300 px-3 py-2 text-center">
+                                {delivery.equipmentCA || '-'}
+                              </td>
 
-                          {/* 3. Tipo de Proteção */}
-                          <td className="border border-gray-300 px-3 py-2">
-                            {item.protectionType || 'Não especificado'}
-                          </td>
+                              {/* 2. Descrição do EPI */}
+                              <td className="border border-gray-300 px-3 py-2">
+                                {delivery.description || '-'}
+                              </td>
 
-                          {/* 4. Qtd */}
-                          <td className="border border-gray-300 px-3 py-2 text-center">
-                            {item.quantity || '-'}
-                          </td>
+                              {/* 3. Tipo de Proteção */}
+                              <td className="border border-gray-300 px-3 py-2">
+                                {delivery.protectionType || 'Não especificado'}
+                              </td>
 
-                          {/* 5. Data Entrega */}
-                          <td className="border border-gray-300 px-3 py-2 text-center">
-                            {item.deliveryType === "entrega" ? item.deliveryDate : '-'}
-                          </td>
+                              {/* 4. Qtd */}
+                              <td className="border border-gray-300 px-3 py-2 text-center">
+                                {delivery.quantity || '-'}
+                              </td>
 
-                          {/* 6. Data Devolução */}
-                          <td className="border border-gray-300 px-3 py-2 text-center">
-                            {item.deliveryType === "devolucao" ? item.deliveryDate : (item.returnDate || '-')}
-                          </td>
+                              {/* 5. Data Entrega */}
+                              <td className="border border-gray-300 px-3 py-2 text-center">
+                                {delivery.deliveryType === "entrega" ? delivery.deliveryDate : '-'}
+                              </td>
 
-                          {/* 7. Próxima Reposição */}
-                          <td className="border border-gray-300 px-3 py-2 text-center hide-on-print">
-                            {item.nextReplacement || '-'}
-                          </td>
+                              {/* 6. Data Devolução */}
+                              <td className="border border-gray-300 px-3 py-2 text-center">
+                                {delivery.deliveryType === "devolucao" ? delivery.deliveryDate : (delivery.returnDate || '-')}
+                              </td>
 
-                          {/* 8. Assinatura do Colaborador */}
-                          <td className="border border-gray-300 px-3 py-2 text-center">
-                            {item.signature ? (
-                              <img
-                                src={item.signature}
-                                alt="Assinatura do Colaborador"
-                                className="h-16 w-auto object-contain mx-auto"
-                                style={{
-                                  transform: 'rotate(deg)',
-                                  transformOrigin: 'center center',
-                                  display: 'block'
-                                }}
-                              />
-                            ) : (
-                              "-"
-                            )}
-                          </td>
-                        </tr>
-                      ))
+                              {/* 7. Próxima Reposição */}
+                              <td className="border border-gray-300 px-3 py-2 text-center hide-on-print">
+                                {delivery.nextReplacement || '-'}
+                              </td>
+
+                              {/* 8. Assinatura do Colaborador */}
+                              <td className="border border-gray-300 px-3 py-2 text-center">
+                                {delivery.signature ? (
+                                  <img
+                                    src={delivery.signature}
+                                    alt="Assinatura do Colaborador"
+                                    className="h-16 w-auto object-contain mx-auto"
+                                    style={{
+                                      transform: 'rotate(deg)',
+                                      transformOrigin: 'center center',
+                                      display: 'block'
+                                    }}
+                                  />
+                                ) : (
+                                  "-"
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        }
+                      })
                     ) : (
                       <tr>
                         <td colSpan="8" className="border border-gray-300 px-3 py-4 text-center text-gray-500">
@@ -566,6 +655,7 @@ const EmployeesEpiHistory = () => {
           onSave={handleSaveEditForm}
           formData={editFormData}
           setFormData={setEditFormData}
+          originalData={originalEmployeeData}
         />
       )}
 

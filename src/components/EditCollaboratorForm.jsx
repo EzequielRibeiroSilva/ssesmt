@@ -1,10 +1,14 @@
 // components/EditCollaboratorForm.jsx
+import { useState } from "react";
 import PropTypes from "prop-types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import EmployeeChangeConfirmationModal from "./EmployeeChangeConfirmationModal";
+import employeeEventService from "../services/employeeEvent.service";
+import { toast } from "sonner";
 
 const EditCollaboratorForm = ({
   isOpen,
@@ -12,7 +16,15 @@ const EditCollaboratorForm = ({
   onSave,
   formData,
   setFormData,
+  originalData, // Dados originais para comparação
 }) => {
+  const [isConfirmationModalOpen, setIsConfirmationModalOpen] = useState(false);
+  const [pendingChangeData, setPendingChangeData] = useState(null);
+  const [isCreatingEvent, setIsCreatingEvent] = useState(false);
+
+  // Campos críticos que requerem confirmação
+  const criticalFields = ['status', 'setor', 'funcao'];
+
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData({
@@ -28,14 +40,100 @@ const EditCollaboratorForm = ({
     });
   };
 
-  return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[425px]">
-        <DialogHeader>
-          <DialogTitle>Editar Colaborador</DialogTitle>
-        </DialogHeader>
+  // Detectar mudanças críticas
+  const detectCriticalChanges = () => {
+    if (!originalData) return [];
 
-        <form onSubmit={onSave} className="space-y-4">
+    const changes = [];
+
+    criticalFields.forEach(field => {
+      if (formData[field] !== originalData[field]) {
+        let eventType;
+        switch (field) {
+          case 'status':
+            eventType = 'status_change';
+            break;
+          case 'setor':
+            eventType = 'sector_change';
+            break;
+          case 'funcao':
+            eventType = 'function_change';
+            break;
+          default:
+            return;
+        }
+
+        changes.push({
+          eventType,
+          previousValue: originalData[field],
+          newValue: formData[field],
+          employeeId: formData.id
+        });
+      }
+    });
+
+    return changes;
+  };
+
+  // Lidar com submit do formulário
+  const handleSubmit = (e) => {
+    e.preventDefault();
+
+    const criticalChanges = detectCriticalChanges();
+
+    if (criticalChanges.length > 0) {
+      // Se há mudanças críticas, mostrar modal de confirmação
+      setPendingChangeData(criticalChanges[0]); // Por enquanto, uma mudança por vez
+      setIsConfirmationModalOpen(true);
+    } else {
+      // Se não há mudanças críticas, salvar diretamente
+      onSave(e);
+    }
+  };
+
+  // Confirmar mudança crítica
+  const handleConfirmChange = async (changeDataWithReason) => {
+    try {
+      setIsCreatingEvent(true);
+
+      // Criar evento no backend
+      await employeeEventService.createEvent(changeDataWithReason);
+
+      // Fechar modal de confirmação
+      setIsConfirmationModalOpen(false);
+      setPendingChangeData(null);
+
+      // Salvar as mudanças do colaborador
+      const fakeEvent = { preventDefault: () => {} };
+      await onSave(fakeEvent);
+
+      toast.success("Mudança registrada com sucesso!");
+
+      // Fechar o modal de edição para forçar atualização da página pai
+      onClose();
+    } catch (error) {
+      console.error("Erro ao registrar mudança:", error);
+      toast.error("Erro ao registrar mudança. Tente novamente.");
+    } finally {
+      setIsCreatingEvent(false);
+    }
+  };
+
+  // Cancelar mudança crítica
+  const handleCancelChange = () => {
+    setIsConfirmationModalOpen(false);
+    setPendingChangeData(null);
+  };
+
+  return (
+    <>
+      <Dialog open={isOpen} onOpenChange={onClose}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Editar Colaborador</DialogTitle>
+          </DialogHeader>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
           {/* Campo de Status */}
           <div className="space-y-2">
             <Label htmlFor="status">Status</Label>
@@ -75,17 +173,27 @@ const EditCollaboratorForm = ({
             />
           </div>
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              Fechar
-            </Button>
-            <Button type="submit">
-              Salvar
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={onClose}>
+                Fechar
+              </Button>
+              <Button type="submit">
+                Salvar
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal de Confirmação de Mudanças */}
+      <EmployeeChangeConfirmationModal
+        isOpen={isConfirmationModalOpen}
+        onClose={handleCancelChange}
+        onConfirm={handleConfirmChange}
+        changeData={pendingChangeData}
+        isLoading={isCreatingEvent}
+      />
+    </>
   );
 };
 
@@ -95,6 +203,7 @@ EditCollaboratorForm.propTypes = {
   onSave: PropTypes.func.isRequired,
   formData: PropTypes.object.isRequired,
   setFormData: PropTypes.func.isRequired,
+  originalData: PropTypes.object, // Dados originais para comparação
 };
 
 export default EditCollaboratorForm;

@@ -363,16 +363,16 @@ const AdvancedSignatures = () => {
         </Tabs>
 
         {/* Ajuda */}
-        <div className="mt-8 bg-blue-50 border border-blue-200 rounded-lg p-4">
+        <div className="mt-8  border border-[#F0FDF4] rounded-lg p-4 bg-[#F0FDF4]">
           <div className="flex items-start">
-            <HelpCircle className="w-5 h-5 text-blue-600 mr-3 mt-0.5" />
+            <HelpCircle className="w-5 h-5 text-[#34A34A] mr-3 mt-0.5" />
             <div>
-              <h3 className="text-sm font-medium text-blue-800">Precisa de ajuda?</h3>
-              <p className="text-sm text-blue-700 mt-1">
+              <h3 className="text-sm font-medium text-[#34A34A]">Precisa de ajuda?</h3>
+              <p className="text-sm text-[#34A34A] mt-1">
                 As assinaturas avançadas oferecem maior segurança jurídica através de carimbo de tempo preciso,
                 geolocalização e verificação de integridade. Para mais informações, consulte a documentação.
               </p>
-              <button className="text-sm text-blue-600 hover:text-blue-800 mt-2 underline">
+              <button className="text-sm text-[#34A34A] hover:text-[#1D6534] mt-2 underline">
                 Ver documentação completa
               </button>
             </div>

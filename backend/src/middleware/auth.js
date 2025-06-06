@@ -51,3 +51,25 @@ exports.authorize = (...roles) => {
     next();
   };
 };
+
+// Alias para compatibilidade
+exports.authenticateToken = exports.authenticate;
+
+// Middleware para verificar se é usuário master
+exports.requireMasterUser = (req, res, next) => {
+  if (!req.user) {
+    return res.status(401).json({
+      success: false,
+      message: 'Unauthorized'
+    });
+  }
+
+  if (req.user.type !== 'master') {
+    return res.status(403).json({
+      success: false,
+      message: 'Forbidden: Master user required'
+    });
+  }
+
+  next();
+};

@@ -19,9 +19,14 @@ const alertRoutes = require('./routes/alert.routes');
 const equipmentRoutes = require('./routes/equipment.routes');
 const enhancedSignatureRoutes = require('./routes/enhancedSignature.routes');
 const profileRoutes = require('./routes/profile.routes');
+const employeeEventRoutes = require('./routes/employeeEvent.routes');
+// const backupRoutes = require('./routes/backup.routes');
 
 // Import database connection
 const { sequelize } = require('./models');
+
+// Import backup service
+const autoBackupService = require('./services/autoBackup.service');
 
 // Import passport config
 require('./config/passport');
@@ -34,8 +39,10 @@ app.use(helmet({
   crossOriginResourcePolicy: { policy: "cross-origin" }
 }));
 app.use(cors({
-  origin: ['http://localhost:5173', 'http://localhost:3000'],
-  credentials: true
+  origin: ['http://localhost:5173', 'http://localhost:5174', 'http://localhost:5175', 'http://localhost:5176', 'http://localhost:3000'],
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
 }));
 app.use(morgan('dev'));
 app.use(express.json());
@@ -61,6 +68,8 @@ app.use('/api/alerts', alertRoutes);
 app.use('/api/equipment', equipmentRoutes);
 app.use('/api/enhanced-signatures', enhancedSignatureRoutes);
 app.use('/api/profile', profileRoutes);
+app.use('/api/employee-events', employeeEventRoutes);
+// app.use('/api/backup', backupRoutes);
 
 // Error handling middleware
 app.use((err, req, res, next) => {
@@ -75,6 +84,15 @@ app.use((err, req, res, next) => {
 sequelize.authenticate()
   .then(() => {
     console.log('Database connection established successfully.');
+
+    // Iniciar serviço de backup automático
+    if (process.env.NODE_ENV === 'production') {
+      console.log('🔒 Iniciando serviço de backup automático (produção)...');
+      autoBackupService.start();
+    } else {
+      console.log('🔧 Ambiente de desenvolvimento - backup automático disponível via API');
+    }
+
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
     });
