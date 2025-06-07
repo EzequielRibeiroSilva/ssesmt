@@ -1,11 +1,26 @@
 const crypto = require('crypto');
+const axios = require('axios');
 
 class GeolocationService {
   constructor() {
     // Configurações padrão
     this.defaultWorkRadius = 500; // metros
     this.maxAccuracyRadius = 100; // metros para considerar precisão boa
-    this.geocodingTimeout = 5000; // 5 segundos
+    this.geocodingTimeout = 10000; // 10 segundos para Nominatim
+
+    // Configurações do Nominatim (usando variáveis de ambiente)
+    this.nominatimBaseUrl = process.env.NOMINATIM_BASE_URL || 'https://nominatim.openstreetmap.org';
+    this.userAgent = process.env.NOMINATIM_USER_AGENT || 'SSESMT/1.0 (Sistema de Segurança e Saúde no Trabalho)';
+    this.requestDelay = parseInt(process.env.GEOCODING_RATE_LIMIT) || 1000; // 1 segundo entre requisições
+    this.lastRequestTime = 0;
+
+    // Atualizar timeout se configurado
+    if (process.env.GEOCODING_TIMEOUT) {
+      this.geocodingTimeout = parseInt(process.env.GEOCODING_TIMEOUT);
+    }
+
+    // Cache temporário para evitar requisições duplicadas na mesma sessão
+    this.geocodingCache = new Map();
   }
 
   /**
@@ -139,44 +154,179 @@ class GeolocationService {
   }
 
   /**
-   * Geocoding reverso simplificado (mock)
-   * Em produção, usar API do Google Maps, OpenStreetMap, etc.
+   * Geocoding reverso usando OpenStreetMap Nominatim
    * @param {number} latitude - Latitude
    * @param {number} longitude - Longitude
    * @returns {Object} Dados do endereço
    */
   async reverseGeocode(latitude, longitude) {
-    // Simulação de geocoding reverso
-    // Em produção, integrar com API real
-    
-    return new Promise((resolve, reject) => {
-      setTimeout(() => {
-        // Verificar se está no Brasil (aproximadamente)
-        if (latitude >= -35 && latitude <= 5 && longitude >= -75 && longitude <= -30) {
-          resolve({
-            street: 'Endereço não disponível',
-            number: null,
-            neighborhood: 'Bairro não identificado',
-            city: 'Cidade não identificada',
-            state: 'Estado não identificado',
-            zipcode: null,
-            country: 'Brasil',
-            formatted_address: `${latitude}, ${longitude}`,
-            geocoding_source: 'mock_service',
-            confidence: 'low'
-          });
-        } else {
-          resolve({
-            street: null,
-            city: 'Localização fora do Brasil',
-            country: 'Desconhecido',
-            formatted_address: `${latitude}, ${longitude}`,
-            geocoding_source: 'mock_service',
-            confidence: 'very_low'
-          });
-        }
-      }, 1000); // Simula latência da API
+    try {
+      console.log(`🌍 Iniciando geocoding reverso para: ${latitude}, ${longitude}`);
+
+      // Validar coordenadas
+      if (!this.validateCoordinates(latitude, longitude)) {
+        throw new Error('Coordenadas inválidas');
+      }
+
+      // Verificar cache temporário
+      const cacheKey = `${latitude.toFixed(6)},${longitude.toFixed(6)}`;
+      if (this.geocodingCache.has(cacheKey)) {
+        console.log('📋 Usando endereço do cache temporário');
+        return this.geocodingCache.get(cacheKey);
+      }
+
+      // Respeitar rate limiting do Nominatim
+      await this.respectRateLimit();
+
+      // Fazer requisição para Nominatim
+      const addressData = await this.callNominatimAPI(latitude, longitude);
+
+      // Processar e normalizar dados
+      const processedAddress = this.processNominatimResponse(addressData, latitude, longitude);
+
+      // Armazenar no cache temporário
+      this.geocodingCache.set(cacheKey, processedAddress);
+
+      console.log('✅ Geocoding concluído:', {
+        formatted_address: processedAddress.formatted_address,
+        confidence: processedAddress.confidence,
+        source: processedAddress.geocoding_source
+      });
+
+      return processedAddress;
+
+    } catch (error) {
+      console.error('❌ Erro no geocoding reverso:', error.message);
+
+      // Retornar fallback com coordenadas
+      return this.createFallbackAddress(latitude, longitude, error.message);
+    }
+  }
+
+  /**
+   * Valida coordenadas básicas
+   * @param {number} latitude - Latitude
+   * @param {number} longitude - Longitude
+   * @returns {boolean} Se as coordenadas são válidas
+   */
+  validateCoordinates(latitude, longitude) {
+    return (
+      typeof latitude === 'number' &&
+      typeof longitude === 'number' &&
+      latitude >= -90 && latitude <= 90 &&
+      longitude >= -180 && longitude <= 180 &&
+      !isNaN(latitude) && !isNaN(longitude)
+    );
+  }
+
+  /**
+   * Respeita o rate limiting do Nominatim (1 req/segundo)
+   */
+  async respectRateLimit() {
+    const now = Date.now();
+    const timeSinceLastRequest = now - this.lastRequestTime;
+
+    if (timeSinceLastRequest < this.requestDelay) {
+      const waitTime = this.requestDelay - timeSinceLastRequest;
+      console.log(`⏳ Aguardando ${waitTime}ms para respeitar rate limit...`);
+      await new Promise(resolve => setTimeout(resolve, waitTime));
+    }
+
+    this.lastRequestTime = Date.now();
+  }
+
+  /**
+   * Faz chamada para a API do Nominatim
+   * @param {number} latitude - Latitude
+   * @param {number} longitude - Longitude
+   * @returns {Object} Resposta da API
+   */
+  async callNominatimAPI(latitude, longitude) {
+    const url = `${this.nominatimBaseUrl}/reverse`;
+    const params = {
+      lat: latitude,
+      lon: longitude,
+      format: 'json',
+      addressdetails: 1,
+      extratags: 1,
+      namedetails: 1,
+      zoom: 18, // Máximo detalhamento
+      'accept-language': 'pt-BR,pt,en'
+    };
+
+    const config = {
+      timeout: this.geocodingTimeout,
+      headers: {
+        'User-Agent': this.userAgent,
+        'Accept': 'application/json',
+        'Accept-Language': 'pt-BR,pt,en'
+      },
+      params
+    };
+
+    console.log(`🌐 Fazendo requisição para Nominatim: ${url}`);
+    const response = await axios.get(url, config);
+
+    if (!response.data) {
+      throw new Error('Resposta vazia da API Nominatim');
+    }
+
+    return response.data;
+  }
+
+  /**
+   * Processa resposta do Nominatim e normaliza para formato brasileiro
+   * @param {Object} nominatimData - Dados retornados pelo Nominatim
+   * @param {number} latitude - Latitude original
+   * @param {number} longitude - Longitude original
+   * @returns {Object} Endereço processado
+   */
+  processNominatimResponse(nominatimData, latitude, longitude) {
+    const address = nominatimData.address || {};
+
+    // Extrair componentes do endereço brasileiro
+    const street = this.extractStreet(address);
+    const houseNumber = address.house_number || null;
+    const neighborhood = this.extractNeighborhood(address);
+    const city = this.extractCity(address);
+    const state = this.extractState(address);
+    const postcode = address.postcode || null;
+    const country = address.country || 'Brasil';
+
+    // Montar endereço formatado
+    const formattedAddress = this.buildFormattedAddress({
+      street,
+      houseNumber,
+      neighborhood,
+      city,
+      state,
+      postcode
     });
+
+    // Avaliar confiança baseada na qualidade dos dados
+    const confidence = this.assessGeocodingConfidence(nominatimData, address);
+
+    return {
+      street: street,
+      house_number: houseNumber,
+      neighborhood: neighborhood,
+      city: city,
+      state: state,
+      postcode: postcode,
+      country: country,
+      formatted_address: formattedAddress,
+      geocoding_source: 'nominatim',
+      confidence: confidence,
+      raw_data: nominatimData, // Para debug e análise
+      coordinates_verified: {
+        latitude: parseFloat(nominatimData.lat),
+        longitude: parseFloat(nominatimData.lon),
+        matches_input: this.coordinatesMatch(
+          latitude, longitude,
+          parseFloat(nominatimData.lat), parseFloat(nominatimData.lon)
+        )
+      }
+    };
   }
 
   /**
@@ -224,6 +374,164 @@ class GeolocationService {
         status: 'validation_error'
       };
     }
+  }
+
+  /**
+   * Extrai nome da rua dos dados do Nominatim
+   * @param {Object} address - Dados de endereço do Nominatim
+   * @returns {string|null} Nome da rua
+   */
+  extractStreet(address) {
+    return address.road ||
+           address.pedestrian ||
+           address.footway ||
+           address.path ||
+           address.cycleway ||
+           null;
+  }
+
+  /**
+   * Extrai bairro dos dados do Nominatim
+   * @param {Object} address - Dados de endereço do Nominatim
+   * @returns {string|null} Nome do bairro
+   */
+  extractNeighborhood(address) {
+    return address.neighbourhood ||
+           address.suburb ||
+           address.quarter ||
+           address.city_district ||
+           address.district ||
+           null;
+  }
+
+  /**
+   * Extrai cidade dos dados do Nominatim
+   * @param {Object} address - Dados de endereço do Nominatim
+   * @returns {string|null} Nome da cidade
+   */
+  extractCity(address) {
+    return address.city ||
+           address.town ||
+           address.village ||
+           address.municipality ||
+           null;
+  }
+
+  /**
+   * Extrai estado dos dados do Nominatim
+   * @param {Object} address - Dados de endereço do Nominatim
+   * @returns {string|null} Nome do estado
+   */
+  extractState(address) {
+    return address.state ||
+           address.province ||
+           address.region ||
+           null;
+  }
+
+  /**
+   * Monta endereço formatado no padrão brasileiro
+   * @param {Object} components - Componentes do endereço
+   * @returns {string} Endereço formatado
+   */
+  buildFormattedAddress({ street, houseNumber, neighborhood, city, state, postcode }) {
+    const parts = [];
+
+    // Rua e número
+    if (street) {
+      if (houseNumber) {
+        parts.push(`${street}, ${houseNumber}`);
+      } else {
+        parts.push(street);
+      }
+    }
+
+    // Bairro
+    if (neighborhood) {
+      parts.push(neighborhood);
+    }
+
+    // Cidade e estado
+    if (city && state) {
+      parts.push(`${city} - ${state}`);
+    } else if (city) {
+      parts.push(city);
+    }
+
+    // CEP
+    if (postcode) {
+      parts.push(postcode);
+    }
+
+    return parts.length > 0 ? parts.join(', ') : 'Endereço não identificado';
+  }
+
+  /**
+   * Avalia confiança do geocoding baseado na qualidade dos dados
+   * @param {Object} nominatimData - Dados completos do Nominatim
+   * @param {Object} address - Componentes do endereço
+   * @returns {string} Nível de confiança
+   */
+  assessGeocodingConfidence(nominatimData, address) {
+    let score = 0;
+
+    // Verificar presença de componentes importantes
+    if (address.road) score += 25;
+    if (address.house_number) score += 20;
+    if (address.neighbourhood || address.suburb) score += 15;
+    if (address.city) score += 20;
+    if (address.state) score += 10;
+    if (address.postcode) score += 10;
+
+    // Verificar qualidade da resposta do Nominatim
+    if (nominatimData.importance && nominatimData.importance > 0.5) score += 10;
+    if (nominatimData.place_rank && nominatimData.place_rank <= 30) score += 5;
+
+    // Determinar nível de confiança
+    if (score >= 80) return 'high';
+    if (score >= 60) return 'medium';
+    if (score >= 40) return 'low';
+    return 'very_low';
+  }
+
+  /**
+   * Verifica se coordenadas retornadas coincidem com as enviadas
+   * @param {number} inputLat - Latitude enviada
+   * @param {number} inputLon - Longitude enviada
+   * @param {number} returnedLat - Latitude retornada
+   * @param {number} returnedLon - Longitude retornada
+   * @returns {boolean} Se as coordenadas coincidem
+   */
+  coordinatesMatch(inputLat, inputLon, returnedLat, returnedLon) {
+    const tolerance = 0.001; // ~100 metros de tolerância
+    return (
+      Math.abs(inputLat - returnedLat) <= tolerance &&
+      Math.abs(inputLon - returnedLon) <= tolerance
+    );
+  }
+
+  /**
+   * Cria endereço de fallback quando geocoding falha
+   * @param {number} latitude - Latitude
+   * @param {number} longitude - Longitude
+   * @param {string} error - Mensagem de erro
+   * @returns {Object} Endereço de fallback
+   */
+  createFallbackAddress(latitude, longitude, error) {
+    return {
+      street: null,
+      house_number: null,
+      neighborhood: null,
+      city: 'Localização não identificada',
+      state: null,
+      postcode: null,
+      country: 'Brasil',
+      formatted_address: `Coordenadas: ${latitude}, ${longitude}`,
+      geocoding_source: 'fallback',
+      confidence: 'none',
+      error: error,
+      coordinates_only: true
+    };
   }
 
   /**

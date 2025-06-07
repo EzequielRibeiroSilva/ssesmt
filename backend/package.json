@@ -18,10 +18,13 @@
     "backup:service:start": "node scripts/backup-manager.js service start",
     "backup:service:stop": "node scripts/backup-manager.js service stop",
     "backup:service:status": "node scripts/backup-manager.js service status",
-    "backup:logs": "node scripts/backup-manager.js logs"
+    "backup:logs": "node scripts/backup-manager.js logs",
+    "migrate:geocoding": "node src/scripts/migrate-geocoding.js",
+    "test:geocoding": "node src/scripts/test-geocoding.js"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
+    "axios": "^1.9.0",
     "bcrypt": "^5.1.1",
     "cors": "^2.8.5",
     "date-fns": "^4.1.0",

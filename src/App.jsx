@@ -4,6 +4,7 @@ import { UnitProvider } from "./context/UnitContext";
 import PrivateRoute from "./components/PrivateRoute";
 import AppLayout from "./components/layout/AppLayout";
 import Login from "./pages/Login";
+import Dashboard from "./pages/Dashboard";
 import Employees from "./pages/Employees";
 import MasterDashboard from "./pages/MasterDashboard";
 import UnitsManagement from "./pages/UnitsManagement";
@@ -34,6 +35,7 @@ const App = () => {
             {/* Rotas protegidas com layout */}
             <Route element={<PrivateRoute />}>
               <Route element={<AppLayout />}>
+                <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/employees" element={<Employees />} />
                 <Route path="/master-dashboard" element={<MasterDashboard />} />
                 <Route path="/units" element={<UnitsManagement />} />

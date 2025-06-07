@@ -21,7 +21,8 @@ import {
   X,
   Settings,
   BarChart3,
-  Database
+  Database,
+  Home
 } from 'lucide-react';
 
 const Sidebar = ({ open, setOpen }) => {
@@ -40,8 +41,8 @@ const Sidebar = ({ open, setOpen }) => {
     const unit = units.find(u => u.id === unitId);
     if (unit) {
       selectUnit(unit);
-      // Redirecionar automaticamente para a página de colaboradores
-      navigate('/employees');
+      // Redirecionar automaticamente para o dashboard
+      navigate('/dashboard');
     }
   };
 
@@ -114,6 +115,12 @@ const Sidebar = ({ open, setOpen }) => {
   // Navegação baseada no tipo de usuário
   const getNavigationSections = () => {
     const operationalItems = [
+      {
+        name: 'Dashboard',
+        href: '/dashboard',
+        icon: Home,
+        current: location.pathname === '/dashboard'
+      },
       {
         name: 'Funcionários',
         href: '/employees',

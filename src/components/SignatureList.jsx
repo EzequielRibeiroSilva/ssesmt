@@ -460,12 +460,40 @@ const SignatureList = ({
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        {signature.geolocation ? (
-                          <div className="flex items-center text-sm">
-                            <MapPin className="w-4 h-4 mr-1 text-green-500" />
-                            <span className={signature.geolocation.validation?.within_work_area ? 'text-green-600' : 'text-amber-600'}>
-                              {signature.geolocation.validation?.within_work_area ? 'Válida' : 'Fora da área'}
-                            </span>
+                        {signature.geolocation || signature.geolocationData ? (
+                          <div className="space-y-1">
+                            {(() => {
+                              const geoData = signature.geolocationData || signature.geolocation;
+                              const address = geoData?.address;
+                              const hasRealAddress = address?.geocoding_source === 'nominatim' && address?.formatted_address && !address?.coordinates_only;
+                              const withinArea = geoData?.validation?.within_work_area;
+
+                              if (hasRealAddress) {
+                                return (
+                                  <div className="flex items-center text-sm">
+                                    <MapPin className="w-4 h-4 mr-1 text-green-500" />
+                                    <div className="flex flex-col">
+                                      <span className="text-green-600 font-medium">Endereço identificado</span>
+                                      <span className="text-xs text-gray-500 truncate max-w-[200px]" title={address.formatted_address}>
+                                        {address.formatted_address}
+                                      </span>
+                                    </div>
+                                  </div>
+                                );
+                              } else {
+                                return (
+                                  <div className="flex items-center text-sm">
+                                    <MapPin className="w-4 h-4 mr-1 text-amber-500" />
+                                    <div className="flex flex-col">
+                                      <span className={withinArea ? 'text-green-600' : 'text-amber-600'}>
+                                        {withinArea ? 'Área válida' : 'Fora da área'}
+                                      </span>
+                                      <span className="text-xs text-gray-500">Apenas coordenadas</span>
+                                    </div>
+                                  </div>
+                                );
+                              }
+                            })()}
                           </div>
                         ) : (
                           <span className="text-sm text-gray-400">Não disponível</span>

@@ -77,24 +77,52 @@ const SignatureLocationMap = ({
     const zoom = accuracy <= 20 ? 16 : accuracy <= 100 ? 14 : 12;
     const size = '400x300';
     const markers = `color:red|${latitude},${longitude}`;
-    
+
     // Adicionar marcador do local de trabalho se disponível
     const workMarker = workLocation ? `|color:blue|${workLocation.latitude},${workLocation.longitude}` : '';
-    
+
     const staticMapUrl = `https://maps.googleapis.com/maps/api/staticmap?center=${latitude},${longitude}&zoom=${zoom}&size=${size}&markers=${markers}${workMarker}&key=YOUR_API_KEY`;
+
+    // Extrair dados de endereço
+    const address = geolocationData.address || {};
+    const hasRealAddress = address.geocoding_source === 'nominatim' && address.formatted_address && !address.coordinates_only;
 
     return (
       <div className="relative">
         {/* Placeholder para mapa estático */}
-        <div 
-          className="w-full bg-gradient-to-br from-blue-100 to-green-100 rounded-lg flex items-center justify-center border-2 border-dashed border-gray-300"
+        <div
+          className="w-full bg-gradient-to-br from-blue-100 to-green-100 rounded-lg flex flex-col items-center justify-center border-2 border-dashed border-gray-300 p-4"
           style={{ height }}
         >
           <div className="text-center">
-            <MapPin className="w-12 h-12 mx-auto text-blue-600 mb-2" />
-            <p className="text-sm font-medium text-gray-700">Localização da Assinatura</p>
-            <p className="text-xs text-gray-500">{latitude.toFixed(6)}, {longitude.toFixed(6)}</p>
-            <p className="text-xs text-gray-500 mt-1">Precisão: ±{accuracy}m</p>
+            <MapPin className="w-12 h-12 mx-auto text-blue-600 mb-3" />
+            <p className="text-sm font-medium text-gray-700 mb-2">Localização da Assinatura</p>
+
+            {/* Exibir endereço se disponível */}
+            {hasRealAddress ? (
+              <div className="mb-3">
+                <p className="text-sm font-medium text-gray-800 mb-1">{address.formatted_address}</p>
+                <div className="text-xs text-gray-600 space-y-1">
+                  {address.confidence && (
+                    <p>Confiança: <span className="capitalize">{address.confidence}</span></p>
+                  )}
+                  <p>Fonte: OpenStreetMap</p>
+                </div>
+              </div>
+            ) : (
+              <div className="mb-3">
+                <p className="text-xs text-gray-500">Endereço não identificado</p>
+                {address.error && (
+                  <p className="text-xs text-red-500 mt-1">{address.error}</p>
+                )}
+              </div>
+            )}
+
+            {/* Coordenadas sempre visíveis */}
+            <div className="text-xs text-gray-500 border-t pt-2">
+              <p>Coordenadas: {latitude.toFixed(6)}, {longitude.toFixed(6)}</p>
+              <p>Precisão: ±{accuracy}m</p>
+            </div>
           </div>
         </div>
         

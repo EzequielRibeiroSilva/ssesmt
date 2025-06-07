@@ -118,105 +118,202 @@ const SignatureDetailsModal = ({
     }
   };
 
-  const renderOverviewTab = () => (
-    <div className="space-y-6">
-      {/* Status Geral */}
-      <div className="bg-gray-50 p-4 rounded-lg">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-medium text-gray-900">Status da Assinatura</h3>
-          <button
-            onClick={handleVerifyAgain}
-            disabled={loading}
-            className="flex items-center px-3 py-1 text-sm bg-blue-100 text-blue-700 rounded hover:bg-blue-200 disabled:opacity-50"
-          >
-            <RefreshCw className={`w-4 h-4 mr-1 ${loading ? 'animate-spin' : ''}`} />
-            Verificar Novamente
-          </button>
-        </div>
-        
-        {verification && (
-          <div className="grid grid-cols-2 gap-4">
-            <div className="flex items-center">
-              <div className={`flex items-center px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(verification.overall_status)}`}>
-                {getStatusIcon(verification.overall_status)}
-                <span className="ml-2">{translateStatus(verification.overall_status)}</span>
+  const renderOverviewTab = () => {
+    // Detectar se é assinatura legada
+    const isLegacy = signature?.isLegacy || !signature?.timestampData;
+
+    return (
+      <div className="space-y-6">
+        {/* Status Geral */}
+        <div className="bg-gray-50 p-4 rounded-lg">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-medium text-gray-900">Status da Assinatura</h3>
+            {isLegacy && (
+              <div className="flex items-center px-2 py-1 text-xs bg-amber-100 text-amber-800 rounded">
+                Sistema Legado
+              </div>
+            )}
+            <button
+              onClick={handleVerifyAgain}
+              disabled={loading}
+              className="flex items-center px-3 py-1 text-sm bg-blue-100 text-blue-700 rounded hover:bg-blue-200 disabled:opacity-50"
+            >
+              <RefreshCw className={`w-4 h-4 mr-1 ${loading ? 'animate-spin' : ''}`} />
+              Verificar Novamente
+            </button>
+          </div>
+
+          {verification && (
+            <div className="grid grid-cols-2 gap-4">
+              <div className="flex items-center">
+                <div className={`flex items-center px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(verification.overall_status)}`}>
+                  {getStatusIcon(verification.overall_status)}
+                  <span className="ml-2">{translateStatus(verification.overall_status)}</span>
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="text-sm text-gray-500">Confiança</div>
+                <div className="text-lg font-semibold text-gray-900">
+                  {verification.confidence_score || 0}%
+                </div>
               </div>
             </div>
-            <div className="text-right">
-              <div className="text-sm text-gray-500">Confiança</div>
-              <div className="text-lg font-semibold text-gray-900">
-                {verification.confidence_score || 0}%
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Informações Básicas */}
-      <div className="grid grid-cols-2 gap-6">
-        <div>
-          <h4 className="text-sm font-medium text-gray-700 mb-3">Informações Temporais</h4>
-          <div className="space-y-2">
-            <div className="flex items-center text-sm">
-              <Clock className="w-4 h-4 mr-2 text-gray-400" />
-              <span className="text-gray-600">Assinado em:</span>
-              <span className="ml-2 font-medium">{formatTimestamp(signature?.timestamp?.utc)}</span>
-            </div>
-            <div className="text-xs text-gray-500 ml-6">
-              Fuso horário: {signature?.timestamp?.timezone || 'Não disponível'}
-            </div>
-            <div className="text-xs text-gray-500 ml-6">
-              Precisão: {signature?.timestamp?.precision || 'Não disponível'}
-            </div>
-          </div>
+          )}
         </div>
 
-        <div>
-          <h4 className="text-sm font-medium text-gray-700 mb-3">Localização</h4>
-          <div className="space-y-2">
-            {signature?.geolocation ? (
-              <>
-                <div className="flex items-center text-sm">
-                  <MapPin className="w-4 h-4 mr-2 text-gray-400" />
-                  <span className="text-gray-600">Coordenadas:</span>
+        {/* Informações Básicas */}
+        <div className="grid grid-cols-2 gap-6">
+          <div>
+            <h4 className="text-sm font-medium text-gray-700 mb-3">Informações Temporais</h4>
+            <div className="space-y-2">
+              <div className="flex items-center text-sm">
+                <Clock className="w-4 h-4 mr-2 text-gray-400" />
+                <span className="text-gray-600">Assinado em:</span>
+                <span className="ml-2 font-medium">
+                  {isLegacy
+                    ? formatTimestamp(signature?.timestamp || signature?.createdAt)
+                    : formatTimestamp(signature?.timestampData?.utc || signature?.timestamp?.utc)
+                  }
+                </span>
+              </div>
+              <div className="text-xs text-gray-500 ml-6">
+                Fuso horário: {isLegacy
+                  ? 'America/Sao_Paulo (Sistema Legado)'
+                  : (signature?.timestampData?.timezone || signature?.timestamp?.timezone || 'Não disponível')
+                }
+              </div>
+              <div className="text-xs text-gray-500 ml-6">
+                Precisão: {isLegacy
+                  ? 'Baseado na data de criação'
+                  : (signature?.timestampData?.precision || signature?.timestamp?.precision || 'Não disponível')
+                }
+              </div>
+              {isLegacy && (
+                <div className="text-xs text-amber-600 ml-6">
+                  ⚠️ Assinatura do sistema legado - dados temporais limitados
                 </div>
-                <div className="text-xs font-mono ml-6">
-                  {formatCoordinates(signature.geolocation.coordinates?.latitude, signature.geolocation.coordinates?.longitude)}
-                </div>
-                <div className="text-xs text-gray-500 ml-6">
-                  Precisão: {signature.geolocation.coordinates?.accuracy}m
-                </div>
-                {signature.geolocation.validation?.within_work_area && (
-                  <div className="flex items-center text-xs text-green-600 ml-6">
-                    <CheckCircle className="w-3 h-3 mr-1" />
-                    Dentro da área de trabalho
+              )}
+            </div>
+          </div>
+
+          <div>
+            <h4 className="text-sm font-medium text-gray-700 mb-3">Localização</h4>
+            <div className="space-y-3">
+              {signature?.geolocationData || signature?.geolocation ? (
+                <>
+                  {/* Endereço se disponível */}
+                  {(() => {
+                    const geoData = signature?.geolocationData || signature?.geolocation;
+                    const address = geoData?.address;
+                    const hasRealAddress = address?.geocoding_source === 'nominatim' && address?.formatted_address && !address?.coordinates_only;
+
+                    if (hasRealAddress) {
+                      return (
+                        <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                          <div className="flex items-start">
+                            <MapPin className="w-4 h-4 mr-2 text-green-600 mt-0.5" />
+                            <div className="flex-1">
+                              <p className="text-sm font-medium text-green-800 mb-1">Endereço Identificado</p>
+                              <p className="text-sm text-green-700">{address.formatted_address}</p>
+                              <div className="flex items-center mt-2 space-x-4 text-xs text-green-600">
+                                <span>Confiança: <span className="capitalize">{address.confidence}</span></span>
+                                <span>Fonte: OpenStreetMap</span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    } else {
+                      return (
+                        <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+                          <div className="flex items-start">
+                            <MapPin className="w-4 h-4 mr-2 text-amber-600 mt-0.5" />
+                            <div className="flex-1">
+                              <p className="text-sm font-medium text-amber-800 mb-1">Endereço Não Identificado</p>
+                              <p className="text-sm text-amber-700">Apenas coordenadas GPS disponíveis</p>
+                              {address?.error && (
+                                <p className="text-xs text-amber-600 mt-1">Erro: {address.error}</p>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    }
+                  })()}
+
+                  {/* Coordenadas */}
+                  <div className="space-y-2">
+                    <div className="flex items-center text-sm">
+                      <span className="text-gray-600">Coordenadas GPS:</span>
+                    </div>
+                    <div className="text-xs font-mono ml-4 bg-gray-50 p-2 rounded">
+                      {formatCoordinates(
+                        signature?.geolocationData?.coordinates?.latitude || signature?.geolocation?.coordinates?.latitude,
+                        signature?.geolocationData?.coordinates?.longitude || signature?.geolocation?.coordinates?.longitude
+                      )}
+                    </div>
+                    <div className="text-xs text-gray-500 ml-4">
+                      Precisão: ±{signature?.geolocationData?.coordinates?.accuracy || signature?.geolocation?.coordinates?.accuracy || 'N/A'}m
+                    </div>
                   </div>
-                )}
-              </>
+
+                  {/* Validação de área de trabalho */}
+                  {(signature?.geolocationData?.validation?.within_work_area || signature?.geolocation?.validation?.within_work_area) && (
+                    <div className="flex items-center text-sm text-green-600 bg-green-50 p-2 rounded">
+                      <CheckCircle className="w-4 h-4 mr-2" />
+                      Localização validada dentro da área de trabalho
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="space-y-1">
+                  <div className="text-sm text-gray-500 bg-gray-50 p-3 rounded">Localização não disponível</div>
+                  {isLegacy && (
+                    <div className="text-xs text-amber-600 bg-amber-50 p-2 rounded">
+                      ⚠️ Geolocalização não era capturada no sistema legado
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Dispositivo */}
+        <div>
+          <h4 className="text-sm font-medium text-gray-700 mb-3">Dispositivo</h4>
+          <div className="bg-gray-50 p-3 rounded">
+            {isLegacy ? (
+              <div className="space-y-2">
+                <div className="flex items-center text-sm">
+                  <Smartphone className="w-4 h-4 mr-2 text-gray-400" />
+                  <span className="font-medium text-gray-600">Sistema Legado</span>
+                </div>
+                <div className="text-xs text-gray-500">
+                  Impressão digital: sistema-legado-{signature?.deviceFingerprint?.substring(0, 8) || 'unknown'}
+                </div>
+                <div className="text-xs text-amber-600">
+                  ⚠️ Metadados de dispositivo não eram coletados no sistema legado
+                </div>
+              </div>
             ) : (
-              <div className="text-sm text-gray-500">Localização não disponível</div>
+              <div className="space-y-2">
+                <div className="flex items-center text-sm mb-2">
+                  <Smartphone className="w-4 h-4 mr-2 text-gray-400" />
+                  <span className="font-medium">
+                    {signature?.contextMetadata?.device?.browser?.name || signature?.context?.device?.browser?.name || 'Navegador'} - {signature?.contextMetadata?.device?.platform || signature?.context?.device?.platform || 'Plataforma'}
+                  </span>
+                </div>
+                <div className="text-xs text-gray-500">
+                  Impressão digital: {(signature?.contextMetadata?.fingerprint || signature?.context?.device?.fingerprint)?.substring(0, 16) || 'Não disponível'}...
+                </div>
+              </div>
             )}
           </div>
         </div>
       </div>
-
-      {/* Dispositivo */}
-      <div>
-        <h4 className="text-sm font-medium text-gray-700 mb-3">Dispositivo</h4>
-        <div className="bg-gray-50 p-3 rounded">
-          <div className="flex items-center text-sm mb-2">
-            <Smartphone className="w-4 h-4 mr-2 text-gray-400" />
-            <span className="font-medium">
-              {signature?.context?.device?.browser?.name || 'Navegador'} - {signature?.context?.device?.platform || 'Plataforma'}
-            </span>
-          </div>
-          <div className="text-xs text-gray-500">
-            Impressão digital: {signature?.context?.device?.fingerprint?.substring(0, 16)}...
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+    );
+  };
 
   const renderIntegrityTab = () => (
     <div className="space-y-6">
@@ -268,25 +365,48 @@ const SignatureDetailsModal = ({
     </div>
   );
 
-  const renderLocationTab = () => (
-    <div className="space-y-6">
-      <h3 className="text-lg font-medium text-gray-900">Localização da Assinatura</h3>
+  const renderLocationTab = () => {
+    const isLegacy = signature?.isLegacy || !signature?.geolocationData;
+    const geolocationData = signature?.geolocationData || signature?.geolocation;
 
-      {signature?.geolocation ? (
-        <SignatureLocationMap
-          geolocationData={signature.geolocation}
-          workLocation={signature.geolocation?.validation?.work_location}
-          height="400px"
-        />
-      ) : (
-        <div className="text-center py-12 text-gray-500">
-          <MapPin className="w-12 h-12 mx-auto mb-4" />
-          <p>Dados de localização não disponíveis</p>
-          <p className="text-sm mt-2">Esta assinatura foi criada sem captura de geolocalização</p>
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-medium text-gray-900">Localização da Assinatura</h3>
+          {isLegacy && (
+            <div className="flex items-center px-2 py-1 text-xs bg-amber-100 text-amber-800 rounded">
+              Sistema Legado
+            </div>
+          )}
         </div>
-      )}
-    </div>
-  );
+
+        {geolocationData ? (
+          <SignatureLocationMap
+            geolocationData={geolocationData}
+            workLocation={geolocationData?.validation?.work_location}
+            height="400px"
+          />
+        ) : (
+          <div className="text-center py-12 text-gray-500">
+            <MapPin className="w-12 h-12 mx-auto mb-4" />
+            <p>Dados de localização não disponíveis</p>
+            {isLegacy ? (
+              <div className="space-y-2 mt-4">
+                <p className="text-sm text-amber-600">
+                  ⚠️ Esta assinatura foi criada no sistema legado
+                </p>
+                <p className="text-xs text-gray-500">
+                  O sistema legado não capturava dados de geolocalização para as assinaturas
+                </p>
+              </div>
+            ) : (
+              <p className="text-sm mt-2">Esta assinatura foi criada sem captura de geolocalização</p>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   const renderTimelineTab = () => (
     <div className="space-y-6">

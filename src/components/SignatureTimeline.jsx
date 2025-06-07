@@ -18,33 +18,39 @@ const SignatureTimeline = ({
   // Gerar eventos da timeline baseado nos dados da assinatura
   const generateTimelineEvents = () => {
     const events = [];
-    
+
     if (!signature) return events;
 
+    // Detectar se é assinatura legada
+    const isLegacy = signature?.isLegacy || !signature?.timestampData;
+    const baseTime = new Date(signature.timestamp || signature.createdAt);
+
     // 1. Início do processo
-    const startTime = new Date(signature.createdAt);
     events.push({
       id: 'start',
-      timestamp: startTime,
-      title: 'Processo de Assinatura Iniciado',
-      description: 'Usuário iniciou o processo de assinatura digital',
+      timestamp: baseTime,
+      title: isLegacy ? 'Entrega de EPI Registrada' : 'Processo de Assinatura Iniciado',
+      description: isLegacy
+        ? 'Entrega de EPI registrada no sistema legado'
+        : 'Usuário iniciou o processo de assinatura digital',
       icon: Clock,
       status: 'completed',
       details: {
-        user: signature.user?.email,
+        user: signature.user?.email || 'Sistema Legado',
         employee: signature.employee?.name,
-        type: signature.signatureType
+        type: signature.signatureType || 'delivery',
+        system: isLegacy ? 'Sistema Legado' : 'Sistema Avançado'
       }
     });
 
     // 2. Coleta de timestamp
-    if (signature.timestampData) {
+    if (!isLegacy && signature.timestampData) {
       const timestampTime = new Date(signature.timestampData.utc);
       events.push({
         id: 'timestamp',
         timestamp: timestampTime,
         title: 'Timestamp Seguro Gerado',
-        description: signature.timestampData.system_fallback 
+        description: signature.timestampData.system_fallback
           ? 'Timestamp gerado com hora do sistema (NTP indisponível)'
           : 'Timestamp sincronizado com servidor NTP oficial',
         icon: Clock,
@@ -56,14 +62,31 @@ const SignatureTimeline = ({
           hash: signature.timestampData.hash?.substring(0, 16) + '...'
         }
       });
+    } else if (isLegacy) {
+      // Para assinaturas legadas, mostrar timestamp básico
+      const timestampTime = new Date(baseTime.getTime() + 1000);
+      events.push({
+        id: 'timestamp',
+        timestamp: timestampTime,
+        title: 'Timestamp Básico',
+        description: 'Timestamp baseado na data de criação da entrega',
+        icon: Clock,
+        status: 'warning',
+        details: {
+          source: 'Data de criação',
+          timezone: 'America/Sao_Paulo',
+          precision: 'Segundos',
+          note: 'Sistema legado - precisão limitada'
+        }
+      });
     }
 
     // 3. Coleta de geolocalização
-    if (signature.geolocationData) {
+    if (!isLegacy && signature.geolocationData) {
       const geoTime = new Date(signature.geolocationData.timestamp || signature.createdAt);
       const quality = signature.geolocationData.quality || 'unknown';
       const withinArea = signature.geolocationData.validation?.within_work_area;
-      
+
       events.push({
         id: 'geolocation',
         timestamp: geoTime,
@@ -78,10 +101,26 @@ const SignatureTimeline = ({
           quality: quality
         }
       });
+    } else if (isLegacy) {
+      // Para assinaturas legadas, mostrar que geolocalização não estava disponível
+      const geoTime = new Date(baseTime.getTime() + 2000);
+      events.push({
+        id: 'geolocation',
+        timestamp: geoTime,
+        title: 'Geolocalização Não Disponível',
+        description: 'Sistema legado não capturava dados de localização',
+        icon: MapPin,
+        status: 'warning',
+        details: {
+          status: 'Não capturada',
+          reason: 'Funcionalidade não disponível no sistema legado',
+          note: 'Geolocalização foi implementada apenas no sistema avançado'
+        }
+      });
     }
 
     // 4. Coleta de metadados do dispositivo
-    if (signature.contextMetadata) {
+    if (!isLegacy && signature.contextMetadata) {
       const deviceTime = new Date(signature.contextMetadata.collection?.timestamp || signature.createdAt);
       events.push({
         id: 'device',
@@ -97,22 +136,41 @@ const SignatureTimeline = ({
           ip_address: signature.contextMetadata.network?.ip_address
         }
       });
+    } else if (isLegacy) {
+      // Para assinaturas legadas, mostrar metadados básicos
+      const deviceTime = new Date(baseTime.getTime() + 3000);
+      events.push({
+        id: 'device',
+        timestamp: deviceTime,
+        title: 'Metadados Básicos',
+        description: 'Informações limitadas do sistema legado',
+        icon: Smartphone,
+        status: 'warning',
+        details: {
+          system: 'Sistema Legado',
+          fingerprint: signature.deviceFingerprint?.substring(0, 16) + '...' || 'Não disponível',
+          note: 'Metadados avançados não eram coletados',
+          platform: 'Web Browser (genérico)'
+        }
+      });
     }
 
     // 5. Assinatura realizada
-    const signatureTime = new Date(signature.createdAt);
-    signatureTime.setSeconds(signatureTime.getSeconds() + 5); // Simular alguns segundos depois
+    const signatureTime = new Date(baseTime.getTime() + (isLegacy ? 4000 : 5000));
     events.push({
       id: 'signature',
       timestamp: signatureTime,
-      title: 'Assinatura Digital Realizada',
-      description: 'Assinatura capturada e processada com sucesso',
+      title: isLegacy ? 'Entrega Confirmada' : 'Assinatura Digital Realizada',
+      description: isLegacy
+        ? 'Entrega de EPI confirmada e registrada'
+        : 'Assinatura capturada e processada com sucesso',
       icon: Shield,
       status: 'completed',
       details: {
-        confidence_score: signature.confidenceScore || 'N/A',
-        signature_type: signature.signatureType,
-        image_size: signature.signatureImage ? `${Math.round(signature.signatureImage.length / 1024)}KB` : 'N/A'
+        confidence_score: signature.confidenceScore || (isLegacy ? 'Sistema Legado' : 'N/A'),
+        signature_type: signature.signatureType || 'delivery',
+        image_size: signature.signatureImage ? `${Math.round(signature.signatureImage.length / 1024)}KB` : 'N/A',
+        system: isLegacy ? 'Sistema Legado' : 'Sistema Avançado'
       }
     });
 
