@@ -20,7 +20,7 @@ const equipmentRoutes = require('./routes/equipment.routes');
 const enhancedSignatureRoutes = require('./routes/enhancedSignature.routes');
 const profileRoutes = require('./routes/profile.routes');
 const employeeEventRoutes = require('./routes/employeeEvent.routes');
-// const backupRoutes = require('./routes/backup.routes');
+const backupRoutes = require('./routes/backup.routes');
 
 // Import database connection
 const { sequelize } = require('./models');
@@ -69,7 +69,7 @@ app.use('/api/equipment', equipmentRoutes);
 app.use('/api/enhanced-signatures', enhancedSignatureRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/employee-events', employeeEventRoutes);
-// app.use('/api/backup', backupRoutes);
+app.use('/api/backup', backupRoutes);
 
 // Error handling middleware
 app.use((err, req, res, next) => {
@@ -86,12 +86,8 @@ sequelize.authenticate()
     console.log('Database connection established successfully.');
 
     // Iniciar serviço de backup automático
-    if (process.env.NODE_ENV === 'production') {
-      console.log('🔒 Iniciando serviço de backup automático (produção)...');
-      autoBackupService.start();
-    } else {
-      console.log('🔧 Ambiente de desenvolvimento - backup automático disponível via API');
-    }
+    console.log('🔒 Iniciando serviço de backup automático...');
+    autoBackupService.start();
 
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);

@@ -20,7 +20,8 @@ import {
   Menu,
   X,
   Settings,
-  BarChart3
+  BarChart3,
+  Database
 } from 'lucide-react';
 
 const Sidebar = ({ open, setOpen }) => {
@@ -157,19 +158,13 @@ const Sidebar = ({ open, setOpen }) => {
             current: location.pathname === '/master-dashboard'
           },
           {
-            name: 'Gerenciar Unidades',
-            href: '/units',
-            icon: Settings,
-            current: location.pathname === '/units'
-          },
-          {
-            name: 'Minhas Unidades',
-            href: '/my-units',
-            icon: Building2,
-            current: location.pathname === '/my-units'
+            name: 'Sistema de Backup',
+            href: '/backup-management',
+            icon: Database,
+            current: location.pathname === '/backup-management'
           }
-        ],
-        operational: operationalItems
+        ]
+        // Usuários master não têm seção operacional
       };
     }
 
@@ -340,16 +335,17 @@ const Sidebar = ({ open, setOpen }) => {
                 </div>
               )}
 
-              {/* Operational Section */}
-              <div className="space-y-1">
-                {navigationSections.administrative && (
-                  <div className="px-3 py-2">
-                    <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                      Operacional
-                    </h3>
-                  </div>
-                )}
-                {navigationSections.operational.map((item) => {
+              {/* Operational Section - Apenas para usuários comuns */}
+              {navigationSections.operational && (
+                <div className="space-y-1">
+                  {navigationSections.administrative && (
+                    <div className="px-3 py-2">
+                      <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                        Operacional
+                      </h3>
+                    </div>
+                  )}
+                  {navigationSections.operational.map((item) => {
                   const Icon = item.icon;
                   return (
                     <Link
@@ -379,8 +375,9 @@ const Sidebar = ({ open, setOpen }) => {
                       )}
                     </Link>
                   );
-                })}
-              </div>
+                  })}
+                </div>
+              )}
             </nav>
 
             {/* User Info & Settings */}
@@ -605,16 +602,17 @@ const Sidebar = ({ open, setOpen }) => {
                 </div>
               )}
 
-              {/* Operational Section */}
-              <div className="space-y-1">
-                {navigationSections.administrative && (
-                  <div className="px-3 py-2">
-                    <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                      Operacional
-                    </h3>
-                  </div>
-                )}
-                {navigationSections.operational.map((item) => {
+              {/* Operational Section - Apenas para usuários comuns */}
+              {navigationSections.operational && (
+                <div className="space-y-1">
+                  {navigationSections.administrative && (
+                    <div className="px-3 py-2">
+                      <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                        Operacional
+                      </h3>
+                    </div>
+                  )}
+                  {navigationSections.operational.map((item) => {
                   const Icon = item.icon;
                   return (
                     <Link
@@ -645,8 +643,9 @@ const Sidebar = ({ open, setOpen }) => {
                       )}
                     </Link>
                   );
-                })}
-              </div>
+                  })}
+                </div>
+              )}
             </nav>
 
             {/* User Info & Settings */}

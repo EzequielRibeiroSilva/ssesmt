@@ -13,6 +13,7 @@ import Alerts from "./pages/Alerts";
 import Equipment from "./pages/Equipment";
 import AdvancedSignatures from "./pages/AdvancedSignatures";
 import UserSettings from "./pages/UserSettings";
+import BackupManagement from "./pages/BackupManagement";
 import { Toaster } from "sonner";
 
 const App = () => {
@@ -41,6 +42,7 @@ const App = () => {
                 <Route path="/alerts" element={<Alerts />} />
                 <Route path="/equipment" element={<Equipment />} />
                 <Route path="/advanced-signatures" element={<AdvancedSignatures />} />
+                <Route path="/backup-management" element={<BackupManagement />} />
                 <Route path="/settings" element={<UserSettings />} />
               </Route>
             </Route>

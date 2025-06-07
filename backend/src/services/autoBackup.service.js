@@ -331,6 +331,23 @@ class AutoBackupService {
     }
   }
 
+  getNextScheduledRun() {
+    try {
+      if (!this.dailyBackupTask) return null;
+
+      // Calcular próxima execução baseada no cron schedule
+      const now = new Date();
+      const tomorrow = new Date(now);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setHours(2, 0, 0, 0); // 02:00
+
+      return tomorrow.toISOString();
+    } catch (error) {
+      console.error('Erro ao calcular próxima execução:', error);
+      return null;
+    }
+  }
+
   // Status do serviço
   getStatus() {
     return {
@@ -338,7 +355,7 @@ class AutoBackupService {
       schedule: this.backupSchedule,
       lastBackup: this.lastBackup,
       criticalOperations: this.criticalOperations,
-      nextScheduledRun: this.dailyBackupTask ? this.dailyBackupTask.nextDate() : null
+      nextScheduledRun: this.dailyBackupTask ? this.getNextScheduledRun() : null
     };
   }
 }
