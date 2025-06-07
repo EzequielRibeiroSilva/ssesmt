@@ -6,6 +6,20 @@ import EnhancedSignaturePad from "./EnhancedSignaturePad";
 import enhancedSignatureService from "../services/enhancedSignatureService";
 import { toast } from "sonner";
 
+// ShadCN UI Components
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+
+// Icons
+import { HardHat, Signature, Loader2, CheckCircle, AlertTriangle } from "lucide-react";
+
 const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) => {
   const [ca, setCa] = useState("");
   const [quantidade, setQuantidade] = useState("");
@@ -272,246 +286,322 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
   };
 
   return (
-    <div className="fixed inset-0 bg-gray-700 bg-opacity-20  flex items-center justify-center z-50">
+    <>
+      <Dialog open={true} onOpenChange={onClose}>
+        <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center space-x-2">
+            <HardHat className="h-5 w-5 text-primary" />
+            <span>Registrar Entrega de EPI</span>
+          </DialogTitle>
+          <DialogDescription>
+            Preencha os dados para registrar a entrega ou devolução de EPI
+          </DialogDescription>
+        </DialogHeader>
 
-      <div className="bg-white rounded-md p-8 w-[380px]">
-
-        <h2 className="mb-4 font-semibold text-[#09090b]">Registrar Entrega de EPI</h2>
-
-        <label className="block font-medium text-sm mb-2">Selecionar EPI</label>
-        {loading ? (
-          <div className="flex items-center justify-center py-2 mb-4">
-            <p className="text-sm text-gray-500">Carregando EPIs...</p>
-          </div>
-        ) : (
-          <select
-            value={selectedEquipmentId}
-            onChange={(e) => handleEquipmentSelect(e.target.value)}
-            className="flex items-center justify-between transition-colors shadow-sm text-base py-1 px-3 bg-transparent border-input border rounded-md w-full h-9 max-w-xs md:text-sm focus:outline-none mb-4"
-            required
-          >
-            <option value="">Selecione um EPI</option>
-            {equipmentList.map((equipment) => (
-              <option key={equipment.id} value={equipment.id}>
-                {equipment.ca} - {equipment.description}
-              </option>
-            ))}
-          </select>
-        )}
-
-        {selectedEquipment && (
-          <div className="mb-4 p-3 bg-gray-50 rounded-md border">
-            <p className="text-sm font-medium text-gray-700">EPI Selecionado:</p>
-            <p className="text-sm text-gray-600">C.A.: {selectedEquipment.ca}</p>
-            <p className="text-sm text-gray-600">Descrição: {selectedEquipment.description}</p>
-            <p className="text-sm text-gray-600">Tipo de Proteção: {selectedEquipment.protectionType || 'Não especificado'}</p>
-          </div>
-        )}
-
-        <label className="block font-medium text-sm mb-2">Quantidade</label>
-        <input
-          type="number"
-          value={quantidade}
-          onChange={(e) => setQuantidade(e.target.value)}
-          className="flex items-center justify-between transition-colors shadow-sm text-base py-1 px-3 bg-transparent border-input border rounded-md w-full h-9 max-w-xs md:text-sm focus:outline-none mb-4"
-          required
-          placeholder="Digite a quantidade"
-        />
-
-        <label className="block font-medium text-sm mb-2">
-          Tipo de Movimentação
-        </label>
-        <div className="flex items-center space-x-4 mb-4">
-          <div>
-            <input
-              type="radio"
-              id="entrega"
-              name="movimentacao"
-              checked={tipoMovimentacao === "entrega"}
-              onChange={() => setTipoMovimentacao("entrega")}
-              className="text-[#257738] focus:ring-[#257738]"
-            />
-            <label htmlFor="entrega" className="block font-medium text-sm mb-2">
-              Entrega
-            </label>
-          </div>
-          <div>
-            <input
-              type="radio"
-              id="devolucao"
-              name="movimentacao"
-              checked={tipoMovimentacao === "devolucao"}
-              onChange={() => setTipoMovimentacao("devolucao")}
-              className="text-[#257738] focus:ring-[#257738]"
-            />
-            <label htmlFor="devolucao" className="block font-medium text-sm mb-2">
-              Devolução
-            </label>
-          </div>
-        </div>
-
-        <label className="block font-medium text-sm mb-2">Data</label>
-        <input
-          type="date"
-          value={data}
-          onChange={(e) => setData(e.target.value)}
-          className="flex items-center justify-between transition-colors shadow-sm text-base py-1 px-3 bg-transparent border-input border rounded-md w-full h-9 max-w-xs md:text-sm focus:outline-none mb-4"
-                  required
-        />
-
-        {tipoMovimentacao === "entrega" && (
-          <div>
-            <label className="block font-medium text-sm mb-2">
-              Próxima Reposição
-            </label>
-            <input
-              type="date"
-              value={proximaReposicao}
-              onChange={(e) => setProximaReposicao(e.target.value)}
-              className="flex items-center justify-between transition-colors shadow-sm text-base py-1 px-3 bg-transparent border-input border rounded-md w-full h-9 max-w-xs md:text-sm focus:outline-none mb-4"
-                  required
-              placeholder="Digite a data da próxima reposição"
-            />
-          </div>
-        )}
-
-        {/* Seletor de tipo de assinatura */}
-        <div className="mb-4">
-          <label className="block font-medium text-sm mb-2">Tipo de Assinatura</label>
-          <div className="flex items-center space-x-4 mb-2">
-            <div>
-              <input
-                type="radio"
-                id="enhanced"
-                name="signatureType"
-                checked={useEnhancedSignature}
-                onChange={() => handleSignatureTypeChange(true)}
-                className="text-[#257738] focus:ring-[#257738]"
-              />
-              <label htmlFor="enhanced" className="ml-2 text-sm">
-                Assinatura Avançada (Recomendado)
-              </label>
-            </div>
-            <div>
-              <input
-                type="radio"
-                id="traditional"
-                name="signatureType"
-                checked={!useEnhancedSignature}
-                onChange={() => handleSignatureTypeChange(false)}
-                className="text-[#257738] focus:ring-[#257738]"
-              />
-              <label htmlFor="traditional" className="ml-2 text-sm">
-                Assinatura Tradicional
-              </label>
-            </div>
-          </div>
-          <p className="text-xs text-gray-500">
-            {useEnhancedSignature
-              ? "Inclui timestamp, geolocalização e verificação de integridade"
-              : "Assinatura básica sem recursos avançados"
-            }
-          </p>
-        </div>
-
-        {/* Status da assinatura */}
-        {(assinatura || enhancedSignatureData) && (
-          <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-md">
-            <p className="text-sm text-green-700 font-medium">
-              ✅ Assinatura capturada
-              {enhancedSignatureData && (
-                <span className="ml-2 text-xs">
-                  (Assinatura Digital Avançada)
-                </span>
-              )}
-            </p>
-          </div>
-        )}
-
-        <button
-          onClick={handleOpenSignaturePad}
-          className="w-full transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer mb-4"
-        >
-          {useEnhancedSignature ? "Assinatura Avançada" : "Pegar assinatura do colaborador"}
-        </button>
-
-        <div className="flex items-center justify-end">
-          <button
-            onClick={handleClear}
-            button className="transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap- justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#ced4da] mr-2"
-          >
-            Limpar
-          </button>
-          <button
-            onClick={onClose}
-            button className="transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap- justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#ced4da] mr-2"
-          >
-            Fechar
-          </button>
-          <button
-            onClick={handleSave}
-            button className="transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap- justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#ced4da]"
-          >
-            Salvar
-          </button>
-        </div>
-      </div>
-
-      {showSignaturePad && (
-        <div className="fixed inset-0 bg-gray-700 bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded-lg shadow-lg max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
-            <h2 className="mb-4 font-semibold text-[#09090b] text-lg">
-              {useEnhancedSignature ? "Assinatura Digital Avançada" : "Assinatura do Colaborador"}
-            </h2>
-
-            {useEnhancedSignature ? (
-              <EnhancedSignaturePad
-                documentId={null} // Será preenchido após criar a entrega
-                employeeId={employeeId}
-                onSignatureComplete={handleEnhancedSignatureComplete}
-                onError={handleEnhancedSignatureError}
-                signatureType={tipoMovimentacao === "entrega" ? "delivery" : "return"}
-                userRole="common"
-                companyId={null}
-              />
+        <div className="space-y-4">
+          {/* Seleção de EPI */}
+          <div className="space-y-2">
+            <Label htmlFor="equipment">Selecionar EPI *</Label>
+            {loading ? (
+              <div className="flex items-center space-x-2 py-2">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span className="text-sm text-muted-foreground">Carregando EPIs...</span>
+              </div>
             ) : (
-              <>
-                <SignatureCanvas
-                  penColor="black"
-                  canvasProps={{
-                    width: 365,
-                    height: 300,
-                    className: "border rounded-md border-gray-300",
-                  }}
-                  ref={(ref) => setSignaturePadRef(ref)}
-                />
-
-                <div className="flex items-center justify-end mt-4 space-x-2">
-                  <button
-                    onClick={handleClearSignature}
-                    className="transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md hover:bg-gray-50"
-                  >
-                    Limpar
-                  </button>
-                  <button
-                    onClick={handleCloseSignaturePad}
-                    className="transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-background border-input border rounded-md hover:bg-gray-50"
-                  >
-                    Fechar
-                  </button>
-                  <button
-                    onClick={handleConfirmSignature}
-                    className="transition-colors shadow-sm font-medium text-sm py-2 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700"
-                  >
-                    Confirmar
-                  </button>
-                </div>
-              </>
+              <Select value={selectedEquipmentId} onValueChange={handleEquipmentSelect}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione um EPI" />
+                </SelectTrigger>
+                <SelectContent>
+                  {equipmentList.map((equipment) => (
+                    <SelectItem key={equipment.id} value={equipment.id}>
+                      {equipment.ca} - {equipment.description}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             )}
           </div>
+
+          {/* EPI Selecionado */}
+          {selectedEquipment && (
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm flex items-center space-x-2">
+                  <CheckCircle className="h-4 w-4 text-green-600" />
+                  <span>EPI Selecionado</span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-0 space-y-2">
+                <div className="grid grid-cols-2 gap-2 text-sm">
+                  <div>
+                    <span className="font-medium">C.A.:</span>
+                    <Badge variant="outline" className="ml-2">{selectedEquipment.ca}</Badge>
+                  </div>
+                  <div>
+                    <span className="font-medium">Tipo:</span>
+                    <span className="ml-2 text-muted-foreground">
+                      {selectedEquipment.protectionType || 'Não especificado'}
+                    </span>
+                  </div>
+                </div>
+                <div>
+                  <span className="font-medium">Descrição:</span>
+                  <p className="text-muted-foreground">{selectedEquipment.description}</p>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Quantidade */}
+          <div className="space-y-2">
+            <Label htmlFor="quantidade">Quantidade *</Label>
+            <Input
+              id="quantidade"
+              type="number"
+              value={quantidade}
+              onChange={(e) => setQuantidade(e.target.value)}
+              placeholder="Digite a quantidade"
+              required
+              min="1"
+            />
+          </div>
+
+          {/* Tipo de Movimentação */}
+          <div className="space-y-3">
+            <Label>Tipo de Movimentação *</Label>
+            <div className="flex items-center space-x-6">
+              <div className="flex items-center space-x-2">
+                <input
+                  type="radio"
+                  id="entrega"
+                  name="movimentacao"
+                  checked={tipoMovimentacao === "entrega"}
+                  onChange={() => setTipoMovimentacao("entrega")}
+                  className="h-4 w-4 text-primary focus:ring-primary"
+                />
+                <Label htmlFor="entrega" className="text-sm font-normal cursor-pointer">
+                  Entrega
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <input
+                  type="radio"
+                  id="devolucao"
+                  name="movimentacao"
+                  checked={tipoMovimentacao === "devolucao"}
+                  onChange={() => setTipoMovimentacao("devolucao")}
+                  className="h-4 w-4 text-primary focus:ring-primary"
+                />
+                <Label htmlFor="devolucao" className="text-sm font-normal cursor-pointer">
+                  Devolução
+                </Label>
+              </div>
+            </div>
+          </div>
+
+          {/* Data da entrega/devolução */}
+          <div className="space-y-2">
+            <Label htmlFor="data">Data *</Label>
+            <Input
+              id="data"
+              type="date"
+              value={data}
+              onChange={(e) => setData(e.target.value)}
+              required
+            />
+          </div>
+
+          {/* Próxima reposição (apenas para entregas) */}
+          {tipoMovimentacao === "entrega" && (
+            <div className="space-y-2">
+              <Label htmlFor="proximaReposicao">Próxima Reposição *</Label>
+              <Input
+                id="proximaReposicao"
+                type="date"
+                value={proximaReposicao}
+                onChange={(e) => setProximaReposicao(e.target.value)}
+                required
+              />
+            </div>
+          )}
+
+          {/* Tipo de Assinatura */}
+          <div className="space-y-3">
+            <Label>Tipo de Assinatura</Label>
+            <div className="flex flex-col space-y-3">
+              <div className="flex items-center space-x-2">
+                <input
+                  type="radio"
+                  id="enhanced"
+                  name="signatureType"
+                  checked={useEnhancedSignature}
+                  onChange={() => handleSignatureTypeChange(true)}
+                  className="h-4 w-4 text-primary focus:ring-primary"
+                />
+                <Label htmlFor="enhanced" className="text-sm font-normal cursor-pointer">
+                  Assinatura Avançada
+                  <Badge variant="secondary" className="ml-2 text-xs">
+                    Recomendado
+                  </Badge>
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <input
+                  type="radio"
+                  id="traditional"
+                  name="signatureType"
+                  checked={!useEnhancedSignature}
+                  onChange={() => handleSignatureTypeChange(false)}
+                  className="h-4 w-4 text-primary focus:ring-primary"
+                />
+                <Label htmlFor="traditional" className="text-sm font-normal cursor-pointer">
+                  Assinatura Tradicional
+                </Label>
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {useEnhancedSignature
+                ? "Inclui timestamp, geolocalização e verificação de integridade"
+                : "Assinatura básica sem recursos avançados"
+              }
+            </p>
+          </div>
+
+          {/* Status da assinatura */}
+          {(assinatura || enhancedSignatureData) && (
+            <Alert>
+              <CheckCircle className="h-4 w-4" />
+              <AlertDescription>
+                Assinatura capturada com sucesso
+                {enhancedSignatureData && (
+                  <Badge variant="outline" className="ml-2">
+                    Assinatura Digital Avançada
+                  </Badge>
+                )}
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {/* Botão para capturar assinatura */}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleOpenSignaturePad}
+            className="w-full"
+          >
+            <Signature className="h-4 w-4 mr-2" />
+            {useEnhancedSignature ? "Assinatura Avançada" : "Pegar assinatura do colaborador"}
+          </Button>
         </div>
+
+        <DialogFooter className="flex-col sm:flex-row gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleClear}
+          >
+            Limpar
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+          >
+            Fechar
+          </Button>
+          <Button
+            type="button"
+            onClick={handleSave}
+            disabled={!selectedEquipmentId || !quantidade || !data || (tipoMovimentacao === "entrega" && !proximaReposicao)}
+          >
+            {loading ? (
+              <>
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                Salvando...
+              </>
+            ) : (
+              'Salvar'
+            )}
+          </Button>
+        </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal de Assinatura */}
+      {showSignaturePad && (
+        <Dialog open={showSignaturePad} onOpenChange={handleCloseSignaturePad}>
+          <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="flex items-center space-x-2">
+                <Signature className="h-5 w-5 text-primary" />
+                <span>
+                  {useEnhancedSignature ? "Assinatura Digital Avançada" : "Assinatura do Colaborador"}
+                </span>
+              </DialogTitle>
+              <DialogDescription>
+                {useEnhancedSignature
+                  ? "Assinatura com recursos avançados de segurança e verificação"
+                  : "Capture a assinatura do colaborador no campo abaixo"
+                }
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4">
+              {useEnhancedSignature ? (
+                <EnhancedSignaturePad
+                  documentId={null} // Será preenchido após criar a entrega
+                  employeeId={employeeId}
+                  onSignatureComplete={handleEnhancedSignatureComplete}
+                  onError={handleEnhancedSignatureError}
+                  signatureType={tipoMovimentacao === "entrega" ? "delivery" : "return"}
+                  userRole="common"
+                  companyId={null}
+                />
+              ) : (
+                <div className="space-y-4">
+                  <div className="border border-border rounded-lg p-4">
+                    <SignatureCanvas
+                      penColor="black"
+                      canvasProps={{
+                        width: 500,
+                        height: 300,
+                        className: "border border-border rounded-md w-full",
+                      }}
+                      ref={(ref) => setSignaturePadRef(ref)}
+                    />
+                  </div>
+
+                  <DialogFooter>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleClearSignature}
+                    >
+                      Limpar
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleCloseSignaturePad}
+                    >
+                      Fechar
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={handleConfirmSignature}
+                    >
+                      Confirmar
+                    </Button>
+                  </DialogFooter>
+                </div>
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
-    </div>
+    </>
   );
 };
 

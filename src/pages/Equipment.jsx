@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 // Custom components
 import SearchBar from "../components/SearchBar";
@@ -122,32 +123,28 @@ const Equipment = () => {
 
   // Excluir EPI
   const handleDeleteEquipment = async (equipmentId) => {
-    if (window.confirm("Tem certeza que deseja excluir este EPI?")) {
-      try {
-        await deleteEquipment(equipmentId);
-        await fetchEquipments(); // Recarrega a lista
-        console.log("EPI excluído com sucesso");
-      } catch (error) {
-        console.error("Erro ao excluir EPI:", error);
-        toast.error("Erro ao excluir EPI. Tente novamente.");
-      }
+    try {
+      await deleteEquipment(equipmentId);
+      await fetchEquipments(); // Recarrega a lista
+      toast.success("EPI excluído com sucesso");
+    } catch (error) {
+      console.error("Erro ao excluir EPI:", error);
+      toast.error("Erro ao excluir EPI. Tente novamente.");
     }
   };
 
   // Excluir múltiplos EPIs
   const handleDeleteSelected = async () => {
     if (selectedEquipments.length === 0) return;
-    
-    if (window.confirm(`Tem certeza que deseja excluir ${selectedEquipments.length} EPI(s) selecionado(s)?`)) {
-      try {
-        await Promise.all(selectedEquipments.map(id => deleteEquipment(id)));
-        await fetchEquipments(); // Recarrega a lista
-        setSelectedEquipments([]);
-        console.log("EPIs excluídos com sucesso");
-      } catch (error) {
-        console.error("Erro ao excluir EPIs:", error);
-        toast.error("Erro ao excluir EPIs. Tente novamente.");
-      }
+
+    try {
+      await Promise.all(selectedEquipments.map(id => deleteEquipment(id)));
+      await fetchEquipments(); // Recarrega a lista
+      setSelectedEquipments([]);
+      toast.success("EPIs excluídos com sucesso");
+    } catch (error) {
+      console.error("Erro ao excluir EPIs:", error);
+      toast.error("Erro ao excluir EPIs. Tente novamente.");
     }
   };
 
@@ -192,15 +189,33 @@ const Equipment = () => {
             onSearch={handleSearch}
             placeholder="Pesquise um EPI"
           />
-          <Button
-            onClick={handleDeleteSelected}
-            disabled={selectedEquipments.length === 0}
-            variant={selectedEquipments.length > 0 ? "destructive" : "secondary"}
-            className="flex items-center space-x-2"
-          >
-            <Trash2 className="h-4 w-4" />
-            <span>Excluir ({selectedEquipments.length})</span>
-          </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                disabled={selectedEquipments.length === 0}
+                variant={selectedEquipments.length > 0 ? "destructive" : "secondary"}
+                className="flex items-center space-x-2"
+              >
+                <Trash2 className="h-4 w-4" />
+                <span>Excluir ({selectedEquipments.length})</span>
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Tem certeza que deseja excluir {selectedEquipments.length} EPI(s) selecionado(s)?
+                  Esta ação não pode ser desfeita.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDeleteSelected}>
+                  Excluir
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
           <Button onClick={handleOpenAddForm} className="flex items-center space-x-2">
             <Plus className="h-4 w-4" />
             <span>Cadastrar EPI</span>
@@ -256,13 +271,31 @@ const Equipment = () => {
                         >
                           <Edit className="h-4 w-4" />
                         </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleDeleteEquipment(equipment.id)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Tem certeza que deseja excluir o EPI "{equipment.description}"?
+                                Esta ação não pode ser desfeita.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => handleDeleteEquipment(equipment.id)}>
+                                Excluir
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
                       </div>
                     </TableCell>
                   </TableRow>

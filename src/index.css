@@ -309,26 +309,19 @@ button:focus-visible {
 /* classeName para .button_slide */
 /* className="button_slide slide_down flex items-center mt-4 mr-2 px-4 py-3 text-sm font-bold tracking-wide cursor-pointer shadow-inner transition-all duration-400 ease-out" */
 
-/* botao alertas */
+/* Botão de alertas usando variáveis ShadCN */
 .button_slide_epi {
-  
-  color: #E7F8F4; 
-  border: 2px solid #257738; 
-  font-family: inherit; 
+  color: hsl(var(--primary-foreground));
+  border: 2px solid hsl(var(--primary));
+  font-family: inherit;
   padding: 12px 24px;
   display: inline-block;
   font-size: 14px;
   cursor: pointer;
-  box-shadow: inset 0 0 0 0 #E7F8F4; 
-  background-color: #257738; 
+  box-shadow: inset 0 0 0 0 hsl(var(--primary-foreground));
+  background-color: hsl(var(--primary));
   transition: ease-out 0.4s;
 }
-
-/* .slide_down_epi:hover {
-  color: #FFF;
-  box-shadow: inset 0 100px 0 0 #257738;
-  border-color: #E7F8F4;
-} */
 
 /* Estilos para a ficha de EPI - Visualização na tela vs Impressão */
 @media screen {

@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 // Icons
 import { Building2, Plus, Edit, Trash2, MapPin, Phone, Mail, Users, AlertCircle } from "lucide-react";
@@ -90,10 +91,6 @@ const UnitsManagement = () => {
   };
 
   const handleDelete = async (unit) => {
-    if (!confirm(`Tem certeza que deseja excluir a unidade "${unit.name}"?`)) {
-      return;
-    }
-
     try {
       await deleteUnit(unit.id);
       setSuccessMessage('Unidade excluída com sucesso!');
@@ -101,7 +98,7 @@ const UnitsManagement = () => {
     } catch (error) {
       console.error('Erro ao excluir unidade:', error);
       setErrorMessage(
-        error.response?.data?.message || 
+        error.response?.data?.message ||
         'Erro ao excluir unidade.'
       );
     }
@@ -250,12 +247,29 @@ const UnitsManagement = () => {
                       ✏️ Editar
                     </button>
                     {!unit.isMainUnit && (
-                      <button
-                        onClick={() => handleDelete(unit)}
-                        className="text-red-600 hover:text-red-900"
-                      >
-                        🗑️ Excluir
-                      </button>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button variant="ghost" size="sm" className="text-red-600 hover:text-red-900">
+                            <Trash2 className="h-4 w-4 mr-1" />
+                            Excluir
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Tem certeza que deseja excluir a unidade "{unit.name}"?
+                              Esta ação não pode ser desfeita.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleDelete(unit)}>
+                              Excluir
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                     )}
                   </td>
                 </tr>

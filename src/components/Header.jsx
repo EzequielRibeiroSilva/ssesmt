@@ -121,8 +121,7 @@ const checkPendingAlerts = useCallback(async () => {
       <div className="max-w-[1366px] mx-auto flex items-center justify-between px-10 py-4">
         {/* Nome do sistema */}
         <h1
-          className="text-2xl font-bold text-green-800"
-          style={{ cursor: "pointer" }}
+          className="text-2xl font-bold text-primary cursor-pointer"
           onClick={handleLogoClick}
         >
           SSESMT
@@ -132,7 +131,7 @@ const checkPendingAlerts = useCallback(async () => {
         <div className="flex items-center space-x-4">
   {user?.type === "common" && (
     <div className="flex items-center space-x-4">
-      <span className="text-[#09090b]">
+      <span className="text-foreground">
         <span>{user.company?.name || "Nome da Empresa"}</span>
         <span className="ml-3">{cnpj}</span>
       </span>
@@ -143,12 +142,9 @@ const checkPendingAlerts = useCallback(async () => {
   to="/alerts"
   className={`inline-flex items-center justify-center h-9 px-4 py-2 rounded-md transition-all duration-300 shadow-sm border ${
     hasPendingAlerts
-      ? "bg-green-800 text-white  blink-animation pending-button hover:bg-green-100 hover:text-green-800" // Estilo urgente com animação usando cores do tema
-      : "bg-green-800 text-white  hover:bg-green-700" // Estilo normal com cor do tema
+      ? "bg-primary text-primary-foreground blink-animation pending-button hover:bg-secondary hover:text-primary"
+      : "bg-primary text-primary-foreground hover:bg-primary/90"
   }`}
-  style={{
-    borderWidth: "1px",
-  }}
   title={hasPendingAlerts ? "Há EPIs próximos do vencimento (≤7 dias)" : "Verificar pendências de EPIs"}
 >
   Pendências
@@ -156,10 +152,7 @@ const checkPendingAlerts = useCallback(async () => {
 
 <Link
   to="/equipment"
-  className="inline-flex items-center justify-center h-9 px-4 py-2 rounded-md transition-colors shadow-sm border bg-background border-input hover:bg-[#FAFAFA] text-[#09090b]"
-  style={{
-    borderWidth: "1px",
-  }}
+  className="inline-flex items-center justify-center h-9 px-4 py-2 rounded-md transition-colors shadow-sm border bg-background border-input hover:bg-accent hover:text-accent-foreground text-foreground"
   title="Gerenciar EPIs cadastrados"
 >
   EPIs
@@ -191,10 +184,9 @@ const checkPendingAlerts = useCallback(async () => {
 
   <button
     onClick={handleLogout}
-    className="transition-colors shadow-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer hover:bg-[#FAFAFA]"
-
+    className="transition-colors shadow-sm py-2 px-4 bg-background border-input border rounded-md truncate whitespace-nowrap gap-2 justify-center items-center h-9 inline-flex cursor-pointer hover:bg-accent hover:text-accent-foreground text-foreground"
   >
-    <span className="text-[#09090b]">Sair</span>
+    Sair
   </button>
 </div>
 
