@@ -220,10 +220,18 @@ exports.getUserById = async (req, res, next) => {
 // Update user (master only)
 exports.updateUser = async (req, res, next) => {
   try {
-    const { email, password, type, status, accountType, unitLimit } = req.body;
+    const {
+      name, email, phone, address, password, type, status,
+      accountType, unitLimit, companyName, cnpj
+    } = req.body;
+
     const updateData = {};
 
+    // Dados pessoais do usuário
+    if (name !== undefined) updateData.name = name;
     if (email) updateData.email = email;
+    if (phone !== undefined) updateData.phone = phone;
+    if (address !== undefined) updateData.address = address;
     if (password) updateData.password = password;
     if (type) updateData.type = type;
     if (status) updateData.status = status;
@@ -243,6 +251,7 @@ exports.updateUser = async (req, res, next) => {
       updateData.unitLimit = unitLimit;
     }
 
+    // Atualizar dados do usuário
     const [updated] = await User.update(updateData, {
       where: { id: req.params.id },
       individualHooks: true // Ensure password hashing hooks run
@@ -255,8 +264,21 @@ exports.updateUser = async (req, res, next) => {
       });
     }
 
+    // Atualizar dados da empresa se fornecidos
+    if (companyName !== undefined || cnpj !== undefined) {
+      const companyUpdateData = {};
+      if (companyName !== undefined) companyUpdateData.name = companyName;
+      if (cnpj !== undefined) companyUpdateData.cnpj = cnpj.replace(/[^\d]/g, '');
+
+      await Company.update(companyUpdateData, {
+        where: { UserId: req.params.id }
+      });
+    }
+
+    // Buscar usuário atualizado com dados da empresa
     const updatedUser = await User.findByPk(req.params.id, {
-      attributes: { exclude: ['password'] }
+      attributes: { exclude: ['password'] },
+      include: [{ model: Company }]
     });
 
     return res.status(200).json({

@@ -35,6 +35,12 @@ const MasterDashboard = () => {
     unitLimit: 1,
   });
   const [editFormData, setEditFormData] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    address: "",
+    companyName: "",
+    cnpj: "",
     status: "ativo",
     accountType: "simple",
     unitLimit: 1,
@@ -79,6 +85,23 @@ const MasterDashboard = () => {
     setFormData(newFormData);
   };
 
+  const handleEditInputChange = (e) => {
+    const { name, value } = e.target;
+    let newEditFormData = { ...editFormData, [name]: value };
+
+    // Se mudou para conta simples, forçar limite 1
+    if (name === 'accountType' && value === 'simple') {
+      newEditFormData.unitLimit = 1;
+    }
+
+    // Se mudou para conta multi e limite é 1, definir padrão 5
+    if (name === 'accountType' && value === 'multi' && editFormData.unitLimit <= 1) {
+      newEditFormData.unitLimit = 5;
+    }
+
+    setEditFormData(newEditFormData);
+  };
+
   const handleSave = async (e) => {
     e.preventDefault();
     try {
@@ -118,9 +141,15 @@ const MasterDashboard = () => {
   const handleEdit = (user) => {
     setEditingUser(user);
     setEditFormData({
-      status: user.status,
-      accountType: user.accountType,
-      unitLimit: user.unitLimit,
+      name: user.name || "",
+      email: user.email || "",
+      phone: user.phone || "",
+      address: user.address || "",
+      companyName: user.Company?.name || user.companyName || "",
+      cnpj: user.Company?.cnpj || user.cnpj || "",
+      status: user.status || "ativo",
+      accountType: user.accountType || "simple",
+      unitLimit: user.unitLimit || 1,
     });
     setShowEditModal(true);
   };
@@ -129,7 +158,19 @@ const MasterDashboard = () => {
   const handleSaveEdit = async (e) => {
     e.preventDefault();
     try {
-      await updateUser(editingUser.id, editFormData);
+      const updateData = {
+        name: editFormData.name,
+        email: editFormData.email,
+        phone: editFormData.phone,
+        address: editFormData.address,
+        status: editFormData.status,
+        accountType: editFormData.accountType,
+        unitLimit: parseInt(editFormData.unitLimit),
+        companyName: editFormData.companyName,
+        cnpj: editFormData.cnpj.replace(/[^\d]/g, ''), // Remove formatação do CNPJ
+      };
+
+      await updateUser(editingUser.id, updateData);
       await fetchCompanies();
       setShowEditModal(false);
       setEditingUser(null);
@@ -418,6 +459,206 @@ const MasterDashboard = () => {
               </Button>
               <Button type="submit">
                 Salvar
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal de Edição */}
+      <Dialog open={showEditModal} onOpenChange={setShowEditModal}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Editar Usuário</DialogTitle>
+            <DialogDescription>
+              Atualize os dados do usuário e configurações da conta.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSaveEdit} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-name">Nome</Label>
+                <Input
+                  id="edit-name"
+                  name="name"
+                  value={editFormData.name}
+                  onChange={handleEditInputChange}
+                  placeholder="Nome do usuário"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="edit-email">Email *</Label>
+                <Input
+                  id="edit-email"
+                  name="email"
+                  type="email"
+                  value={editFormData.email}
+                  onChange={handleEditInputChange}
+                  required
+                  placeholder="email@empresa.com"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-phone">Telefone</Label>
+                <Input
+                  id="edit-phone"
+                  name="phone"
+                  value={editFormData.phone}
+                  onChange={handleEditInputChange}
+                  placeholder="(11) 99999-9999"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="edit-address">Endereço</Label>
+                <Input
+                  id="edit-address"
+                  name="address"
+                  value={editFormData.address}
+                  onChange={handleEditInputChange}
+                  placeholder="Endereço completo"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="edit-company">Nome da Empresa</Label>
+              <Input
+                id="edit-company"
+                name="companyName"
+                value={editFormData.companyName}
+                onChange={handleEditInputChange}
+                placeholder="Nome da empresa"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="edit-cnpj">CNPJ</Label>
+              <Input
+                id="edit-cnpj"
+                name="cnpj"
+                value={editFormData.cnpj}
+                onChange={handleEditInputChange}
+                placeholder="00000000000000"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-status">Status</Label>
+                <Select
+                  value={editFormData.status}
+                  onValueChange={(value) => handleEditInputChange({target: {name: 'status', value}})}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ativo">Ativo</SelectItem>
+                    <SelectItem value="inativo">Bloqueado</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="edit-accountType">Tipo de Conta</Label>
+                <Select
+                  value={editFormData.accountType}
+                  onValueChange={(value) => handleEditInputChange({target: {name: 'accountType', value}})}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="simple">Conta Simples</SelectItem>
+                    <SelectItem value="multi">Multi-Unidades</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {editFormData.accountType === 'multi' && (
+              <div className="space-y-2">
+                <Label htmlFor="edit-unitLimit">Limite de Unidades</Label>
+                <Input
+                  id="edit-unitLimit"
+                  name="unitLimit"
+                  type="number"
+                  min="2"
+                  max="100"
+                  value={editFormData.unitLimit}
+                  onChange={handleEditInputChange}
+                  placeholder="Número máximo de unidades"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Número máximo de unidades que o usuário pode criar (2-100)
+                </p>
+              </div>
+            )}
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setShowEditModal(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit">
+                Salvar Alterações
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal de Redefinição de Senha */}
+      <Dialog open={showPasswordModal} onOpenChange={setShowPasswordModal}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Redefinir Senha</DialogTitle>
+            <DialogDescription>
+              Defina uma nova senha para o usuário {passwordResetUser?.email}
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleResetPassword} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="newPassword">Nova Senha *</Label>
+              <Input
+                id="newPassword"
+                type="password"
+                value={passwordData.newPassword}
+                onChange={(e) => setPasswordData({...passwordData, newPassword: e.target.value})}
+                required
+                placeholder="Digite a nova senha"
+                minLength={6}
+              />
+              <p className="text-xs text-muted-foreground">
+                A senha deve ter pelo menos 6 caracteres
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="confirmPassword">Confirmar Senha *</Label>
+              <Input
+                id="confirmPassword"
+                type="password"
+                value={passwordData.confirmPassword}
+                onChange={(e) => setPasswordData({...passwordData, confirmPassword: e.target.value})}
+                required
+                placeholder="Confirme a nova senha"
+                minLength={6}
+              />
+            </div>
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setShowPasswordModal(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit">
+                Redefinir Senha
               </Button>
             </DialogFooter>
           </form>

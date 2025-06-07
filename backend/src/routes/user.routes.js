@@ -75,12 +75,26 @@ router.put(
   authenticate,
   authorize('master'),
   [
+    body('name').optional().isString().withMessage('Name must be a string'),
     body('email').optional().isEmail().withMessage('Please provide a valid email'),
+    body('phone').optional().isString().withMessage('Phone must be a string'),
+    body('address').optional().isString().withMessage('Address must be a string'),
     body('password').optional().isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
     body('type').optional().isIn(['master', 'common']).withMessage('Type must be either master or common'),
     body('status').optional().isIn(['ativo', 'inativo']).withMessage('Status must be either ativo or inativo'),
     body('accountType').optional().isIn(['simple', 'multi']).withMessage('Account type must be either simple or multi'),
-    body('unitLimit').optional().isInt({ min: 1, max: 100 }).withMessage('Unit limit must be between 1 and 100')
+    body('unitLimit').optional().isInt({ min: 1, max: 100 }).withMessage('Unit limit must be between 1 and 100'),
+    body('companyName').optional().isString().withMessage('Company name must be a string'),
+    body('cnpj').optional().custom((value) => {
+      if (value) {
+        // Remove formatação e verifica se tem 14 dígitos
+        const cleanCnpj = value.replace(/[^\d]/g, '');
+        if (cleanCnpj.length !== 14) {
+          throw new Error('CNPJ deve ter 14 dígitos');
+        }
+      }
+      return true;
+    })
   ],
   validate,
   userController.updateUser
