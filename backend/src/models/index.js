@@ -3,15 +3,32 @@ const dotenv = require('dotenv');
 
 dotenv.config();
 
+// Validar variáveis de ambiente obrigatórias
+const requiredEnvVars = ['DB_NAME', 'DB_USER', 'DB_HOST'];
+requiredEnvVars.forEach(envVar => {
+  if (!process.env[envVar]) {
+    console.error(`❌ Variável de ambiente obrigatória não encontrada: ${envVar}`);
+    process.exit(1);
+  }
+});
+
+// DB_PASSWORD pode ser vazio para conexões locais sem senha
+
 const sequelize = new Sequelize(
   process.env.DB_NAME,
   process.env.DB_USER,
   process.env.DB_PASSWORD,
   {
     host: process.env.DB_HOST,
-    port: process.env.DB_PORT,
+    port: process.env.DB_PORT || 5432,
     dialect: 'postgres',
     logging: process.env.NODE_ENV === 'development' ? console.log : false,
+    pool: {
+      max: 20,
+      min: 5,
+      acquire: 30000,
+      idle: 10000
+    }
   }
 );
 
