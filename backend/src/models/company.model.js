@@ -1,4 +1,5 @@
 const { DataTypes } = require('sequelize');
+const encryptionMiddleware = require('../middleware/encryptionMiddleware');
 const EncryptionService = require('../services/encryptionService');
 
 module.exports = (sequelize) => {
@@ -33,10 +34,56 @@ module.exports = (sequelize) => {
       type: DataTypes.ENUM('ativo', 'inativo'),
       allowNull: false,
       defaultValue: 'ativo'
+    },
+    // CAMPOS DE CRIPTOGRAFIA AVANÇADA
+    name_encrypted: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      comment: 'Nome criptografado com novo sistema'
+    },
+    cnpj_encrypted: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      comment: 'CNPJ criptografado com novo sistema'
+    },
+    phone_encrypted: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      comment: 'Telefone criptografado com novo sistema'
+    },
+    address_encrypted: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      comment: 'Endereço criptografado com novo sistema'
+    },
+    email_encrypted: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      comment: 'Email criptografado com novo sistema'
+    },
+    encryption_key_version: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      defaultValue: 1,
+      comment: 'Versão da chave de criptografia utilizada'
+    },
+    encryption_enabled: {
+      type: DataTypes.BOOLEAN,
+      allowNull: true,
+      defaultValue: false,
+      comment: 'Indica se os dados estão criptografados'
+    },
+    last_encryption_update: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      comment: 'Data da última atualização de criptografia'
     }
   }, {
     timestamps: true
   });
+
+  // Aplicar hooks de criptografia avançada
+  encryptionMiddleware.applyHooks(Company, 'Company');
 
   return Company;
 };

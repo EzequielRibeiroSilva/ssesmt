@@ -1,6 +1,7 @@
 const { DataTypes } = require('sequelize');
 const bcrypt = require('bcrypt');
 const EncryptionService = require('../services/encryptionService');
+const encryptionMiddleware = require('../middleware/encryptionMiddleware');
 
 module.exports = (sequelize) => {
   const User = sequelize.define('User', {
@@ -97,6 +98,39 @@ module.exports = (sequelize) => {
       type: DataTypes.STRING,
       allowNull: true,
       comment: 'URL ou caminho da foto de perfil do usuário'
+    },
+    // CAMPOS DE CRIPTOGRAFIA AVANÇADA
+    name_encrypted: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      comment: 'Nome criptografado com novo sistema'
+    },
+    phone_encrypted: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      comment: 'Telefone criptografado com novo sistema'
+    },
+    address_encrypted: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      comment: 'Endereço criptografado com novo sistema'
+    },
+    encryption_key_version: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      defaultValue: 1,
+      comment: 'Versão da chave de criptografia utilizada'
+    },
+    encryption_enabled: {
+      type: DataTypes.BOOLEAN,
+      allowNull: true,
+      defaultValue: false,
+      comment: 'Indica se os dados estão criptografados'
+    },
+    last_encryption_update: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      comment: 'Data da última atualização de criptografia'
     }
   }, {
     timestamps: true,
@@ -117,6 +151,9 @@ module.exports = (sequelize) => {
   User.prototype.comparePassword = async function(candidatePassword) {
     return bcrypt.compare(candidatePassword, this.password);
   };
+
+  // Aplicar hooks de criptografia avançada
+  encryptionMiddleware.applyHooks(User, 'User');
 
   return User;
 };
