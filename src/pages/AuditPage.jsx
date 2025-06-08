@@ -4,12 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Calendar } from '@/components/ui/calendar';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CalendarIcon, Search, Filter, Download, Eye } from 'lucide-react';
-import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
-import { cn } from '@/lib/utils';
+import { Search, Filter, Download, Eye } from 'lucide-react';
 import api from '@/services/api';
 import { toast } from 'sonner';
 
@@ -120,7 +115,7 @@ const AuditPage = () => {
 
   // Formatar data
   const formatDate = (dateString) => {
-    return format(new Date(dateString), 'dd/MM/yyyy HH:mm', { locale: ptBR });
+    return new Date(dateString).toLocaleString('pt-BR');
   };
 
   // Obter cor do badge baseado na ação
@@ -290,33 +285,14 @@ const AuditPage = () => {
             {/* Data Inicial */}
             <div className="space-y-2">
               <label className="text-sm font-medium">Data Inicial</label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className={cn(
-                      "w-full justify-start text-left font-normal",
-                      !filters.startDate && "text-muted-foreground"
-                    )}
-                  >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {filters.startDate ? (
-                      format(filters.startDate, "dd/MM/yyyy", { locale: ptBR })
-                    ) : (
-                      "Selecionar data"
-                    )}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
-                  <Calendar
-                    mode="single"
-                    selected={filters.startDate}
-                    onSelect={(date) => setFilters(prev => ({ ...prev, startDate: date }))}
-                    initialFocus
-                    locale={ptBR}
-                  />
-                </PopoverContent>
-              </Popover>
+              <Input
+                type="date"
+                value={filters.startDate ? filters.startDate.toISOString().split('T')[0] : ''}
+                onChange={(e) => setFilters(prev => ({
+                  ...prev,
+                  startDate: e.target.value ? new Date(e.target.value) : null
+                }))}
+              />
             </div>
           </div>
 
