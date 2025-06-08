@@ -3,6 +3,7 @@ const { body } = require('express-validator');
 const epiController = require('../controllers/epi.controller');
 const { authenticate } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
+const { auditMiddleware } = require('../middleware/auditMiddleware');
 
 const router = express.Router();
 
@@ -27,18 +28,21 @@ router.post(
     body('description').notEmpty().withMessage('Description is required')
   ],
   validate,
+  auditMiddleware('EQUIPMENT_CREATE', 'EQUIPMENT'),
   epiController.createEquipment
 );
 
 router.put(
   '/equipment/:id',
   authenticate,
+  auditMiddleware('EQUIPMENT_UPDATE', 'EQUIPMENT'),
   epiController.updateEquipment
 );
 
 router.delete(
   '/equipment/:id',
   authenticate,
+  auditMiddleware('EQUIPMENT_DELETE', 'EQUIPMENT'),
   epiController.deleteEquipment
 );
 
@@ -46,6 +50,7 @@ router.delete(
 router.post(
   '/delivery',
   authenticate,
+  auditMiddleware('EPI_DELIVERY_CREATE', 'EPI_DELIVERY'),
   epiController.registerDelivery
 );
 
@@ -64,6 +69,7 @@ router.get(
 router.put(
   '/delivery/:id',
   authenticate,
+  auditMiddleware('EPI_DELIVERY_UPDATE', 'EPI_DELIVERY'),
   epiController.updateDelivery
 );
 
