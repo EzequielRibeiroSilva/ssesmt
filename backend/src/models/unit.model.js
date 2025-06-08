@@ -1,4 +1,5 @@
 const { DataTypes } = require('sequelize');
+const EncryptionService = require('../services/encryptionService');
 
 module.exports = (sequelize) => {
   const Unit = sequelize.define('Unit', {
@@ -8,9 +9,20 @@ module.exports = (sequelize) => {
       primaryKey: true
     },
     name: {
-      type: DataTypes.STRING,
+      type: DataTypes.TEXT, // Mudado para TEXT para armazenar dados criptografados
       allowNull: false,
-      comment: 'Nome da unidade (ex: Loja Centro, Filial Norte)'
+      comment: 'Nome da unidade (criptografado)',
+      set(value) {
+        if (value) {
+          this.setDataValue('name', EncryptionService.encryptField(value));
+        } else {
+          this.setDataValue('name', null);
+        }
+      },
+      get() {
+        const value = this.getDataValue('name');
+        return value ? EncryptionService.decryptField(value) : null;
+      }
     },
     cnpj: {
       type: DataTypes.STRING,
@@ -21,12 +33,34 @@ module.exports = (sequelize) => {
     address: {
       type: DataTypes.TEXT,
       allowNull: true,
-      comment: 'Endereço completo da unidade'
+      comment: 'Endereço completo da unidade (criptografado)',
+      set(value) {
+        if (value) {
+          this.setDataValue('address', EncryptionService.encryptField(value));
+        } else {
+          this.setDataValue('address', null);
+        }
+      },
+      get() {
+        const value = this.getDataValue('address');
+        return value ? EncryptionService.decryptField(value) : null;
+      }
     },
     phone: {
-      type: DataTypes.STRING,
+      type: DataTypes.TEXT, // Mudado para TEXT para armazenar dados criptografados
       allowNull: true,
-      comment: 'Telefone da unidade'
+      comment: 'Telefone da unidade (criptografado)',
+      set(value) {
+        if (value) {
+          this.setDataValue('phone', EncryptionService.encryptField(value));
+        } else {
+          this.setDataValue('phone', null);
+        }
+      },
+      get() {
+        const value = this.getDataValue('phone');
+        return value ? EncryptionService.decryptField(value) : null;
+      }
     },
     email: {
       type: DataTypes.STRING,

@@ -68,28 +68,41 @@ class AuditService {
     if (!data || typeof data !== 'object') return data;
 
     const sensitiveFields = ['password', 'token', 'secret', 'key', 'signature'];
-    const sanitized = { ...data };
+    const visited = new WeakSet(); // Proteção contra referências circulares
 
     const sanitizeObject = (obj) => {
+      // Evitar referências circulares
+      if (visited.has(obj)) {
+        return '[REFERÊNCIA_CIRCULAR]';
+      }
+      visited.add(obj);
+
+      // Criar cópia do objeto
+      const sanitized = Array.isArray(obj) ? [] : {};
+
       for (const key in obj) {
         if (obj.hasOwnProperty(key)) {
           const lowerKey = key.toLowerCase();
-          
+
           // Remover campos sensíveis
           if (sensitiveFields.some(field => lowerKey.includes(field))) {
-            obj[key] = '[DADOS_SENSÍVEIS_REMOVIDOS]';
+            sanitized[key] = '[DADOS_SENSÍVEIS_REMOVIDOS]';
           }
-          
           // Recursivamente sanitizar objetos aninhados
-          if (typeof obj[key] === 'object' && obj[key] !== null) {
-            sanitizeObject(obj[key]);
+          else if (typeof obj[key] === 'object' && obj[key] !== null) {
+            sanitized[key] = sanitizeObject(obj[key]);
+          }
+          // Copiar valores primitivos
+          else {
+            sanitized[key] = obj[key];
           }
         }
       }
+
+      return sanitized;
     };
 
-    sanitizeObject(sanitized);
-    return sanitized;
+    return sanitizeObject(data);
   }
 
   /**

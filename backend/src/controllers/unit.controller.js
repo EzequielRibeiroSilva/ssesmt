@@ -1,4 +1,5 @@
 const { Unit, Company, Employee, User } = require('../models');
+const AuditService = require('../services/auditService');
 
 // Listar todas as unidades da empresa do usuário
 exports.getAllUnits = async (req, res, next) => {
@@ -156,6 +157,18 @@ exports.createUnit = async (req, res, next) => {
       CompanyId: company.id
     });
 
+    // Log auditoria - criação de unidade
+    await AuditService.log({
+      user: req.user,
+      action: 'UNIT_CREATE',
+      resourceType: 'UNIT',
+      resourceId: newUnit.id,
+      resourceName: `${newUnit.name} (${newUnit.cnpj})`,
+      description: `Unidade "${newUnit.name}" foi criada com CNPJ ${newUnit.cnpj}`,
+      newValues: newUnit.toJSON(),
+      req
+    });
+
     return res.status(201).json({
       success: true,
       data: newUnit
@@ -212,6 +225,9 @@ exports.updateUnit = async (req, res, next) => {
       );
     }
 
+    // Capturar dados originais para auditoria
+    const originalData = unit.toJSON();
+
     // Atualizar unidade
     const updateData = {};
     if (name) updateData.name = name;
@@ -223,6 +239,19 @@ exports.updateUnit = async (req, res, next) => {
     if (isMainUnit !== undefined) updateData.isMainUnit = isMainUnit;
 
     await unit.update(updateData);
+
+    // Log auditoria - atualização de unidade
+    await AuditService.log({
+      user: req.user,
+      action: 'UNIT_UPDATE',
+      resourceType: 'UNIT',
+      resourceId: unit.id,
+      resourceName: `${unit.name} (${unit.cnpj})`,
+      description: `Unidade "${unit.name}" foi atualizada`,
+      oldValues: originalData,
+      newValues: updateData,
+      req
+    });
 
     return res.status(200).json({
       success: true,
@@ -339,8 +368,23 @@ exports.deleteUnit = async (req, res, next) => {
     // NOTE: Removed restriction about deleting the last unit
     // Users can now delete all units if needed since no default unit is created
 
+    // Capturar dados para auditoria antes da exclusão
+    const unitData = unit.toJSON();
+
     // Deletar unidade
     await unit.destroy();
+
+    // Log auditoria - exclusão de unidade
+    await AuditService.log({
+      user: req.user,
+      action: 'UNIT_DELETE',
+      resourceType: 'UNIT',
+      resourceId: unitData.id,
+      resourceName: `${unitData.name} (${unitData.cnpj})`,
+      description: `Unidade "${unitData.name}" foi excluída`,
+      oldValues: unitData,
+      req
+    });
 
     return res.status(200).json({
       success: true,

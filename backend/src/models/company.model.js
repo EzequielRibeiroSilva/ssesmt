@@ -1,4 +1,5 @@
 const { DataTypes } = require('sequelize');
+const EncryptionService = require('../services/encryptionService');
 
 module.exports = (sequelize) => {
   const Company = sequelize.define('Company', {
@@ -8,8 +9,20 @@ module.exports = (sequelize) => {
       primaryKey: true
     },
     name: {
-      type: DataTypes.STRING,
-      allowNull: false
+      type: DataTypes.TEXT, // Mudado para TEXT para armazenar dados criptografados
+      allowNull: false,
+      comment: 'Nome da empresa (criptografado)',
+      set(value) {
+        if (value) {
+          this.setDataValue('name', EncryptionService.encryptField(value));
+        } else {
+          this.setDataValue('name', null);
+        }
+      },
+      get() {
+        const value = this.getDataValue('name');
+        return value ? EncryptionService.decryptField(value) : null;
+      }
     },
     cnpj: {
       type: DataTypes.STRING,

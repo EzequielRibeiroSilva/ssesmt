@@ -1,5 +1,6 @@
 const { DataTypes } = require('sequelize');
 const bcrypt = require('bcrypt');
+const EncryptionService = require('../services/encryptionService');
 
 module.exports = (sequelize) => {
   const User = sequelize.define('User', {
@@ -45,19 +46,52 @@ module.exports = (sequelize) => {
     },
     // CAMPOS DE PERFIL DO USUÁRIO
     name: {
-      type: DataTypes.STRING,
+      type: DataTypes.TEXT, // Mudado para TEXT para armazenar dados criptografados
       allowNull: true,
-      comment: 'Nome completo do usuário'
+      comment: 'Nome completo do usuário (criptografado)',
+      set(value) {
+        if (value) {
+          this.setDataValue('name', EncryptionService.encryptField(value));
+        } else {
+          this.setDataValue('name', null);
+        }
+      },
+      get() {
+        const value = this.getDataValue('name');
+        return value ? EncryptionService.decryptField(value) : null;
+      }
     },
     phone: {
-      type: DataTypes.STRING,
+      type: DataTypes.TEXT, // Mudado para TEXT para armazenar dados criptografados
       allowNull: true,
-      comment: 'Telefone de contato do usuário'
+      comment: 'Telefone de contato do usuário (criptografado)',
+      set(value) {
+        if (value) {
+          this.setDataValue('phone', EncryptionService.encryptField(value));
+        } else {
+          this.setDataValue('phone', null);
+        }
+      },
+      get() {
+        const value = this.getDataValue('phone');
+        return value ? EncryptionService.decryptField(value) : null;
+      }
     },
     address: {
       type: DataTypes.TEXT,
       allowNull: true,
-      comment: 'Endereço completo do usuário'
+      comment: 'Endereço completo do usuário (criptografado)',
+      set(value) {
+        if (value) {
+          this.setDataValue('address', EncryptionService.encryptField(value));
+        } else {
+          this.setDataValue('address', null);
+        }
+      },
+      get() {
+        const value = this.getDataValue('address');
+        return value ? EncryptionService.decryptField(value) : null;
+      }
     },
     avatar: {
       type: DataTypes.STRING,

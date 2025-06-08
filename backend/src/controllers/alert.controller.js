@@ -1,4 +1,5 @@
 const { Alert, Employee, EquipmentDelivery, Equipment, Company, Unit } = require('../models');
+const AuditService = require('../services/auditService');
 
 // Get all alerts for the current user's company
 exports.getAllAlerts = async (req, res, next) => {
@@ -197,6 +198,9 @@ exports.updateAlertStatus = async (req, res, next) => {
       });
     }
 
+    // Capturar dados originais para auditoria
+    const originalData = alert.toJSON();
+
     // Update alert status
     await alert.update({ status });
 
@@ -207,6 +211,19 @@ exports.updateAlertStatus = async (req, res, next) => {
         { where: { id: alert.EquipmentDeliveryId } }
       );
     }
+
+    // Log auditoria - resolução de alerta
+    await AuditService.log({
+      user: req.user,
+      action: 'ALERT_RESOLVE',
+      resourceType: 'ALERT',
+      resourceId: alert.id,
+      resourceName: `Alerta: ${alert.message}`,
+      description: `Alerta foi ${status === 'resolved' ? 'resolvido' : 'atualizado'} para funcionário ${alert.Employee.name}`,
+      oldValues: originalData,
+      newValues: { status },
+      req
+    });
 
     return res.status(200).json({
       success: true,

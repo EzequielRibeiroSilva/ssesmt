@@ -1,4 +1,5 @@
 const { User, Company, Unit, Employee } = require('../models');
+const AuditService = require('../services/auditService');
 
 // Get current user profile
 exports.getProfile = async (req, res, next) => {
@@ -320,6 +321,22 @@ exports.resetPassword = async (req, res, next) => {
         individualHooks: true // Ensure password hashing hooks run
       }
     );
+
+    // Log auditoria - reset de senha pelo master
+    await AuditService.log({
+      user: req.user,
+      action: 'PASSWORD_RESET',
+      resourceType: 'USER',
+      resourceId: user.id,
+      resourceName: user.email,
+      description: `Senha resetada pelo master ${req.user.email} para usuário ${user.email}`,
+      newValues: {
+        targetUser: user.email,
+        resetBy: req.user.email,
+        timestamp: new Date()
+      },
+      req
+    });
 
     return res.status(200).json({
       success: true,

@@ -1,5 +1,6 @@
 const { Equipment, EquipmentDelivery, Employee, Company, Unit, Alert } = require('../models');
 const PDFGeneratorService = require('../services/pdfGeneratorService');
+const AuditService = require('../services/auditService');
 
 // Get all equipment
 exports.getAllEquipment = async (req, res, next) => {
@@ -337,6 +338,22 @@ exports.registerDelivery = async (req, res, next) => {
       });
     }
 
+    // Log auditoria - criação de entrega de EPI
+    await AuditService.log({
+      user: req.user,
+      action: 'EPI_DELIVERY_CREATE',
+      resourceType: 'EPI_DELIVERY',
+      resourceId: newDelivery.id,
+      resourceName: `${equipment.ca} - ${equipment.description} para ${employee.name}`,
+      description: `Entrega de EPI "${equipment.ca} - ${equipment.description}" registrada para ${employee.name}`,
+      newValues: {
+        ...newDelivery.toJSON(),
+        equipment: equipment.toJSON(),
+        employee: { id: employee.id, name: employee.name }
+      },
+      req
+    });
+
     return res.status(201).json({
       success: true,
       data: newDelivery
@@ -423,6 +440,9 @@ exports.updateDelivery = async (req, res, next) => {
       });
     }
 
+    // Capturar dados originais para auditoria
+    const originalData = delivery.toJSON();
+
     // Update delivery
     const updateData = {};
     if (returnDate) updateData.returnDate = new Date(returnDate);
@@ -437,6 +457,19 @@ exports.updateDelivery = async (req, res, next) => {
         { where: { EquipmentDeliveryId: delivery.id } }
       );
     }
+
+    // Log auditoria - atualização de entrega de EPI
+    await AuditService.log({
+      user: req.user,
+      action: 'EPI_DELIVERY_UPDATE',
+      resourceType: 'EPI_DELIVERY',
+      resourceId: delivery.id,
+      resourceName: `Entrega ID: ${delivery.id}`,
+      description: `Entrega de EPI foi atualizada${status === 'resolvido' ? ' e marcada como resolvida' : ''}`,
+      oldValues: originalData,
+      newValues: updateData,
+      req
+    });
 
     return res.status(200).json({
       success: true,
@@ -541,6 +574,24 @@ exports.downloadEmployeeEPIForm = async (req, res, next) => {
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
     res.setHeader('Content-Length', pdfBuffer.length);
+
+    // Log auditoria - geração de relatório
+    await AuditService.log({
+      user: req.user,
+      action: 'REPORT_GENERATE',
+      resourceType: 'REPORT',
+      resourceId: employee.id,
+      resourceName: `Ficha EPI - ${employee.name}`,
+      description: `Relatório PDF da ficha de EPI gerado para funcionário ${employee.name}`,
+      newValues: {
+        fileName,
+        employeeId: employee.id,
+        employeeName: employee.name,
+        deliveriesCount: deliveries.length,
+        unitName: employee.unit?.name
+      },
+      req
+    });
 
     console.log(`✅ PDF gerado e enviado: ${fileName}`);
     return res.send(pdfBuffer);

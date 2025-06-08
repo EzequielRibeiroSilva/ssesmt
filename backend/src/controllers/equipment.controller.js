@@ -1,5 +1,6 @@
 const { Equipment, Company } = require('../models');
 const { Op } = require('sequelize');
+const AuditService = require('../services/auditService');
 
 // Buscar todos os EPIs da empresa
 const getAllEquipments = async (req, res) => {
@@ -128,6 +129,18 @@ const createEquipment = async (req, res) => {
       CompanyId: company.id
     });
 
+    // Log auditoria - criação de equipamento
+    await AuditService.log({
+      user: req.user,
+      action: 'EQUIPMENT_CREATE',
+      resourceType: 'EQUIPMENT',
+      resourceId: equipment.id,
+      resourceName: `${equipment.ca} - ${equipment.description}`,
+      description: `Equipamento "${equipment.ca} - ${equipment.description}" foi criado`,
+      newValues: equipment.toJSON(),
+      req
+    });
+
     res.status(201).json({
       success: true,
       message: 'EPI cadastrado com sucesso',
@@ -199,10 +212,33 @@ const updateEquipment = async (req, res) => {
       });
     }
 
+    // Capturar dados originais para auditoria
+    const originalData = equipment.toJSON();
+
     await equipment.update({
       ca: ca.trim(),
       description: description.trim(),
       protectionType: protectionType.trim()
+    });
+
+    // Dados atualizados
+    const updatedData = {
+      ca: ca.trim(),
+      description: description.trim(),
+      protectionType: protectionType.trim()
+    };
+
+    // Log auditoria - atualização de equipamento
+    await AuditService.log({
+      user: req.user,
+      action: 'EQUIPMENT_UPDATE',
+      resourceType: 'EQUIPMENT',
+      resourceId: equipment.id,
+      resourceName: `${equipment.ca} - ${equipment.description}`,
+      description: `Equipamento "${equipment.ca} - ${equipment.description}" foi atualizado`,
+      oldValues: originalData,
+      newValues: updatedData,
+      req
     });
 
     res.json({
@@ -254,7 +290,22 @@ const deleteEquipment = async (req, res) => {
     // TODO: Verificar se o EPI está sendo usado em alguma entrega
     // antes de permitir a exclusão
 
+    // Capturar dados para auditoria antes da exclusão
+    const equipmentData = equipment.toJSON();
+
     await equipment.destroy();
+
+    // Log auditoria - exclusão de equipamento
+    await AuditService.log({
+      user: req.user,
+      action: 'EQUIPMENT_DELETE',
+      resourceType: 'EQUIPMENT',
+      resourceId: equipmentData.id,
+      resourceName: `${equipmentData.ca} - ${equipmentData.description}`,
+      description: `Equipamento "${equipmentData.ca} - ${equipmentData.description}" foi excluído`,
+      oldValues: equipmentData,
+      req
+    });
 
     res.json({
       success: true,

@@ -1,4 +1,5 @@
 const { User } = require('../models');
+const AuditService = require('../services/auditService');
 const bcrypt = require('bcrypt');
 
 // Obter dados do perfil do usuário
@@ -127,6 +128,18 @@ exports.updatePassword = async (req, res, next) => {
 
     // Atualizar senha (o hook beforeUpdate irá criptografar automaticamente)
     await user.update({ password: newPassword });
+
+    // Log auditoria - mudança de senha
+    await AuditService.log({
+      user: req.user,
+      action: 'PASSWORD_CHANGE',
+      resourceType: 'USER',
+      resourceId: user.id,
+      resourceName: user.email,
+      description: `Senha alterada pelo usuário ${user.email}`,
+      newValues: { passwordChanged: true, timestamp: new Date() },
+      req
+    });
 
     return res.status(200).json({
       success: true,
