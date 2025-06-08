@@ -5,6 +5,9 @@ const morgan = require('morgan');
 const dotenv = require('dotenv');
 const passport = require('passport');
 
+// Import rate limiting middleware
+const { apiLimiter } = require('./middleware/rateLimiting');
+
 // Load environment variables
 dotenv.config();
 
@@ -39,16 +42,36 @@ const PORT = process.env.PORT || 5000;
 app.use(helmet({
   crossOriginResourcePolicy: { policy: "cross-origin" }
 }));
-app.use(cors({
-  origin: ['http://localhost:5173', 'http://localhost:5174', 'http://localhost:5175', 'http://localhost:5176', 'http://localhost:3000'],
+// Configuração CORS segura baseada no ambiente
+const corsOptions = {
+  origin: function (origin, callback) {
+    // Permitir requisições sem origin (mobile apps, Postman, etc.)
+    if (!origin) return callback(null, true);
+
+    const allowedOrigins = process.env.NODE_ENV === 'production'
+      ? (process.env.CORS_ORIGIN || '').split(',').filter(Boolean)
+      : ['http://localhost:5173', 'http://localhost:5174', 'http://localhost:5175', 'http://localhost:5176', 'http://localhost:3000'];
+
+    if (allowedOrigins.indexOf(origin) !== -1) {
+      callback(null, true);
+    } else {
+      callback(new Error('Não permitido pelo CORS'));
+    }
+  },
   credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
-}));
+  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  optionsSuccessStatus: 200
+};
+
+app.use(cors(corsOptions));
 app.use(morgan('dev'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(passport.initialize());
+
+// Aplicar rate limiting geral para todas as rotas da API
+app.use('/api/', apiLimiter);
 
 // Servir arquivos estáticos (uploads) com headers CORS corretos
 app.use('/uploads', (req, res, next) => {
