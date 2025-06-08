@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const { User, Company } = require('../models');
+const AuditService = require('../services/auditService');
 
 // Generate tokens
 const generateTokens = (user) => {
@@ -31,6 +32,13 @@ exports.login = async (req, res, next) => {
 
     // Check if user exists
     if (!user) {
+      // Log tentativa de login com email inexistente
+      await AuditService.logLogin(
+        { id: 'unknown', email: email, companyId: null },
+        req,
+        false,
+        'Email não encontrado'
+      );
       return res.status(401).json({
         success: false,
         message: 'Invalid email or password'
@@ -39,6 +47,8 @@ exports.login = async (req, res, next) => {
 
     // Check if user is active
     if (user.status !== 'ativo') {
+      // Log tentativa de login com conta inativa
+      await AuditService.logLogin(user, req, false, 'Conta inativa');
       return res.status(401).json({
         success: false,
         message: 'User account is inactive'
@@ -48,6 +58,8 @@ exports.login = async (req, res, next) => {
     // Check password
     const isPasswordValid = await user.comparePassword(password);
     if (!isPasswordValid) {
+      // Log tentativa de login com senha incorreta
+      await AuditService.logLogin(user, req, false, 'Senha incorreta');
       return res.status(401).json({
         success: false,
         message: 'Invalid email or password'
@@ -56,6 +68,9 @@ exports.login = async (req, res, next) => {
 
     // Generate tokens
     const { accessToken, refreshToken } = generateTokens(user);
+
+    // Log login bem-sucedido
+    await AuditService.logLogin(user, req, true);
 
     // Return user data and tokens
     return res.status(200).json({
@@ -142,10 +157,24 @@ exports.refreshToken = async (req, res, next) => {
 };
 
 // Logout controller
-exports.logout = (req, res) => {
-  // Client-side should remove tokens
-  return res.status(200).json({
-    success: true,
-    message: 'Logged out successfully'
-  });
+exports.logout = async (req, res) => {
+  try {
+    // Log logout se usuário estiver autenticado
+    if (req.user) {
+      await AuditService.logLogout(req.user, req);
+    }
+
+    // Client-side should remove tokens
+    return res.status(200).json({
+      success: true,
+      message: 'Logged out successfully'
+    });
+  } catch (error) {
+    // Não quebrar logout se auditoria falhar
+    console.error('Erro ao registrar logout:', error);
+    return res.status(200).json({
+      success: true,
+      message: 'Logged out successfully'
+    });
+  }
 };

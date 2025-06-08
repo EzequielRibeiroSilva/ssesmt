@@ -1,4 +1,5 @@
 const { Employee, Company, Unit, EquipmentDelivery, sequelize } = require('../models');
+const AuditService = require('../services/auditService');
 
 // Get all employees for the current user's company
 exports.getAllEmployees = async (req, res, next) => {
@@ -174,6 +175,9 @@ exports.createEmployee = async (req, res, next) => {
       ]
     });
 
+    // Log auditoria - criação de funcionário
+    await AuditService.logEmployeeCreate(req.user, employeeWithUnit, req);
+
     return res.status(201).json({
       success: true,
       data: employeeWithUnit
@@ -191,13 +195,16 @@ exports.updateEmployee = async (req, res, next) => {
 
     // Find the employee
     const employee = await Employee.findByPk(employeeId);
-    
+
     if (!employee) {
       return res.status(404).json({
         success: false,
         message: 'Employee not found'
       });
     }
+
+    // Capturar dados originais para auditoria
+    const originalData = employee.toJSON();
 
     // Check if user is authorized to update this employee
     const company = await Company.findOne({
@@ -229,6 +236,9 @@ exports.updateEmployee = async (req, res, next) => {
       updatedBy: req.user.id,
       updatedAt: new Date()
     });
+
+    // Log auditoria - atualização de funcionário
+    await AuditService.logEmployeeUpdate(req.user, employee, originalData, updateData, req);
 
     return res.status(200).json({
       success: true,
@@ -263,7 +273,13 @@ exports.deleteEmployee = async (req, res, next) => {
       });
     }
 
+    // Capturar dados para auditoria antes da exclusão
+    const employeeData = employee.toJSON();
+
     await employee.destroy();
+
+    // Log auditoria - exclusão de funcionário
+    await AuditService.logEmployeeDelete(req.user, employeeData, req);
 
     return res.status(200).json({
       success: true,

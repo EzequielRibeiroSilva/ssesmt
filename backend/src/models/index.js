@@ -43,6 +43,7 @@ const Alert = require('./alert.model')(sequelize);
 const EmployeeHistory = require('./employeeHistory.model')(sequelize);
 const EmployeeEvent = require('./employeeEvent.model')(sequelize);
 const EnhancedSignature = require('./enhancedSignature')(sequelize, require('sequelize').DataTypes);
+const AuditLog = require('./auditLog.model')(sequelize);
 
 // Define associations
 User.hasOne(Company);
@@ -99,6 +100,16 @@ Unit.belongsTo(Company, { foreignKey: 'CompanyId', as: 'company' });
 Unit.hasMany(Employee, { foreignKey: 'UnitId', as: 'employees' });
 Employee.belongsTo(Unit, { foreignKey: 'UnitId', as: 'unit' });
 
+// Relacionamentos de Auditoria
+User.hasMany(AuditLog, { foreignKey: 'userId', as: 'auditLogs' });
+AuditLog.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+
+Company.hasMany(AuditLog, { foreignKey: 'companyId', as: 'auditLogs' });
+AuditLog.belongsTo(Company, { foreignKey: 'companyId', as: 'company' });
+
+Unit.hasMany(AuditLog, { foreignKey: 'unitId', as: 'auditLogs' });
+AuditLog.belongsTo(Unit, { foreignKey: 'unitId', as: 'unit' });
+
 // Export models and sequelize instance
 module.exports = {
   sequelize,
@@ -112,5 +123,6 @@ module.exports = {
   Alert,
   EmployeeHistory,
   EmployeeEvent,
-  EnhancedSignature
+  EnhancedSignature,
+  AuditLog
 };

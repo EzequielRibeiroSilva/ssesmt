@@ -22,7 +22,8 @@ import {
   Settings,
   BarChart3,
   Database,
-  Home
+  Home,
+  FileText
 } from 'lucide-react';
 
 const Sidebar = ({ open, setOpen }) => {
@@ -152,6 +153,12 @@ const Sidebar = ({ open, setOpen }) => {
         href: '/equipment',
         icon: HardHat,
         current: location.pathname === '/equipment'
+      },
+      {
+        name: 'Auditoria',
+        href: '/audit',
+        icon: FileText,
+        current: location.pathname === '/audit'
       }
     ];
 

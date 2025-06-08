@@ -25,6 +25,7 @@ const profileRoutes = require('./routes/profile.routes');
 const employeeEventRoutes = require('./routes/employeeEvent.routes');
 const backupRoutes = require('./routes/backup.routes');
 const dashboardRoutes = require('./routes/dashboard.routes');
+const auditRoutes = require('./routes/audit.routes');
 
 // Import database connection
 const { sequelize } = require('./models');
@@ -95,6 +96,7 @@ app.use('/api/profile', profileRoutes);
 app.use('/api/employee-events', employeeEventRoutes);
 app.use('/api/backup', backupRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/audit', auditRoutes);
 
 // Error handling middleware
 app.use((err, req, res, next) => {
