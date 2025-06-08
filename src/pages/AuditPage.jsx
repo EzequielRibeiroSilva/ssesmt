@@ -17,15 +17,15 @@ const AuditPage = () => {
     limit: 50,
     startDate: null,
     endDate: null,
-    action: '',
-    resourceType: '',
+    action: 'ALL',
+    resourceType: 'ALL',
     search: ''
   });
   const [stats, setStats] = useState(null);
 
   // Opções para filtros
   const actionOptions = [
-    { value: '', label: 'Todas as ações' },
+    { value: 'ALL', label: 'Todas as ações' },
     { value: 'LOGIN', label: 'Login' },
     { value: 'LOGOUT', label: 'Logout' },
     { value: 'EMPLOYEE_CREATE', label: 'Funcionário Criado' },
@@ -39,7 +39,7 @@ const AuditPage = () => {
   ];
 
   const resourceTypeOptions = [
-    { value: '', label: 'Todos os recursos' },
+    { value: 'ALL', label: 'Todos os recursos' },
     { value: 'EMPLOYEE', label: 'Funcionário' },
     { value: 'EQUIPMENT', label: 'Equipamento' },
     { value: 'EPI_DELIVERY', label: 'Entrega de EPI' },
@@ -53,9 +53,9 @@ const AuditPage = () => {
     try {
       setLoading(true);
       const params = new URLSearchParams();
-      
+
       Object.entries(filters).forEach(([key, value]) => {
-        if (value && value !== '') {
+        if (value && value !== '' && value !== 'ALL') {
           if (key === 'startDate' || key === 'endDate') {
             params.append(key, value.toISOString());
           } else {
@@ -65,7 +65,7 @@ const AuditPage = () => {
       });
 
       const response = await api.get(`/audit/logs?${params.toString()}`);
-      
+
       if (response.data.success) {
         setAuditLogs(response.data.data);
         setPagination(response.data.pagination);
@@ -107,8 +107,8 @@ const AuditPage = () => {
       limit: 50,
       startDate: null,
       endDate: null,
-      action: '',
-      resourceType: '',
+      action: 'ALL',
+      resourceType: 'ALL',
       search: ''
     });
   };
