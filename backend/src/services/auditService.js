@@ -57,8 +57,8 @@ class AuditService {
       const auditLog = await AuditLog.create(auditData);
 
       // Invalidar cache de auditoria para a empresa
-      if (companyId) {
-        await cacheService.invalidateAuditCache(companyId);
+      if (auditData.companyId) {
+        await cacheService.invalidateAuditCache(auditData.companyId);
       }
 
       // Análise de segurança para ações críticas
@@ -67,7 +67,7 @@ class AuditService {
           const securityAnalysis = await SecurityService.performSecurityAnalysis(
             user.id,
             user.email,
-            ipAddress,
+            auditData.ipAddress,
             action
           );
 

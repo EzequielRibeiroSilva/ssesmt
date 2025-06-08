@@ -92,13 +92,13 @@ const authValidation = {
       .normalizeEmail()
       .isLength({ max: 255 })
       .withMessage('Email deve ter no máximo 255 caracteres'),
-    
+
     body('password')
-      .isLength({ min: 6, max: 128 })
-      .withMessage('Senha deve ter entre 6 e 128 caracteres')
-      .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/)
-      .withMessage('Senha deve conter pelo menos: 1 letra minúscula, 1 maiúscula e 1 número'),
-    
+      .isLength({ min: 1, max: 128 })
+      .withMessage('Senha deve ter entre 1 e 128 caracteres')
+      .notEmpty()
+      .withMessage('Senha é obrigatória'),
+
     validate
   ],
 

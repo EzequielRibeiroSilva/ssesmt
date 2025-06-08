@@ -155,6 +155,11 @@ const userTypeLimiter = (req, res, next) => {
  * Middleware para detectar comportamento suspeito
  */
 const suspiciousActivityDetector = (req, res, next) => {
+  // Pular detecção em desenvolvimento
+  if (process.env.NODE_ENV === 'development') {
+    return next();
+  }
+
   const userAgent = req.get('User-Agent') || '';
   const ip = req.ip || req.connection.remoteAddress;
 
