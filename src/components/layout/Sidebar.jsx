@@ -186,16 +186,14 @@ const Sidebar = ({ open, setOpen }) => {
     <>
       {/* Desktop Sidebar */}
       <div className="hidden lg:flex lg:w-64 lg:flex-col lg:h-full">
-        <div className="flex flex-col flex-grow bg-card border-r border-border pt-5 pb-4 overflow-y-auto">
+        <div className="flex flex-col flex-grow border-r border-border pt-5 pb-4 overflow-y-auto" style={{ backgroundColor: '#ECF5EA' }}>
           {/* Logo e Informações da Empresa */}
           <div className="flex-shrink-0 px-4">
             <div className="flex items-center mb-4">
-              <div className="flex items-center justify-center w-10 h-10 bg-primary rounded-lg">
-                <Shield className="w-6 h-6 text-primary-foreground" />
-              </div>
-              <div className="ml-3">
-                <h1 className="text-xl font-bold text-foreground">SSESMT</h1>
-                <p className="text-xs text-muted-foreground">Segurança do Trabalho</p>
+              
+              <div className="">
+                <h1 className="text-xl font-bold text-[#1F4842]">SSESMT</h1>
+                <p className="text-xs text-[#1F4842]">Segurança do Trabalho</p>
               </div>
             </div>
 
@@ -241,7 +239,7 @@ const Sidebar = ({ open, setOpen }) => {
                   </div>
                 ) : (
                   <div>
-                    <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    <label className="text-xs font-medium text-muted-foreground text-[#1F4842] uppercase tracking-wider">
                       Unidade Selecionada
                     </label>
                     <Select value={selectedUnit?.id || ''} onValueChange={handleUnitChange}>
@@ -317,9 +315,10 @@ const Sidebar = ({ open, setOpen }) => {
                         className={cn(
                           "group flex items-center justify-between px-3 py-2 text-sm font-medium rounded-md transition-colors",
                           item.current
-                            ? "bg-primary text-primary-foreground"
+                            ? ""
                             : "text-muted-foreground hover:text-foreground hover:bg-muted"
                         )}
+                        style={item.current ? { backgroundColor: '#DCFCE7', color: '#34A149' } : {}}
                       >
                         <div className="flex items-center">
                           <Icon className="mr-3 h-5 w-5 flex-shrink-0" />
@@ -359,11 +358,12 @@ const Sidebar = ({ open, setOpen }) => {
                       key={item.name}
                       to={item.href}
                       className={cn(
-                        "group flex items-center justify-between px-3 py-2 text-sm font-medium rounded-md transition-colors",
+                        "group flex items-center justify-between px-3 py-2 text-sm font-medium rounded-full transition-colors",
                         item.current
-                          ? "bg-primary text-primary-foreground"
+                          ? ""
                           : "text-muted-foreground hover:text-foreground hover:bg-muted"
                       )}
+                      style={item.current ? { backgroundColor: '#BCF49E', color: '#484D53' } : {}}
                     >
                       <div className="flex items-center">
                         <Icon className="mr-3 h-5 w-5 flex-shrink-0" />
@@ -439,9 +439,10 @@ const Sidebar = ({ open, setOpen }) => {
 
       {/* Mobile Sidebar */}
       <div className={cn(
-        "lg:hidden fixed inset-y-0 left-0 z-50 w-64 bg-card border-r border-border transform transition-transform duration-300 ease-in-out",
+        "lg:hidden fixed inset-y-0 left-0 z-50 w-64 border-r border-border transform transition-transform duration-300 ease-in-out",
         open ? "translate-x-0" : "-translate-x-full"
-      )}>
+      )}
+      style={{ backgroundColor: '#ECF5EA' }}>
         <div className="flex flex-col h-full pt-5 pb-4 overflow-y-auto">
           {/* Mobile Header */}
           <div className="flex-shrink-0 px-4">
@@ -584,9 +585,10 @@ const Sidebar = ({ open, setOpen }) => {
                         className={cn(
                           "group flex items-center justify-between px-3 py-2 text-sm font-medium rounded-md transition-colors",
                           item.current
-                            ? "bg-primary text-primary-foreground"
+                            ? ""
                             : "text-muted-foreground hover:text-foreground hover:bg-muted"
                         )}
+                        style={item.current ? { backgroundColor: '#DCFCE7', color: '#34A149' } : {}}
                       >
                         <div className="flex items-center">
                           <Icon className="mr-3 h-5 w-5 flex-shrink-0" />
@@ -629,9 +631,10 @@ const Sidebar = ({ open, setOpen }) => {
                       className={cn(
                         "group flex items-center justify-between px-3 py-2 text-sm font-medium rounded-md transition-colors",
                         item.current
-                          ? "bg-primary text-primary-foreground"
+                          ? ""
                           : "text-muted-foreground hover:text-foreground hover:bg-muted"
                       )}
+                      style={item.current ? { backgroundColor: '#DCFCE7', color: '#34A149' } : {}}
                     >
                       <div className="flex items-center">
                         <Icon className="mr-3 h-5 w-5 flex-shrink-0" />
@@ -700,7 +703,7 @@ const Sidebar = ({ open, setOpen }) => {
                   className="text-primary hover:text-primary/80 hover:bg-primary/10 ml-2"
                   title="Sair"
                 >
-                  <LogOut className="h-4 w-4" />
+                  <LogOut className="h-4 w-4 " />
                 </Button>
               </div>
             </div>

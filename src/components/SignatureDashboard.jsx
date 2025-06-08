@@ -175,7 +175,7 @@ const SignatureDashboard = ({ className = '' }) => {
           <button
             onClick={loadDashboardData}
             disabled={loading}
-            className="flex items-center px-3 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
+            className="flex items-center px-3 py-2 bg-[#1F4842] text-white rounded hover:bg-blue-700 disabled:opacity-50"
           >
             <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
             Atualizar
