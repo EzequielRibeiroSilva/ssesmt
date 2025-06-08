@@ -1,8 +1,8 @@
 const express = require('express');
-const { body } = require('express-validator');
 const epiController = require('../controllers/epi.controller');
 const { authenticate } = require('../middleware/auth');
-const { validate } = require('../middleware/validate');
+const { epiDeliveryValidation, equipmentValidation, sanitizeInput, queryValidation } = require('../middleware/validation');
+const { criticalLimiter, apiLimiter } = require('../middleware/rateLimiting');
 const { auditMiddleware } = require('../middleware/auditMiddleware');
 
 const router = express.Router();
@@ -11,23 +11,25 @@ const router = express.Router();
 router.get(
   '/equipment',
   authenticate,
+  apiLimiter,
+  sanitizeInput,
   epiController.getAllEquipment
 );
 
 router.get(
   '/equipment/:id',
   authenticate,
+  apiLimiter,
+  sanitizeInput,
   epiController.getEquipmentById
 );
 
 router.post(
   '/equipment',
   authenticate,
-  [
-    body('ca').notEmpty().withMessage('CA number is required'),
-    body('description').notEmpty().withMessage('Description is required')
-  ],
-  validate,
+  criticalLimiter,
+  sanitizeInput,
+  equipmentValidation.create,
   auditMiddleware('EQUIPMENT_CREATE', 'EQUIPMENT'),
   epiController.createEquipment
 );
@@ -35,6 +37,9 @@ router.post(
 router.put(
   '/equipment/:id',
   authenticate,
+  criticalLimiter,
+  sanitizeInput,
+  equipmentValidation.update,
   auditMiddleware('EQUIPMENT_UPDATE', 'EQUIPMENT'),
   epiController.updateEquipment
 );
@@ -50,6 +55,9 @@ router.delete(
 router.post(
   '/delivery',
   authenticate,
+  criticalLimiter,
+  sanitizeInput,
+  epiDeliveryValidation.create,
   auditMiddleware('EPI_DELIVERY_CREATE', 'EPI_DELIVERY'),
   epiController.registerDelivery
 );

@@ -1,8 +1,8 @@
 const express = require('express');
-const { body } = require('express-validator');
 const employeeController = require('../controllers/employee.controller');
 const { authenticate } = require('../middleware/auth');
-const { validate } = require('../middleware/validate');
+const { employeeValidation, sanitizeInput, queryValidation } = require('../middleware/validation');
+const { criticalLimiter, apiLimiter } = require('../middleware/rateLimiting');
 
 const router = express.Router();
 
@@ -10,6 +10,9 @@ const router = express.Router();
 router.get(
   '/',
   authenticate,
+  apiLimiter,
+  sanitizeInput,
+  queryValidation.pagination,
   employeeController.getAllEmployees
 );
 
@@ -24,15 +27,9 @@ router.get(
 router.post(
   '/',
   authenticate,
-  [
-    body('name').notEmpty().withMessage('Name is required'),
-    body('matricula').notEmpty().withMessage('Matricula is required'),
-    body('setor').notEmpty().withMessage('Setor is required'),
-    body('funcao').notEmpty().withMessage('Funcao is required'),
-    body('admissao').isISO8601().withMessage('Admissao must be a valid date'),
-    body('status').optional().isIn(['ativo', 'afastado', 'desligado']).withMessage('Status must be ativo, afastado, or desligado')
-  ],
-  validate,
+  criticalLimiter,
+  sanitizeInput,
+  employeeValidation.create,
   employeeController.createEmployee
 );
 
@@ -40,15 +37,9 @@ router.post(
 router.put(
   '/:id',
   authenticate,
-  [
-    body('name').optional().notEmpty().withMessage('Name cannot be empty'),
-    body('matricula').optional().notEmpty().withMessage('Matricula cannot be empty'),
-    body('setor').optional().notEmpty().withMessage('Setor cannot be empty'),
-    body('funcao').optional().notEmpty().withMessage('Funcao cannot be empty'),
-    body('admissao').optional().isISO8601().withMessage('Admissao must be a valid date'),
-    body('status').optional().isIn(['ativo', 'afastado', 'desligado']).withMessage('Status must be ativo, afastado, or desligado')
-  ],
-  validate,
+  criticalLimiter,
+  sanitizeInput,
+  employeeValidation.update,
   employeeController.updateEmployee
 );
 
@@ -56,6 +47,9 @@ router.put(
 router.delete(
   '/:id',
   authenticate,
+  criticalLimiter,
+  sanitizeInput,
+  employeeValidation.delete,
   employeeController.deleteEmployee
 );
 

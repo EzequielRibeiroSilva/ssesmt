@@ -65,11 +65,45 @@ const corsOptions = {
   optionsSuccessStatus: 200
 };
 
+// Middleware de segurança
+const { sanitizeInput } = require('./middleware/validation');
+const { suspiciousActivityDetector } = require('./middleware/rateLimiting');
+
 app.use(cors(corsOptions));
 app.use(morgan('dev'));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+
+// Configurar express para confiar em proxies (para obter IP real)
+app.set('trust proxy', 1);
+
+// Middleware de segurança global
+app.use(suspiciousActivityDetector);
+
+app.use(express.json({
+  limit: '10mb',
+  verify: (req, res, buf) => {
+    // Verificar se o JSON é válido
+    try {
+      JSON.parse(buf);
+    } catch (e) {
+      res.status(400).json({
+        success: false,
+        message: 'JSON inválido'
+      });
+      return;
+    }
+  }
+}));
+
+app.use(express.urlencoded({
+  extended: true,
+  limit: '10mb',
+  parameterLimit: 100 // Limitar número de parâmetros
+}));
+
 app.use(passport.initialize());
+
+// Sanitização global de entrada
+app.use(sanitizeInput);
 
 // Aplicar rate limiting geral para todas as rotas da API
 app.use('/api/', apiLimiter);
@@ -100,10 +134,55 @@ app.use('/api/audit', auditRoutes);
 
 // Error handling middleware
 app.use((err, req, res, next) => {
-  console.error(err.stack);
+  console.error('🚨 Erro capturado:', {
+    message: err.message,
+    stack: process.env.NODE_ENV === 'development' ? err.stack : undefined,
+    url: req.url,
+    method: req.method,
+    ip: req.ip,
+    userAgent: req.get('User-Agent')
+  });
+
+  // Erro de validação
+  if (err.name === 'ValidationError') {
+    return res.status(400).json({
+      success: false,
+      message: 'Dados de entrada inválidos',
+      errors: err.errors
+    });
+  }
+
+  // Erro de rate limiting
+  if (err.status === 429) {
+    return res.status(429).json({
+      success: false,
+      message: 'Muitas requisições. Tente novamente mais tarde.',
+      retryAfter: err.retryAfter
+    });
+  }
+
+  // Erro de JSON malformado
+  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+    return res.status(400).json({
+      success: false,
+      message: 'JSON inválido'
+    });
+  }
+
+  // Erro de payload muito grande
+  if (err.code === 'LIMIT_FILE_SIZE' || err.type === 'entity.too.large') {
+    return res.status(413).json({
+      success: false,
+      message: 'Arquivo ou dados muito grandes'
+    });
+  }
+
+  // Erro padrão
   res.status(err.statusCode || 500).json({
     success: false,
-    message: err.message || 'Internal Server Error',
+    message: process.env.NODE_ENV === 'production'
+      ? 'Erro interno do servidor'
+      : err.message || 'Internal Server Error',
   });
 });
 
