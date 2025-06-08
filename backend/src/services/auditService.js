@@ -1,4 +1,6 @@
 const { AuditLog } = require('../models');
+const cacheService = require('./cacheService');
+const SecurityService = require('./securityService');
 
 class AuditService {
   /**
@@ -53,6 +55,36 @@ class AuditService {
       };
 
       const auditLog = await AuditLog.create(auditData);
+
+      // Invalidar cache de auditoria para a empresa
+      if (companyId) {
+        await cacheService.invalidateAuditCache(companyId);
+      }
+
+      // Análise de segurança para ações críticas
+      if (this.isCriticalAction(action)) {
+        try {
+          const securityAnalysis = await SecurityService.performSecurityAnalysis(
+            user.id,
+            user.email,
+            ipAddress,
+            action
+          );
+
+          // Log de segurança se risco alto
+          if (securityAnalysis.overallRisk === 'HIGH' || securityAnalysis.overallRisk === 'CRITICAL') {
+            console.warn(`🚨 ATIVIDADE SUSPEITA DETECTADA:`, {
+              user: user.email,
+              action,
+              risk: securityAnalysis.overallRisk,
+              details: securityAnalysis
+            });
+          }
+        } catch (securityError) {
+          console.error('Erro na análise de segurança:', securityError);
+        }
+      }
+
       return auditLog;
     } catch (error) {
       // Se falhar ao criar log de auditoria, registrar no console mas não quebrar a aplicação
@@ -109,10 +141,25 @@ class AuditService {
    * Extrai o IP real do cliente considerando proxies
    */
   static getClientIP(req) {
-    return req.ip || 
-           req.connection?.remoteAddress || 
+    return req.ip ||
+           req.connection?.remoteAddress ||
            req.socket?.remoteAddress ||
            (req.connection?.socket ? req.connection.socket.remoteAddress : null);
+  }
+
+  /**
+   * Verificar se é uma ação crítica que requer análise de segurança
+   */
+  static isCriticalAction(action) {
+    const criticalActions = [
+      'LOGIN',
+      'EMPLOYEE_DELETE',
+      'EQUIPMENT_DELETE',
+      'UNIT_DELETE',
+      'PASSWORD_CHANGE',
+      'PASSWORD_RESET'
+    ];
+    return criticalActions.includes(action);
   }
 
   /**

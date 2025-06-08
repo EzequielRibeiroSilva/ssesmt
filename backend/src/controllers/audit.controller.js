@@ -1,5 +1,6 @@
 const { AuditLog, User, Company, Unit } = require('../models');
 const { Op } = require('sequelize');
+const cacheService = require('../services/cacheService');
 
 // Obter logs de auditoria com filtros
 exports.getAuditLogs = async (req, res, next) => {
@@ -14,6 +15,11 @@ exports.getAuditLogs = async (req, res, next) => {
       userId,
       search
     } = req.query;
+
+    // Debug: Log dos filtros recebidos
+    console.log('🔍 Filtros de auditoria recebidos:', {
+      page, limit, startDate, endDate, action, resourceType, userId, search
+    });
 
     // Encontrar a empresa do usuário
     const company = await Company.findOne({
@@ -36,20 +42,24 @@ exports.getAuditLogs = async (req, res, next) => {
     if (startDate || endDate) {
       whereClause.createdAt = {};
       if (startDate) {
-        whereClause.createdAt[Op.gte] = new Date(startDate);
+        const start = new Date(startDate);
+        start.setHours(0, 0, 0, 0);
+        whereClause.createdAt[Op.gte] = start;
       }
       if (endDate) {
-        whereClause.createdAt[Op.lte] = new Date(endDate);
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        whereClause.createdAt[Op.lte] = end;
       }
     }
 
     // Filtro por ação
-    if (action) {
+    if (action && action !== 'ALL') {
       whereClause.action = action;
     }
 
     // Filtro por tipo de recurso
-    if (resourceType) {
+    if (resourceType && resourceType !== 'ALL') {
       whereClause.resourceType = resourceType;
     }
 
@@ -69,6 +79,9 @@ exports.getAuditLogs = async (req, res, next) => {
 
     // Calcular offset
     const offset = (page - 1) * limit;
+
+    // Debug: Log da query construída
+    console.log('🔍 WhereClause construída:', JSON.stringify(whereClause, null, 2));
 
     // Buscar logs com informações do usuário
     const { count, rows: auditLogs } = await AuditLog.findAndCountAll({
@@ -136,6 +149,19 @@ exports.getAuditStats = async (req, res, next) => {
       return res.status(404).json({
         success: false,
         message: 'Empresa não encontrada para este usuário'
+      });
+    }
+
+    // Verificar cache primeiro
+    const cacheKey = cacheService.getAuditStatsKey(company.id, period);
+    const cachedStats = await cacheService.get(cacheKey);
+
+    if (cachedStats) {
+      return res.status(200).json({
+        success: true,
+        data: cachedStats,
+        cached: true,
+        period: parseInt(period)
       });
     }
 
@@ -216,32 +242,38 @@ exports.getAuditStats = async (req, res, next) => {
       limit: 5
     });
 
+    const statsData = {
+      totalActions,
+      actionsByType: actionsByType.map(item => ({
+        action: item.action,
+        count: parseInt(item.dataValues.count),
+        label: getActionLabel(item.action)
+      })),
+      actionsByUser: actionsByUser.map(item => ({
+        userEmail: item.userEmail,
+        userName: item.userName || item.userEmail,
+        count: parseInt(item.dataValues.count)
+      })),
+      actionsPerDay: last7Days,
+      recentActions: recentActions.map(log => ({
+        id: log.id,
+        action: log.action,
+        actionLabel: getActionLabel(log.action),
+        description: log.description,
+        userEmail: log.userEmail,
+        userName: log.userName,
+        createdAt: log.createdAt,
+        success: log.success
+      }))
+    };
+
+    // Salvar no cache por 5 minutos
+    await cacheService.set(cacheKey, statsData, 300);
+
     return res.status(200).json({
       success: true,
-      data: {
-        totalActions,
-        actionsByType: actionsByType.map(item => ({
-          action: item.action,
-          count: parseInt(item.dataValues.count),
-          label: getActionLabel(item.action)
-        })),
-        actionsByUser: actionsByUser.map(item => ({
-          userEmail: item.userEmail,
-          userName: item.userName || item.userEmail,
-          count: parseInt(item.dataValues.count)
-        })),
-        actionsPerDay: last7Days,
-        recentActions: recentActions.map(log => ({
-          id: log.id,
-          action: log.action,
-          actionLabel: getActionLabel(log.action),
-          description: log.description,
-          userEmail: log.userEmail,
-          userName: log.userName,
-          createdAt: log.createdAt,
-          success: log.success
-        }))
-      },
+      data: statsData,
+      cached: false,
       period: parseInt(period)
     });
   } catch (error) {

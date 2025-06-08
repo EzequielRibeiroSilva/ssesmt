@@ -146,6 +146,7 @@ module.exports = (sequelize) => {
     timestamps: true,
     updatedAt: false, // Logs de auditoria são imutáveis
     indexes: [
+      // Índices simples
       {
         fields: ['userId']
       },
@@ -166,6 +167,35 @@ module.exports = (sequelize) => {
       },
       {
         fields: ['success']
+      },
+      // Índices compostos para consultas otimizadas
+      {
+        name: 'audit_company_date_idx',
+        fields: ['companyId', 'createdAt']
+      },
+      {
+        name: 'audit_company_action_idx',
+        fields: ['companyId', 'action']
+      },
+      {
+        name: 'audit_company_resource_idx',
+        fields: ['companyId', 'resourceType']
+      },
+      {
+        name: 'audit_user_date_idx',
+        fields: ['userId', 'createdAt']
+      },
+      {
+        name: 'audit_company_success_idx',
+        fields: ['companyId', 'success']
+      },
+      {
+        name: 'audit_company_date_action_idx',
+        fields: ['companyId', 'createdAt', 'action']
+      },
+      {
+        name: 'audit_unit_date_idx',
+        fields: ['unitId', 'createdAt']
       }
     ],
     // Logs de auditoria são imutáveis
