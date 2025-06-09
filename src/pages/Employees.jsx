@@ -31,6 +31,7 @@ const Employees = () => {
     status: "ativo",
     setor: "",
     funcao: "",
+    functionId: null, // Campo para função estruturada
     admissao: "",
     unitId: "", // Campo para seleção de unidade
   }); // Dados do formulário
@@ -58,6 +59,7 @@ const Employees = () => {
       status: "ativo",
       setor: "",
       funcao: "",
+      functionId: null, // Limpar função estruturada
       admissao: "",
       unitId: "", // Limpar também a unidade selecionada
     });
@@ -81,7 +83,6 @@ const Employees = () => {
       !formData.name ||
       !formData.matricula ||
       !formData.setor ||
-      !formData.funcao ||
       !formData.admissao
     ) {
       toast.error("Por favor, preencha todos os campos obrigatórios.");
@@ -106,7 +107,8 @@ const Employees = () => {
         matricula: formData.matricula,
         status: formData.status,
         setor: formData.setor,
-        funcao: formData.funcao,
+        funcao: formData.funcao || '', // Manter campo funcao para compatibilidade
+        functionId: formData.functionId, // Novo campo para função estruturada
         admissao: admissaoDate.toISOString(),
         unitId: formData.unitId || selectedUnit?.id || null, // Usar unidade do formulário ou a selecionada
       };
@@ -285,14 +287,15 @@ const Employees = () => {
                         {colaborador.matricula}
                       </TableCell>
                       <TableCell>
-                        <Badge
-                          variant={
-                            colaborador.status === 'ativo' ? 'default' :
-                            colaborador.status === 'afastado' ? 'secondary' : 'destructive'
-                          }
-                        >
-                          {colaborador.status}
-                        </Badge>
+                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                          colaborador.status === 'ativo' ? 'bg-green-100 text-green-700' :
+                          colaborador.status === 'afastado' ? 'bg-yellow-100 text-yellow-700' :
+                          'bg-red-100 text-red-700'
+                        }`}>
+                          {colaborador.status === 'ativo' ? 'Ativo' :
+                           colaborador.status === 'afastado' ? 'Afastado' :
+                           'Desligado'}
+                        </span>
                       </TableCell>
                       {isMultiUnit && (
                         <TableCell>
@@ -308,7 +311,26 @@ const Employees = () => {
                         </TableCell>
                       )}
                       <TableCell>{colaborador.setor}</TableCell>
-                      <TableCell>{colaborador.funcao}</TableCell>
+                      <TableCell>
+                        {colaborador.function ? (
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium">{colaborador.function.name}</span>
+                            {colaborador.function.riskLevel && (
+                              <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                colaborador.function.riskLevel === 'alto' ? 'bg-red-100 text-red-700' :
+                                colaborador.function.riskLevel === 'médio' ? 'bg-yellow-100 text-yellow-700' :
+                                'bg-green-100 text-green-700'
+                              }`}>
+                                {colaborador.function.riskLevel}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-gray-500 italic">
+                            {colaborador.funcao || 'Sem função definida'}
+                          </span>
+                        )}
+                      </TableCell>
                       <TableCell className="font-mono text-sm">
                         {colaborador.admissao instanceof Date
                           ? colaborador.admissao.toLocaleDateString('pt-BR')
