@@ -1,5 +1,5 @@
 // components/EditCollaboratorForm.jsx
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import PropTypes from "prop-types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import EmployeeChangeConfirmationModal from "./EmployeeChangeConfirmationModal";
 import employeeEventService from "../services/employeeEvent.service";
 import { toast } from "sonner";
+import api from "@/services/api";
 
 const EditCollaboratorForm = ({
   isOpen,
@@ -21,9 +22,32 @@ const EditCollaboratorForm = ({
   const [isConfirmationModalOpen, setIsConfirmationModalOpen] = useState(false);
   const [pendingChangeData, setPendingChangeData] = useState(null);
   const [isCreatingEvent, setIsCreatingEvent] = useState(false);
+  const [functions, setFunctions] = useState([]);
+  const [loadingFunctions, setLoadingFunctions] = useState(false);
 
   // Campos críticos que requerem confirmação
-  const criticalFields = ['status', 'setor', 'funcao'];
+  const criticalFields = ['status', 'setor', 'funcao', 'functionId'];
+
+  // Carregar funções disponíveis
+  const loadFunctions = async () => {
+    try {
+      setLoadingFunctions(true);
+      const response = await api.get('/functions');
+      setFunctions(response.data.data || []);
+    } catch (error) {
+      console.error('Erro ao carregar funções:', error);
+      setFunctions([]);
+    } finally {
+      setLoadingFunctions(false);
+    }
+  };
+
+  // Carregar funções quando o dialog abrir
+  useEffect(() => {
+    if (isOpen) {
+      loadFunctions();
+    }
+  }, [isOpen]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -161,15 +185,48 @@ const EditCollaboratorForm = ({
             />
           </div>
 
-          {/* Campo de Função */}
+          {/* Campo de Função (Select) */}
           <div className="space-y-2">
-            <Label htmlFor="funcao">Função</Label>
+            <Label htmlFor="functionId">Função</Label>
+            {loadingFunctions ? (
+              <div className="flex items-center space-x-2 py-2">
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
+                <span className="text-sm text-muted-foreground">Carregando funções...</span>
+              </div>
+            ) : (
+              <Select
+                value={formData.functionId || ""}
+                onValueChange={(value) => handleSelectChange("functionId", value)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione a função" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">Sem função específica</SelectItem>
+                  {functions.map((func) => (
+                    <SelectItem key={func.id} value={func.id}>
+                      <div className="flex items-center justify-between w-full">
+                        <span>{func.name}</span>
+                        <span className="text-xs text-muted-foreground ml-2">
+                          {func.riskLevel} risco
+                        </span>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </div>
+
+          {/* Campo de Função (texto livre - mantido para compatibilidade) */}
+          <div className="space-y-2">
+            <Label htmlFor="funcao">Função (texto livre)</Label>
             <Input
               id="funcao"
               name="funcao"
               value={formData.funcao}
               onChange={handleInputChange}
-              required
+              placeholder="Ex: Soldador, Eletricista (opcional se função selecionada acima)"
             />
           </div>
 

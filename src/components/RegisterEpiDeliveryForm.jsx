@@ -26,6 +26,9 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
   const [selectedEquipmentId, setSelectedEquipmentId] = useState("");
   const [selectedEquipment, setSelectedEquipment] = useState(null);
   const [equipmentList, setEquipmentList] = useState([]);
+  const [filteredEquipments, setFilteredEquipments] = useState([]);
+  const [showAllEquipments, setShowAllEquipments] = useState(false);
+  const [employeeFunction, setEmployeeFunction] = useState(null);
   const [tipoMovimentacao, setTipoMovimentacao] = useState("entrega");
   const [data, setData] = useState("");
   const [proximaReposicao, setProximaReposicao] = useState("");
@@ -37,24 +40,84 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
   const [enhancedSignatureData, setEnhancedSignatureData] = useState(null);
   const [deliveryId, setDeliveryId] = useState(null);
 
-  // Carregar lista de EPIs ao montar o componente
+  // Carregar EPIs filtrados por função do colaborador
   useEffect(() => {
-    const fetchEquipment = async () => {
+    const fetchEquipmentByEmployee = async () => {
+      if (!employeeId) return;
+
       try {
         setLoading(true);
-        const equipment = await getAllEquipment();
-        setEquipmentList(equipment);
-        console.log("EPIs carregados:", equipment);
+
+        // Primeiro, tentar buscar EPIs filtrados por função
+        const response = await api.get(`/functions/employee/${employeeId}/equipments`);
+        console.log("Resposta da API de EPIs por função:", response.data);
+
+        if (response.data && response.data.data) {
+          const { employee, equipments, summary } = response.data.data;
+
+          setEmployeeFunction(employee.function);
+          setEquipmentList(equipments || []);
+          setFilteredEquipments(equipments || []);
+
+          console.log("EPIs carregados para colaborador:", {
+            employee: employee.name,
+            function: employee.function?.name || 'Sem função',
+            equipmentCount: equipments?.length || 0,
+            hasFunction: summary?.hasFunction,
+            filtered: summary?.filtered
+          });
+
+          // Se não tem função ou não há EPIs filtrados, mostrar aviso
+          if (!summary?.hasFunction || equipments?.length === 0) {
+            console.log("Colaborador sem função ou sem EPIs específicos");
+          }
+        } else {
+          console.warn("Estrutura de resposta inesperada:", response.data);
+          setEquipmentList([]);
+          setFilteredEquipments([]);
+        }
       } catch (error) {
-        console.error("Erro ao carregar EPIs:", error);
-        toast.error("Erro ao carregar lista de EPIs. Tente novamente.");
+        console.error("Erro ao carregar EPIs por função:", error);
+
+        // Fallback: carregar todos os EPIs se a nova API falhar
+        try {
+          const equipment = await getAllEquipment();
+          setEquipmentList(equipment);
+          setFilteredEquipments(equipment);
+          setShowAllEquipments(true);
+          console.log("Fallback: todos os EPIs carregados");
+        } catch (fallbackError) {
+          console.error("Erro no fallback:", fallbackError);
+          toast.error("Erro ao carregar lista de equipamentos");
+          setEquipmentList([]);
+          setFilteredEquipments([]);
+        }
       } finally {
         setLoading(false);
       }
     };
 
-    fetchEquipment();
-  }, []);
+    fetchEquipmentByEmployee();
+  }, [employeeId]);
+
+  // Função para alternar entre EPIs filtrados e todos os EPIs
+  const toggleShowAllEquipments = async () => {
+    if (showAllEquipments) {
+      // Voltar para EPIs filtrados
+      setEquipmentList(filteredEquipments);
+      setShowAllEquipments(false);
+    } else {
+      // Mostrar todos os EPIs
+      try {
+        const allEquipments = await getAllEquipment();
+        setEquipmentList(allEquipments);
+        setShowAllEquipments(true);
+      } catch (error) {
+        console.error("Erro ao carregar todos os EPIs:", error);
+        toast.error("Erro ao carregar todos os EPIs");
+      }
+    }
+  };
 
   // Função para lidar com a seleção de EPI
   const handleEquipmentSelect = (equipmentId) => {
@@ -300,14 +363,50 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
         </DialogHeader>
 
         <div className="space-y-4">
+          {/* Informações da função do colaborador */}
+          {employeeFunction && (
+            <Alert>
+              <Shield className="h-4 w-4" />
+              <AlertDescription>
+                <strong>Função:</strong> {employeeFunction.name}
+                {!showAllEquipments && (
+                  <span className="text-muted-foreground"> - Mostrando EPIs específicos desta função</span>
+                )}
+              </AlertDescription>
+            </Alert>
+          )}
+
           {/* Seleção de EPI */}
           <div className="space-y-2">
-            <Label htmlFor="equipment">Selecionar EPI *</Label>
+            <div className="flex items-center justify-between">
+              <Label htmlFor="equipment">Selecionar EPI *</Label>
+              {employeeFunction && filteredEquipments.length > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={toggleShowAllEquipments}
+                >
+                  {showAllEquipments ? 'Mostrar EPIs da Função' : 'Ver Todos os EPIs'}
+                </Button>
+              )}
+            </div>
+
             {loading ? (
               <div className="flex items-center space-x-2 py-2">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 <span className="text-sm text-muted-foreground">Carregando EPIs...</span>
               </div>
+            ) : equipmentList.length === 0 ? (
+              <Alert>
+                <AlertTriangle className="h-4 w-4" />
+                <AlertDescription>
+                  {employeeFunction
+                    ? 'Nenhum EPI associado à função deste colaborador. Use o botão "Ver Todos os EPIs" para selecionar manualmente.'
+                    : 'Colaborador sem função definida. Todos os EPIs estão disponíveis.'
+                  }
+                </AlertDescription>
+              </Alert>
             ) : (
               <Select value={selectedEquipmentId} onValueChange={handleEquipmentSelect}>
                 <SelectTrigger>
@@ -316,12 +415,31 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
                 <SelectContent>
                   {equipmentList.map((equipment) => (
                     <SelectItem key={equipment.id} value={equipment.id}>
-                      {equipment.ca} - {equipment.description}
+                      <div className="flex items-center justify-between w-full">
+                        <span>{equipment.ca} - {equipment.description}</span>
+                        {equipment.mandatory && (
+                          <Badge variant="destructive" className="ml-2 text-xs">
+                            Obrigatório
+                          </Badge>
+                        )}
+                      </div>
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             )}
+
+            {/* Contador de EPIs */}
+            <div className="text-xs text-muted-foreground">
+              {equipmentList.length > 0 && (
+                <>
+                  {equipmentList.length} EPI(s) disponível(eis)
+                  {employeeFunction && !showAllEquipments && (
+                    <span> para a função {employeeFunction.name}</span>
+                  )}
+                </>
+              )}
+            </div>
           </div>
 
           {/* EPI Selecionado */}

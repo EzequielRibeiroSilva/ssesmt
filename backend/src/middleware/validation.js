@@ -345,6 +345,115 @@ const unitValidation = {
 };
 
 /**
+ * Validações para funções
+ */
+const functionValidation = {
+  create: [
+    body('name')
+      .isLength({ min: 2, max: 100 })
+      .withMessage('Nome da função deve ter entre 2 e 100 caracteres')
+      .matches(/^[a-zA-ZÀ-ÿ0-9\s\-_]+$/)
+      .withMessage('Nome da função contém caracteres inválidos'),
+
+    body('description')
+      .optional()
+      .isLength({ max: 1000 })
+      .withMessage('Descrição deve ter no máximo 1000 caracteres'),
+
+    body('riskLevel')
+      .optional()
+      .isIn(['baixo', 'médio', 'alto'])
+      .withMessage('Nível de risco deve ser: baixo, médio ou alto'),
+
+    validate
+  ],
+
+  update: [
+    param('id')
+      .isUUID()
+      .withMessage('ID da função deve ser um UUID válido'),
+
+    body('name')
+      .optional()
+      .isLength({ min: 2, max: 100 })
+      .withMessage('Nome da função deve ter entre 2 e 100 caracteres')
+      .matches(/^[a-zA-ZÀ-ÿ0-9\s\-_]+$/)
+      .withMessage('Nome da função contém caracteres inválidos'),
+
+    body('description')
+      .optional()
+      .isLength({ max: 1000 })
+      .withMessage('Descrição deve ter no máximo 1000 caracteres'),
+
+    body('riskLevel')
+      .optional()
+      .isIn(['baixo', 'médio', 'alto'])
+      .withMessage('Nível de risco deve ser: baixo, médio ou alto'),
+
+    body('isActive')
+      .optional()
+      .isBoolean()
+      .withMessage('Status ativo deve ser verdadeiro ou falso'),
+
+    validate
+  ],
+
+  linkEquipment: [
+    param('id')
+      .isUUID()
+      .withMessage('ID da função deve ser um UUID válido'),
+
+    body('equipmentId')
+      .isUUID()
+      .withMessage('ID do equipamento deve ser um UUID válido'),
+
+    body('mandatory')
+      .optional()
+      .isBoolean()
+      .withMessage('Campo obrigatório deve ser verdadeiro ou falso'),
+
+    body('priority')
+      .optional()
+      .isInt({ min: 1, max: 5 })
+      .withMessage('Prioridade deve ser um número entre 1 e 5'),
+
+    body('notes')
+      .optional()
+      .isLength({ max: 500 })
+      .withMessage('Observações devem ter no máximo 500 caracteres'),
+
+    validate
+  ],
+
+  updateEquipmentConfig: [
+    param('id')
+      .isUUID()
+      .withMessage('ID da função deve ser um UUID válido'),
+
+    param('equipmentId')
+      .isUUID()
+      .withMessage('ID do equipamento deve ser um UUID válido'),
+
+    body('mandatory')
+      .optional()
+      .isBoolean()
+      .withMessage('Campo obrigatório deve ser verdadeiro ou falso'),
+
+    body('priority')
+      .optional()
+      .isInt({ min: 1, max: 5 })
+      .withMessage('Prioridade deve ser um número entre 1 e 5'),
+
+    body('notes')
+      .optional()
+      .isLength({ max: 500 })
+      .withMessage('Observações devem ter no máximo 500 caracteres'),
+
+    validate
+  ]
+};
+
+/**
  * Validações para consultas/queries
  */
 const queryValidation = {
@@ -394,5 +503,6 @@ module.exports = {
   equipmentValidation,
   epiDeliveryValidation,
   unitValidation,
+  functionValidation,
   queryValidation
 };

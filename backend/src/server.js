@@ -132,6 +132,7 @@ app.use('/api/backup', backupRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/audit', auditRoutes);
 app.use('/api/encryption', require('./routes/encryption.routes'));
+app.use('/api/functions', require('./routes/function.routes'));
 
 // Error handling middleware
 app.use((err, req, res, next) => {

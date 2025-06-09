@@ -11,7 +11,8 @@ class EncryptionMiddleware {
       User: ['name', 'phone', 'address'],
       Employee: ['name', 'cpf', 'phone', 'address'],
       Company: ['name', 'cnpj', 'phone', 'address', 'email'],
-      Unit: ['name', 'cnpj', 'phone', 'address', 'email']
+      Unit: ['name', 'cnpj', 'phone', 'address', 'email'],
+      Function: ['name', 'description']
     };
 
     // Verificar se criptografia está habilitada

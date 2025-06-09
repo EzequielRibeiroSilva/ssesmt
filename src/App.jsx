@@ -16,6 +16,7 @@ import AdvancedSignatures from "./pages/AdvancedSignatures";
 import UserSettings from "./pages/UserSettings";
 import BackupManagement from "./pages/BackupManagement";
 import AuditPage from "./pages/AuditPage";
+import Functions from "./pages/Functions";
 import { Toaster } from "sonner";
 
 const App = () => {
@@ -44,6 +45,7 @@ const App = () => {
                 <Route path="/employees-epi-history/:id" element={<EmployeesEpiHistory />} />
                 <Route path="/alerts" element={<Alerts />} />
                 <Route path="/equipment" element={<Equipment />} />
+                <Route path="/functions" element={<Functions />} />
                 <Route path="/advanced-signatures" element={<AdvancedSignatures />} />
                 <Route path="/backup-management" element={<BackupManagement />} />
                 <Route path="/audit" element={<AuditPage />} />

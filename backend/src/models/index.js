@@ -44,6 +44,8 @@ const EmployeeHistory = require('./employeeHistory.model')(sequelize);
 const EmployeeEvent = require('./employeeEvent.model')(sequelize);
 const EnhancedSignature = require('./enhancedSignature')(sequelize, require('sequelize').DataTypes);
 const AuditLog = require('./auditLog.model')(sequelize);
+const Function = require('./function.model')(sequelize);
+const FunctionEquipment = require('./functionEquipment.model')(sequelize);
 
 // Define associations
 User.hasOne(Company);
@@ -110,6 +112,35 @@ AuditLog.belongsTo(Company, { foreignKey: 'companyId', as: 'company' });
 Unit.hasMany(AuditLog, { foreignKey: 'unitId', as: 'auditLogs' });
 AuditLog.belongsTo(Unit, { foreignKey: 'unitId', as: 'unit' });
 
+// Relacionamentos de Funções
+Company.hasMany(Function, { foreignKey: 'companyId', as: 'functions' });
+Function.belongsTo(Company, { foreignKey: 'companyId', as: 'company' });
+
+Employee.belongsTo(Function, { foreignKey: 'functionId', as: 'function' });
+Function.hasMany(Employee, { foreignKey: 'functionId', as: 'employees' });
+
+// Relacionamentos Function-Equipment (N:N)
+Function.belongsToMany(Equipment, {
+  through: FunctionEquipment,
+  foreignKey: 'functionId',
+  otherKey: 'equipmentId',
+  as: 'equipments'
+});
+
+Equipment.belongsToMany(Function, {
+  through: FunctionEquipment,
+  foreignKey: 'equipmentId',
+  otherKey: 'functionId',
+  as: 'functions'
+});
+
+// Relacionamentos diretos com FunctionEquipment
+Function.hasMany(FunctionEquipment, { foreignKey: 'functionId', as: 'functionEquipments' });
+FunctionEquipment.belongsTo(Function, { foreignKey: 'functionId', as: 'function' });
+
+Equipment.hasMany(FunctionEquipment, { foreignKey: 'equipmentId', as: 'functionEquipments' });
+FunctionEquipment.belongsTo(Equipment, { foreignKey: 'equipmentId', as: 'equipment' });
+
 // Export models and sequelize instance
 module.exports = {
   sequelize,
@@ -124,5 +155,7 @@ module.exports = {
   EmployeeHistory,
   EmployeeEvent,
   EnhancedSignature,
-  AuditLog
+  AuditLog,
+  Function,
+  FunctionEquipment
 };

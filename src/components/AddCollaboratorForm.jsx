@@ -1,10 +1,12 @@
 import PropTypes from "prop-types";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useUnit } from "@/context/UnitContext";
+import api from "@/services/api";
 
 const AddCollaboratorForm = ({
   isOpen,
@@ -15,6 +17,8 @@ const AddCollaboratorForm = ({
   clearForm,
 }) => {
   const { units, isMultiUnit } = useUnit();
+  const [functions, setFunctions] = useState([]);
+  const [loadingFunctions, setLoadingFunctions] = useState(false);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -30,6 +34,27 @@ const AddCollaboratorForm = ({
       [name]: value,
     });
   };
+
+  // Carregar funções disponíveis
+  const loadFunctions = async () => {
+    try {
+      setLoadingFunctions(true);
+      const response = await api.get('/functions');
+      setFunctions(response.data.data || []);
+    } catch (error) {
+      console.error('Erro ao carregar funções:', error);
+      setFunctions([]);
+    } finally {
+      setLoadingFunctions(false);
+    }
+  };
+
+  // Carregar funções quando o dialog abrir
+  useEffect(() => {
+    if (isOpen) {
+      loadFunctions();
+    }
+  }, [isOpen]);
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -110,13 +135,46 @@ const AddCollaboratorForm = ({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="funcao">Função</Label>
+            <Label htmlFor="functionId">Função</Label>
+            {loadingFunctions ? (
+              <div className="flex items-center space-x-2 py-2">
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
+                <span className="text-sm text-muted-foreground">Carregando funções...</span>
+              </div>
+            ) : (
+              <Select
+                value={formData.functionId || ""}
+                onValueChange={(value) => handleSelectChange("functionId", value)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione a função" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">Sem função específica</SelectItem>
+                  {functions.map((func) => (
+                    <SelectItem key={func.id} value={func.id}>
+                      <div className="flex items-center justify-between w-full">
+                        <span>{func.name}</span>
+                        <span className="text-xs text-muted-foreground ml-2">
+                          {func.riskLevel} risco
+                        </span>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </div>
+
+          {/* Campo de função livre (mantido para compatibilidade) */}
+          <div className="space-y-2">
+            <Label htmlFor="funcao">Função (texto livre)</Label>
             <Input
               id="funcao"
               name="funcao"
               value={formData.funcao}
               onChange={handleInputChange}
-              required
+              placeholder="Ex: Soldador, Eletricista (opcional se função selecionada acima)"
             />
           </div>
 
