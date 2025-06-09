@@ -169,17 +169,7 @@ const AddCollaboratorForm = ({
             )}
           </div>
 
-          {/* Campo de função livre (mantido para compatibilidade) */}
-          <div className="space-y-2">
-            <Label htmlFor="funcao">Função (texto livre)</Label>
-            <Input
-              id="funcao"
-              name="funcao"
-              value={formData.funcao}
-              onChange={handleInputChange}
-              placeholder="Ex: Soldador, Eletricista (opcional se função selecionada acima)"
-            />
-          </div>
+
 
           <div className="space-y-2">
             <Label htmlFor="admissao">Admissão</Label>
