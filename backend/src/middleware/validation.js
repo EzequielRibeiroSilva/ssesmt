@@ -150,10 +150,16 @@ const employeeValidation = {
       .withMessage('Setor contém caracteres inválidos'),
     
     body('funcao')
+      .optional({ checkFalsy: true })
       .isLength({ min: 2, max: 100 })
       .withMessage('Função deve ter entre 2 e 100 caracteres')
       .matches(/^[a-zA-ZÀ-ÿ0-9\s\-_]+$/)
       .withMessage('Função contém caracteres inválidos'),
+
+    body('functionId')
+      .optional()
+      .isUUID()
+      .withMessage('ID da função deve ser um UUID válido'),
     
     body('admissao')
       .optional()

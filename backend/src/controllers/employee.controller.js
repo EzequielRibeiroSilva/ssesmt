@@ -1,4 +1,4 @@
-const { Employee, Company, Unit, EquipmentDelivery, sequelize } = require('../models');
+const { Employee, Company, Unit, EquipmentDelivery, Function, sequelize } = require('../models');
 const AuditService = require('../services/auditService');
 
 // Get all employees for the current user's company
@@ -41,7 +41,7 @@ exports.getAllEmployees = async (req, res, next) => {
       whereClause.UnitId = unitId;
     }
 
-    // Get employees with unit information
+    // Get employees with unit and function information
     const employees = await Employee.findAll({
       where: whereClause,
       include: [
@@ -50,6 +50,12 @@ exports.getAllEmployees = async (req, res, next) => {
           as: 'unit',
           attributes: ['id', 'name', 'cnpj', 'isMainUnit'],
           required: false // LEFT JOIN para incluir employees sem unidade
+        },
+        {
+          model: Function,
+          as: 'function',
+          attributes: ['id', 'name', 'riskLevel'],
+          required: false // LEFT JOIN para incluir employees sem função
         }
       ],
       order: [['name', 'ASC']]
@@ -72,7 +78,21 @@ exports.getAllEmployees = async (req, res, next) => {
 exports.getEmployeeById = async (req, res, next) => {
   try {
     const employee = await Employee.findByPk(req.params.id, {
-      include: [{ model: Company }]
+      include: [
+        { model: Company },
+        {
+          model: Unit,
+          as: 'unit',
+          attributes: ['id', 'name', 'cnpj', 'isMainUnit'],
+          required: false
+        },
+        {
+          model: Function,
+          as: 'function',
+          attributes: ['id', 'name', 'riskLevel'],
+          required: false
+        }
+      ]
     });
 
     if (!employee) {
@@ -106,7 +126,7 @@ exports.getEmployeeById = async (req, res, next) => {
 // Create a new employee
 exports.createEmployee = async (req, res, next) => {
   try {
-    const { name, matricula, setor, funcao, admissao, status, unitId } = req.body;
+    const { name, matricula, setor, funcao, admissao, status, unitId, functionId } = req.body;
 
     // Find the company associated with the current user
     const company = await Company.findOne({
@@ -157,20 +177,27 @@ exports.createEmployee = async (req, res, next) => {
       name,
       matricula,
       setor,
-      funcao,
+      funcao: funcao || '', // Permitir string vazia para compatibilidade
       admissao,
       status: status || 'ativo',
       CompanyId: company.id,
-      UnitId: validatedUnitId
+      UnitId: validatedUnitId,
+      functionId: functionId || null // Novo campo para função estruturada
     });
 
-    // Buscar o colaborador criado com informações da unidade
+    // Buscar o colaborador criado com informações da unidade e função
     const employeeWithUnit = await Employee.findByPk(newEmployee.id, {
       include: [
         {
           model: Unit,
           as: 'unit',
           attributes: ['id', 'name', 'cnpj', 'isMainUnit']
+        },
+        {
+          model: Function,
+          as: 'function',
+          attributes: ['id', 'name', 'riskLevel'],
+          required: false
         }
       ]
     });
@@ -190,7 +217,7 @@ exports.createEmployee = async (req, res, next) => {
 // Update employee
 exports.updateEmployee = async (req, res, next) => {
   try {
-    const { name, matricula, setor, funcao, admissao, status } = req.body;
+    const { name, matricula, setor, funcao, admissao, status, functionId } = req.body;
     const employeeId = req.params.id;
 
     // Find the employee
@@ -223,9 +250,10 @@ exports.updateEmployee = async (req, res, next) => {
     if (name) updateData.name = name;
     if (matricula) updateData.matricula = matricula;
     if (setor) updateData.setor = setor;
-    if (funcao) updateData.funcao = funcao;
+    if (funcao !== undefined) updateData.funcao = funcao; // Permitir string vazia
     if (admissao) updateData.admissao = admissao;
     if (status) updateData.status = status;
+    if (functionId !== undefined) updateData.functionId = functionId; // Permitir null
 
     await employee.update(updateData);
 
