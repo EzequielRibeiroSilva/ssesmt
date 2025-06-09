@@ -52,6 +52,12 @@ module.exports = (sequelize) => {
       allowNull: true, // Opcional para manter compatibilidade durante migração
       comment: 'ID da unidade à qual o colaborador pertence'
     },
+    // NOVO CAMPO PARA SISTEMA DE FUNÇÕES
+    functionId: {
+      type: DataTypes.UUID,
+      allowNull: true, // Opcional - colaborador pode não ter função específica
+      comment: 'ID da função estruturada do colaborador'
+    },
     // CAMPOS DE CRIPTOGRAFIA AVANÇADA
     name_encrypted: {
       type: DataTypes.TEXT,
