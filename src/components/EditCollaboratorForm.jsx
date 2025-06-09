@@ -26,7 +26,7 @@ const EditCollaboratorForm = ({
   const [loadingFunctions, setLoadingFunctions] = useState(false);
 
   // Campos críticos que requerem confirmação
-  const criticalFields = ['status', 'setor', 'funcao', 'functionId'];
+  const criticalFields = ['status', 'setor', 'functionId'];
 
   // Carregar funções disponíveis
   const loadFunctions = async () => {
@@ -83,7 +83,7 @@ const EditCollaboratorForm = ({
           case 'setor':
             eventType = 'sector_change';
             break;
-          case 'funcao':
+          case 'functionId':
             eventType = 'function_change';
             break;
           default:
@@ -221,17 +221,7 @@ const EditCollaboratorForm = ({
             )}
           </div>
 
-          {/* Campo de Função (texto livre - mantido para compatibilidade) */}
-          <div className="space-y-2">
-            <Label htmlFor="funcao">Função (texto livre)</Label>
-            <Input
-              id="funcao"
-              name="funcao"
-              value={formData.funcao}
-              onChange={handleInputChange}
-              placeholder="Ex: Soldador, Eletricista (opcional se função selecionada acima)"
-            />
-          </div>
+
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={onClose}>
