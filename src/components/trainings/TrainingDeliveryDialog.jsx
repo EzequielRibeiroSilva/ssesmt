@@ -57,11 +57,11 @@ const TrainingDeliveryDialog = ({ isOpen, onClose, onSave, delivery }) => {
       }
 
       const [employeesResponse, trainingsResponse] = await Promise.all([
-        employeeService.getAll(params),
+        employeeService.getAll(selectedUnit?.id),
         trainingService.getAll(params)
       ]);
 
-      setEmployees(employeesResponse.data || []);
+      setEmployees(employeesResponse || []);
       setTrainings(trainingsResponse.data || []);
     } catch (error) {
       console.error('Erro ao carregar dados:', error);
