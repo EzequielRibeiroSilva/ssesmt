@@ -58,9 +58,12 @@ const EditCollaboratorForm = ({
   };
 
   const handleSelectChange = (name, value) => {
+    // Tratar "none" como null para functionId
+    const processedValue = (name === 'functionId' && value === 'none') ? null : value;
+
     setFormData({
       ...formData,
-      [name]: value,
+      [name]: processedValue,
     });
   };
 
@@ -195,14 +198,14 @@ const EditCollaboratorForm = ({
               </div>
             ) : (
               <Select
-                value={formData.functionId || ""}
+                value={formData.functionId || "none"}
                 onValueChange={(value) => handleSelectChange("functionId", value)}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Selecione a função" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Sem função específica</SelectItem>
+                  <SelectItem value="none">Sem função específica</SelectItem>
                   {functions.map((func) => (
                     <SelectItem key={func.id} value={func.id}>
                       <div className="flex items-center justify-between w-full">
