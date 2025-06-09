@@ -1,13 +1,17 @@
 const { Op } = require('sequelize');
-const { 
-  User, 
-  Company, 
-  Unit, 
-  Employee, 
-  Equipment, 
-  EquipmentDelivery, 
-  Alert, 
-  EmployeeEvent 
+const {
+  User,
+  Company,
+  Unit,
+  Employee,
+  Equipment,
+  EquipmentDelivery,
+  Alert,
+  EmployeeEvent,
+  // NOVOS MODELOS PARA TREINAMENTOS
+  Training,
+  TrainingDelivery,
+  TrainingAlert
 } = require('../models');
 
 // Obter estatísticas gerais da dashboard
@@ -158,18 +162,123 @@ exports.getOverviewStats = async (req, res, next) => {
       }]
     });
 
-    const complianceRate = totalEmployees > 0 
-      ? Math.round((employeesWithActiveEpis / totalEmployees) * 100) 
+    const complianceRate = totalEmployees > 0
+      ? Math.round((employeesWithActiveEpis / totalEmployees) * 100)
       : 0;
+
+    // ESTATÍSTICAS DE TREINAMENTOS
+    const totalTrainings = await Training.count({
+      where: { CompanyId: company.id, isActive: true }
+    });
+
+    const trainingDeliveriesToday = await TrainingDelivery.count({
+      include: [{
+        model: Employee,
+        as: 'employee',
+        where: employeeWhere,
+        attributes: []
+      }],
+      where: {
+        status: 'ativo',
+        createdAt: { [Op.gte]: startOfDay }
+      }
+    });
+
+    const trainingDeliveriesWeek = await TrainingDelivery.count({
+      include: [{
+        model: Employee,
+        as: 'employee',
+        where: employeeWhere,
+        attributes: []
+      }],
+      where: {
+        status: 'ativo',
+        createdAt: { [Op.gte]: startOfWeek }
+      }
+    });
+
+    const trainingDeliveriesMonth = await TrainingDelivery.count({
+      include: [{
+        model: Employee,
+        as: 'employee',
+        where: employeeWhere,
+        attributes: []
+      }],
+      where: {
+        status: 'ativo',
+        createdAt: { [Op.gte]: startOfMonth }
+      }
+    });
+
+    // Alertas de treinamento
+    const criticalTrainingAlerts = await TrainingAlert.count({
+      include: [{
+        model: Employee,
+        as: 'employee',
+        where: employeeWhere,
+        attributes: []
+      }],
+      where: {
+        status: 'pending',
+        dueDate: { [Op.lte]: new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000) }
+      }
+    });
+
+    const expiredTrainings = await TrainingAlert.count({
+      include: [{
+        model: Employee,
+        as: 'employee',
+        where: employeeWhere,
+        attributes: []
+      }],
+      where: {
+        status: 'pending',
+        dueDate: { [Op.lt]: today }
+      }
+    });
+
+    const trainingsExpiringIn7Days = await TrainingAlert.count({
+      include: [{
+        model: Employee,
+        as: 'employee',
+        where: employeeWhere,
+        attributes: []
+      }],
+      where: {
+        status: 'pending',
+        dueDate: {
+          [Op.gte]: today,
+          [Op.lte]: new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000)
+        }
+      }
+    });
+
+    const trainingsExpiringIn30Days = await TrainingAlert.count({
+      include: [{
+        model: Employee,
+        as: 'employee',
+        where: employeeWhere,
+        attributes: []
+      }],
+      where: {
+        status: 'pending',
+        dueDate: {
+          [Op.gte]: new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000),
+          [Op.lte]: new Date(today.getTime() + 30 * 24 * 60 * 60 * 1000)
+        }
+      }
+    });
 
     res.json({
       success: true,
       data: {
+        // Estatísticas de funcionários
         totalEmployees,
         activeEmployees,
         awayEmployees,
         terminatedEmployees,
         complianceRate,
+        // Estatísticas de EPIs
         totalEpis,
         deliveriesToday,
         deliveriesWeek,
@@ -177,7 +286,16 @@ exports.getOverviewStats = async (req, res, next) => {
         criticalAlerts,
         expiredEpis,
         expiringIn7Days,
-        expiringIn30Days
+        expiringIn30Days,
+        // NOVAS ESTATÍSTICAS DE TREINAMENTOS
+        totalTrainings,
+        trainingDeliveriesToday,
+        trainingDeliveriesWeek,
+        trainingDeliveriesMonth,
+        criticalTrainingAlerts,
+        expiredTrainings,
+        trainingsExpiringIn7Days,
+        trainingsExpiringIn30Days
       }
     });
 
@@ -549,7 +667,8 @@ exports.getCriticalAlerts = async (req, res, next) => {
     const today = new Date();
     const in7Days = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);
 
-    const alerts = await Alert.findAll({
+    // Buscar alertas de EPIs
+    const epiAlerts = await Alert.findAll({
       where: {
         status: 'pending',
         dueDate: { [Op.lte]: in7Days }
@@ -569,10 +688,38 @@ exports.getCriticalAlerts = async (req, res, next) => {
         }
       ],
       order: [['dueDate', 'ASC']],
-      limit: 20
+      limit: 10
     });
 
-    const totalOverdue = await Alert.count({
+    // Buscar alertas de treinamentos
+    const trainingAlerts = await TrainingAlert.findAll({
+      where: {
+        status: 'pending',
+        dueDate: { [Op.lte]: in7Days }
+      },
+      include: [
+        {
+          model: Employee,
+          as: 'employee',
+          where: employeeWhere,
+          attributes: ['id', 'name', 'matricula', 'setor', 'funcao']
+        },
+        {
+          model: TrainingDelivery,
+          as: 'trainingDelivery',
+          include: [{
+            model: Training,
+            as: 'training',
+            attributes: ['id', 'name', 'category', 'normativeReference']
+          }]
+        }
+      ],
+      order: [['dueDate', 'ASC']],
+      limit: 10
+    });
+
+    // Contar alertas de EPIs
+    const totalOverdueEpis = await Alert.count({
       include: [{
         model: Employee,
         where: employeeWhere,
@@ -584,7 +731,7 @@ exports.getCriticalAlerts = async (req, res, next) => {
       }
     });
 
-    const totalCritical = await Alert.count({
+    const totalCriticalEpis = await Alert.count({
       include: [{
         model: Employee,
         where: employeeWhere,
@@ -599,7 +746,7 @@ exports.getCriticalAlerts = async (req, res, next) => {
       }
     });
 
-    const totalUpcoming = await Alert.count({
+    const totalUpcomingEpis = await Alert.count({
       include: [{
         model: Employee,
         where: employeeWhere,
@@ -614,9 +761,56 @@ exports.getCriticalAlerts = async (req, res, next) => {
       }
     });
 
-    // Formatar alertas
-    const formattedAlerts = alerts.map(alert => ({
+    // Contar alertas de treinamentos
+    const totalOverdueTrainings = await TrainingAlert.count({
+      include: [{
+        model: Employee,
+        as: 'employee',
+        where: employeeWhere,
+        attributes: []
+      }],
+      where: {
+        status: 'pending',
+        dueDate: { [Op.lt]: today }
+      }
+    });
+
+    const totalCriticalTrainings = await TrainingAlert.count({
+      include: [{
+        model: Employee,
+        as: 'employee',
+        where: employeeWhere,
+        attributes: []
+      }],
+      where: {
+        status: 'pending',
+        dueDate: {
+          [Op.gte]: today,
+          [Op.lte]: new Date(today.getTime() + 3 * 24 * 60 * 60 * 1000)
+        }
+      }
+    });
+
+    const totalUpcomingTrainings = await TrainingAlert.count({
+      include: [{
+        model: Employee,
+        as: 'employee',
+        where: employeeWhere,
+        attributes: []
+      }],
+      where: {
+        status: 'pending',
+        dueDate: {
+          [Op.gt]: new Date(today.getTime() + 3 * 24 * 60 * 60 * 1000),
+          [Op.lte]: in7Days
+        }
+      }
+    });
+
+    // Formatar alertas de EPIs
+    const formattedEpiAlerts = epiAlerts.map(alert => ({
       id: alert.id,
+      alertType: 'epi',
       employeeId: alert.Employee.id,
       employeeName: alert.Employee.name,
       employeeMatricula: alert.Employee.matricula,
@@ -629,13 +823,53 @@ exports.getCriticalAlerts = async (req, res, next) => {
       type: alert.type
     }));
 
+    // Formatar alertas de treinamentos
+    const formattedTrainingAlerts = trainingAlerts.map(alert => ({
+      id: alert.id,
+      alertType: 'training',
+      employeeId: alert.employee.id,
+      employeeName: alert.employee.name,
+      employeeMatricula: alert.employee.matricula,
+      employeeDepartment: alert.employee.setor,
+      employeeRole: alert.employee.funcao,
+      trainingName: alert.trainingDelivery?.training?.name,
+      trainingCategory: alert.trainingDelivery?.training?.category,
+      normativeReference: alert.trainingDelivery?.training?.normativeReference,
+      dueDate: alert.dueDate,
+      message: alert.message,
+      type: alert.type,
+      priority: alert.priority
+    }));
+
+    // Combinar e ordenar todos os alertas por data
+    const allAlerts = [...formattedEpiAlerts, ...formattedTrainingAlerts]
+      .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate))
+      .slice(0, 20);
+
+    // Totais combinados
+    const totalOverdue = totalOverdueEpis + totalOverdueTrainings;
+    const totalCritical = totalCriticalEpis + totalCriticalTrainings;
+    const totalUpcoming = totalUpcomingEpis + totalUpcomingTrainings;
+
     res.json({
       success: true,
       data: {
-        alerts: formattedAlerts,
+        alerts: allAlerts,
         totalOverdue,
         totalCritical,
-        totalUpcoming
+        totalUpcoming,
+        breakdown: {
+          epis: {
+            overdue: totalOverdueEpis,
+            critical: totalCriticalEpis,
+            upcoming: totalUpcomingEpis
+          },
+          trainings: {
+            overdue: totalOverdueTrainings,
+            critical: totalCriticalTrainings,
+            upcoming: totalUpcomingTrainings
+          }
+        }
       }
     });
 

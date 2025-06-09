@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { AlertTriangle, Clock, User, HardHat, ExternalLink } from 'lucide-react';
+import { AlertTriangle, Clock, User, HardHat, ExternalLink, GraduationCap } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 const AlertsTable = ({ data }) => {
@@ -68,7 +68,7 @@ const AlertsTable = ({ data }) => {
               <span>Alertas Prioritários</span>
             </CardTitle>
             <CardDescription>
-              EPIs que requerem atenção imediata
+              EPIs e Treinamentos que requerem atenção imediata
             </CardDescription>
           </div>
           <Button 
@@ -103,7 +103,7 @@ const AlertsTable = ({ data }) => {
           <div className="text-center py-8">
             <AlertTriangle className="h-8 w-8 text-muted-foreground/50 mx-auto mb-2" />
             <p className="text-muted-foreground">Nenhum alerta crítico no momento</p>
-            <p className="text-xs text-muted-foreground mt-1">Parabéns! Todos os EPIs estão em dia.</p>
+            <p className="text-xs text-muted-foreground mt-1">Parabéns! Todos os EPIs e treinamentos estão em dia.</p>
           </div>
         ) : (
           <div className="space-y-2">
@@ -144,12 +144,22 @@ const AlertsTable = ({ data }) => {
                           </span>
                         </div>
                         <div className="flex items-center space-x-2 mt-1">
-                          <HardHat className="h-3 w-3 text-muted-foreground" />
+                          {alert.alertType === 'training' ? (
+                            <GraduationCap className="h-3 w-3 text-muted-foreground" />
+                          ) : (
+                            <HardHat className="h-3 w-3 text-muted-foreground" />
+                          )}
                           <span className="text-sm text-muted-foreground truncate">
-                            {alert.equipmentDescription || 'EPI não especificado'}
+                            {alert.alertType === 'training'
+                              ? (alert.trainingName || 'Treinamento não especificado')
+                              : (alert.equipmentDescription || 'EPI não especificado')
+                            }
                           </span>
                           <span className="text-xs text-muted-foreground">
-                            (CA: {alert.equipmentCA || 'N/A'})
+                            {alert.alertType === 'training'
+                              ? (alert.trainingCategory ? `(${alert.trainingCategory})` : '')
+                              : `(CA: ${alert.equipmentCA || 'N/A'})`
+                            }
                           </span>
                         </div>
                         <div className="text-xs text-muted-foreground mt-1">

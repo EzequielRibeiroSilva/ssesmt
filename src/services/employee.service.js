@@ -58,3 +58,15 @@ export const getEmployeeHistory = async (id) => {
     throw error.response?.data?.message || error.message || 'Failed to fetch employee history';
   }
 };
+
+// Export default para compatibilidade
+const employeeService = {
+  getAll: getAllEmployees,
+  getById: getEmployeeById,
+  create: createEmployee,
+  update: updateEmployee,
+  delete: deleteEmployee,
+  getHistory: getEmployeeHistory
+};
+
+export default employeeService;

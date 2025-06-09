@@ -1,14 +1,15 @@
 import React from 'react';
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { 
-  Users, 
-  Shield, 
-  AlertTriangle, 
+import {
+  Users,
+  Shield,
+  AlertTriangle,
   TrendingUp,
   CheckCircle,
   Clock,
-  XCircle
+  XCircle,
+  GraduationCap
 } from 'lucide-react';
 
 const OverviewCards = ({ data }) => {
@@ -26,7 +27,16 @@ const OverviewCards = ({ data }) => {
     criticalAlerts: 0,
     expiredEpis: 0,
     expiringIn7Days: 0,
-    expiringIn30Days: 0
+    expiringIn30Days: 0,
+    // NOVAS ESTATÍSTICAS DE TREINAMENTOS
+    totalTrainings: 0,
+    trainingDeliveriesToday: 0,
+    trainingDeliveriesWeek: 0,
+    trainingDeliveriesMonth: 0,
+    criticalTrainingAlerts: 0,
+    expiredTrainings: 0,
+    trainingsExpiringIn7Days: 0,
+    trainingsExpiringIn30Days: 0
   };
 
   const stats = data?.data || defaultData;
@@ -57,28 +67,29 @@ const OverviewCards = ({ data }) => {
     },
     {
       title: 'Alertas Críticos',
-      value: stats.criticalAlerts || 0,
-      subtitle: 'Requerem atenção',
+      value: (stats.criticalAlerts || 0) + (stats.criticalTrainingAlerts || 0),
+      subtitle: 'EPIs + Treinamentos',
       icon: AlertTriangle,
-      color: stats.criticalAlerts > 0 ? 'text-red-600' : 'text-green-600',
-      bgColor: stats.criticalAlerts > 0 ? 'bg-red-100' : 'bg-green-100',
+      color: ((stats.criticalAlerts || 0) + (stats.criticalTrainingAlerts || 0)) > 0 ? 'text-red-600' : 'text-green-600',
+      bgColor: ((stats.criticalAlerts || 0) + (stats.criticalTrainingAlerts || 0)) > 0 ? 'bg-red-100' : 'bg-green-100',
       details: [
-        { label: 'Vencidos', value: stats.expiredEpis || 0, color: 'text-red-600' },
-        { label: 'Vence em 7 dias', value: stats.expiringIn7Days || 0, color: 'text-orange-600' },
-        { label: 'Vence em 30 dias', value: stats.expiringIn30Days || 0, color: 'text-yellow-600' }
+        { label: 'EPIs vencidos', value: stats.expiredEpis || 0, color: 'text-red-600' },
+        { label: 'Treinamentos vencidos', value: stats.expiredTrainings || 0, color: 'text-red-600' },
+        { label: 'EPIs (7 dias)', value: stats.expiringIn7Days || 0, color: 'text-orange-600' },
+        { label: 'Treinamentos (7 dias)', value: stats.trainingsExpiringIn7Days || 0, color: 'text-orange-600' }
       ]
     },
     {
-      title: 'Entregas Recentes',
-      value: stats.deliveriesToday || 0,
-      subtitle: 'Hoje',
-      icon: TrendingUp,
+      title: 'Treinamentos',
+      value: stats.totalTrainings || 0,
+      subtitle: 'Cadastrados',
+      icon: GraduationCap,
       color: 'text-purple-600',
       bgColor: 'bg-purple-100',
       details: [
-        { label: 'Hoje', value: stats.deliveriesToday || 0, color: 'text-purple-600' },
-        { label: 'Esta semana', value: stats.deliveriesWeek || 0, color: 'text-blue-600' },
-        { label: 'Este mês', value: stats.deliveriesMonth || 0, color: 'text-gray-600' }
+        { label: 'Realizações hoje', value: stats.trainingDeliveriesToday || 0, color: 'text-purple-600' },
+        { label: 'Esta semana', value: stats.trainingDeliveriesWeek || 0, color: 'text-blue-600' },
+        { label: 'Este mês', value: stats.trainingDeliveriesMonth || 0, color: 'text-gray-600' }
       ]
     }
   ];

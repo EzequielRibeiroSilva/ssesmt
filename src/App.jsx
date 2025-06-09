@@ -17,6 +17,8 @@ import UserSettings from "./pages/UserSettings";
 import BackupManagement from "./pages/BackupManagement";
 import AuditPage from "./pages/AuditPage";
 import Functions from "./pages/Functions";
+import Trainings from "./pages/Trainings";
+import TrainingDeliveries from "./pages/TrainingDeliveries";
 import { Toaster } from "sonner";
 
 const App = () => {
@@ -46,6 +48,8 @@ const App = () => {
                 <Route path="/alerts" element={<Alerts />} />
                 <Route path="/equipment" element={<Equipment />} />
                 <Route path="/functions" element={<Functions />} />
+                <Route path="/trainings" element={<Trainings />} />
+                <Route path="/training-deliveries" element={<TrainingDeliveries />} />
                 <Route path="/advanced-signatures" element={<AdvancedSignatures />} />
                 <Route path="/backup-management" element={<BackupManagement />} />
                 <Route path="/audit" element={<AuditPage />} />

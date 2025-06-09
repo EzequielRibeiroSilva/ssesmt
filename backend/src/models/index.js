@@ -46,6 +46,11 @@ const EnhancedSignature = require('./enhancedSignature')(sequelize, require('seq
 const AuditLog = require('./auditLog.model')(sequelize);
 const Function = require('./function.model')(sequelize);
 const FunctionEquipment = require('./functionEquipment.model')(sequelize);
+// NOVOS MODELOS PARA SISTEMA DE TREINAMENTOS
+const Training = require('./training.model')(sequelize);
+const TrainingDelivery = require('./trainingDelivery.model')(sequelize);
+const TrainingAlert = require('./trainingAlert.model')(sequelize);
+const FunctionTraining = require('./functionTraining.model')(sequelize);
 
 // Define associations
 User.hasOne(Company);
@@ -141,6 +146,58 @@ FunctionEquipment.belongsTo(Function, { foreignKey: 'functionId', as: 'function'
 Equipment.hasMany(FunctionEquipment, { foreignKey: 'equipmentId', as: 'functionEquipments' });
 FunctionEquipment.belongsTo(Equipment, { foreignKey: 'equipmentId', as: 'equipment' });
 
+// NOVOS RELACIONAMENTOS PARA SISTEMA DE TREINAMENTOS
+
+// Company → Training (1:N)
+Company.hasMany(Training, { foreignKey: 'CompanyId', as: 'trainings' });
+Training.belongsTo(Company, { foreignKey: 'CompanyId', as: 'company' });
+
+// Employee → TrainingDelivery (1:N)
+Employee.hasMany(TrainingDelivery, { foreignKey: 'EmployeeId', as: 'trainingDeliveries' });
+TrainingDelivery.belongsTo(Employee, { foreignKey: 'EmployeeId', as: 'employee' });
+
+// Training → TrainingDelivery (1:N)
+Training.hasMany(TrainingDelivery, { foreignKey: 'TrainingId', as: 'deliveries' });
+TrainingDelivery.belongsTo(Training, { foreignKey: 'TrainingId', as: 'training' });
+
+// User → TrainingDelivery (1:N) - quem registrou
+User.hasMany(TrainingDelivery, { foreignKey: 'registeredBy', as: 'registeredTrainingDeliveries' });
+TrainingDelivery.belongsTo(User, { foreignKey: 'registeredBy', as: 'registeredByUser' });
+
+// Employee → TrainingAlert (1:N)
+Employee.hasMany(TrainingAlert, { foreignKey: 'EmployeeId', as: 'trainingAlerts' });
+TrainingAlert.belongsTo(Employee, { foreignKey: 'EmployeeId', as: 'employee' });
+
+// TrainingDelivery → TrainingAlert (1:N)
+TrainingDelivery.hasMany(TrainingAlert, { foreignKey: 'TrainingDeliveryId', as: 'alerts' });
+TrainingAlert.belongsTo(TrainingDelivery, { foreignKey: 'TrainingDeliveryId', as: 'trainingDelivery' });
+
+// User → TrainingAlert (1:N) - quem resolveu
+User.hasMany(TrainingAlert, { foreignKey: 'resolvedBy', as: 'resolvedTrainingAlerts' });
+TrainingAlert.belongsTo(User, { foreignKey: 'resolvedBy', as: 'resolvedByUser' });
+
+// Function ↔ Training (N:N) através de FunctionTraining
+Function.belongsToMany(Training, {
+  through: FunctionTraining,
+  foreignKey: 'functionId',
+  otherKey: 'trainingId',
+  as: 'trainings'
+});
+
+Training.belongsToMany(Function, {
+  through: FunctionTraining,
+  foreignKey: 'trainingId',
+  otherKey: 'functionId',
+  as: 'functions'
+});
+
+// Relacionamentos diretos com FunctionTraining
+Function.hasMany(FunctionTraining, { foreignKey: 'functionId', as: 'functionTrainings' });
+FunctionTraining.belongsTo(Function, { foreignKey: 'functionId', as: 'function' });
+
+Training.hasMany(FunctionTraining, { foreignKey: 'trainingId', as: 'functionTrainings' });
+FunctionTraining.belongsTo(Training, { foreignKey: 'trainingId', as: 'training' });
+
 // Export models and sequelize instance
 module.exports = {
   sequelize,
@@ -157,5 +214,10 @@ module.exports = {
   EnhancedSignature,
   AuditLog,
   Function,
-  FunctionEquipment
+  FunctionEquipment,
+  // NOVOS MODELOS DE TREINAMENTO
+  Training,
+  TrainingDelivery,
+  TrainingAlert,
+  FunctionTraining
 };

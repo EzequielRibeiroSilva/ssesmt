@@ -26,6 +26,10 @@ const employeeEventRoutes = require('./routes/employeeEvent.routes');
 const backupRoutes = require('./routes/backup.routes');
 const dashboardRoutes = require('./routes/dashboard.routes');
 const auditRoutes = require('./routes/audit.routes');
+// NOVAS ROTAS PARA SISTEMA DE TREINAMENTOS
+const trainingRoutes = require('./routes/training.routes');
+const trainingDeliveryRoutes = require('./routes/trainingDelivery.routes');
+const trainingAlertRoutes = require('./routes/trainingAlert.routes');
 
 // Import database connection
 const { sequelize } = require('./models');
@@ -133,6 +137,10 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/audit', auditRoutes);
 app.use('/api/encryption', require('./routes/encryption.routes'));
 app.use('/api/functions', require('./routes/function.routes'));
+// NOVAS ROTAS PARA SISTEMA DE TREINAMENTOS
+app.use('/api/trainings', trainingRoutes);
+app.use('/api/training-deliveries', trainingDeliveryRoutes);
+app.use('/api/training-alerts', trainingAlertRoutes);
 
 // Error handling middleware
 app.use((err, req, res, next) => {
@@ -196,6 +204,11 @@ sequelize.authenticate()
     // Iniciar serviço de backup automático
     console.log('🔒 Iniciando serviço de backup automático...');
     autoBackupService.start();
+
+    // Inicializar job de alertas de treinamento
+    console.log('🔔 Iniciando job de alertas de treinamento...');
+    const trainingAlertJob = require('./jobs/trainingAlertJob');
+    trainingAlertJob.start();
 
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);

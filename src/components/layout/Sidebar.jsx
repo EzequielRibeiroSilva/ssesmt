@@ -23,7 +23,8 @@ import {
   BarChart3,
   Database,
   Home,
-  FileText
+  FileText,
+  GraduationCap
 } from 'lucide-react';
 
 const Sidebar = ({ open, setOpen }) => {
@@ -159,6 +160,12 @@ const Sidebar = ({ open, setOpen }) => {
         href: '/functions',
         icon: Shield,
         current: location.pathname === '/functions'
+      },
+      {
+        name: 'Treinamentos',
+        href: '/trainings',
+        icon: GraduationCap,
+        current: location.pathname === '/trainings' || location.pathname.startsWith('/trainings/')
       },
       {
         name: 'Auditoria',
