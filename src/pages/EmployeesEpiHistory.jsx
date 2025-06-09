@@ -69,7 +69,7 @@ const EmployeesEpiHistory = () => {
         matricula: editFormData.matricula,
         status: editFormData.status,
         setor: editFormData.setor,
-        funcao: editFormData.funcao,
+        functionId: editFormData.functionId,
         admissao: editFormData.admissao,
       };
 
@@ -485,7 +485,24 @@ const EmployeesEpiHistory = () => {
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <span className="font-medium text-gray-700">Função: </span>
-                      <span className="text-gray-900">{employee.funcao}</span>
+                      {employee.function ? (
+                        <div className="inline-flex items-center gap-2">
+                          <span className="text-gray-900 font-medium">{employee.function.name}</span>
+                          {employee.function.riskLevel && (
+                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                              employee.function.riskLevel === 'alto' ? 'bg-red-100 text-red-700' :
+                              employee.function.riskLevel === 'médio' ? 'bg-yellow-100 text-yellow-700' :
+                              'bg-green-100 text-green-700'
+                            }`}>
+                              {employee.function.riskLevel}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-gray-500 italic">
+                          {employee.funcao || 'Sem função definida'}
+                        </span>
+                      )}
                     </div>
                     <div>
                       <span className="font-medium text-gray-700">Data de Admissão: </span>
