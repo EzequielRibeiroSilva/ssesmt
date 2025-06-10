@@ -1,0 +1,466 @@
+const crypto = require('crypto');
+const { DigitalConfirmation, Employee, Company, Unit, Equipment, Training } = require('../models');
+const emailService = require('./emailService');
+
+class ConfirmationService {
+  constructor() {
+    this.tokenLength = 32;
+    this.defaultExpirationDays = 7;
+    this.maxAttempts = 5;
+  }
+
+  /**
+   * Gerar token único para confirmação
+   */
+  generateToken() {
+    return crypto.randomBytes(this.tokenLength).toString('hex');
+  }
+
+  /**
+   * Calcular data de expiração
+   */
+  calculateExpirationDate(days = this.defaultExpirationDays) {
+    const expirationDate = new Date();
+    expirationDate.setDate(expirationDate.getDate() + days);
+    return expirationDate;
+  }
+
+  /**
+   * Criar confirmação digital para EPI
+   */
+  async createEpiConfirmation({
+    employeeId,
+    documentId, // ID da entrega de EPI
+    email,
+    companyId,
+    unitId = null,
+    expirationDays = this.defaultExpirationDays
+  }) {
+    try {
+      console.log(`📧 Criando confirmação digital de EPI para funcionário: ${employeeId}`);
+
+      // Buscar dados do funcionário
+      const employee = await Employee.findByPk(employeeId, {
+        include: [
+          { model: Company },
+          { model: Unit, as: 'unit' }
+        ]
+      });
+
+      if (!employee) {
+        throw new Error('Funcionário não encontrado');
+      }
+
+      // Buscar dados da entrega de EPI
+      const { EquipmentDelivery } = require('../models');
+      const delivery = await EquipmentDelivery.findByPk(documentId, {
+        include: [{ model: Equipment }]
+      });
+
+      if (!delivery) {
+        throw new Error('Entrega de EPI não encontrada');
+      }
+
+      // Gerar token único
+      const token = this.generateToken();
+      const expiresAt = this.calculateExpirationDate(expirationDays);
+
+      // Criar registro de confirmação
+      const confirmation = await DigitalConfirmation.create({
+        token,
+        type: 'EPI',
+        employeeId,
+        documentId,
+        email,
+        cpf: employee.cpf || '', // Será criptografado automaticamente
+        status: 'pending',
+        expiresAt,
+        CompanyId: companyId,
+        UnitId: unitId,
+        metadata: {
+          equipmentDescription: delivery.Equipment?.description,
+          deliveryDate: delivery.deliveryDate,
+          createdBy: 'system'
+        }
+      });
+
+      // Enviar email de confirmação
+      const emailResult = await emailService.sendEpiConfirmationEmail({
+        employeeEmail: email,
+        employeeName: employee.name,
+        equipmentDescription: delivery.Equipment?.description || 'EPI não especificado',
+        confirmationToken: token,
+        companyName: employee.Company?.name || 'Empresa',
+        unitName: employee.unit?.name || null
+      });
+
+      console.log('✅ Confirmação digital de EPI criada:', confirmation.id);
+
+      return {
+        success: true,
+        confirmationId: confirmation.id,
+        token,
+        expiresAt,
+        emailResult
+      };
+    } catch (error) {
+      console.error('❌ Erro ao criar confirmação de EPI:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Criar confirmação digital para treinamento
+   */
+  async createTrainingConfirmation({
+    employeeId,
+    documentId, // ID da entrega de treinamento
+    email,
+    companyId,
+    unitId = null,
+    expirationDays = this.defaultExpirationDays
+  }) {
+    try {
+      console.log(`📧 Criando confirmação digital de treinamento para funcionário: ${employeeId}`);
+
+      // Buscar dados do funcionário
+      const employee = await Employee.findByPk(employeeId, {
+        include: [
+          { model: Company },
+          { model: Unit, as: 'unit' }
+        ]
+      });
+
+      if (!employee) {
+        throw new Error('Funcionário não encontrado');
+      }
+
+      // Buscar dados da entrega de treinamento
+      const { TrainingDelivery } = require('../models');
+      const delivery = await TrainingDelivery.findByPk(documentId, {
+        include: [{ model: Training, as: 'training' }]
+      });
+
+      if (!delivery) {
+        throw new Error('Entrega de treinamento não encontrada');
+      }
+
+      // Gerar token único
+      const token = this.generateToken();
+      const expiresAt = this.calculateExpirationDate(expirationDays);
+
+      // Criar registro de confirmação
+      const confirmation = await DigitalConfirmation.create({
+        token,
+        type: 'TRAINING',
+        employeeId,
+        documentId,
+        email,
+        cpf: employee.cpf || '', // Será criptografado automaticamente
+        status: 'pending',
+        expiresAt,
+        CompanyId: companyId,
+        UnitId: unitId,
+        metadata: {
+          trainingName: delivery.training?.name,
+          trainingDate: delivery.trainingDate,
+          createdBy: 'system'
+        }
+      });
+
+      // Enviar email de confirmação
+      const emailResult = await emailService.sendTrainingConfirmationEmail({
+        employeeEmail: email,
+        employeeName: employee.name,
+        trainingName: delivery.training?.name || 'Treinamento não especificado',
+        confirmationToken: token,
+        companyName: employee.Company?.name || 'Empresa',
+        unitName: employee.unit?.name || null,
+        trainingDate: delivery.trainingDate
+      });
+
+      console.log('✅ Confirmação digital de treinamento criada:', confirmation.id);
+
+      return {
+        success: true,
+        confirmationId: confirmation.id,
+        token,
+        expiresAt,
+        emailResult
+      };
+    } catch (error) {
+      console.error('❌ Erro ao criar confirmação de treinamento:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Validar token de confirmação
+   */
+  async validateToken(token) {
+    try {
+      const confirmation = await DigitalConfirmation.findOne({
+        where: { token },
+        include: [
+          {
+            model: Employee,
+            include: [
+              { model: Company },
+              { model: Unit, as: 'unit' }
+            ]
+          }
+        ]
+      });
+
+      if (!confirmation) {
+        return {
+          valid: false,
+          error: 'Token não encontrado'
+        };
+      }
+
+      // Verificar se já foi confirmado
+      if (confirmation.status === 'confirmed') {
+        return {
+          valid: false,
+          error: 'Esta confirmação já foi processada',
+          alreadyConfirmed: true,
+          confirmedAt: confirmation.confirmedAt
+        };
+      }
+
+      // Verificar se expirou
+      if (new Date() > confirmation.expiresAt) {
+        // Marcar como expirado
+        await confirmation.update({ status: 'expired' });
+        
+        return {
+          valid: false,
+          error: 'Token expirado',
+          expired: true,
+          expiresAt: confirmation.expiresAt
+        };
+      }
+
+      // Verificar tentativas excessivas
+      if (confirmation.attemptCount >= this.maxAttempts) {
+        return {
+          valid: false,
+          error: 'Muitas tentativas. Token bloqueado.',
+          blocked: true
+        };
+      }
+
+      return {
+        valid: true,
+        confirmation: {
+          id: confirmation.id,
+          type: confirmation.type,
+          employee: {
+            id: confirmation.Employee.id,
+            name: confirmation.Employee.name,
+            matricula: confirmation.Employee.matricula
+          },
+          metadata: confirmation.metadata,
+          expiresAt: confirmation.expiresAt
+        }
+      };
+    } catch (error) {
+      console.error('❌ Erro ao validar token:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Processar confirmação
+   */
+  async processConfirmation(token, cpf, metadata = {}) {
+    try {
+      console.log(`🔍 Processando confirmação para token: ${token.substring(0, 8)}...`);
+
+      // Validar token
+      const validation = await this.validateToken(token);
+      if (!validation.valid) {
+        return validation;
+      }
+
+      const confirmation = await DigitalConfirmation.findOne({
+        where: { token },
+        include: [{ model: Employee }]
+      });
+
+      // Incrementar contador de tentativas
+      await confirmation.update({
+        attemptCount: confirmation.attemptCount + 1,
+        lastAttemptAt: new Date()
+      });
+
+      // Validar CPF
+      const employeeCpf = confirmation.cpf; // Será descriptografado automaticamente
+      if (employeeCpf !== cpf) {
+        return {
+          success: false,
+          error: 'CPF não confere com o funcionário',
+          invalidCpf: true
+        };
+      }
+
+      // Processar confirmação
+      await confirmation.update({
+        status: 'confirmed',
+        confirmedAt: new Date(),
+        ipAddress: metadata.ipAddress,
+        userAgent: metadata.userAgent,
+        confirmationData: {
+          ...metadata,
+          confirmedAt: new Date(),
+          method: 'email'
+        }
+      });
+
+      console.log('✅ Confirmação processada com sucesso:', confirmation.id);
+
+      return {
+        success: true,
+        confirmation: {
+          id: confirmation.id,
+          type: confirmation.type,
+          confirmedAt: confirmation.confirmedAt,
+          employee: {
+            name: confirmation.Employee.name,
+            matricula: confirmation.Employee.matricula
+          }
+        }
+      };
+    } catch (error) {
+      console.error('❌ Erro ao processar confirmação:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Listar confirmações pendentes
+   */
+  async getPendingConfirmations(companyId, unitId = null) {
+    try {
+      const whereClause = {
+        CompanyId: companyId,
+        status: 'pending',
+        expiresAt: {
+          [require('sequelize').Op.gt]: new Date()
+        }
+      };
+
+      if (unitId) {
+        whereClause.UnitId = unitId;
+      }
+
+      const confirmations = await DigitalConfirmation.findAll({
+        where: whereClause,
+        include: [
+          {
+            model: Employee,
+            attributes: ['id', 'name', 'matricula']
+          }
+        ],
+        order: [['createdAt', 'DESC']]
+      });
+
+      return confirmations;
+    } catch (error) {
+      console.error('❌ Erro ao buscar confirmações pendentes:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Reenviar email de confirmação
+   */
+  async resendConfirmation(confirmationId) {
+    try {
+      const confirmation = await DigitalConfirmation.findByPk(confirmationId, {
+        include: [
+          {
+            model: Employee,
+            include: [
+              { model: Company },
+              { model: Unit, as: 'unit' }
+            ]
+          }
+        ]
+      });
+
+      if (!confirmation) {
+        throw new Error('Confirmação não encontrada');
+      }
+
+      if (confirmation.status !== 'pending') {
+        throw new Error('Confirmação não está pendente');
+      }
+
+      if (new Date() > confirmation.expiresAt) {
+        throw new Error('Confirmação expirada');
+      }
+
+      // Reenviar email baseado no tipo
+      let emailResult;
+      if (confirmation.type === 'EPI') {
+        emailResult = await emailService.sendEpiConfirmationEmail({
+          employeeEmail: confirmation.email,
+          employeeName: confirmation.Employee.name,
+          equipmentDescription: confirmation.metadata?.equipmentDescription || 'EPI',
+          confirmationToken: confirmation.token,
+          companyName: confirmation.Employee.Company?.name || 'Empresa',
+          unitName: confirmation.Employee.unit?.name || null
+        });
+      } else if (confirmation.type === 'TRAINING') {
+        emailResult = await emailService.sendTrainingConfirmationEmail({
+          employeeEmail: confirmation.email,
+          employeeName: confirmation.Employee.name,
+          trainingName: confirmation.metadata?.trainingName || 'Treinamento',
+          confirmationToken: confirmation.token,
+          companyName: confirmation.Employee.Company?.name || 'Empresa',
+          unitName: confirmation.Employee.unit?.name || null,
+          trainingDate: confirmation.metadata?.trainingDate || new Date()
+        });
+      }
+
+      console.log('✅ Email de confirmação reenviado:', confirmation.id);
+
+      return {
+        success: true,
+        emailResult
+      };
+    } catch (error) {
+      console.error('❌ Erro ao reenviar confirmação:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Limpar confirmações expiradas
+   */
+  async cleanupExpiredConfirmations() {
+    try {
+      const expiredCount = await DigitalConfirmation.update(
+        { status: 'expired' },
+        {
+          where: {
+            status: 'pending',
+            expiresAt: {
+              [require('sequelize').Op.lt]: new Date()
+            }
+          }
+        }
+      );
+
+      console.log(`🧹 ${expiredCount[0]} confirmações expiradas marcadas`);
+      return expiredCount[0];
+    } catch (error) {
+      console.error('❌ Erro ao limpar confirmações expiradas:', error);
+      throw error;
+    }
+  }
+}
+
+module.exports = new ConfirmationService();

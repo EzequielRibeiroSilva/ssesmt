@@ -1,0 +1,375 @@
+const confirmationService = require('../services/confirmationService');
+const { DigitalConfirmation } = require('../models');
+const AuditService = require('../services/auditService');
+
+/**
+ * Validar token de confirmação (rota pública)
+ */
+exports.validateToken = async (req, res, next) => {
+  try {
+    const { token } = req.params;
+
+    if (!token) {
+      return res.status(400).json({
+        success: false,
+        message: 'Token é obrigatório'
+      });
+    }
+
+    const validation = await confirmationService.validateToken(token);
+
+    return res.status(200).json({
+      success: validation.valid,
+      data: validation.valid ? validation.confirmation : null,
+      error: validation.error || null,
+      meta: {
+        alreadyConfirmed: validation.alreadyConfirmed || false,
+        expired: validation.expired || false,
+        blocked: validation.blocked || false,
+        confirmedAt: validation.confirmedAt || null,
+        expiresAt: validation.expiresAt || null
+      }
+    });
+  } catch (error) {
+    console.error('❌ Erro ao validar token:', error);
+    next(error);
+  }
+};
+
+/**
+ * Processar confirmação (rota pública)
+ */
+exports.processConfirmation = async (req, res, next) => {
+  try {
+    const { token } = req.params;
+    const { cpf } = req.body;
+
+    if (!token || !cpf) {
+      return res.status(400).json({
+        success: false,
+        message: 'Token e CPF são obrigatórios'
+      });
+    }
+
+    // Limpar CPF (remover pontos e traços)
+    const cleanCpf = cpf.replace(/[^\d]/g, '');
+
+    if (cleanCpf.length !== 11) {
+      return res.status(400).json({
+        success: false,
+        message: 'CPF deve ter 11 dígitos'
+      });
+    }
+
+    // Coletar metadados da requisição
+    const metadata = {
+      ipAddress: req.ip || req.connection.remoteAddress,
+      userAgent: req.get('User-Agent'),
+      timestamp: new Date(),
+      method: 'web'
+    };
+
+    const result = await confirmationService.processConfirmation(token, cleanCpf, metadata);
+
+    if (result.success) {
+      // Log de auditoria para confirmação bem-sucedida
+      try {
+        await AuditService.log({
+          user: { 
+            id: 'public', 
+            email: 'confirmacao-digital', 
+            companyId: null 
+          },
+          action: 'DIGITAL_CONFIRMATION',
+          resourceType: 'CONFIRMATION',
+          resourceId: result.confirmation.id,
+          resourceName: `Confirmação ${result.confirmation.type}`,
+          description: `Confirmação digital processada para funcionário ${result.confirmation.employee.name} (${result.confirmation.employee.matricula})`,
+          req,
+          success: true
+        });
+      } catch (auditError) {
+        console.error('Erro no log de auditoria:', auditError);
+      }
+    }
+
+    return res.status(result.success ? 200 : 400).json(result);
+  } catch (error) {
+    console.error('❌ Erro ao processar confirmação:', error);
+    next(error);
+  }
+};
+
+/**
+ * Criar confirmação de EPI (rota privada)
+ */
+exports.createEpiConfirmation = async (req, res, next) => {
+  try {
+    const { 
+      employeeId, 
+      documentId, 
+      email, 
+      expirationDays 
+    } = req.body;
+
+    if (!employeeId || !documentId || !email) {
+      return res.status(400).json({
+        success: false,
+        message: 'employeeId, documentId e email são obrigatórios'
+      });
+    }
+
+    // Validar email
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email inválido'
+      });
+    }
+
+    const result = await confirmationService.createEpiConfirmation({
+      employeeId,
+      documentId,
+      email,
+      companyId: req.user.companyId,
+      unitId: req.body.unitId || null,
+      expirationDays: expirationDays || 7
+    });
+
+    // Log de auditoria
+    await AuditService.log({
+      user: req.user,
+      action: 'CREATE_EPI_CONFIRMATION',
+      resourceType: 'CONFIRMATION',
+      resourceId: result.confirmationId,
+      description: `Confirmação digital de EPI criada para funcionário ${employeeId}`,
+      newValues: { employeeId, documentId, email },
+      req,
+      success: result.success
+    });
+
+    return res.status(201).json({
+      success: true,
+      data: result
+    });
+  } catch (error) {
+    console.error('❌ Erro ao criar confirmação de EPI:', error);
+    next(error);
+  }
+};
+
+/**
+ * Criar confirmação de treinamento (rota privada)
+ */
+exports.createTrainingConfirmation = async (req, res, next) => {
+  try {
+    const { 
+      employeeId, 
+      documentId, 
+      email, 
+      expirationDays 
+    } = req.body;
+
+    if (!employeeId || !documentId || !email) {
+      return res.status(400).json({
+        success: false,
+        message: 'employeeId, documentId e email são obrigatórios'
+      });
+    }
+
+    // Validar email
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email inválido'
+      });
+    }
+
+    const result = await confirmationService.createTrainingConfirmation({
+      employeeId,
+      documentId,
+      email,
+      companyId: req.user.companyId,
+      unitId: req.body.unitId || null,
+      expirationDays: expirationDays || 7
+    });
+
+    // Log de auditoria
+    await AuditService.log({
+      user: req.user,
+      action: 'CREATE_TRAINING_CONFIRMATION',
+      resourceType: 'CONFIRMATION',
+      resourceId: result.confirmationId,
+      description: `Confirmação digital de treinamento criada para funcionário ${employeeId}`,
+      newValues: { employeeId, documentId, email },
+      req,
+      success: result.success
+    });
+
+    return res.status(201).json({
+      success: true,
+      data: result
+    });
+  } catch (error) {
+    console.error('❌ Erro ao criar confirmação de treinamento:', error);
+    next(error);
+  }
+};
+
+/**
+ * Listar confirmações pendentes (rota privada)
+ */
+exports.getPendingConfirmations = async (req, res, next) => {
+  try {
+    const { unitId } = req.query;
+    
+    const confirmations = await confirmationService.getPendingConfirmations(
+      req.user.companyId,
+      unitId || null
+    );
+
+    return res.status(200).json({
+      success: true,
+      count: confirmations.length,
+      data: confirmations
+    });
+  } catch (error) {
+    console.error('❌ Erro ao buscar confirmações pendentes:', error);
+    next(error);
+  }
+};
+
+/**
+ * Reenviar confirmação (rota privada)
+ */
+exports.resendConfirmation = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID da confirmação é obrigatório'
+      });
+    }
+
+    const result = await confirmationService.resendConfirmation(id);
+
+    // Log de auditoria
+    await AuditService.log({
+      user: req.user,
+      action: 'RESEND_CONFIRMATION',
+      resourceType: 'CONFIRMATION',
+      resourceId: id,
+      description: `Email de confirmação reenviado`,
+      req,
+      success: result.success
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: result
+    });
+  } catch (error) {
+    console.error('❌ Erro ao reenviar confirmação:', error);
+    next(error);
+  }
+};
+
+/**
+ * Obter estatísticas de confirmações (rota privada)
+ */
+exports.getConfirmationStats = async (req, res, next) => {
+  try {
+    const { unitId } = req.query;
+    
+    const whereClause = {
+      CompanyId: req.user.companyId
+    };
+
+    if (unitId) {
+      whereClause.UnitId = unitId;
+    }
+
+    const stats = await DigitalConfirmation.findAll({
+      where: whereClause,
+      attributes: [
+        'status',
+        'type',
+        [require('sequelize').fn('COUNT', require('sequelize').col('id')), 'count']
+      ],
+      group: ['status', 'type'],
+      raw: true
+    });
+
+    // Organizar estatísticas
+    const organized = {
+      total: 0,
+      byStatus: {
+        pending: 0,
+        confirmed: 0,
+        expired: 0,
+        failed: 0
+      },
+      byType: {
+        EPI: 0,
+        TRAINING: 0,
+        ALERT: 0,
+        AUDIT: 0
+      }
+    };
+
+    stats.forEach(stat => {
+      const count = parseInt(stat.count);
+      organized.total += count;
+      organized.byStatus[stat.status] = (organized.byStatus[stat.status] || 0) + count;
+      organized.byType[stat.type] = (organized.byType[stat.type] || 0) + count;
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: organized
+    });
+  } catch (error) {
+    console.error('❌ Erro ao buscar estatísticas:', error);
+    next(error);
+  }
+};
+
+/**
+ * Limpar confirmações expiradas (rota privada - admin)
+ */
+exports.cleanupExpired = async (req, res, next) => {
+  try {
+    // Verificar se é admin
+    if (req.user.type !== 'admin' && req.user.type !== 'master') {
+      return res.status(403).json({
+        success: false,
+        message: 'Acesso negado. Apenas administradores podem executar esta ação.'
+      });
+    }
+
+    const cleanedCount = await confirmationService.cleanupExpiredConfirmations();
+
+    // Log de auditoria
+    await AuditService.log({
+      user: req.user,
+      action: 'CLEANUP_EXPIRED_CONFIRMATIONS',
+      resourceType: 'SYSTEM',
+      description: `Limpeza de confirmações expiradas executada. ${cleanedCount} registros atualizados.`,
+      req,
+      success: true
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: `${cleanedCount} confirmações expiradas foram marcadas`,
+      data: { cleanedCount }
+    });
+  } catch (error) {
+    console.error('❌ Erro ao limpar confirmações expiradas:', error);
+    next(error);
+  }
+};
