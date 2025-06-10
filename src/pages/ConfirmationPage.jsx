@@ -18,8 +18,8 @@ const ConfirmationPage = () => {
   const [confirmation, setConfirmation] = useState(null);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(false);
-  const [cpf, setCpf] = useState('');
-  const [cpfError, setCpfError] = useState('');
+  const [matricula, setMatricula] = useState('');
+  const [matriculaError, setMatriculaError] = useState('');
 
   // Validar token ao carregar a página
   useEffect(() => {
@@ -81,31 +81,19 @@ const ConfirmationPage = () => {
   };
 
   /**
-   * Formatar CPF
+   * Validar matrícula
    */
-  const formatCpf = (value) => {
-    const numbers = value.replace(/\D/g, '');
-    if (numbers.length <= 11) {
-      return numbers.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
-    }
-    return value;
-  };
+  const validateMatricula = (matricula) => {
+    const cleaned = matricula.trim();
 
-  /**
-   * Validar CPF
-   */
-  const validateCpf = (cpf) => {
-    const numbers = cpf.replace(/\D/g, '');
-    
-    if (numbers.length !== 11) {
-      return 'CPF deve ter 11 dígitos';
+    if (!cleaned) {
+      return 'Matrícula é obrigatória';
     }
-    
-    // Verificar se todos os dígitos são iguais
-    if (/^(\d)\1{10}$/.test(numbers)) {
-      return 'CPF inválido';
+
+    if (cleaned.length < 2) {
+      return 'Matrícula deve ter pelo menos 2 caracteres';
     }
-    
+
     return null;
   };
 
@@ -114,28 +102,28 @@ const ConfirmationPage = () => {
    */
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
-    // Validar CPF
-    const cpfValidation = validateCpf(cpf);
-    if (cpfValidation) {
-      setCpfError(cpfValidation);
+
+    // Validar matrícula
+    const matriculaValidation = validateMatricula(matricula);
+    if (matriculaValidation) {
+      setMatriculaError(matriculaValidation);
       return;
     }
-    
-    setCpfError('');
+
+    setMatriculaError('');
     setSubmitting(true);
-    
+
     try {
       const response = await api.post(`/confirmations/confirm/${token}`, {
-        cpf: cpf.replace(/\D/g, '') // Enviar apenas números
+        cpf: matricula.trim().toUpperCase() // Enviar matrícula limpa
       });
-      
+
       if (response.data.success) {
         setSuccess(true);
         setConfirmation(response.data.confirmation);
       } else {
-        if (response.data.invalidCpf) {
-          setCpfError('CPF não confere com o funcionário');
+        if (response.data.invalidMatricula) {
+          setMatriculaError('Matrícula não confere com o funcionário');
         } else {
           setError({
             type: 'validation',
@@ -210,6 +198,34 @@ const ConfirmationPage = () => {
                     Confirmado em {new Date(confirmation.confirmedAt).toLocaleString('pt-BR')}
                   </span>
                 </div>
+
+                {confirmation.verificationCode && (
+                  <div className="bg-white border border-green-300 rounded-md p-3 mt-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium text-green-800">Código de Verificação:</p>
+                        <p className="text-lg font-mono text-green-900 mt-1 select-all">{confirmation.verificationCode}</p>
+                      </div>
+                      <button
+                        onClick={() => {
+                          navigator.clipboard.writeText(confirmation.verificationCode);
+                          // Feedback visual simples
+                          const btn = event.target;
+                          const originalText = btn.textContent;
+                          btn.textContent = '✓';
+                          setTimeout(() => btn.textContent = originalText, 1000);
+                        }}
+                        className="text-green-600 hover:text-green-800 p-2 rounded hover:bg-green-100 transition-colors"
+                        title="Copiar código"
+                      >
+                        📋
+                      </button>
+                    </div>
+                    <p className="text-xs text-green-600 mt-2">
+                      Use este código para rastrear esta confirmação no sistema
+                    </p>
+                  </div>
+                )}
               </div>
             )}
             
@@ -363,33 +379,32 @@ const ConfirmationPage = () => {
           
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="cpf">CPF do Funcionário</Label>
+              <Label htmlFor="matricula">Matrícula do Funcionário</Label>
               <Input
-                id="cpf"
+                id="matricula"
                 type="text"
-                placeholder="000.000.000-00"
-                value={cpf}
-                onChange={(e) => setCpf(formatCpf(e.target.value))}
-                maxLength={14}
+                placeholder="Digite sua matrícula"
+                value={matricula}
+                onChange={(e) => setMatricula(e.target.value.toUpperCase())}
                 required
-                className={cpfError ? 'border-red-500' : ''}
+                className={matriculaError ? 'border-red-500' : ''}
               />
-              {cpfError && (
-                <p className="text-sm text-red-600">{cpfError}</p>
+              {matriculaError && (
+                <p className="text-sm text-red-600">{matriculaError}</p>
               )}
             </div>
-            
+
             <Alert>
               <Shield className="h-4 w-4" />
               <AlertDescription>
-                Digite seu CPF para confirmar sua identidade e validar a operação.
+                Digite sua matrícula para confirmar sua identidade e validar a operação.
               </AlertDescription>
             </Alert>
-            
-            <Button 
-              type="submit" 
-              className="w-full" 
-              disabled={submitting || !cpf}
+
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={submitting || !matricula}
             >
               {submitting ? 'Processando...' : 'Confirmar'}
             </Button>

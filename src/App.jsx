@@ -23,6 +23,7 @@ import ConfirmationPage from "./pages/ConfirmationPage";
 import DigitalConfirmations from "./pages/DigitalConfirmations";
 import NotificationDashboard from "./pages/NotificationDashboard";
 import AnalyticsDashboard from "./pages/AnalyticsDashboard";
+import EmailSettings from "./pages/EmailSettings";
 import { Toaster } from "sonner";
 
 const App = () => {
@@ -58,6 +59,7 @@ const App = () => {
                 <Route path="/confirmacoes-digitais" element={<DigitalConfirmations />} />
                 <Route path="/dashboard-notificacoes" element={<NotificationDashboard />} />
                 <Route path="/analytics" element={<AnalyticsDashboard />} />
+                <Route path="/configuracoes-email" element={<EmailSettings />} />
                 <Route path="/advanced-signatures" element={<AdvancedSignatures />} />
                 <Route path="/backup-management" element={<BackupManagement />} />
                 <Route path="/audit" element={<AuditPage />} />
