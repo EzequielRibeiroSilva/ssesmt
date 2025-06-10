@@ -11,11 +11,27 @@ const SignatureDisplay = ({
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [advancedSignatureId, setAdvancedSignatureId] = useState(null);
 
-  // Se não há assinatura, mostrar placeholder
+  // Se não há assinatura, mostrar status de aguardando confirmação
   if (!signature) {
     return (
-      <div className={`text-center text-gray-400 ${className}`}>
-        -
+      <div className={`text-center text-orange-600 ${className}`}>
+        <div className="flex items-center justify-center space-x-1">
+          <AlertTriangle className="h-4 w-4" />
+          <span className="text-sm">Aguardando confirmação</span>
+        </div>
+      </div>
+    );
+  }
+
+  // Se é um código de verificação (formato CONF-XXX-YYYYMMDDHHMMSS-XXXX)
+  if (signature.startsWith('CONF-')) {
+    return (
+      <div className={`text-center ${className}`}>
+        <div className="flex items-center justify-center space-x-1 text-green-600">
+          <CheckCircle className="h-4 w-4" />
+          <span className="text-sm font-mono">{signature}</span>
+        </div>
+        <div className="text-xs text-gray-500 mt-1">Confirmação Digital</div>
       </div>
     );
   }
@@ -131,11 +147,31 @@ export const EpiSignatureCell = ({
   // Por enquanto, vamos usar apenas a assinatura tradicional até que o backend seja atualizado
   const isAdvanced = false; // Temporariamente desabilitado
 
-  // Se não há assinatura, mostrar placeholder
+  // Se não há assinatura, mostrar status de aguardando confirmação
   if (!item.signature) {
     return (
       <td className={className}>
-        <div className="text-center text-gray-400">-</div>
+        <div className="text-center text-orange-600">
+          <div className="flex items-center justify-center space-x-1">
+            <AlertTriangle className="h-4 w-4" />
+            <span className="text-sm">Aguardando confirmação</span>
+          </div>
+        </div>
+      </td>
+    );
+  }
+
+  // Se é um código de verificação (formato CONF-XXX-YYYYMMDDHHMMSS-XXXX)
+  if (item.signature.startsWith('CONF-')) {
+    return (
+      <td className={className}>
+        <div className="text-center">
+          <div className="flex items-center justify-center space-x-1 text-green-600">
+            <CheckCircle className="h-4 w-4" />
+            <span className="text-sm font-mono">{item.signature}</span>
+          </div>
+          <div className="text-xs text-gray-500 mt-1">Confirmação Digital</div>
+        </div>
       </td>
     );
   }

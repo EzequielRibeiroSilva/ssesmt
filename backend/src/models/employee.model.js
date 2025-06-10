@@ -78,6 +78,28 @@ module.exports = (sequelize) => {
       allowNull: true,
       comment: 'CPF criptografado com novo sistema'
     },
+    // Campo virtual para CPF (compatibilidade com middleware de criptografia)
+    cpf: {
+      type: DataTypes.VIRTUAL,
+      get() {
+        // Tentar obter CPF descriptografado ou usar matrícula como fallback
+        try {
+          const encryptedCpf = this.getDataValue('cpf_encrypted');
+          if (encryptedCpf) {
+            return EncryptionService.decryptField(encryptedCpf);
+          }
+          return this.getDataValue('matricula') || '';
+        } catch (error) {
+          console.warn('⚠️ Erro ao descriptografar CPF, usando matrícula:', error.message);
+          return this.getDataValue('matricula') || '';
+        }
+      },
+      set(value) {
+        if (value) {
+          this.setDataValue('cpf_encrypted', EncryptionService.encryptField(value));
+        }
+      }
+    },
     phone_encrypted: {
       type: DataTypes.TEXT,
       allowNull: true,

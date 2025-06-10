@@ -275,7 +275,7 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
             nextReplacement,
             returnDate,
             expirationDate: null,
-            signature: "CONFIRMACAO_EMAIL", // Placeholder para confirmação por email
+            signature: null, // Campo será preenchido apenas após confirmação digital
             registeredBy: registeredBy || null,
             status: formData.tipoMovimentacao === "entrega" ? "pendente" : "resolvido",
         };

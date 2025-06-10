@@ -195,6 +195,16 @@ const Sidebar = ({ open, setOpen }) => {
       }
     ];
 
+    // Itens administrativos para usuários admin e master
+    const administrativeItems = [
+      {
+        name: 'Configurações Email',
+        href: '/configuracoes-email',
+        icon: Settings,
+        current: location.pathname === '/configuracoes-email'
+      }
+    ];
+
     if (user?.type === 'master') {
       return {
         administrative: [
@@ -209,12 +219,21 @@ const Sidebar = ({ open, setOpen }) => {
             href: '/backup-management',
             icon: Database,
             current: location.pathname === '/backup-management'
-          }
+          },
+          ...administrativeItems
         ]
         // Usuários master não têm seção operacional
       };
     }
 
+    if (user?.type === 'admin') {
+      return {
+        administrative: administrativeItems,
+        operational: operationalItems
+      };
+    }
+
+    // Usuários comuns - apenas seção operacional (sem Configurações Email)
     return {
       operational: operationalItems
     };

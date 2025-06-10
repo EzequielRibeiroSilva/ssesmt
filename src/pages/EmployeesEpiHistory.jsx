@@ -614,18 +614,29 @@ const EmployeesEpiHistory = () => {
                               {/* 8. Assinatura do Colaborador */}
                               <td className="border border-gray-300 px-3 py-2 text-center">
                                 {delivery.signature ? (
-                                  <img
-                                    src={delivery.signature}
-                                    alt="Assinatura do Colaborador"
-                                    className="h-16 w-auto object-contain mx-auto"
-                                    style={{
-                                      transform: 'rotate(deg)',
-                                      transformOrigin: 'center center',
-                                      display: 'block'
-                                    }}
-                                  />
+                                  delivery.signature.startsWith('CONF-') ? (
+                                    <div className="text-center">
+                                      <div className="flex items-center justify-center space-x-1 text-green-600">
+                                        <span className="text-sm font-mono">{delivery.signature}</span>
+                                      </div>
+                                      <div className="text-xs text-gray-500 mt-1">Confirmação Digital</div>
+                                    </div>
+                                  ) : (
+                                    <img
+                                      src={delivery.signature}
+                                      alt="Assinatura do Colaborador"
+                                      className="h-16 w-auto object-contain mx-auto"
+                                      style={{
+                                        transform: 'rotate(deg)',
+                                        transformOrigin: 'center center',
+                                        display: 'block'
+                                      }}
+                                    />
+                                  )
                                 ) : (
-                                  "-"
+                                  <div className="text-center text-orange-600">
+                                    <span className="text-sm">Aguardando confirmação</span>
+                                  </div>
                                 )}
                               </td>
                             </tr>
