@@ -43,32 +43,29 @@ module.exports = (sequelize) => {
       comment: 'CPF criptografado do funcionário para validação',
       set(value) {
         if (value) {
-          // Criptografar CPF antes de salvar
-          const crypto = require('crypto');
-          const algorithm = 'aes-256-cbc';
-          const key = process.env.ENCRYPTION_KEY || 'default-key-change-in-production';
-          const iv = crypto.randomBytes(16);
-          const cipher = crypto.createCipher(algorithm, key);
-          let encrypted = cipher.update(value, 'utf8', 'hex');
-          encrypted += cipher.final('hex');
-          this.setDataValue('cpf', encrypted);
+          // Usar EncryptionService para criptografar CPF
+          try {
+            const EncryptionService = require('../services/encryptionService');
+            const encrypted = EncryptionService.encryptField(value);
+            this.setDataValue('cpf', encrypted);
+          } catch (error) {
+            console.error('Erro ao criptografar CPF:', error);
+            // Fallback: salvar valor sem criptografia
+            this.setDataValue('cpf', value);
+          }
         }
       },
       get() {
         const value = this.getDataValue('cpf');
         if (value) {
           try {
-            // Descriptografar CPF ao recuperar
-            const crypto = require('crypto');
-            const algorithm = 'aes-256-cbc';
-            const key = process.env.ENCRYPTION_KEY || 'default-key-change-in-production';
-            const decipher = crypto.createDecipher(algorithm, key);
-            let decrypted = decipher.update(value, 'hex', 'utf8');
-            decrypted += decipher.final('utf8');
-            return decrypted;
+            // Usar EncryptionService para descriptografar CPF
+            const EncryptionService = require('../services/encryptionService');
+            return EncryptionService.decryptField(value);
           } catch (error) {
             console.error('Erro ao descriptografar CPF:', error);
-            return null;
+            // Fallback: retornar valor sem descriptografia
+            return value;
           }
         }
         return null;

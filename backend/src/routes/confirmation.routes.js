@@ -25,9 +25,10 @@ const confirmationValidation = {
       .withMessage('Token deve conter apenas caracteres hexadecimais'),
     body('cpf')
       .notEmpty()
-      .withMessage('CPF é obrigatório')
-      .matches(/^\d{11}$|^\d{3}\.\d{3}\.\d{3}-\d{2}$/)
-      .withMessage('CPF deve ter formato válido')
+      .withMessage('Matrícula é obrigatória')
+      .isLength({ min: 1, max: 50 })
+      .withMessage('Matrícula deve ter entre 1 e 50 caracteres')
+      .trim()
   ],
   
   createEpiConfirmation: [

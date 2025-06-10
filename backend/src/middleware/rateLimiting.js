@@ -21,8 +21,7 @@ const loginLimiter = rateLimit({
   // Pular rate limiting para IPs locais em desenvolvimento
   skip: (req) => {
     if (process.env.NODE_ENV === 'development') {
-      const ip = req.ip || req.connection.remoteAddress;
-      return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+      return true; // Desabilitar completamente em desenvolvimento
     }
     return false;
   }
@@ -46,8 +45,7 @@ const apiLimiter = rateLimit({
   },
   skip: (req) => {
     if (process.env.NODE_ENV === 'development') {
-      const ip = req.ip || req.connection.remoteAddress;
-      return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+      return true; // Desabilitar completamente em desenvolvimento
     }
     return false;
   }
@@ -71,8 +69,7 @@ const criticalLimiter = rateLimit({
   },
   skip: (req) => {
     if (process.env.NODE_ENV === 'development') {
-      const ip = req.ip || req.connection.remoteAddress;
-      return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+      return true; // Desabilitar completamente em desenvolvimento
     }
     return false;
   }
@@ -114,8 +111,7 @@ const reportLimiter = rateLimit({
   },
   skip: (req) => {
     if (process.env.NODE_ENV === 'development') {
-      const ip = req.ip || req.connection.remoteAddress;
-      return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+      return true; // Desabilitar completamente em desenvolvimento
     }
     return false;
   }

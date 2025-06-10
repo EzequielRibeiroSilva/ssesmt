@@ -40,24 +40,33 @@ exports.validateToken = async (req, res, next) => {
  * Processar confirmação (rota pública)
  */
 exports.processConfirmation = async (req, res, next) => {
+  console.log('🚀 CONTROLLER EXECUTADO - processConfirmation');
   try {
     const { token } = req.params;
-    const { cpf } = req.body;
+    const { cpf: matricula } = req.body; // Renomeando para clareza
 
-    if (!token || !cpf) {
+    console.log('🔍 DEBUG - Dados recebidos:', {
+      token,
+      matricula,
+      body: req.body,
+      params: req.params
+    });
+
+    if (!token || !matricula) {
+      console.log('❌ Erro de validação:', { token: !!token, matricula: !!matricula });
       return res.status(400).json({
         success: false,
-        message: 'Token e CPF são obrigatórios'
+        message: 'Token e matrícula são obrigatórios'
       });
     }
 
-    // Limpar CPF (remover pontos e traços)
-    const cleanCpf = cpf.replace(/[^\d]/g, '');
+    // Limpar matrícula (remover espaços extras)
+    const cleanMatricula = matricula.trim();
 
-    if (cleanCpf.length !== 11) {
+    if (!cleanMatricula) {
       return res.status(400).json({
         success: false,
-        message: 'CPF deve ter 11 dígitos'
+        message: 'Matrícula não pode estar vazia'
       });
     }
 
@@ -69,7 +78,7 @@ exports.processConfirmation = async (req, res, next) => {
       method: 'web'
     };
 
-    const result = await confirmationService.processConfirmation(token, cleanCpf, metadata);
+    const result = await confirmationService.processConfirmation(token, cleanMatricula, metadata);
 
     if (result.success) {
       // Log de auditoria para confirmação bem-sucedida
@@ -105,11 +114,11 @@ exports.processConfirmation = async (req, res, next) => {
  */
 exports.createEpiConfirmation = async (req, res, next) => {
   try {
-    const { 
-      employeeId, 
-      documentId, 
-      email, 
-      expirationDays 
+    const {
+      employeeId,
+      documentId,
+      email,
+      expirationDays
     } = req.body;
 
     if (!employeeId || !documentId || !email) {
@@ -128,11 +137,24 @@ exports.createEpiConfirmation = async (req, res, next) => {
       });
     }
 
+    // Obter companyId do usuário
+    const { Company } = require('../models');
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Empresa não encontrada para este usuário'
+      });
+    }
+
     const result = await confirmationService.createEpiConfirmation({
       employeeId,
       documentId,
       email,
-      companyId: req.user.companyId,
+      companyId: company.id,
       unitId: req.body.unitId || null,
       expirationDays: expirationDays || 7
     });
@@ -164,11 +186,11 @@ exports.createEpiConfirmation = async (req, res, next) => {
  */
 exports.createTrainingConfirmation = async (req, res, next) => {
   try {
-    const { 
-      employeeId, 
-      documentId, 
-      email, 
-      expirationDays 
+    const {
+      employeeId,
+      documentId,
+      email,
+      expirationDays
     } = req.body;
 
     if (!employeeId || !documentId || !email) {
@@ -187,11 +209,24 @@ exports.createTrainingConfirmation = async (req, res, next) => {
       });
     }
 
+    // Obter companyId do usuário
+    const { Company } = require('../models');
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Empresa não encontrada para este usuário'
+      });
+    }
+
     const result = await confirmationService.createTrainingConfirmation({
       employeeId,
       documentId,
       email,
-      companyId: req.user.companyId,
+      companyId: company.id,
       unitId: req.body.unitId || null,
       expirationDays: expirationDays || 7
     });

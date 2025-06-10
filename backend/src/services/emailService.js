@@ -34,7 +34,7 @@ class EmailService {
       }
 
       // Criar transporter
-      this.transporter = nodemailer.createTransporter({
+      this.transporter = nodemailer.createTransport({
         service: this.config.service,
         host: this.config.host,
         port: this.config.port,
@@ -226,6 +226,7 @@ class EmailService {
             
             <div class="warning">
               <strong>🔒 Segurança:</strong> Este link é válido por 7 dias e é único para você. Não compartilhe com outras pessoas.
+              <br><strong>📋 Confirmação:</strong> Você precisará informar sua matrícula para validar a operação.
             </div>
           </div>
           
@@ -321,6 +322,7 @@ class EmailService {
             
             <div class="warning">
               <strong>🔒 Segurança:</strong> Este link é válido por 7 dias e é único para você. Não compartilhe com outras pessoas.
+              <br><strong>📋 Confirmação:</strong> Você precisará informar sua matrícula para validar a operação.
             </div>
           </div>
           

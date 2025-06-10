@@ -26,6 +26,17 @@ class ConfirmationService {
   }
 
   /**
+   * Gerar código de verificação único para confirmação
+   */
+  generateVerificationCode(type, timestamp, token) {
+    // Formato: CONF-EPI-20250610112833-A7F2
+    const dateStr = timestamp.toISOString().replace(/[-:T.]/g, '').substring(0, 14); // YYYYMMDDHHMMSS
+    const hashShort = token.substring(token.length - 4).toUpperCase(); // Últimos 4 caracteres do token
+
+    return `CONF-${type.toUpperCase()}-${dateStr}-${hashShort}`;
+  }
+
+  /**
    * Criar confirmação digital para EPI
    */
   async createEpiConfirmation({
@@ -61,9 +72,23 @@ class ConfirmationService {
         throw new Error('Entrega de EPI não encontrada');
       }
 
+      // Obter CompanyId do funcionário se não fornecido
+      const finalCompanyId = companyId || employee.CompanyId;
+
+      if (!finalCompanyId) {
+        throw new Error('CompanyId não encontrado');
+      }
+
       // Gerar token único
       const token = this.generateToken();
       const expiresAt = this.calculateExpirationDate(expirationDays);
+
+      // Usar matrícula do funcionário para confirmação
+      const employeeMatricula = employee.matricula || '';
+
+      if (!employeeMatricula) {
+        throw new Error('Funcionário não possui matrícula cadastrada');
+      }
 
       // Criar registro de confirmação
       const confirmation = await DigitalConfirmation.create({
@@ -72,11 +97,11 @@ class ConfirmationService {
         employeeId,
         documentId,
         email,
-        cpf: employee.cpf || '', // Será criptografado automaticamente
+        cpf: employeeMatricula, // Usar matrícula para confirmação
         status: 'pending',
         expiresAt,
-        CompanyId: companyId,
-        UnitId: unitId,
+        CompanyId: finalCompanyId,
+        UnitId: unitId || employee.UnitId,
         metadata: {
           equipmentDescription: delivery.Equipment?.description,
           deliveryDate: delivery.deliveryDate,
@@ -145,9 +170,23 @@ class ConfirmationService {
         throw new Error('Entrega de treinamento não encontrada');
       }
 
+      // Obter CompanyId do funcionário se não fornecido
+      const finalCompanyId = companyId || employee.CompanyId;
+
+      if (!finalCompanyId) {
+        throw new Error('CompanyId não encontrado');
+      }
+
       // Gerar token único
       const token = this.generateToken();
       const expiresAt = this.calculateExpirationDate(expirationDays);
+
+      // Usar matrícula do funcionário para confirmação
+      const employeeMatricula = employee.matricula || '';
+
+      if (!employeeMatricula) {
+        throw new Error('Funcionário não possui matrícula cadastrada');
+      }
 
       // Criar registro de confirmação
       const confirmation = await DigitalConfirmation.create({
@@ -156,11 +195,11 @@ class ConfirmationService {
         employeeId,
         documentId,
         email,
-        cpf: employee.cpf || '', // Será criptografado automaticamente
+        cpf: employeeMatricula, // Usar matrícula para confirmação
         status: 'pending',
         expiresAt,
-        CompanyId: companyId,
-        UnitId: unitId,
+        CompanyId: finalCompanyId,
+        UnitId: unitId || employee.UnitId,
         metadata: {
           trainingName: delivery.training?.name,
           trainingDate: delivery.trainingDate,
@@ -295,30 +334,61 @@ class ConfirmationService {
         lastAttemptAt: new Date()
       });
 
-      // Validar CPF
-      const employeeCpf = confirmation.cpf; // Será descriptografado automaticamente
-      if (employeeCpf !== cpf) {
+      // Validar matrícula
+      const employeeMatricula = confirmation.cpf; // Campo 'cpf' agora armazena a matrícula
+      console.log(`🔍 Debug Matrícula - Esperado: "${employeeMatricula}", Recebido: "${cpf}"`);
+
+      if (employeeMatricula !== cpf) {
+        console.log(`❌ Matrícula não confere - Esperado: "${employeeMatricula}", Recebido: "${cpf}"`);
         return {
           success: false,
-          error: 'CPF não confere com o funcionário',
-          invalidCpf: true
+          error: 'Matrícula não confere com o funcionário',
+          invalidMatricula: true
         };
       }
 
       // Processar confirmação
+      const confirmedAt = new Date();
+
+      // Gerar código de verificação único
+      const verificationCode = this.generateVerificationCode(
+        confirmation.type,
+        confirmedAt,
+        confirmation.token
+      );
+
       await confirmation.update({
         status: 'confirmed',
-        confirmedAt: new Date(),
+        confirmedAt: confirmedAt,
         ipAddress: metadata.ipAddress,
         userAgent: metadata.userAgent,
         confirmationData: {
           ...metadata,
-          confirmedAt: new Date(),
-          method: 'email'
+          confirmedAt: confirmedAt,
+          method: 'email',
+          verificationCode: verificationCode
         }
       });
 
+      // Atualizar o campo signature da entrega relacionada
+      if (confirmation.type === 'EPI') {
+        const { EquipmentDelivery } = require('../models');
+        await EquipmentDelivery.update(
+          { signature: verificationCode },
+          { where: { id: confirmation.documentId } }
+        );
+        console.log('✅ Campo signature da entrega atualizado com código:', verificationCode);
+      } else if (confirmation.type === 'TRAINING') {
+        const { TrainingDelivery } = require('../models');
+        await TrainingDelivery.update(
+          { employeeSignature: verificationCode },
+          { where: { id: confirmation.documentId } }
+        );
+        console.log('✅ Campo employeeSignature do treinamento atualizado com código:', verificationCode);
+      }
+
       console.log('✅ Confirmação processada com sucesso:', confirmation.id);
+      console.log('🔑 Código de verificação gerado:', verificationCode);
 
       return {
         success: true,
@@ -326,6 +396,7 @@ class ConfirmationService {
           id: confirmation.id,
           type: confirmation.type,
           confirmedAt: confirmation.confirmedAt,
+          verificationCode: verificationCode,
           employee: {
             name: confirmation.Employee.name,
             matricula: confirmation.Employee.matricula

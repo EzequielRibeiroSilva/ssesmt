@@ -59,7 +59,16 @@ const corsOptions = {
 
     const allowedOrigins = process.env.NODE_ENV === 'production'
       ? (process.env.CORS_ORIGIN || '').split(',').filter(Boolean)
-      : ['http://localhost:5173', 'http://localhost:5174', 'http://localhost:5175', 'http://localhost:5176', 'http://localhost:3000'];
+      : [
+          'http://localhost:5173',
+          'http://localhost:5174',
+          'http://localhost:5175',
+          'http://localhost:5176',
+          'http://localhost:3000',
+          'http://192.168.1.94:5173',
+          'http://192.168.1.94:5174',
+          ...(process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').filter(Boolean) : [])
+        ];
 
     if (allowedOrigins.indexOf(origin) !== -1) {
       callback(null, true);
@@ -223,8 +232,10 @@ sequelize.authenticate()
     const notificationJob = require('./jobs/notificationJob');
     notificationJob.start();
 
-    app.listen(PORT, () => {
+    app.listen(PORT, '0.0.0.0', () => {
       console.log(`Server running on port ${PORT}`);
+      console.log(`Local: http://localhost:${PORT}`);
+      console.log(`Network: http://192.168.1.94:${PORT}`);
     });
   })
   .catch(err => {
