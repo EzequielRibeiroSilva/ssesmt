@@ -46,3 +46,7 @@ uploads/
 *.njsproj
 *.sln
 *.sw?
+
+# Backups automáticos
+backend/backups/
+backups/
