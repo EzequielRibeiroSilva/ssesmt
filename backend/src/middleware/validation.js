@@ -329,8 +329,7 @@ const epiDeliveryValidation = {
     body('signature')
       .optional({ nullable: true, checkFalsy: true })
       .isString()
-      .withMessage('Assinatura deve ser uma string válida')
-      .default('CONFIRMACAO_EMAIL'),
+      .withMessage('Assinatura deve ser uma string válida'),
 
     body('deliveryType')
       .isIn(['entrega', 'devolucao', 'troca'])

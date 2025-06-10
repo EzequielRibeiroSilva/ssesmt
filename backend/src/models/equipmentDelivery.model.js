@@ -30,7 +30,9 @@ module.exports = (sequelize) => {
     },
     signature: {
       type: DataTypes.TEXT,
-      allowNull: false
+      allowNull: true,
+      defaultValue: null,
+      comment: 'Código de verificação da confirmação digital ou null se aguardando confirmação'
     },
     deliveryType: {
       type: DataTypes.ENUM('entrega', 'devolucao'),
