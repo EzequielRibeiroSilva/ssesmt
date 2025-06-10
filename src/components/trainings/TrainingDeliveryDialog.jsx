@@ -23,6 +23,10 @@ import { useToast } from '@/hooks/use-toast';
 import { useUnit } from '@/context/UnitContext';
 import { trainingService } from '@/services/training.service';
 import employeeService from '@/services/employee.service';
+import api from '@/services/api';
+import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Mail, Shield } from 'lucide-react';
 
 const TrainingDeliveryDialog = ({ isOpen, onClose, onSave, delivery }) => {
   const [formData, setFormData] = useState({
@@ -37,11 +41,63 @@ const TrainingDeliveryDialog = ({ isOpen, onClose, onSave, delivery }) => {
     certificate: null
   });
 
+  // Estados para confirmação digital
+  const [useEmailConfirmation, setUseEmailConfirmation] = useState(false);
+  const [employeeEmail, setEmployeeEmail] = useState('');
+  const [emailError, setEmailError] = useState('');
+  const [sendingEmail, setSendingEmail] = useState(false);
+
   const [employees, setEmployees] = useState([]);
   const [trainings, setTrainings] = useState([]);
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [loadingData, setLoadingData] = useState(false);
+
+  // Função para validar email
+  const validateEmail = (email) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  };
+
+  // Função para enviar confirmação por email
+  const sendEmailConfirmation = async (deliveryId) => {
+    if (!useEmailConfirmation || !employeeEmail) {
+      return { success: true, skipped: true };
+    }
+
+    try {
+      setSendingEmail(true);
+      console.log('📧 Enviando confirmação de treinamento por email...');
+
+      const response = await api.post('/confirmations/training', {
+        employeeId: formData.employeeId,
+        documentId: deliveryId,
+        email: employeeEmail,
+        expirationDays: 7
+      });
+
+      if (response.data.success) {
+        console.log('✅ Email de confirmação de treinamento enviado com sucesso');
+        toast({
+          title: "Email enviado!",
+          description: "Email de confirmação enviado com sucesso!",
+        });
+        return { success: true, data: response.data.data };
+      } else {
+        throw new Error(response.data.message || 'Erro ao enviar email');
+      }
+    } catch (error) {
+      console.error('❌ Erro ao enviar email de confirmação:', error);
+      toast({
+        title: "Erro no email",
+        description: `Erro ao enviar email: ${error.message}`,
+        variant: "destructive",
+      });
+      return { success: false, error: error.message };
+    } finally {
+      setSendingEmail(false);
+    }
+  };
 
   const { toast } = useToast();
   const { selectedUnit } = useUnit();
@@ -106,6 +162,9 @@ const TrainingDeliveryDialog = ({ isOpen, onClose, onSave, delivery }) => {
         });
       }
       setErrors({});
+      setUseEmailConfirmation(false);
+      setEmployeeEmail('');
+      setEmailError('');
     }
   }, [isOpen, delivery]);
 
@@ -167,6 +226,15 @@ const TrainingDeliveryDialog = ({ isOpen, onClose, onSave, delivery }) => {
       newErrors.notes = 'Observações devem ter no máximo 1000 caracteres';
     }
 
+    // Validar email se confirmação por email estiver habilitada
+    if (useEmailConfirmation) {
+      if (!employeeEmail) {
+        newErrors.employeeEmail = 'Email é obrigatório para confirmação digital';
+      } else if (!validateEmail(employeeEmail)) {
+        newErrors.employeeEmail = 'Email inválido';
+      }
+    }
+
     // Validar arquivo de certificado se fornecido
     if (formData.certificate) {
       try {
@@ -219,14 +287,26 @@ const TrainingDeliveryDialog = ({ isOpen, onClose, onSave, delivery }) => {
   // Submeter formulário
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     if (!validateForm()) {
       return;
     }
 
     setIsSubmitting(true);
     try {
-      await onSave(formData);
+      // Salvar a realização de treinamento
+      const result = await onSave(formData);
+
+      // Se salvou com sucesso e tem confirmação por email, enviar email
+      if (result && result.id && useEmailConfirmation) {
+        console.log('📧 Enviando confirmação por email...');
+        const emailResult = await sendEmailConfirmation(result.id);
+
+        if (!emailResult.success) {
+          console.warn('⚠️ Falha no envio de email, mas treinamento foi salvo:', emailResult.error);
+          // Não bloquear o processo se o email falhar
+        }
+      }
     } catch (error) {
       console.error('Erro ao salvar realização:', error);
     } finally {
@@ -415,12 +495,96 @@ const TrainingDeliveryDialog = ({ isOpen, onClose, onSave, delivery }) => {
               )}
             </div>
 
+            {/* Opção de Confirmação Digital */}
+            <div className="space-y-3 border-t pt-4">
+              <div className="flex items-center justify-between">
+                <Label className="text-base font-medium">Método de Confirmação</Label>
+                <Badge variant="outline" className="text-xs">
+                  {useEmailConfirmation ? 'Email' : 'Manual'}
+                </Badge>
+              </div>
+
+              <div className="flex items-center space-x-2">
+                <input
+                  type="checkbox"
+                  id="emailConfirmationTraining"
+                  checked={useEmailConfirmation}
+                  onChange={(e) => {
+                    setUseEmailConfirmation(e.target.checked);
+                    if (!e.target.checked) {
+                      setEmployeeEmail('');
+                      setEmailError('');
+                    }
+                  }}
+                  className="h-4 w-4 text-primary focus:ring-primary"
+                />
+                <Label htmlFor="emailConfirmationTraining" className="text-sm font-normal cursor-pointer">
+                  Enviar confirmação por email
+                  <Badge variant="secondary" className="ml-2 text-xs">
+                    Recomendado
+                  </Badge>
+                </Label>
+              </div>
+
+              {useEmailConfirmation && (
+                <div className="space-y-2 ml-6">
+                  <Label htmlFor="employeeEmailTraining">Email do Funcionário *</Label>
+                  <Input
+                    id="employeeEmailTraining"
+                    type="email"
+                    value={employeeEmail}
+                    onChange={(e) => {
+                      setEmployeeEmail(e.target.value);
+                      if (emailError) setEmailError('');
+                    }}
+                    placeholder="funcionario@empresa.com"
+                    className={emailError || errors.employeeEmail ? 'border-red-500' : ''}
+                  />
+                  {(emailError || errors.employeeEmail) && (
+                    <p className="text-sm text-red-600">{emailError || errors.employeeEmail}</p>
+                  )}
+                  <p className="text-xs text-muted-foreground">
+                    O funcionário receberá um email para confirmar digitalmente a participação no treinamento
+                  </p>
+                </div>
+              )}
+
+              <p className="text-xs text-muted-foreground">
+                {useEmailConfirmation
+                  ? "Confirmação digital por email - mais prática e com maior validade jurídica"
+                  : "Confirmação manual será necessária"
+                }
+              </p>
+            </div>
+
+            {/* Status da confirmação por email */}
+            {useEmailConfirmation && employeeEmail && (
+              <Alert>
+                <Mail className="h-4 w-4" />
+                <AlertDescription>
+                  Confirmação por email configurada para: <strong>{employeeEmail}</strong>
+                  <Badge variant="outline" className="ml-2">
+                    Confirmação Digital
+                  </Badge>
+                </AlertDescription>
+              </Alert>
+            )}
+
             <DialogFooter>
               <Button type="button" variant="outline" onClick={onClose}>
                 Cancelar
               </Button>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Salvando...' : (delivery ? 'Atualizar' : 'Registrar')}
+              <Button
+                type="submit"
+                disabled={
+                  isSubmitting ||
+                  sendingEmail ||
+                  (useEmailConfirmation && !employeeEmail)
+                }
+              >
+                {sendingEmail ? 'Enviando email...' :
+                 isSubmitting ? 'Salvando...' :
+                 (delivery ? 'Atualizar' : 'Registrar')}
               </Button>
             </DialogFooter>
           </form>

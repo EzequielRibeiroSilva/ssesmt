@@ -24,7 +24,9 @@ import {
   Database,
   Home,
   FileText,
-  GraduationCap
+  GraduationCap,
+  Mail,
+  Bell
 } from 'lucide-react';
 
 const Sidebar = ({ open, setOpen }) => {
@@ -166,6 +168,24 @@ const Sidebar = ({ open, setOpen }) => {
         href: '/trainings',
         icon: GraduationCap,
         current: location.pathname === '/trainings' || location.pathname.startsWith('/trainings/')
+      },
+      {
+        name: 'Confirmações Digitais',
+        href: '/confirmacoes-digitais',
+        icon: Mail,
+        current: location.pathname === '/confirmacoes-digitais'
+      },
+      {
+        name: 'Dashboard Notificações',
+        href: '/dashboard-notificacoes',
+        icon: Bell,
+        current: location.pathname === '/dashboard-notificacoes'
+      },
+      {
+        name: 'Analytics',
+        href: '/analytics',
+        icon: BarChart3,
+        current: location.pathname === '/analytics'
       },
       {
         name: 'Auditoria',

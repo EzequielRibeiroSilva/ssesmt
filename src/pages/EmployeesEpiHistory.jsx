@@ -70,6 +70,7 @@ const EmployeesEpiHistory = () => {
         status: editFormData.status,
         setor: editFormData.setor,
         functionId: editFormData.functionId,
+        email: editFormData.email,
         admissao: editFormData.admissao,
       };
 

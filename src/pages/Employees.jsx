@@ -32,6 +32,7 @@ const Employees = () => {
     setor: "",
     funcao: "",
     functionId: null, // Campo para função estruturada
+    email: "", // Email pessoal do colaborador
     admissao: "",
     unitId: "", // Campo para seleção de unidade
   }); // Dados do formulário
@@ -60,6 +61,7 @@ const Employees = () => {
       setor: "",
       funcao: "",
       functionId: null, // Limpar função estruturada
+      email: "", // Limpar email pessoal
       admissao: "",
       unitId: "", // Limpar também a unidade selecionada
     });
@@ -109,6 +111,7 @@ const Employees = () => {
         setor: formData.setor,
         funcao: formData.funcao || '', // Manter campo funcao para compatibilidade
         functionId: formData.functionId, // Novo campo para função estruturada
+        email: formData.email, // Email pessoal do colaborador
         admissao: admissaoDate.toISOString(),
         unitId: formData.unitId || selectedUnit?.id || null, // Usar unidade do formulário ou a selecionada
       };

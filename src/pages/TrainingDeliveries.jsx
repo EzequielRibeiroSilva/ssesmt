@@ -96,23 +96,27 @@ const TrainingDeliveries = () => {
   // Salvar realização
   const handleSaveDelivery = async (data) => {
     try {
+      let result;
       if (editingDelivery) {
-        await trainingDeliveryService.update(editingDelivery.id, data);
+        result = await trainingDeliveryService.update(editingDelivery.id, data);
         toast({
           title: "Sucesso",
           description: "Realização atualizada com sucesso",
         });
       } else {
-        await trainingDeliveryService.create(data);
+        result = await trainingDeliveryService.create(data);
         toast({
           title: "Sucesso",
           description: "Realização registrada com sucesso",
         });
       }
-      
+
       setIsDialogOpen(false);
       setEditingDelivery(null);
       loadDeliveries(pagination.page);
+
+      // Retornar o resultado para o dialog poder usar o ID
+      return result.data || result;
     } catch (error) {
       console.error('Erro ao salvar realização:', error);
       toast({
@@ -120,6 +124,7 @@ const TrainingDeliveries = () => {
         description: error.response?.data?.message || "Erro ao salvar realização",
         variant: "destructive",
       });
+      throw error; // Re-throw para o dialog poder tratar
     }
   };
 

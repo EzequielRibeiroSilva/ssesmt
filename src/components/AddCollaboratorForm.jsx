@@ -172,6 +172,22 @@ const AddCollaboratorForm = ({
 
 
           <div className="space-y-2">
+            <Label htmlFor="email">Email Pessoal *</Label>
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              value={formData.email}
+              onChange={handleInputChange}
+              placeholder="funcionario@email.com"
+              required
+            />
+            <p className="text-xs text-muted-foreground">
+              Email pessoal do colaborador para confirmações de EPI e treinamentos
+            </p>
+          </div>
+
+          <div className="space-y-2">
             <Label htmlFor="admissao">Admissão</Label>
             <Input
               id="admissao"

@@ -19,6 +19,10 @@ import AuditPage from "./pages/AuditPage";
 import Functions from "./pages/Functions";
 import Trainings from "./pages/Trainings";
 import TrainingDeliveries from "./pages/TrainingDeliveries";
+import ConfirmationPage from "./pages/ConfirmationPage";
+import DigitalConfirmations from "./pages/DigitalConfirmations";
+import NotificationDashboard from "./pages/NotificationDashboard";
+import AnalyticsDashboard from "./pages/AnalyticsDashboard";
 import { Toaster } from "sonner";
 
 const App = () => {
@@ -34,6 +38,7 @@ const App = () => {
           <Routes>
             {/* Rotas públicas */}
             <Route path="/login" element={<Login />} />
+            <Route path="/confirmacao/:token" element={<ConfirmationPage />} />
             <Route path="/" element={<Navigate to="/login" />} />
 
             {/* Rotas protegidas com layout */}
@@ -50,6 +55,9 @@ const App = () => {
                 <Route path="/functions" element={<Functions />} />
                 <Route path="/trainings" element={<Trainings />} />
                 <Route path="/training-deliveries" element={<TrainingDeliveries />} />
+                <Route path="/confirmacoes-digitais" element={<DigitalConfirmations />} />
+                <Route path="/dashboard-notificacoes" element={<NotificationDashboard />} />
+                <Route path="/analytics" element={<AnalyticsDashboard />} />
                 <Route path="/advanced-signatures" element={<AdvancedSignatures />} />
                 <Route path="/backup-management" element={<BackupManagement />} />
                 <Route path="/audit" element={<AuditPage />} />
