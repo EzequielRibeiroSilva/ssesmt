@@ -175,7 +175,13 @@ const employeeValidation = {
       .optional()
       .isUUID()
       .withMessage('ID da unidade deve ser um UUID válido'),
-    
+
+    body('email')
+      .optional()
+      .isEmail()
+      .withMessage('Email deve ter formato válido')
+      .normalizeEmail(),
+
     validate
   ],
 
@@ -217,7 +223,13 @@ const employeeValidation = {
       .optional()
       .isIn(['ativo', 'afastado', 'desligado'])
       .withMessage('Status deve ser: ativo, afastado ou desligado'),
-    
+
+    body('email')
+      .optional()
+      .isEmail()
+      .withMessage('Email deve ter formato válido')
+      .normalizeEmail(),
+
     validate
   ],
 
@@ -286,33 +298,54 @@ const epiDeliveryValidation = {
     body('employeeId')
       .isUUID()
       .withMessage('ID do funcionário deve ser um UUID válido'),
-    
+
     body('equipmentId')
       .isUUID()
       .withMessage('ID do equipamento deve ser um UUID válido'),
-    
+
     body('quantity')
       .isInt({ min: 1, max: 100 })
       .withMessage('Quantidade deve ser um número entre 1 e 100'),
-    
+
     body('deliveryDate')
       .isISO8601()
       .withMessage('Data de entrega deve ser uma data válida'),
-    
+
     body('nextReplacement')
-      .optional()
+      .optional({ nullable: true, checkFalsy: true })
       .isISO8601()
       .withMessage('Data da próxima reposição deve ser uma data válida'),
-    
+
+    body('returnDate')
+      .optional({ nullable: true, checkFalsy: true })
+      .isISO8601()
+      .withMessage('Data de devolução deve ser uma data válida'),
+
     body('expirationDate')
-      .optional()
+      .optional({ nullable: true, checkFalsy: true })
       .isISO8601()
       .withMessage('Data de validade deve ser uma data válida'),
-    
+
+    body('signature')
+      .optional({ nullable: true, checkFalsy: true })
+      .isString()
+      .withMessage('Assinatura deve ser uma string válida')
+      .default('CONFIRMACAO_EMAIL'),
+
     body('deliveryType')
       .isIn(['entrega', 'devolucao', 'troca'])
       .withMessage('Tipo de entrega deve ser: entrega, devolucao ou troca'),
-    
+
+    body('registeredBy')
+      .optional()
+      .isUUID()
+      .withMessage('ID do usuário que registrou deve ser um UUID válido'),
+
+    body('status')
+      .optional()
+      .isIn(['pendente', 'resolvido', 'cancelado'])
+      .withMessage('Status deve ser: pendente, resolvido ou cancelado'),
+
     validate
   ]
 };

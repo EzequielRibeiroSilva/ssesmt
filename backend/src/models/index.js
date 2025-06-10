@@ -51,6 +51,7 @@ const Training = require('./training.model')(sequelize);
 const TrainingDelivery = require('./trainingDelivery.model')(sequelize);
 const TrainingAlert = require('./trainingAlert.model')(sequelize);
 const FunctionTraining = require('./functionTraining.model')(sequelize);
+const DigitalConfirmation = require('./digitalConfirmation.model')(sequelize);
 
 // Define associations
 User.hasOne(Company);
@@ -198,6 +199,14 @@ FunctionTraining.belongsTo(Function, { foreignKey: 'functionId', as: 'function' 
 Training.hasMany(FunctionTraining, { foreignKey: 'trainingId', as: 'functionTrainings' });
 FunctionTraining.belongsTo(Training, { foreignKey: 'trainingId', as: 'training' });
 
+// Relacionamentos DigitalConfirmation
+DigitalConfirmation.belongsTo(Employee, { foreignKey: 'employeeId' });
+DigitalConfirmation.belongsTo(Company, { foreignKey: 'CompanyId' });
+DigitalConfirmation.belongsTo(Unit, { foreignKey: 'UnitId' });
+Employee.hasMany(DigitalConfirmation, { foreignKey: 'employeeId' });
+Company.hasMany(DigitalConfirmation, { foreignKey: 'CompanyId' });
+Unit.hasMany(DigitalConfirmation, { foreignKey: 'UnitId' });
+
 // Export models and sequelize instance
 module.exports = {
   sequelize,
@@ -219,5 +228,7 @@ module.exports = {
   Training,
   TrainingDelivery,
   TrainingAlert,
-  FunctionTraining
+  FunctionTraining,
+  // MODELO DE CONFIRMAÇÃO DIGITAL
+  DigitalConfirmation
 };

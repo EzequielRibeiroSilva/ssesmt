@@ -30,6 +30,10 @@ const auditRoutes = require('./routes/audit.routes');
 const trainingRoutes = require('./routes/training.routes');
 const trainingDeliveryRoutes = require('./routes/trainingDelivery.routes');
 const trainingAlertRoutes = require('./routes/trainingAlert.routes');
+const confirmationRoutes = require('./routes/confirmation.routes');
+const emailRoutes = require('./routes/email.routes');
+const notificationRoutes = require('./routes/notification.routes');
+const analyticsRoutes = require('./routes/analytics.routes');
 
 // Import database connection
 const { sequelize } = require('./models');
@@ -141,6 +145,10 @@ app.use('/api/functions', require('./routes/function.routes'));
 app.use('/api/trainings', trainingRoutes);
 app.use('/api/training-deliveries', trainingDeliveryRoutes);
 app.use('/api/training-alerts', trainingAlertRoutes);
+app.use('/api/confirmations', confirmationRoutes);
+app.use('/api/email', emailRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/analytics', analyticsRoutes);
 
 // Error handling middleware
 app.use((err, req, res, next) => {
@@ -209,6 +217,11 @@ sequelize.authenticate()
     console.log('🔔 Iniciando job de alertas de treinamento...');
     const trainingAlertJob = require('./jobs/trainingAlertJob');
     trainingAlertJob.start();
+
+    // Inicializar job de notificações
+    console.log('📧 Iniciando job de notificações...');
+    const notificationJob = require('./jobs/notificationJob');
+    notificationJob.start();
 
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);

@@ -97,6 +97,31 @@ const uploadLimiter = rateLimit({
 });
 
 /**
+ * Rate limiting para geração de relatórios
+ */
+const reportLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000, // 5 minutos
+  max: 5, // Máximo 5 relatórios por IP
+  message: {
+    success: false,
+    message: 'Muitos relatórios gerados. Tente novamente em 5 minutos.',
+    retryAfter: 5 * 60
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => {
+    return req.ip || req.connection.remoteAddress || req.socket.remoteAddress;
+  },
+  skip: (req) => {
+    if (process.env.NODE_ENV === 'development') {
+      const ip = req.ip || req.connection.remoteAddress;
+      return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+    }
+    return false;
+  }
+});
+
+/**
  * Rate limiting por usuário autenticado
  */
 const createUserBasedLimiter = (windowMs, max, message) => {
@@ -201,6 +226,7 @@ module.exports = {
   apiLimiter,
   criticalLimiter,
   uploadLimiter,
+  reportLimiter,
   userTypeLimiter,
   createUserBasedLimiter,
   suspiciousActivityDetector

@@ -126,7 +126,7 @@ exports.getEmployeeById = async (req, res, next) => {
 // Create a new employee
 exports.createEmployee = async (req, res, next) => {
   try {
-    const { name, matricula, setor, funcao, admissao, status, unitId, functionId } = req.body;
+    const { name, matricula, setor, funcao, admissao, status, unitId, functionId, email } = req.body;
 
     // Find the company associated with the current user
     const company = await Company.findOne({
@@ -180,6 +180,7 @@ exports.createEmployee = async (req, res, next) => {
       funcao: funcao || '', // Permitir string vazia para compatibilidade
       admissao,
       status: status || 'ativo',
+      email: email || null, // Email pessoal do colaborador
       CompanyId: company.id,
       UnitId: validatedUnitId,
       functionId: functionId || null // Novo campo para função estruturada
@@ -217,7 +218,7 @@ exports.createEmployee = async (req, res, next) => {
 // Update employee
 exports.updateEmployee = async (req, res, next) => {
   try {
-    const { name, matricula, setor, funcao, admissao, status, functionId } = req.body;
+    const { name, matricula, setor, funcao, admissao, status, functionId, email } = req.body;
     const employeeId = req.params.id;
 
     // Find the employee
@@ -254,6 +255,7 @@ exports.updateEmployee = async (req, res, next) => {
     if (admissao) updateData.admissao = admissao;
     if (status) updateData.status = status;
     if (functionId !== undefined) updateData.functionId = functionId; // Permitir null
+    if (email !== undefined) updateData.email = email; // Email pessoal do colaborador
 
     await employee.update(updateData);
 
