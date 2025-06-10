@@ -4,6 +4,7 @@ import { createDelivery, getAllEquipment } from "../services/epi.service";
 import SignatureCanvas from "react-signature-canvas";
 import EnhancedSignaturePad from "./EnhancedSignaturePad";
 import enhancedSignatureService from "../services/enhancedSignatureService";
+import api from "../services/api";
 import { toast } from "sonner";
 
 // ShadCN UI Components
@@ -18,7 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 // Icons
-import { HardHat, Signature, Loader2, CheckCircle, AlertTriangle } from "lucide-react";
+import { HardHat, Signature, Loader2, CheckCircle, AlertTriangle, Mail, Shield } from "lucide-react";
 
 const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) => {
   const [ca, setCa] = useState("");
@@ -39,6 +40,38 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
   const [useEnhancedSignature, setUseEnhancedSignature] = useState(true);
   const [enhancedSignatureData, setEnhancedSignatureData] = useState(null);
   const [deliveryId, setDeliveryId] = useState(null);
+
+  // Estados para confirmação digital
+  const [useEmailConfirmation, setUseEmailConfirmation] = useState(false);
+  const [employeeEmail, setEmployeeEmail] = useState('');
+  const [emailError, setEmailError] = useState('');
+  const [sendingEmail, setSendingEmail] = useState(false);
+
+  // Buscar email do colaborador automaticamente
+  useEffect(() => {
+    const fetchEmployeeEmail = async () => {
+      if (employeeId) {
+        try {
+          const response = await api.get(`/employees/${employeeId}`);
+          const employee = response.data.data;
+
+          if (employee.email && employee.email.trim() !== '') {
+            setEmployeeEmail(employee.email);
+            setEmailError('');
+            console.log("✅ Email do colaborador carregado:", employee.email);
+          } else {
+            console.warn("⚠️ Colaborador não possui email cadastrado");
+            setEmailError('Colaborador não possui email cadastrado. Adicione um email na edição do colaborador.');
+          }
+        } catch (error) {
+          console.error("❌ Erro ao buscar email do colaborador:", error);
+          setEmailError('Erro ao carregar email do colaborador');
+        }
+      }
+    };
+
+    fetchEmployeeEmail();
+  }, [employeeId]);
 
   // Carregar EPIs filtrados por função do colaborador
   useEffect(() => {
@@ -143,45 +176,150 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
     setData("");
     setProximaReposicao("");
     setAssinatura(null);
+    setUseEmailConfirmation(false);
+    setEmployeeEmail('');
+    setEmailError('');
     console.log("Campos do formulário foram limpos.");
   };
 
+  // Função para validar email
+  const validateEmail = (email) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  };
+
+  // Função para enviar confirmação por email
+  const sendEmailConfirmation = async (deliveryId) => {
+    if (!useEmailConfirmation || !employeeEmail) {
+      return { success: true, skipped: true };
+    }
+
+    try {
+      setSendingEmail(true);
+      console.log('📧 Enviando confirmação por email...');
+
+      const response = await api.post('/confirmations/epi', {
+        employeeId,
+        documentId: deliveryId,
+        email: employeeEmail,
+        expirationDays: 7
+      });
+
+      if (response.data.success) {
+        console.log('✅ Email de confirmação enviado com sucesso');
+        toast.success('Email de confirmação enviado com sucesso!');
+        return { success: true, data: response.data.data };
+      } else {
+        throw new Error(response.data.message || 'Erro ao enviar email');
+      }
+    } catch (error) {
+      console.error('❌ Erro ao enviar email de confirmação:', error);
+      toast.error(`Erro ao enviar email: ${error.message}`);
+      return { success: false, error: error.message };
+    } finally {
+      setSendingEmail(false);
+    }
+  };
+
   const saveToAPI = async (formData) => {
+    console.log("🔄 saveToAPI iniciado");
+
     if (!employeeId) {
-        console.error("Erro: employeeId está indefinido.");
+        console.error("❌ Erro: employeeId está indefinido.");
         toast.error("Erro ao salvar os dados. ID do colaborador não encontrado.");
         return null;
     }
 
     try {
-        console.log("Preparando dados para salvar na API...");
+        console.log("📝 Preparando dados para salvar na API...");
+
+        // Validar dados obrigatórios
+        if (!employeeId) {
+            throw new Error("ID do funcionário é obrigatório");
+        }
+        if (!formData.selectedEquipmentId) {
+            throw new Error("ID do equipamento é obrigatório");
+        }
+        if (!formData.data) {
+            throw new Error("Data é obrigatória");
+        }
+        if (!formData.quantidade || parseInt(formData.quantidade, 10) <= 0) {
+            throw new Error("Quantidade deve ser maior que zero");
+        }
+        if (!formData.tipoMovimentacao) {
+            throw new Error("Tipo de movimentação é obrigatório");
+        }
+
+        // Validar e formatar datas
+        console.log("📅 Data original:", formData.data);
+        console.log("📅 Próxima reposição original:", formData.proximaReposicao);
+
+        const deliveryDate = formData.data ? new Date(formData.data + 'T12:00:00.000Z').toISOString() : null;
+        const nextReplacement = formData.proximaReposicao && formData.proximaReposicao.trim() !== ""
+            ? new Date(formData.proximaReposicao + 'T12:00:00.000Z').toISOString()
+            : null;
+        const returnDate = formData.tipoMovimentacao === "devolucao" && formData.data
+            ? new Date(formData.data + 'T12:00:00.000Z').toISOString()
+            : null;
+
+        console.log("📅 Data formatada:", deliveryDate);
+        console.log("📅 Próxima reposição formatada:", nextReplacement);
+        console.log("📅 Data de retorno formatada:", returnDate);
+
         const deliveryData = {
             employeeId,
-            deliveryDate: formData.data ? new Date(formData.data).toISOString() : null,
-            equipmentId: formData.selectedEquipmentId, // Enviar o ID do equipamento
+            equipmentId: formData.selectedEquipmentId,
             quantity: parseInt(formData.quantidade, 10),
-            nextReplacement: formData.proximaReposicao
-                ? new Date(formData.proximaReposicao).toISOString()
-                : null,
-            returnDate:
-                formData.tipoMovimentacao === "devolucao"
-                    ? new Date(formData.data).toISOString()
-                    : null,
-            signature: formData.assinatura,
+            deliveryDate,
             deliveryType: formData.tipoMovimentacao,
-            registeredBy,
+            nextReplacement,
+            returnDate,
+            expirationDate: null,
+            signature: "CONFIRMACAO_EMAIL", // Placeholder para confirmação por email
+            registeredBy: registeredBy || null,
             status: formData.tipoMovimentacao === "entrega" ? "pendente" : "resolvido",
         };
 
-        console.log("Dados formatados para API:", deliveryData);
+        // Log dos dados que serão enviados (sem dados sensíveis)
+        console.log("Dados formatados para API:", {
+            employeeId: deliveryData.employeeId,
+            equipmentId: deliveryData.equipmentId,
+            quantity: deliveryData.quantity,
+            deliveryDate: deliveryData.deliveryDate,
+            deliveryType: deliveryData.deliveryType,
+            hasNextReplacement: !!deliveryData.nextReplacement,
+            hasReturnDate: !!deliveryData.returnDate,
+            hasSignature: !!deliveryData.signature,
+            status: deliveryData.status
+        });
 
+        console.log("📡 Chamando createDelivery...");
         const result = await createDelivery(deliveryData);
+        console.log("📨 Resposta do createDelivery:", result);
 
-        console.log("Dados salvos com sucesso na API:", result);
-        return result; // Retornar o resultado para obter o ID
+        console.log("✅ Entrega salva com sucesso:", {
+            id: result?.id,
+            status: result?.status
+        });
+        return result;
     } catch (error) {
-        console.error("Erro ao salvar na API:", error);
-        toast.error("Erro ao salvar os dados. Por favor, tente novamente.");
+        console.error("❌ Erro ao salvar na API:", error);
+        console.error("❌ Tipo do erro:", typeof error);
+        console.error("❌ Mensagem do erro:", error?.message);
+        console.error("❌ String do erro:", String(error));
+
+        // Mensagens de erro mais específicas
+        const errorMessage = error?.message || String(error) || '';
+        if (errorMessage.includes("UUID")) {
+            toast.error("Erro nos dados do formulário. Verifique se todos os campos estão preenchidos corretamente.");
+        } else if (errorMessage.includes("Data")) {
+            toast.error("Erro na data informada. Verifique o formato da data.");
+        } else if (errorMessage.includes("Quantidade")) {
+            toast.error("Quantidade inválida. Informe um número maior que zero.");
+        } else {
+            toast.error(`Erro ao salvar os dados: ${errorMessage}`);
+        }
+
         throw error;
     }
 };
@@ -189,77 +327,75 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
   
 
   const handleSave = async () => {
-    const formData = {
-      ca,
-      quantidade,
-      selectedEquipmentId,
-      tipoMovimentacao,
-      data,
-      proximaReposicao: tipoMovimentacao === "entrega" ? proximaReposicao : null,
-      assinatura,
-    };
-
-    console.log("Dados capturados pelo formulário:", formData);
-
-    // Verifica campos obrigatórios antes de salvar
-    if (!formData.selectedEquipmentId || !formData.quantidade || !formData.data) {
-      toast.error("Por favor, preencha todos os campos obrigatórios.");
-      console.log("Formulário incompleto:", formData);
-      return;
-    }
-
-    // Verificar se tem assinatura (tradicional ou avançada)
-    if (!formData.assinatura && !enhancedSignatureData) {
-      toast.error("Por favor, forneça a assinatura.");
-      return;
-    }
+    console.log("🔄 handleSave iniciado");
 
     try {
+      const formData = {
+        ca,
+        quantidade,
+        selectedEquipmentId,
+        tipoMovimentacao,
+        data,
+        proximaReposicao: tipoMovimentacao === "entrega" ? proximaReposicao : null,
+        assinatura,
+      };
+
+      console.log("📋 Dados capturados pelo formulário:", formData);
+      console.log("📧 useEmailConfirmation:", useEmailConfirmation);
+      console.log("✍️ assinatura:", !!assinatura);
+      console.log("🔐 enhancedSignatureData:", !!enhancedSignatureData);
+
+      // Verifica campos obrigatórios antes de salvar
+      if (!formData.selectedEquipmentId || !formData.quantidade || !formData.data) {
+        console.log("❌ Campos obrigatórios faltando");
+        toast.error("Por favor, preencha todos os campos obrigatórios.");
+        console.log("Formulário incompleto:", formData);
+        return;
+      }
+      console.log("✅ Campos obrigatórios OK");
+
+      // Sistema agora usa apenas confirmação por email
+      console.log("✅ Validação OK - Sistema usa confirmação por email");
+
+      // Validar email se confirmação por email estiver habilitada
+      if (useEmailConfirmation) {
+        console.log("📧 Validando email...");
+        if (!employeeEmail) {
+          console.log("❌ Email vazio");
+          setEmailError('Email é obrigatório para confirmação digital');
+          return;
+        }
+        if (!validateEmail(employeeEmail)) {
+          console.log("❌ Email inválido");
+          setEmailError('Email inválido');
+          return;
+        }
+        setEmailError('');
+        console.log("✅ Email válido");
+      }
+
+      console.log("🚀 Iniciando salvamento na API...");
       // Salvar entrega na API tradicional primeiro
       const deliveryResult = await saveToAPI(formData);
+      console.log("📤 Resultado da API:", deliveryResult);
 
       if (!deliveryResult || !deliveryResult.id) {
+        console.log("❌ Resultado inválido da API:", deliveryResult);
         throw new Error("Falha ao criar entrega - ID não retornado");
       }
 
       console.log("✅ Entrega criada com ID:", deliveryResult.id);
 
-      // Se usou assinatura avançada, criar registro de assinatura avançada
-      if (useEnhancedSignature && enhancedSignatureData) {
-        console.log("🖋️ Criando registro de assinatura avançada...");
+      // Sistema migrado para confirmação por email - assinatura avançada removida
 
-        try {
-          // Usar os dados preparados da assinatura avançada
-          const signaturePayload = {
-            documentId: deliveryResult.id, // Agora temos o ID real da entrega
-            employeeId: employeeId,
-            signatureImage: enhancedSignatureData.signatureImage,
-            signatureType: tipoMovimentacao === "entrega" ? "delivery" : "return",
-            userRole: "common",
-            companyId: null
-          };
+      // Enviar confirmação por email se habilitado
+      if (useEmailConfirmation) {
+        console.log("📧 Enviando confirmação por email...");
+        const emailResult = await sendEmailConfirmation(deliveryResult.id);
 
-          // Se temos dados de geolocalização e contexto da assinatura preparada
-          if (enhancedSignatureData.signatureData) {
-            signaturePayload.geolocationData = enhancedSignatureData.signatureData.currentLocation;
-            signaturePayload.deviceData = enhancedSignatureData.signatureData.deviceData;
-            signaturePayload.applicationData = enhancedSignatureData.signatureData.applicationData;
-          }
-
-          console.log("📤 Payload da assinatura avançada:", {
-            documentId: signaturePayload.documentId,
-            employeeId: signaturePayload.employeeId,
-            signatureType: signaturePayload.signatureType,
-            hasGeolocation: !!signaturePayload.geolocationData,
-            hasDeviceData: !!signaturePayload.deviceData
-          });
-
-          await enhancedSignatureService.createEnhancedSignature(signaturePayload);
-
-          console.log("✅ Assinatura avançada criada com sucesso");
-        } catch (enhancedError) {
-          console.warn("⚠️ Falha na assinatura avançada, mas entrega foi salva:", enhancedError);
-          // Não bloquear o processo se a assinatura avançada falhar
+        if (!emailResult.success) {
+          console.warn("⚠️ Falha no envio de email, mas entrega foi salva:", emailResult.error);
+          // Não bloquear o processo se o email falhar
         }
       }
 
@@ -273,8 +409,15 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
       onClose();
 
     } catch (error) {
-      console.error("❌ Erro no processo de salvamento:", error);
-      // O erro já foi tratado em saveToAPI
+      console.error("❌ Erro no handleSave:", error);
+      console.error("❌ Detalhes do erro:", {
+        message: error?.message,
+        name: error?.name,
+        stack: error?.stack
+      });
+
+      const errorMessage = error?.message || 'Erro desconhecido';
+      toast.error(`Erro ao processar: ${errorMessage}`);
     }
   };
 
@@ -534,84 +677,92 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
           {/* Próxima reposição (apenas para entregas) */}
           {tipoMovimentacao === "entrega" && (
             <div className="space-y-2">
-              <Label htmlFor="proximaReposicao">Próxima Reposição *</Label>
+              <Label htmlFor="proximaReposicao">Próxima Reposição</Label>
               <Input
                 id="proximaReposicao"
                 type="date"
                 value={proximaReposicao}
                 onChange={(e) => setProximaReposicao(e.target.value)}
-                required
               />
             </div>
           )}
 
-          {/* Tipo de Assinatura */}
-          <div className="space-y-3">
-            <Label>Tipo de Assinatura</Label>
-            <div className="flex flex-col space-y-3">
-              <div className="flex items-center space-x-2">
-                <input
-                  type="radio"
-                  id="enhanced"
-                  name="signatureType"
-                  checked={useEnhancedSignature}
-                  onChange={() => handleSignatureTypeChange(true)}
-                  className="h-4 w-4 text-primary focus:ring-primary"
-                />
-                <Label htmlFor="enhanced" className="text-sm font-normal cursor-pointer">
-                  Assinatura Avançada
-                  <Badge variant="secondary" className="ml-2 text-xs">
-                    Recomendado
-                  </Badge>
-                </Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <input
-                  type="radio"
-                  id="traditional"
-                  name="signatureType"
-                  checked={!useEnhancedSignature}
-                  onChange={() => handleSignatureTypeChange(false)}
-                  className="h-4 w-4 text-primary focus:ring-primary"
-                />
-                <Label htmlFor="traditional" className="text-sm font-normal cursor-pointer">
-                  Assinatura Tradicional
-                </Label>
-              </div>
+          {/* Opção de Confirmação Digital */}
+          <div className="space-y-3 border-t pt-4">
+            <div className="flex items-center justify-between">
+              <Label className="text-base font-medium">Método de Confirmação</Label>
+              <Badge variant="outline" className="text-xs">
+                {useEmailConfirmation ? 'Email' : 'Assinatura'}
+              </Badge>
             </div>
+
+            <div className="flex items-center space-x-2">
+              <input
+                type="checkbox"
+                id="emailConfirmation"
+                checked={useEmailConfirmation}
+                onChange={(e) => {
+                  setUseEmailConfirmation(e.target.checked);
+                  if (!e.target.checked) {
+                    setEmployeeEmail('');
+                    setEmailError('');
+                  }
+                }}
+                className="h-4 w-4 text-primary focus:ring-primary"
+              />
+              <Label htmlFor="emailConfirmation" className="text-sm font-normal cursor-pointer">
+                Enviar confirmação por email
+                <Badge variant="secondary" className="ml-2 text-xs">
+                  Recomendado
+                </Badge>
+              </Label>
+            </div>
+
+            {useEmailConfirmation && (
+              <div className="space-y-2 ml-6">
+                <Label htmlFor="employeeEmail">Email do Funcionário *</Label>
+                <Input
+                  id="employeeEmail"
+                  type="email"
+                  value={employeeEmail}
+                  readOnly
+                  placeholder="Email será carregado automaticamente"
+                  className={`bg-muted ${emailError ? 'border-red-500' : ''}`}
+                />
+                {emailError && (
+                  <p className="text-sm text-red-600">{emailError}</p>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  Email carregado automaticamente do cadastro do colaborador. Para alterar, edite o colaborador.
+                </p>
+              </div>
+            )}
+
             <p className="text-xs text-muted-foreground">
-              {useEnhancedSignature
-                ? "Inclui timestamp, geolocalização e verificação de integridade"
-                : "Assinatura básica sem recursos avançados"
+              {useEmailConfirmation
+                ? "Confirmação digital por email - mais prática e com maior validade jurídica"
+                : "Assinatura tradicional ou avançada será necessária"
               }
             </p>
           </div>
 
-          {/* Status da assinatura */}
-          {(assinatura || enhancedSignatureData) && (
+          {/* Tipo de Assinatura - só mostrar se não estiver usando confirmação por email */}
+          {/* Sistema migrado para confirmação por email - assinatura manual removida */}
+
+
+
+          {/* Status da confirmação por email */}
+          {useEmailConfirmation && employeeEmail && (
             <Alert>
-              <CheckCircle className="h-4 w-4" />
+              <Mail className="h-4 w-4" />
               <AlertDescription>
-                Assinatura capturada com sucesso
-                {enhancedSignatureData && (
-                  <Badge variant="outline" className="ml-2">
-                    Assinatura Digital Avançada
-                  </Badge>
-                )}
+                Confirmação por email configurada para: <strong>{employeeEmail}</strong>
+                <Badge variant="outline" className="ml-2">
+                  Confirmação Digital
+                </Badge>
               </AlertDescription>
             </Alert>
           )}
-
-          {/* Botão para capturar assinatura */}
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handleOpenSignaturePad}
-            className="w-full"
-          >
-            <Signature className="h-4 w-4 mr-2" />
-            {useEnhancedSignature ? "Assinatura Avançada" : "Pegar assinatura do colaborador"}
-          </Button>
         </div>
 
         <DialogFooter className="flex-col sm:flex-row gap-2">
@@ -632,12 +783,18 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
           <Button
             type="button"
             onClick={handleSave}
-            disabled={!selectedEquipmentId || !quantidade || !data || (tipoMovimentacao === "entrega" && !proximaReposicao)}
+            disabled={
+              !selectedEquipmentId ||
+              !quantidade ||
+              !data ||
+              !employeeEmail ||
+              sendingEmail
+            }
           >
-            {loading ? (
+            {loading || sendingEmail ? (
               <>
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Salvando...
+                {sendingEmail ? 'Enviando email...' : 'Salvando...'}
               </>
             ) : (
               'Salvar'

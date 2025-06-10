@@ -58,6 +58,15 @@ module.exports = (sequelize) => {
       allowNull: true, // Opcional - colaborador pode não ter função específica
       comment: 'ID da função estruturada do colaborador'
     },
+    // NOVO CAMPO PARA CONFIRMAÇÕES DIGITAIS
+    email: {
+      type: DataTypes.STRING,
+      allowNull: true, // Opcional inicialmente para compatibilidade
+      validate: {
+        isEmail: true
+      },
+      comment: 'Email do funcionário para confirmações digitais'
+    },
     // CAMPOS DE CRIPTOGRAFIA AVANÇADA
     name_encrypted: {
       type: DataTypes.TEXT,
@@ -78,6 +87,11 @@ module.exports = (sequelize) => {
       type: DataTypes.TEXT,
       allowNull: true,
       comment: 'Endereço criptografado com novo sistema'
+    },
+    email_encrypted: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      comment: 'Email criptografado com novo sistema'
     },
     encryption_key_version: {
       type: DataTypes.INTEGER,

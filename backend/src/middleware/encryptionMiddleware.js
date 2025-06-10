@@ -9,7 +9,7 @@ class EncryptionMiddleware {
     // Configuração de campos sensíveis por modelo
     this.sensitiveFields = {
       User: ['name', 'phone', 'address'],
-      Employee: ['name', 'cpf', 'phone', 'address'],
+      Employee: ['name', 'cpf', 'phone', 'address', 'email'],
       Company: ['name', 'cnpj', 'phone', 'address', 'email'],
       Unit: ['name', 'cnpj', 'phone', 'address', 'email'],
       Function: ['name', 'description']
