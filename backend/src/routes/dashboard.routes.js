@@ -9,10 +9,12 @@ router.use(authenticateToken);
 // Rotas da dashboard
 router.get('/overview', dashboardController.getOverviewStats);
 router.get('/compliance-stats', dashboardController.getComplianceStats);
+router.get('/trends', dashboardController.getTrendData);
 router.get('/sector-analysis', dashboardController.getSectorAnalysis);
 router.get('/epi-ranking', dashboardController.getEpiRanking);
 router.get('/employee-events', dashboardController.getRecentEmployeeEvents);
 router.get('/critical-alerts', dashboardController.getCriticalAlerts);
+router.get('/upcoming-expirations', dashboardController.getUpcomingExpirations);
 router.get('/kpis', dashboardController.getKPIs);
 
 module.exports = router;

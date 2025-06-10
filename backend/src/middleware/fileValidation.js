@@ -86,14 +86,7 @@ const avatarUpload = createSecureStorage(
   1 * 1024 * 1024 // 1MB
 );
 
-/**
- * Middleware para validação de assinaturas
- */
-const signatureUpload = createSecureStorage(
-  'uploads/signatures',
-  ['image/png', 'image/jpeg'],
-  500 * 1024 // 500KB
-);
+
 
 /**
  * Middleware para validação de documentos
@@ -228,7 +221,6 @@ const secureUpload = (uploadType = 'image') => {
   const uploaders = {
     image: imageUpload,
     avatar: avatarUpload,
-    signature: signatureUpload,
     document: documentUpload,
     backup: backupUpload
   };
@@ -247,7 +239,6 @@ const secureUpload = (uploadType = 'image') => {
 module.exports = {
   imageUpload,
   avatarUpload,
-  signatureUpload,
   documentUpload,
   backupUpload,
   validateUploadData,

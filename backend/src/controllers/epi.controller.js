@@ -1,5 +1,5 @@
 const { Equipment, EquipmentDelivery, Employee, Company, Unit, Alert } = require('../models');
-const PDFGeneratorService = require('../services/pdfGeneratorService');
+
 const AuditService = require('../services/auditService');
 
 // Get all equipment
@@ -565,26 +565,18 @@ exports.downloadEmployeeEPIForm = async (req, res, next) => {
       generatedBy: req.user.email
     };
 
-    // Generate PDF
-    console.log('📄 Gerando PDF da ficha de EPI...');
-    const pdfBuffer = await PDFGeneratorService.generateEPIForm(formData);
+    // Return form data for frontend PDF generation
+    console.log('📄 Retornando dados da ficha de EPI para geração no frontend...');
 
-    // Set response headers for PDF download
-    const fileName = `ficha-epi-${employee.name.replace(/\s+/g, '-')}-${Date.now()}.pdf`;
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
-    res.setHeader('Content-Length', pdfBuffer.length);
-
-    // Log auditoria - geração de relatório
+    // Log auditoria - acesso aos dados da ficha
     await AuditService.log({
       user: req.user,
-      action: 'REPORT_GENERATE',
+      action: 'REPORT_ACCESS',
       resourceType: 'REPORT',
       resourceId: employee.id,
       resourceName: `Ficha EPI - ${employee.name}`,
-      description: `Relatório PDF da ficha de EPI gerado para funcionário ${employee.name}`,
+      description: `Dados da ficha de EPI acessados para funcionário ${employee.name}`,
       newValues: {
-        fileName,
         employeeId: employee.id,
         employeeName: employee.name,
         deliveriesCount: deliveries.length,
@@ -593,8 +585,11 @@ exports.downloadEmployeeEPIForm = async (req, res, next) => {
       req
     });
 
-    console.log(`✅ PDF gerado e enviado: ${fileName}`);
-    return res.send(pdfBuffer);
+    console.log(`✅ Dados da ficha retornados para: ${employee.name}`);
+    return res.status(200).json({
+      success: true,
+      data: formData
+    });
 
   } catch (error) {
     console.error('❌ Erro ao gerar ficha de EPI:', error);

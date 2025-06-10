@@ -3,9 +3,9 @@ const path = require('path');
 const { exec } = require('child_process');
 const { promisify } = require('util');
 const execAsync = promisify(exec);
-const { 
-  User, Company, Unit, Employee, Equipment, EquipmentDelivery, 
-  Alert, EmployeeHistory, EmployeeEvent, EnhancedSignature, sequelize 
+const {
+  User, Company, Unit, Employee, Equipment, EquipmentDelivery,
+  Alert, EmployeeHistory, EmployeeEvent, sequelize
 } = require('../models');
 
 class RecoveryService {
@@ -219,7 +219,7 @@ class RecoveryService {
       const expectedCounts = backupData.counts;
 
       // Contar registros atuais no banco
-      const [users, companies, units, employees, equipment, deliveries, alerts, history, events, signatures] = await Promise.all([
+      const [users, companies, units, employees, equipment, deliveries, alerts, history, events] = await Promise.all([
         User.count(),
         Company.count(),
         Unit.count(),
@@ -228,13 +228,12 @@ class RecoveryService {
         EquipmentDelivery.count(),
         Alert.count(),
         EmployeeHistory.count(),
-        EmployeeEvent.count(),
-        EnhancedSignature.count()
+        EmployeeEvent.count()
       ]);
 
       const actualCounts = {
-        users, companies, units, employees, equipment, 
-        deliveries, alerts, history, events, signatures
+        users, companies, units, employees, equipment,
+        deliveries, alerts, history, events
       };
 
       // Comparar contagens
@@ -320,8 +319,7 @@ class RecoveryService {
         deliveries: EquipmentDelivery,
         alerts: Alert,
         history: EmployeeHistory,
-        events: EmployeeEvent,
-        signatures: EnhancedSignature
+        events: EmployeeEvent
       };
 
       const model = models[tableName];

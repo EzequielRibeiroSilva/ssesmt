@@ -3,9 +3,9 @@ const path = require('path');
 const { exec } = require('child_process');
 const { promisify } = require('util');
 const execAsync = promisify(exec);
-const { 
-  User, Company, Unit, Employee, Equipment, EquipmentDelivery, 
-  Alert, EmployeeHistory, EmployeeEvent, EnhancedSignature, sequelize 
+const {
+  User, Company, Unit, Employee, Equipment, EquipmentDelivery,
+  Alert, EmployeeHistory, EmployeeEvent, sequelize
 } = require('../models');
 
 class BackupService {
@@ -101,7 +101,7 @@ class BackupService {
       const jsonFile = path.join(this.backupDir, `${backupId}.json`);
       
       // Buscar todos os dados com relacionamentos
-      const [users, companies, units, employees, equipment, deliveries, alerts, history, events, signatures] = await Promise.all([
+      const [users, companies, units, employees, equipment, deliveries, alerts, history, events] = await Promise.all([
         User.findAll({ include: [{ model: Company, as: 'Company' }] }),
         Company.findAll({ include: [{ model: Unit, as: 'units' }] }),
         Unit.findAll({ include: [{ model: Company, as: 'company' }] }),
@@ -111,7 +111,7 @@ class BackupService {
         Alert.findAll({ include: [Employee, EquipmentDelivery] }),
         EmployeeHistory.findAll({ include: [Employee, { model: User, as: 'User' }] }),
         EmployeeEvent.findAll({ include: [{ model: Employee, as: 'employee' }, { model: User, as: 'creator' }] }),
-        EnhancedSignature.findAll({ include: [{ model: User, as: 'user' }, { model: Employee, as: 'employee' }] })
+
       ]);
 
       const backupData = {
@@ -120,7 +120,7 @@ class BackupService {
           version: '2.0.0',
           backupId,
           databaseVersion: await this.getDatabaseVersion(),
-          totalRecords: users.length + companies.length + units.length + employees.length + equipment.length + deliveries.length + alerts.length + history.length + events.length + signatures.length
+          totalRecords: users.length + companies.length + units.length + employees.length + equipment.length + deliveries.length + alerts.length + history.length + events.length
         },
         data: {
           users: users.map(u => u.toJSON()),
@@ -131,8 +131,7 @@ class BackupService {
           deliveries: deliveries.map(d => d.toJSON()),
           alerts: alerts.map(a => a.toJSON()),
           history: history.map(h => h.toJSON()),
-          events: events.map(e => e.toJSON()),
-          signatures: signatures.map(s => s.toJSON())
+          events: events.map(e => e.toJSON())
         },
         counts: {
           users: users.length,
@@ -143,11 +142,10 @@ class BackupService {
           deliveries: deliveries.length,
           alerts: alerts.length,
           history: history.length,
-          events: events.length,
-          signatures: signatures.length
+          events: events.length
         },
         integrity: {
-          checksum: await this.calculateDataChecksum(users, companies, units, employees, equipment, deliveries, alerts, history, events, signatures)
+          checksum: await this.calculateDataChecksum(users, companies, units, employees, equipment, deliveries, alerts, history, events)
         }
       };
 
@@ -255,7 +253,7 @@ class BackupService {
     }
   }
 
-  async calculateDataChecksum(users, companies, units, employees, equipment, deliveries, alerts, history, events, signatures) {
+  async calculateDataChecksum(users, companies, units, employees, equipment, deliveries, alerts, history, events) {
     const crypto = require('crypto');
     const data = JSON.stringify({
       users: users.length,
@@ -267,7 +265,6 @@ class BackupService {
       alerts: alerts.length,
       history: history.length,
       events: events.length,
-      signatures: signatures.length,
       timestamp: new Date().toISOString().slice(0, 10) // Apenas data, não hora
     });
     

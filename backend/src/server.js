@@ -20,7 +20,7 @@ const employeeRoutes = require('./routes/employee.routes');
 const epiRoutes = require('./routes/epi.routes');
 const alertRoutes = require('./routes/alert.routes');
 const equipmentRoutes = require('./routes/equipment.routes');
-const enhancedSignatureRoutes = require('./routes/enhancedSignature.routes');
+
 const profileRoutes = require('./routes/profile.routes');
 const employeeEventRoutes = require('./routes/employeeEvent.routes');
 const backupRoutes = require('./routes/backup.routes');
@@ -142,7 +142,7 @@ app.use('/api/employees', employeeRoutes);
 app.use('/api/epis', epiRoutes);
 app.use('/api/alerts', alertRoutes);
 app.use('/api/equipment', equipmentRoutes);
-app.use('/api/enhanced-signatures', enhancedSignatureRoutes);
+
 app.use('/api/profile', profileRoutes);
 app.use('/api/employee-events', employeeEventRoutes);
 app.use('/api/backup', backupRoutes);

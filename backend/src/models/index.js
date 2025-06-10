@@ -42,7 +42,7 @@ const EquipmentDelivery = require('./equipmentDelivery.model')(sequelize);
 const Alert = require('./alert.model')(sequelize);
 const EmployeeHistory = require('./employeeHistory.model')(sequelize);
 const EmployeeEvent = require('./employeeEvent.model')(sequelize);
-const EnhancedSignature = require('./enhancedSignature')(sequelize, require('sequelize').DataTypes);
+
 const AuditLog = require('./auditLog.model')(sequelize);
 const Function = require('./function.model')(sequelize);
 const FunctionEquipment = require('./functionEquipment.model')(sequelize);
@@ -89,15 +89,7 @@ EmployeeEvent.belongsTo(Employee, { foreignKey: 'employeeId', as: 'employee' });
 User.hasMany(EmployeeEvent, { foreignKey: 'createdBy', as: 'createdEvents' });
 EmployeeEvent.belongsTo(User, { foreignKey: 'createdBy', as: 'creator' });
 
-// Enhanced Signature associations
-EquipmentDelivery.hasMany(EnhancedSignature, { foreignKey: 'documentId', as: 'enhancedSignatures' });
-EnhancedSignature.belongsTo(EquipmentDelivery, { foreignKey: 'documentId', as: 'document' });
 
-User.hasMany(EnhancedSignature, { foreignKey: 'userId', as: 'enhancedSignatures' });
-EnhancedSignature.belongsTo(User, { foreignKey: 'userId', as: 'user' });
-
-Employee.hasMany(EnhancedSignature, { foreignKey: 'employeeId', as: 'enhancedSignatures' });
-EnhancedSignature.belongsTo(Employee, { foreignKey: 'employeeId', as: 'employee' });
 
 // NOVOS RELACIONAMENTOS PARA SISTEMA MULTI-UNIDADES
 // Company → Units (1:N)
@@ -220,7 +212,7 @@ module.exports = {
   Alert,
   EmployeeHistory,
   EmployeeEvent,
-  EnhancedSignature,
+
   AuditLog,
   Function,
   FunctionEquipment,

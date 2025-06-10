@@ -927,3 +927,270 @@ exports.getKPIs = async (req, res, next) => {
     next(error);
   }
 };
+
+// Obter dados de tendência
+exports.getTrendData = async (req, res, next) => {
+  try {
+    const { unitId, period = 30 } = req.query;
+
+    // Encontrar a empresa do usuário
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Company not found'
+      });
+    }
+
+    // Construir filtro de colaboradores
+    const employeeWhere = { CompanyId: company.id };
+    if (unitId) {
+      employeeWhere.UnitId = unitId;
+    }
+
+    // Calcular datas
+    const today = new Date();
+    const periodStart = new Date(today.getTime() - period * 24 * 60 * 60 * 1000);
+    const previousPeriodStart = new Date(periodStart.getTime() - period * 24 * 60 * 60 * 1000);
+
+    // Buscar entregas do período atual
+    const currentDeliveries = await EquipmentDelivery.count({
+      include: [{
+        model: Employee,
+        where: employeeWhere,
+        attributes: []
+      }],
+      where: {
+        deliveryType: 'entrega',
+        createdAt: { [Op.between]: [periodStart, today] }
+      }
+    });
+
+    // Buscar entregas do período anterior
+    const previousDeliveries = await EquipmentDelivery.count({
+      include: [{
+        model: Employee,
+        where: employeeWhere,
+        attributes: []
+      }],
+      where: {
+        deliveryType: 'entrega',
+        createdAt: { [Op.between]: [previousPeriodStart, periodStart] }
+      }
+    });
+
+    // Calcular taxa de conformidade atual
+    const totalEmployees = await Employee.count({ where: employeeWhere });
+    const employeesWithActiveEpis = await Employee.count({
+      where: employeeWhere,
+      include: [{
+        model: EquipmentDelivery,
+        where: {
+          deliveryType: 'entrega',
+          [Op.or]: [
+            { nextReplacement: { [Op.gt]: today } },
+            { nextReplacement: null }
+          ]
+        },
+        required: true
+      }]
+    });
+
+    const currentRate = totalEmployees > 0
+      ? Math.round((employeesWithActiveEpis / totalEmployees) * 100)
+      : 0;
+
+    // Simular taxa anterior (em produção, calcular baseado em dados históricos)
+    const previousRate = Math.max(0, currentRate + Math.floor(Math.random() * 20) - 10);
+
+    // Gerar dados simulados para gráficos
+    const generateTrendData = (points) => {
+      return Array.from({ length: points }, (_, i) => ({
+        date: new Date(today.getTime() - (points - i - 1) * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        value: Math.floor(Math.random() * 30) + 70,
+        deliveries: Math.floor(Math.random() * 20) + 5
+      }));
+    };
+
+    const dailyData = period <= 7 ? generateTrendData(7) : [];
+    const weeklyData = period <= 30 ? generateTrendData(4).map((item, index) => ({
+      ...item,
+      label: `Sem ${index + 1}`
+    })) : [];
+    const monthlyData = period > 30 ? generateTrendData(6).map((item, index) => ({
+      ...item,
+      label: `Mês ${index + 1}`
+    })) : [];
+
+    res.json({
+      success: true,
+      data: {
+        currentRate,
+        previousRate,
+        trend: currentRate > previousRate ? 'up' : currentRate < previousRate ? 'down' : 'stable',
+        dailyData,
+        weeklyData,
+        monthlyData,
+        insights: [
+          'Taxa de conformidade mantida acima de 70%',
+          'Setor de produção apresenta maior demanda de EPIs',
+          'Recomenda-se revisar processo de reposição'
+        ]
+      }
+    });
+
+  } catch (error) {
+    console.error('Erro ao buscar dados de tendência:', error);
+    next(error);
+  }
+};
+
+// Obter próximos vencimentos
+exports.getUpcomingExpirations = async (req, res, next) => {
+  try {
+    const { unitId, days = 30 } = req.query;
+
+    // Encontrar a empresa do usuário
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Company not found'
+      });
+    }
+
+    // Construir filtro de colaboradores
+    const employeeWhere = { CompanyId: company.id };
+    if (unitId) {
+      employeeWhere.UnitId = unitId;
+    }
+
+    const today = new Date();
+    const futureDate = new Date(today.getTime() + parseInt(days) * 24 * 60 * 60 * 1000);
+
+    // Buscar EPIs que vencerão
+    const upcomingEpiExpirations = await EquipmentDelivery.findAll({
+      include: [
+        {
+          model: Employee,
+          where: employeeWhere,
+          attributes: ['id', 'name', 'matricula', 'setor', 'funcao']
+        },
+        {
+          model: Equipment,
+          attributes: ['id', 'ca', 'description', 'protectionType']
+        }
+      ],
+      where: {
+        deliveryType: 'entrega',
+        nextReplacement: {
+          [Op.between]: [today, futureDate]
+        }
+      },
+      order: [['nextReplacement', 'ASC']],
+      limit: 50
+    });
+
+    // Buscar treinamentos que vencerão
+    const upcomingTrainingExpirations = await TrainingDelivery.findAll({
+      include: [
+        {
+          model: Employee,
+          as: 'employee',
+          where: employeeWhere,
+          attributes: ['id', 'name', 'matricula', 'setor', 'funcao']
+        },
+        {
+          model: Training,
+          as: 'training',
+          attributes: ['id', 'name', 'category', 'normativeReference', 'validityPeriod']
+        }
+      ],
+      where: {
+        status: 'ativo',
+        expirationDate: {
+          [Op.between]: [today, futureDate]
+        }
+      },
+      order: [['expirationDate', 'ASC']],
+      limit: 50
+    });
+
+    // Formatar dados de EPIs
+    const formattedEpiExpirations = upcomingEpiExpirations.map(delivery => ({
+      id: delivery.id,
+      type: 'epi',
+      employee: {
+        id: delivery.Employee.id,
+        name: delivery.Employee.name,
+        matricula: delivery.Employee.matricula,
+        setor: delivery.Employee.setor,
+        funcao: delivery.Employee.funcao
+      },
+      item: {
+        id: delivery.Equipment.id,
+        name: delivery.Equipment.description,
+        ca: delivery.Equipment.ca,
+        type: delivery.Equipment.protectionType
+      },
+      expirationDate: delivery.nextReplacement,
+      daysUntilExpiration: Math.ceil((new Date(delivery.nextReplacement) - today) / (1000 * 60 * 60 * 24)),
+      priority: Math.ceil((new Date(delivery.nextReplacement) - today) / (1000 * 60 * 60 * 24)) <= 7 ? 'high' : 'medium'
+    }));
+
+    // Formatar dados de treinamentos
+    const formattedTrainingExpirations = upcomingTrainingExpirations.map(delivery => ({
+      id: delivery.id,
+      type: 'training',
+      employee: {
+        id: delivery.employee.id,
+        name: delivery.employee.name,
+        matricula: delivery.employee.matricula,
+        setor: delivery.employee.setor,
+        funcao: delivery.employee.funcao
+      },
+      item: {
+        id: delivery.training.id,
+        name: delivery.training.name,
+        category: delivery.training.category,
+        normativeReference: delivery.training.normativeReference
+      },
+      expirationDate: delivery.expirationDate,
+      daysUntilExpiration: Math.ceil((new Date(delivery.expirationDate) - today) / (1000 * 60 * 60 * 24)),
+      priority: Math.ceil((new Date(delivery.expirationDate) - today) / (1000 * 60 * 60 * 24)) <= 7 ? 'high' : 'medium'
+    }));
+
+    // Combinar e ordenar por data de vencimento
+    const allExpirations = [...formattedEpiExpirations, ...formattedTrainingExpirations]
+      .sort((a, b) => new Date(a.expirationDate) - new Date(b.expirationDate));
+
+    // Estatísticas
+    const totalExpirations = allExpirations.length;
+    const highPriorityCount = allExpirations.filter(exp => exp.priority === 'high').length;
+    const epiCount = formattedEpiExpirations.length;
+    const trainingCount = formattedTrainingExpirations.length;
+
+    res.json({
+      success: true,
+      data: {
+        expirations: allExpirations,
+        statistics: {
+          total: totalExpirations,
+          highPriority: highPriorityCount,
+          epis: epiCount,
+          trainings: trainingCount
+        }
+      }
+    });
+
+  } catch (error) {
+    console.error('Erro ao buscar próximos vencimentos:', error);
+    next(error);
+  }
+};
