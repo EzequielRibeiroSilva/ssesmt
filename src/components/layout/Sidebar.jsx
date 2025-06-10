@@ -13,7 +13,7 @@ import {
   Shield,
   Users,
   AlertTriangle,
-  FileSignature,
+
   HardHat,
   Building2,
   LogOut,
@@ -145,12 +145,7 @@ const Sidebar = ({ open, setOpen }) => {
         badge: hasPendingAlerts ? 'Pendente' : null,
         badgeVariant: hasPendingAlerts ? 'destructive' : null
       },
-      {
-        name: 'Assinaturas',
-        href: '/advanced-signatures',
-        icon: FileSignature,
-        current: location.pathname === '/advanced-signatures'
-      },
+
       {
         name: 'EPIs',
         href: '/equipment',

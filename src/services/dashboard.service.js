@@ -133,20 +133,7 @@ const dashboardService = {
     }
   },
 
-  // Obter estatísticas de assinaturas digitais
-  getSignatureStats: async (unitId = null, period = 30) => {
-    try {
-      const params = new URLSearchParams();
-      if (unitId) params.append('unitId', unitId);
-      params.append('period', period);
-      
-      const response = await api.get(`/enhanced-signatures/stats?${params.toString()}`);
-      return response.data;
-    } catch (error) {
-      console.error('Erro ao buscar estatísticas de assinaturas:', error);
-      throw error;
-    }
-  },
+
 
   // Gerar relatório de conformidade
   generateComplianceReport: async (unitId = null, format = 'pdf') => {
@@ -194,8 +181,7 @@ const dashboardService = {
         recentEvents,
         criticalAlerts,
         upcomingExpirations,
-        kpis,
-        signatures
+        kpis
       ] = await Promise.allSettled([
         dashboardService.getOverviewStats(unitId),
         dashboardService.getComplianceStats(unitId, period),
@@ -205,8 +191,7 @@ const dashboardService = {
         dashboardService.getRecentEmployeeEvents(unitId, 10),
         dashboardService.getCriticalAlerts(unitId),
         dashboardService.getUpcomingExpirations(unitId, 30),
-        dashboardService.getKPIs(unitId, period),
-        dashboardService.getSignatureStats(unitId, period)
+        dashboardService.getKPIs(unitId, period)
       ]);
 
       return {
@@ -219,7 +204,6 @@ const dashboardService = {
         criticalAlerts: criticalAlerts.status === 'fulfilled' ? criticalAlerts.value : null,
         upcomingExpirations: upcomingExpirations.status === 'fulfilled' ? upcomingExpirations.value : null,
         kpis: kpis.status === 'fulfilled' ? kpis.value : null,
-        signatures: signatures.status === 'fulfilled' ? signatures.value : null,
         errors: {
           overview: overview.status === 'rejected' ? overview.reason : null,
           compliance: compliance.status === 'rejected' ? compliance.reason : null,
@@ -229,8 +213,7 @@ const dashboardService = {
           recentEvents: recentEvents.status === 'rejected' ? recentEvents.reason : null,
           criticalAlerts: criticalAlerts.status === 'rejected' ? criticalAlerts.reason : null,
           upcomingExpirations: upcomingExpirations.status === 'rejected' ? upcomingExpirations.reason : null,
-          kpis: kpis.status === 'rejected' ? kpis.reason : null,
-          signatures: signatures.status === 'rejected' ? signatures.reason : null
+          kpis: kpis.status === 'rejected' ? kpis.reason : null
         }
       };
     } catch (error) {

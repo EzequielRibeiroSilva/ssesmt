@@ -1,9 +1,8 @@
 import PropTypes from "prop-types";
 import { useState, useEffect } from "react";
 import { createDelivery, getAllEquipment } from "../services/epi.service";
-import SignatureCanvas from "react-signature-canvas";
-import EnhancedSignaturePad from "./EnhancedSignaturePad";
-import enhancedSignatureService from "../services/enhancedSignatureService";
+
+
 import api from "../services/api";
 import { toast } from "sonner";
 
@@ -19,7 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 // Icons
-import { HardHat, Signature, Loader2, CheckCircle, AlertTriangle, Mail, Shield } from "lucide-react";
+import { HardHat, Loader2, CheckCircle, AlertTriangle, Mail, Shield } from "lucide-react";
 
 const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) => {
   const [ca, setCa] = useState("");
@@ -33,13 +32,9 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
   const [tipoMovimentacao, setTipoMovimentacao] = useState("entrega");
   const [data, setData] = useState("");
   const [proximaReposicao, setProximaReposicao] = useState("");
-  const [assinatura, setAssinatura] = useState(null);
-  const [showSignaturePad, setShowSignaturePad] = useState(false);
-  const [signaturePadRef, setSignaturePadRef] = useState(null);
+
   const [loading, setLoading] = useState(true);
-  const [useEnhancedSignature, setUseEnhancedSignature] = useState(true);
-  const [enhancedSignatureData, setEnhancedSignatureData] = useState(null);
-  const [deliveryId, setDeliveryId] = useState(null);
+
 
   // Estados para confirmação digital
   const [useEmailConfirmation, setUseEmailConfirmation] = useState(false);
@@ -175,7 +170,7 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
     setTipoMovimentacao("entrega");
     setData("");
     setProximaReposicao("");
-    setAssinatura(null);
+
     setUseEmailConfirmation(false);
     setEmployeeEmail('');
     setEmailError('');
@@ -337,13 +332,11 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
         tipoMovimentacao,
         data,
         proximaReposicao: tipoMovimentacao === "entrega" ? proximaReposicao : null,
-        assinatura,
+
       };
 
       console.log("📋 Dados capturados pelo formulário:", formData);
       console.log("📧 useEmailConfirmation:", useEmailConfirmation);
-      console.log("✍️ assinatura:", !!assinatura);
-      console.log("🔐 enhancedSignatureData:", !!enhancedSignatureData);
 
       // Verifica campos obrigatórios antes de salvar
       if (!formData.selectedEquipmentId || !formData.quantidade || !formData.data) {
@@ -421,75 +414,9 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
     }
   };
 
-  const handleOpenSignaturePad = () => {
-    setShowSignaturePad(true);
-  };
 
-  const handleCloseSignaturePad = () => {
-    setShowSignaturePad(false);
-  };
 
-  const handleClearSignature = () => {
-    if (signaturePadRef) {
-      signaturePadRef.clear();
-    }
-  };
 
-  const handleConfirmSignature = () => {
-    if (signaturePadRef && !signaturePadRef.isEmpty()) {
-      const signatureData = signaturePadRef.toDataURL();
-      setAssinatura(signatureData);
-      setShowSignaturePad(false);
-      console.log("Assinatura confirmada:", signatureData);
-    } else {
-      toast.error("Por favor, forneça a assinatura antes de confirmar.");
-    }
-  };
-
-  // Funções para assinatura avançada
-  const handleEnhancedSignatureComplete = (signatureResult) => {
-    console.log("✅ Assinatura avançada concluída:", signatureResult);
-
-    // Extrair a imagem da assinatura do resultado
-    const signatureImage = signatureResult.data?.signatureImage ||
-                          signatureResult.signatureImage ||
-                          signatureResult.data?.signature_image;
-
-    if (!signatureImage) {
-      console.error("❌ Imagem da assinatura não encontrada no resultado:", signatureResult);
-      toast.error("Erro: Imagem da assinatura não foi capturada corretamente.");
-      return;
-    }
-
-    // Armazenar dados da assinatura avançada
-    setEnhancedSignatureData({
-      signatureImage: signatureImage,
-      signatureId: signatureResult.data?.id,
-      timestamp: signatureResult.data?.timestamp,
-      coordinates: signatureResult.data?.coordinates,
-      confidenceScore: signatureResult.data?.confidenceScore || signatureResult.data?.confidence_score,
-      fullResult: signatureResult // Guardar resultado completo para debug
-    });
-
-    // Também definir a assinatura tradicional para compatibilidade
-    setAssinatura(signatureImage);
-
-    setShowSignaturePad(false);
-    console.log("✅ Dados da assinatura armazenados:", { signatureImage: signatureImage.substring(0, 50) + "..." });
-  };
-
-  const handleEnhancedSignatureError = (error) => {
-    console.error("❌ Erro na assinatura avançada:", error);
-    toast.error(`Erro na assinatura avançada: ${error.message}. Você pode usar a assinatura tradicional.`);
-    setUseEnhancedSignature(false);
-  };
-
-  const handleSignatureTypeChange = (enhanced) => {
-    setUseEnhancedSignature(enhanced);
-    setAssinatura(null);
-    setEnhancedSignatureData(null);
-    console.log(`Tipo de assinatura alterado para: ${enhanced ? 'avançada' : 'tradicional'}`);
-  };
 
   return (
     <>
@@ -692,7 +619,7 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
             <div className="flex items-center justify-between">
               <Label className="text-base font-medium">Método de Confirmação</Label>
               <Badge variant="outline" className="text-xs">
-                {useEmailConfirmation ? 'Email' : 'Assinatura'}
+                {useEmailConfirmation ? 'Email' : 'Desabilitado'}
               </Badge>
             </div>
 
@@ -741,7 +668,7 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
             <p className="text-xs text-muted-foreground">
               {useEmailConfirmation
                 ? "Confirmação digital por email - mais prática e com maior validade jurídica"
-                : "Assinatura tradicional ou avançada será necessária"
+                : "Ative a confirmação por email para validar a entrega"
               }
             </p>
           </div>
@@ -804,78 +731,7 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
         </DialogContent>
       </Dialog>
 
-      {/* Modal de Assinatura */}
-      {showSignaturePad && (
-        <Dialog open={showSignaturePad} onOpenChange={handleCloseSignaturePad}>
-          <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle className="flex items-center space-x-2">
-                <Signature className="h-5 w-5 text-primary" />
-                <span>
-                  {useEnhancedSignature ? "Assinatura Digital Avançada" : "Assinatura do Colaborador"}
-                </span>
-              </DialogTitle>
-              <DialogDescription>
-                {useEnhancedSignature
-                  ? "Assinatura com recursos avançados de segurança e verificação"
-                  : "Capture a assinatura do colaborador no campo abaixo"
-                }
-              </DialogDescription>
-            </DialogHeader>
 
-            <div className="space-y-4">
-              {useEnhancedSignature ? (
-                <EnhancedSignaturePad
-                  documentId={null} // Será preenchido após criar a entrega
-                  employeeId={employeeId}
-                  onSignatureComplete={handleEnhancedSignatureComplete}
-                  onError={handleEnhancedSignatureError}
-                  signatureType={tipoMovimentacao === "entrega" ? "delivery" : "return"}
-                  userRole="common"
-                  companyId={null}
-                />
-              ) : (
-                <div className="space-y-4">
-                  <div className="border border-border rounded-lg p-4">
-                    <SignatureCanvas
-                      penColor="black"
-                      canvasProps={{
-                        width: 500,
-                        height: 300,
-                        className: "border border-border rounded-md w-full",
-                      }}
-                      ref={(ref) => setSignaturePadRef(ref)}
-                    />
-                  </div>
-
-                  <DialogFooter>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={handleClearSignature}
-                    >
-                      Limpar
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={handleCloseSignaturePad}
-                    >
-                      Fechar
-                    </Button>
-                    <Button
-                      type="button"
-                      onClick={handleConfirmSignature}
-                    >
-                      Confirmar
-                    </Button>
-                  </DialogFooter>
-                </div>
-              )}
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
     </>
   );
 };

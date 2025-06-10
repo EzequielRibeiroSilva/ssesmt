@@ -4,7 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { useUnit } from "../context/UnitContext";
 import { getEmployeeById, updateEmployee } from "../services/employee.service";
 import { getEmployeeDeliveries } from "../services/epi.service";
-import enhancedSignatureService from "../services/enhancedSignatureService";
+
 import employeeEventService from "../services/employeeEvent.service";
 import { toast } from "sonner";
 
@@ -19,7 +19,7 @@ import EditCollaboratorForm from "../components/EditCollaboratorForm";
 import CollaboratorHistoryTable from "../components/CollaboratorHistoryTable";
 
 // Icons
-import { FileText, Edit, Download, FileSignature } from "lucide-react";
+import { FileText, Edit, Download, Plus } from "lucide-react";
 
 
 const EmployeesEpiHistory = () => {
@@ -88,16 +88,7 @@ const EmployeesEpiHistory = () => {
     }
   };
 
-  // Função para fazer download do histórico de assinaturas do funcionário
-  const handleDownloadEmployeeReport = async () => {
-    try {
-      console.log(`📊 Iniciando download do histórico de assinaturas para: ${employee.name}`);
-      await enhancedSignatureService.downloadEmployeeReport(employee.id);
-    } catch (error) {
-      console.error('❌ Erro ao fazer download do histórico de assinaturas:', error);
-      toast.error('Erro ao fazer download do histórico de assinaturas. Tente novamente.');
-    }
-  };
+
 
 
 
@@ -391,21 +382,13 @@ const EmployeesEpiHistory = () => {
                   <span>Gerar Ficha</span>
                 </Button>
 
-                <Button
-                  variant="outline"
-                  onClick={handleDownloadEmployeeReport}
-                  className="flex items-center space-x-2"
-                  title="Download histórico de assinaturas"
-                >
-                  <FileText className="h-4 w-4" />
-                  <span>Histórico de Assinaturas</span>
-                </Button>
+
 
                 <Button
                   onClick={handleOpenRegisterForm}
                   className="flex items-center space-x-2"
                 >
-                  <FileSignature className="h-4 w-4" />
+                  <Plus className="h-4 w-4" />
                   <span>Registrar Entrega</span>
                 </Button>
               </section>

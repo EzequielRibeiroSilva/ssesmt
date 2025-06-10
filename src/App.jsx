@@ -12,7 +12,7 @@ import MyUnits from "./pages/MyUnits";
 import EmployeesEpiHistory from "./pages/EmployeesEpiHistory";
 import Alerts from "./pages/Alerts";
 import Equipment from "./pages/Equipment";
-import AdvancedSignatures from "./pages/AdvancedSignatures";
+
 import UserSettings from "./pages/UserSettings";
 import BackupManagement from "./pages/BackupManagement";
 import AuditPage from "./pages/AuditPage";
@@ -60,7 +60,7 @@ const App = () => {
                 <Route path="/dashboard-notificacoes" element={<NotificationDashboard />} />
                 <Route path="/analytics" element={<AnalyticsDashboard />} />
                 <Route path="/configuracoes-email" element={<EmailSettings />} />
-                <Route path="/advanced-signatures" element={<AdvancedSignatures />} />
+
                 <Route path="/backup-management" element={<BackupManagement />} />
                 <Route path="/audit" element={<AuditPage />} />
                 <Route path="/settings" element={<UserSettings />} />
