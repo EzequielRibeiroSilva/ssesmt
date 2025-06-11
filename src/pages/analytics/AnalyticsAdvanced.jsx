@@ -60,7 +60,9 @@ const AnalyticsAdvanced = () => {
     reportFrequency: 'monthly',
     autoReports: false,
     cacheDuration: '5',
-    dataRetention: '90'
+    dataRetention: '90',
+    // Configurações de widgets
+    widgetSettings: {}
   });
   const [savingSettings, setSavingSettings] = useState(false);
   const [lastSaved, setLastSaved] = useState(null);
@@ -70,11 +72,39 @@ const AnalyticsAdvanced = () => {
   useEffect(() => {
     const initializePage = async () => {
       await loadSettings(); // Aguardar configurações carregarem
-      loadAdvancedAnalytics(); // Depois carregar dados
+      // loadAdvancedAnalytics será chamado pelo useEffect que monitora settingsLoaded
     };
 
     initializePage();
   }, [selectedUnit]);
+
+  // Carregar dados apenas após configurações estarem carregadas
+  useEffect(() => {
+    if (settingsLoaded) {
+      console.log('🔄 Configurações carregadas, carregando dados da API...');
+      loadAdvancedAnalytics();
+    }
+  }, [settingsLoaded, selectedUnit]);
+
+  // Recarregar widgets quando as configurações de widgets mudarem
+  useEffect(() => {
+    if (settingsLoaded && availableWidgets.length > 0 && settings.widgetSettings) {
+      console.log('🔄 Aplicando configurações de widgets carregadas:', settings.widgetSettings);
+      console.log('🔄 Widgets disponíveis:', availableWidgets.map(w => ({ id: w.id, isActive: w.isActive })));
+
+      // Aplicar configurações salvas aos widgets
+      setAvailableWidgets(prev =>
+        prev.map(widget => {
+          const savedState = settings.widgetSettings?.[widget.id];
+          if (savedState !== undefined) {
+            console.log(`📝 Aplicando configuração salva para ${widget.id}: ${widget.isActive} → ${savedState}`);
+            return { ...widget, isActive: savedState };
+          }
+          return widget;
+        })
+      );
+    }
+  }, [settings.widgetSettings, settingsLoaded, availableWidgets.length]);
 
   // Carregar configurações do backend com fallback para localStorage
   const loadSettings = async () => {
@@ -86,17 +116,29 @@ const AnalyticsAdvanced = () => {
 
       if (savedSettings && Object.keys(savedSettings).length > 0) {
         console.log('✅ Configurações encontradas:', savedSettings);
+        console.log('📊 Configurações de widgets:', savedSettings.widgetSettings);
 
         // Atualizar estado de forma síncrona
         setSettings(prevSettings => {
-          const newSettings = { ...prevSettings, ...savedSettings };
+          const newSettings = {
+            ...prevSettings,
+            ...savedSettings,
+            // Garantir que widgetSettings existe
+            widgetSettings: savedSettings.widgetSettings || {}
+          };
           console.log('🔄 Estado atualizado de:', prevSettings, 'para:', newSettings);
           return newSettings;
         });
 
-        toast.success('Configurações carregadas com sucesso!');
+        // Configurações carregadas silenciosamente - sem toast
+        console.log('✅ Configurações carregadas silenciosamente');
       } else {
         console.log('⚠️ Nenhuma configuração encontrada, usando padrões');
+        // Garantir que widgetSettings existe mesmo sem configurações salvas
+        setSettings(prevSettings => ({
+          ...prevSettings,
+          widgetSettings: {}
+        }));
       }
     } catch (error) {
       console.error('❌ Erro ao carregar configurações:', error);
@@ -112,6 +154,12 @@ const AnalyticsAdvanced = () => {
       setSavingSettings(true);
 
       const updatedSettings = { ...settings, ...newSettings };
+      console.log('💾 Salvando configurações:', {
+        previous: settings,
+        new: newSettings,
+        updated: updatedSettings
+      });
+
       setSettings(updatedSettings);
 
       // Salvar no backend e localStorage
@@ -123,12 +171,14 @@ const AnalyticsAdvanced = () => {
       setLastSaved(new Date());
 
       if (response.source === 'localStorage') {
+        console.log('📱 Configurações salvas apenas no localStorage');
         toast.success('Configurações salvas localmente (backend indisponível)');
       } else {
+        console.log('☁️ Configurações salvas no backend e localStorage');
         toast.success('Configurações salvas com sucesso!');
       }
     } catch (error) {
-      console.error('Erro ao salvar configurações:', error);
+      console.error('❌ Erro ao salvar configurações:', error);
       toast.error('Erro ao salvar configurações');
     } finally {
       setSavingSettings(false);
@@ -170,15 +220,25 @@ const AnalyticsAdvanced = () => {
           }
         ];
 
-        // Mapear widgets da API
-        const mappedWidgets = apiData.availableWidgets.map(widget => ({
-          ...widget,
-          icon: getWidgetIcon(widget.category),
-          size: 'medium',
-          type: 'chart'
-        }));
+        // Mapear widgets da API e aplicar configurações salvas
+        console.log('🔧 Mapeando widgets da API com configurações:', settings.widgetSettings);
+        console.log('🔧 Settings completo:', settings);
+        const mappedWidgets = apiData.availableWidgets.map(widget => {
+          const savedWidgetState = settings.widgetSettings?.[widget.id];
+          const finalState = savedWidgetState !== undefined ? savedWidgetState : widget.enabled;
+          console.log(`🔧 Widget ${widget.id}: savedState=${savedWidgetState}, defaultEnabled=${widget.enabled}, finalState=${finalState}`);
+          return {
+            ...widget,
+            icon: getWidgetIcon(widget.category),
+            size: 'medium',
+            type: 'chart',
+            // Aplicar estado salvo ou usar valor padrão do backend
+            isActive: finalState
+          };
+        });
 
         setCustomDashboards(mockDashboards);
+        console.log('🔧 Estado final dos widgets antes de setAvailableWidgets:', mappedWidgets.map(w => ({ id: w.id, name: w.name, isActive: w.isActive })));
         setAvailableWidgets(mappedWidgets);
         setSelectedDashboard(mockDashboards[0]);
         setDashboardWidgets(mappedWidgets.filter(w => mockDashboards[0].widgets.includes(w.id)));
@@ -230,14 +290,37 @@ const AnalyticsAdvanced = () => {
     setDashboardWidgets(availableWidgets.filter(w => dashboard.widgets.includes(w.id)));
   };
 
-  const toggleWidget = (widgetId) => {
-    setAvailableWidgets(prev =>
-      prev.map(widget =>
+  const toggleWidget = async (widgetId) => {
+    console.log(`🔄 Alternando widget: ${widgetId}`);
+
+    // Atualizar estado local dos widgets
+    setAvailableWidgets(prev => {
+      const updatedWidgets = prev.map(widget =>
         widget.id === widgetId
           ? { ...widget, isActive: !widget.isActive }
           : widget
-      )
-    );
+      );
+
+      // Encontrar o widget atualizado para salvar sua configuração
+      const updatedWidget = updatedWidgets.find(w => w.id === widgetId);
+
+      // Salvar configuração do widget
+      if (updatedWidget) {
+        const newWidgetSettings = {
+          ...settings.widgetSettings,
+          [widgetId]: updatedWidget.isActive
+        };
+
+        console.log(`💾 Salvando configuração do widget ${widgetId}:`, updatedWidget.isActive);
+
+        // Salvar configurações atualizadas
+        saveSettings({
+          widgetSettings: newWidgetSettings
+        });
+      }
+
+      return updatedWidgets;
+    });
   };
 
   // Função para exportar dashboard em Excel
@@ -521,7 +604,10 @@ const AnalyticsAdvanced = () => {
                         </div>
                         <Switch
                           checked={widget.isActive}
-                          onCheckedChange={() => toggleWidget(widget.id)}
+                          onCheckedChange={() => {
+                            console.log(`🔄 Switch clicado para ${widget.id}, estado atual: ${widget.isActive}`);
+                            toggleWidget(widget.id);
+                          }}
                         />
                       </div>
                       
