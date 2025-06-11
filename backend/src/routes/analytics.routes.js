@@ -159,6 +159,12 @@ router.get('/insights', authenticateToken, analyticsController.getAutomatedInsig
 router.get('/export/excel', authenticateToken, analyticsController.exportToExcel);
 
 /**
+ * Exportar relatório em CSV (compatível com Google Sheets)
+ * GET /api/analytics/export/csv
+ */
+router.get('/export/csv', authenticateToken, analyticsController.exportToCSV);
+
+/**
  * Exportar relatório em PDF
  * GET /api/analytics/export/pdf
  */
