@@ -158,6 +158,7 @@ app.use('/api/confirmations', confirmationRoutes);
 app.use('/api/email', emailRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/analytics', analyticsRoutes);
+app.use('/api/user-settings', require('./routes/userSettings.routes'));
 
 // Error handling middleware
 app.use((err, req, res, next) => {

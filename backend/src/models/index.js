@@ -52,10 +52,16 @@ const TrainingDelivery = require('./trainingDelivery.model')(sequelize);
 const TrainingAlert = require('./trainingAlert.model')(sequelize);
 const FunctionTraining = require('./functionTraining.model')(sequelize);
 const DigitalConfirmation = require('./digitalConfirmation.model')(sequelize);
+// MODELO DE CONFIGURAÇÕES DE USUÁRIO
+const UserSettings = require('./userSettings.model')(sequelize);
 
 // Define associations
 User.hasOne(Company);
 Company.belongsTo(User);
+
+// Associação User -> UserSettings
+User.hasOne(UserSettings, { foreignKey: 'userId', as: 'settings' });
+UserSettings.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 
 Company.hasMany(Employee);
 Employee.belongsTo(Company);
@@ -222,5 +228,7 @@ module.exports = {
   TrainingAlert,
   FunctionTraining,
   // MODELO DE CONFIRMAÇÃO DIGITAL
-  DigitalConfirmation
+  DigitalConfirmation,
+  // MODELO DE CONFIGURAÇÕES DE USUÁRIO
+  UserSettings
 };
