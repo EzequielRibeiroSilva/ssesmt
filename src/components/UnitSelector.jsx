@@ -93,8 +93,7 @@ const UnitSelector = () => {
                 onClick={() => {
                   selectUnit(unit);
                   setIsOpen(false);
-                  // Redirecionar automaticamente para a página de colaboradores
-                  navigate('/employees');
+                  // Não redirecionar - manter usuário na página atual
                 }}
                 className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-50 flex items-center justify-between ${
                   selectedUnit?.id === unit.id ? 'bg-green-50 text-green-700' : 'text-gray-700'

@@ -65,8 +65,8 @@ const Sidebar = ({ open, setOpen }) => {
     const unit = units.find(u => u.id === unitId);
     if (unit) {
       selectUnit(unit);
-      // Redirecionar automaticamente para o dashboard
-      navigate('/dashboard');
+      // Não redirecionar - permanecer na página atual e apenas atualizar dados
+      // O contexto UnitContext já notificará os componentes sobre a mudança
     }
   };
 

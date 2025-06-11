@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import dashboardService from '@/services/dashboard.service';
+import { toast } from 'sonner';
 
 const AnalyticsEmployees = () => {
   const { user } = useAuth();
@@ -151,6 +152,51 @@ const AnalyticsEmployees = () => {
     }
   };
 
+  // Função para exportar relatório de funcionários em Excel
+  const handleExportReport = async () => {
+    try {
+      toast.info('Gerando relatório Excel de funcionários...');
+
+      // Fazer requisição para o backend para gerar Excel
+      const response = await fetch('/api/analytics/export/excel', {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Erro ao gerar relatório');
+      }
+
+      // Obter o blob do arquivo Excel
+      const blob = await response.blob();
+
+      // Criar URL para download
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `relatorio_funcionarios_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      toast.success('Relatório Excel de funcionários exportado com sucesso!');
+    } catch (error) {
+      console.error('Erro ao exportar relatório:', error);
+      toast.error('Erro ao exportar relatório Excel');
+    }
+  };
+
+  // Função para ver perfil do funcionário
+  const handleViewProfile = (employee) => {
+    toast.info(`Visualizando perfil de: ${employee.name}`);
+    // Aqui você poderia navegar para uma página de perfil detalhado
+    // navigate(`/employees/${employee.id}/profile`);
+  };
+
   if (loading) {
     return (
       <div className="container mx-auto px-4 py-8 max-w-7xl">
@@ -186,7 +232,11 @@ const AnalyticsEmployees = () => {
             Perfis de engajamento e performance individual
           </p>
         </div>
-        <Button variant="outline" className="flex items-center gap-2">
+        <Button
+          variant="outline"
+          className="flex items-center gap-2"
+          onClick={handleExportReport}
+        >
           <Download className="h-4 w-4" />
           Exportar Relatório
         </Button>
@@ -355,7 +405,12 @@ const AnalyticsEmployees = () => {
                     </div>
                   </div>
                   
-                  <Button variant="outline" size="sm" className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex items-center gap-2"
+                    onClick={() => handleViewProfile(employee)}
+                  >
                     <Eye className="h-4 w-4" />
                     Ver Perfil
                   </Button>

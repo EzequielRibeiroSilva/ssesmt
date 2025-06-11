@@ -30,6 +30,15 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import dashboardService from '@/services/dashboard.service';
+import { toast } from 'sonner';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
@@ -43,6 +52,10 @@ const AnalyticsReports = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [showNewReportModal, setShowNewReportModal] = React.useState(false);
+  const [showViewModal, setShowViewModal] = React.useState(false);
+  const [selectedReport, setSelectedReport] = React.useState(null);
+  const [newReportType, setNewReportType] = React.useState('general');
   const [dateRange, setDateRange] = useState({ from: null, to: null });
   const [reports, setReports] = useState([]);
   const [templates, setTemplates] = useState([]);
@@ -189,6 +202,136 @@ const AnalyticsReports = () => {
     }
   };
 
+  // Função para visualizar relatório
+  const handleViewReport = (report) => {
+    setSelectedReport(report);
+    setShowViewModal(true);
+  };
+
+  // Função para fazer download do relatório em Excel
+  const handleDownloadReport = async (report) => {
+    try {
+      toast.info(`Baixando relatório: ${report.name}...`);
+
+      // Fazer requisição para o backend para gerar Excel
+      const response = await fetch('/api/analytics/export/excel', {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Erro ao gerar relatório');
+      }
+
+      // Obter o blob do arquivo Excel
+      const blob = await response.blob();
+
+      // Criar URL para download
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${report.name.replace(/\s+/g, '_')}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      // Atualizar contador de downloads
+      setReports(prev => prev.map(r =>
+        r.id === report.id ? { ...r, downloads: r.downloads + 1 } : r
+      ));
+
+      toast.success(`Relatório "${report.name}" baixado com sucesso!`);
+    } catch (error) {
+      console.error('Erro ao baixar relatório:', error);
+      toast.error('Erro ao baixar relatório Excel');
+    }
+  };
+
+  // Função para compartilhar relatório
+  const handleShareReport = (report) => {
+    // Simular compartilhamento
+    if (navigator.share) {
+      navigator.share({
+        title: report.name,
+        text: report.description,
+        url: window.location.href
+      });
+    } else {
+      // Fallback para copiar link
+      navigator.clipboard.writeText(window.location.href);
+      toast.success('Link do relatório copiado para a área de transferência!');
+    }
+  };
+
+  // Função para gerar novo relatório
+  const handleNewReport = () => {
+    setShowNewReportModal(true);
+  };
+
+  // Função para confirmar criação de novo relatório
+  const handleConfirmNewReport = async () => {
+    try {
+      toast.info(`Gerando novo relatório: ${getTypeLabel(newReportType)}...`);
+
+      // Simular criação de novo relatório
+      const newReport = {
+        id: reports.length + 1,
+        name: `${getTypeLabel(newReportType)} - ${new Date().toLocaleDateString('pt-BR')}`,
+        type: newReportType,
+        status: 'processing',
+        createdAt: new Date().toISOString(),
+        generatedBy: 'Usuário',
+        format: 'Excel',
+        size: '0 MB',
+        downloads: 0,
+        description: `Relatório de ${getTypeLabel(newReportType)} gerado automaticamente`
+      };
+
+      // Adicionar à lista
+      setReports(prev => [newReport, ...prev]);
+
+      // Simular processamento
+      setTimeout(() => {
+        setReports(prev => prev.map(r =>
+          r.id === newReport.id
+            ? { ...r, status: 'completed', size: '1.5 MB' }
+            : r
+        ));
+        toast.success('Relatório gerado com sucesso!');
+      }, 3000);
+
+      setShowNewReportModal(false);
+      setNewReportType('general');
+
+    } catch (error) {
+      console.error('Erro ao gerar relatório:', error);
+      toast.error('Erro ao gerar novo relatório');
+    }
+  };
+
+  // Função para gerar relatório a partir de template
+  const handleGenerateFromTemplate = (template) => {
+    toast.info(`Gerando relatório: ${template.name}`);
+    // Aqui você poderia iniciar o processo de geração do relatório
+  };
+
+  // Funções para ações rápidas
+  const handleQuickAction = (type) => {
+    const actions = {
+      epi: 'Relatório de EPIs',
+      compliance: 'Análise de Conformidade',
+      confirmations: 'Confirmações Digitais',
+      training: 'Relatório de Treinamentos'
+    };
+
+    toast.info(`Gerando ${actions[type]}...`);
+    // Aqui você poderia iniciar a geração do relatório específico
+  };
+
   // Filtrar relatórios
   const filteredReports = React.useMemo(() => {
     return reports.filter(report => {
@@ -234,7 +377,7 @@ const AnalyticsReports = () => {
             Geração e gerenciamento de relatórios para auditoria e compliance
           </p>
         </div>
-        <Button className="flex items-center gap-2">
+        <Button className="flex items-center gap-2" onClick={handleNewReport}>
           <FileText className="h-4 w-4" />
           Novo Relatório
         </Button>
@@ -335,15 +478,30 @@ const AnalyticsReports = () => {
                       </div>
                       
                       <div className="flex gap-2">
-                        <Button variant="outline" size="sm" disabled={report.status !== 'completed'}>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={report.status !== 'completed'}
+                          onClick={() => handleViewReport(report)}
+                        >
                           <Eye className="h-4 w-4 mr-1" />
                           Visualizar
                         </Button>
-                        <Button variant="outline" size="sm" disabled={report.status !== 'completed'}>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={report.status !== 'completed'}
+                          onClick={() => handleDownloadReport(report)}
+                        >
                           <Download className="h-4 w-4 mr-1" />
                           Download
                         </Button>
-                        <Button variant="outline" size="sm" disabled={report.status !== 'completed'}>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={report.status !== 'completed'}
+                          onClick={() => handleShareReport(report)}
+                        >
                           <Share className="h-4 w-4 mr-1" />
                           Compartilhar
                         </Button>
@@ -381,7 +539,11 @@ const AnalyticsReports = () => {
                       <Badge variant="outline" className="text-xs">
                         {template.frequency}
                       </Badge>
-                      <Button size="sm" variant="outline">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleGenerateFromTemplate(template)}
+                      >
                         Gerar
                       </Button>
                     </div>
@@ -431,19 +593,35 @@ const AnalyticsReports = () => {
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
-                <Button variant="outline" className="w-full justify-start">
+                <Button
+                  variant="outline"
+                  className="w-full justify-start"
+                  onClick={() => handleQuickAction('epi')}
+                >
                   <HardHat className="h-4 w-4 mr-2" />
                   Relatório de EPIs
                 </Button>
-                <Button variant="outline" className="w-full justify-start">
+                <Button
+                  variant="outline"
+                  className="w-full justify-start"
+                  onClick={() => handleQuickAction('compliance')}
+                >
                   <Shield className="h-4 w-4 mr-2" />
                   Análise de Conformidade
                 </Button>
-                <Button variant="outline" className="w-full justify-start">
+                <Button
+                  variant="outline"
+                  className="w-full justify-start"
+                  onClick={() => handleQuickAction('confirmations')}
+                >
                   <Mail className="h-4 w-4 mr-2" />
                   Confirmações Digitais
                 </Button>
-                <Button variant="outline" className="w-full justify-start">
+                <Button
+                  variant="outline"
+                  className="w-full justify-start"
+                  onClick={() => handleQuickAction('training')}
+                >
                   <Users className="h-4 w-4 mr-2" />
                   Relatório de Treinamentos
                 </Button>
@@ -452,6 +630,111 @@ const AnalyticsReports = () => {
           </Card>
         </div>
       </div>
+
+      {/* Modal para Novo Relatório */}
+      <Dialog open={showNewReportModal} onOpenChange={setShowNewReportModal}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Gerar Novo Relatório</DialogTitle>
+            <DialogDescription>
+              Selecione o tipo de relatório que deseja gerar
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="space-y-2">
+              <label htmlFor="report-type" className="text-sm font-medium">
+                Tipo de Relatório
+              </label>
+              <Select value={newReportType} onValueChange={setNewReportType}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione o tipo" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="general">Relatório Geral</SelectItem>
+                  <SelectItem value="compliance">Análise de Conformidade</SelectItem>
+                  <SelectItem value="confirmations">Confirmações Digitais</SelectItem>
+                  <SelectItem value="training">Relatório de Treinamentos</SelectItem>
+                  <SelectItem value="audit">Auditoria</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="text-sm text-muted-foreground">
+              O relatório será gerado em formato Excel e estará disponível para download em alguns instantes.
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowNewReportModal(false)}>
+              Cancelar
+            </Button>
+            <Button onClick={handleConfirmNewReport}>
+              Gerar Relatório
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal para Visualizar Relatório */}
+      <Dialog open={showViewModal} onOpenChange={setShowViewModal}>
+        <DialogContent className="sm:max-w-[600px]">
+          <DialogHeader>
+            <DialogTitle>Visualizar Relatório</DialogTitle>
+            <DialogDescription>
+              Detalhes do relatório selecionado
+            </DialogDescription>
+          </DialogHeader>
+          {selectedReport && (
+            <div className="grid gap-4 py-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Nome</label>
+                  <p className="text-sm">{selectedReport.name}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Tipo</label>
+                  <p className="text-sm">{getTypeLabel(selectedReport.type)}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Status</label>
+                  <div className="text-sm">{getStatusBadge(selectedReport.status)}</div>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Formato</label>
+                  <p className="text-sm">{selectedReport.format}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Tamanho</label>
+                  <p className="text-sm">{selectedReport.size}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-muted-foreground">Downloads</label>
+                  <p className="text-sm">{selectedReport.downloads}</p>
+                </div>
+              </div>
+              <div>
+                <label className="text-sm font-medium text-muted-foreground">Descrição</label>
+                <p className="text-sm mt-1">{selectedReport.description}</p>
+              </div>
+              <div>
+                <label className="text-sm font-medium text-muted-foreground">Criado em</label>
+                <p className="text-sm mt-1">
+                  {format(new Date(selectedReport.createdAt), 'dd/MM/yyyy HH:mm', { locale: ptBR })} por {selectedReport.generatedBy}
+                </p>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowViewModal(false)}>
+              Fechar
+            </Button>
+            {selectedReport?.status === 'completed' && (
+              <Button onClick={() => handleDownloadReport(selectedReport)}>
+                <Download className="h-4 w-4 mr-2" />
+                Baixar Relatório
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

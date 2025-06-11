@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import dashboardService from '@/services/dashboard.service';
+import { toast } from 'sonner';
 
 const AnalyticsSectors = () => {
   const { user } = useAuth();
@@ -69,17 +70,63 @@ const AnalyticsSectors = () => {
   const calculateStats = (sectors) => {
     const totalSectors = sectors.length;
     const totalEmployees = sectors.reduce((sum, sector) => sum + sector.totalEmployees, 0);
-    const avgCompliance = sectors.length > 0 
+    const avgCompliance = sectors.length > 0
       ? Math.round(sectors.reduce((sum, sector) => sum + sector.complianceRate, 0) / sectors.length)
       : 0;
     const criticalSectors = sectors.filter(sector => sector.complianceRate < 70).length;
-    
+
     setStats({
       totalSectors,
       totalEmployees,
       avgCompliance,
       criticalSectors
     });
+  };
+
+  // Função para exportar relatório em Excel
+  const handleExportReport = async () => {
+    try {
+      toast.info('Gerando relatório Excel...');
+
+      // Fazer requisição para o backend para gerar Excel
+      const response = await fetch('/api/analytics/export/excel', {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Erro ao gerar relatório');
+      }
+
+      // Obter o blob do arquivo Excel
+      const blob = await response.blob();
+
+      // Criar URL para download
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `relatorio_setores_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      toast.success('Relatório Excel exportado com sucesso!');
+    } catch (error) {
+      console.error('Erro ao exportar relatório:', error);
+      toast.error('Erro ao exportar relatório Excel');
+    }
+  };
+
+  // Função para ver detalhes do setor
+  const handleViewDetails = (sector) => {
+    // Simular navegação para detalhes do setor
+    toast.info(`Visualizando detalhes do setor: ${sector.name}`);
+    // Aqui você poderia navegar para uma página de detalhes ou abrir um modal
+    // navigate(`/analytics/sectors/${sector.id}`);
   };
 
   // Filtrar e ordenar dados
@@ -166,7 +213,11 @@ const AnalyticsSectors = () => {
             Análise detalhada de conformidade e performance por setor
           </p>
         </div>
-        <Button variant="outline" className="flex items-center gap-2">
+        <Button
+          variant="outline"
+          className="flex items-center gap-2"
+          onClick={handleExportReport}
+        >
           <Download className="h-4 w-4" />
           Exportar Relatório
         </Button>
@@ -318,7 +369,11 @@ const AnalyticsSectors = () => {
                     </div>
                   </div>
                   
-                  <Button variant="outline" size="sm">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleViewDetails(sector)}
+                  >
                     Ver Detalhes
                   </Button>
                 </div>

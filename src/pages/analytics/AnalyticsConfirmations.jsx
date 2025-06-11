@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import dashboardService from '@/services/dashboard.service';
+import { toast } from 'sonner';
 
 const AnalyticsConfirmations = () => {
   const { user } = useAuth();
@@ -84,6 +85,44 @@ const AnalyticsConfirmations = () => {
     }
   };
 
+  // Função para exportar relatório de confirmações em Excel
+  const handleExportReport = async () => {
+    try {
+      toast.info('Gerando relatório Excel de confirmações...');
+
+      // Fazer requisição para o backend para gerar Excel
+      const response = await fetch('/api/analytics/export/excel', {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Erro ao gerar relatório');
+      }
+
+      // Obter o blob do arquivo Excel
+      const blob = await response.blob();
+
+      // Criar URL para download
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `relatorio_confirmacoes_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      toast.success('Relatório Excel de confirmações exportado com sucesso!');
+    } catch (error) {
+      console.error('Erro ao exportar relatório:', error);
+      toast.error('Erro ao exportar relatório Excel');
+    }
+  };
+
   if (loading) {
     return (
       <div className="container mx-auto px-4 py-8 max-w-7xl">
@@ -141,7 +180,7 @@ const AnalyticsConfirmations = () => {
             <RefreshCw className="h-4 w-4 mr-2" />
             Atualizar
           </Button>
-          <Button variant="outline">
+          <Button variant="outline" onClick={handleExportReport}>
             <Download className="h-4 w-4 mr-2" />
             Exportar
           </Button>
