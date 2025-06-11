@@ -199,15 +199,41 @@ exports.getDashboardAnalytics = async (req, res, next) => {
       });
     }
 
+    console.log(`🔍 DEBUG: Buscando analytics para companyId=${company.id}, unitId=${unitId}, period=${period}`);
+
+    // Verificar se há dados no banco
+    const [employeeCount, equipmentCount, deliveryCount, confirmationCount] = await Promise.all([
+      Employee.count({ where: { CompanyId: company.id } }),
+      Equipment.count({ where: { CompanyId: company.id } }),
+      EquipmentDelivery.count({
+        include: [{
+          model: Employee,
+          where: { CompanyId: company.id },
+          required: true
+        }]
+      }),
+      DigitalConfirmation.count({ where: { CompanyId: company.id } })
+    ]);
+
+    console.log(`📊 DEBUG: Dados encontrados - Funcionários: ${employeeCount}, EPIs: ${equipmentCount}, Entregas: ${deliveryCount}, Confirmações: ${confirmationCount}`);
+
     const analytics = await analyticsService.getDashboardAnalytics(
       company.id,
       unitId,
       parseInt(period)
     );
 
+    console.log(`📊 DEBUG: Analytics retornados:`, JSON.stringify(analytics, null, 2));
+
     return res.status(200).json({
       success: true,
-      data: analytics
+      data: analytics,
+      debug: {
+        employeeCount,
+        equipmentCount,
+        deliveryCount,
+        confirmationCount
+      }
     });
   } catch (error) {
     console.error('❌ Erro ao obter dashboard de analytics:', error);
@@ -565,6 +591,80 @@ exports.exportToExcel = async (req, res, next) => {
         action: 'EXPORT_ANALYTICS_EXCEL',
         resourceType: 'REPORT',
         description: 'Falha ao exportar relatório Excel',
+        req,
+        success: false
+      });
+    } catch (auditError) {
+      console.error('Erro no log de auditoria:', auditError);
+    }
+
+    next(error);
+  }
+};
+
+/**
+ * Exportar relatório em CSV
+ */
+exports.exportToCSV = async (req, res, next) => {
+  try {
+    // Verificar se é admin
+    if (req.user.type !== 'admin' && req.user.type !== 'master') {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied'
+      });
+    }
+
+    const { unitId, period = 30 } = req.query;
+
+    // Buscar empresa do usuário
+    const company = await Company.findByPk(req.user.companyId);
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Company not found'
+      });
+    }
+
+    // Gerar arquivo CSV
+    const result = await exportService.exportToCSV(company.id, unitId, parseInt(period));
+
+    // Log de auditoria
+    await AuditService.log({
+      user: req.user,
+      action: 'EXPORT_ANALYTICS_CSV',
+      resourceType: 'REPORT',
+      description: `Relatório CSV exportado para período de ${period} dias`,
+      newValues: { period, unitId, filename: result.filename },
+      req,
+      success: true
+    });
+
+    // Enviar arquivo
+    res.download(result.filepath, result.filename, (err) => {
+      if (err) {
+        console.error('Erro ao enviar arquivo CSV:', err);
+      }
+
+      // Limpar arquivo após 5 segundos
+      setTimeout(() => {
+        try {
+          fs.unlinkSync(result.filepath);
+        } catch (cleanupError) {
+          console.error('Erro ao limpar arquivo:', cleanupError);
+        }
+      }, 5000);
+    });
+  } catch (error) {
+    console.error('❌ Erro ao exportar CSV:', error);
+
+    // Log de auditoria para falha
+    try {
+      await AuditService.log({
+        user: req.user,
+        action: 'EXPORT_ANALYTICS_CSV',
+        resourceType: 'REPORT',
+        description: 'Falha ao exportar relatório CSV',
         req,
         success: false
       });

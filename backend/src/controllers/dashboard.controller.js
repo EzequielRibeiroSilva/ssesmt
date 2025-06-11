@@ -1110,7 +1110,7 @@ exports.getUpcomingExpirations = async (req, res, next) => {
         {
           model: Training,
           as: 'training',
-          attributes: ['id', 'name', 'category', 'normativeReference', 'validityPeriod']
+          attributes: ['id', 'name', 'category', 'normativeReference', 'defaultValidityMonths']
         }
       ],
       where: {
@@ -1334,10 +1334,6 @@ exports.getConfirmationsAnalytics = async (req, res, next) => {
           model: Employee,
           where: employeeWhere,
           attributes: ['id', 'name', 'setor']
-        },
-        {
-          model: EquipmentDelivery,
-          attributes: ['id', 'deliveryType']
         }
       ],
       where: {
@@ -1360,18 +1356,18 @@ exports.getConfirmationsAnalytics = async (req, res, next) => {
     });
 
     // Calcular métricas
-    const totalConfirmed = confirmations.length;
+    const totalConfirmed = confirmations.filter(conf => conf.status === 'confirmed').length;
     const confirmationRate = totalDeliveries > 0
       ? Math.round((totalConfirmed / totalDeliveries) * 100)
       : 0;
 
-    // Calcular tempo médio de confirmação
+    // Calcular tempo médio de confirmação (baseado no tempo entre criação e confirmação)
     const confirmationTimes = confirmations
-      .filter(conf => conf.EquipmentDelivery)
+      .filter(conf => conf.status === 'confirmed' && conf.confirmedAt)
       .map(conf => {
-        const deliveryDate = new Date(conf.EquipmentDelivery.createdAt);
-        const confirmationDate = new Date(conf.createdAt);
-        return (confirmationDate - deliveryDate) / (1000 * 60 * 60); // em horas
+        const createdAt = new Date(conf.createdAt);
+        const confirmedAt = new Date(conf.confirmedAt);
+        return (confirmedAt - createdAt) / (1000 * 60 * 60); // em horas
       });
 
     const avgConfirmationTime = confirmationTimes.length > 0
