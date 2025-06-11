@@ -143,9 +143,9 @@ class AnalyticsService {
         attributes: [
           [fn('DATE_TRUNC', groupBy, col('createdAt')), 'period'],
           [fn('COUNT', '*'), 'total'],
-          [fn('COUNT', fn('CASE', literal("WHEN status = 'confirmed' THEN 1 END"))), 'confirmed'],
-          [fn('COUNT', fn('CASE', literal("WHEN status = 'pending' THEN 1 END"))), 'pending'],
-          [fn('COUNT', fn('CASE', literal("WHEN status = 'expired' THEN 1 END"))), 'expired']
+          [literal("COUNT(CASE WHEN \"DigitalConfirmation\".\"status\" = 'confirmed' THEN 1 END)"), 'confirmed'],
+          [literal("COUNT(CASE WHEN \"DigitalConfirmation\".\"status\" = 'pending' THEN 1 END)"), 'pending'],
+          [literal("COUNT(CASE WHEN \"DigitalConfirmation\".\"status\" = 'expired' THEN 1 END)"), 'expired']
         ],
         group: [fn('DATE_TRUNC', groupBy, col('createdAt'))],
         order: [[fn('DATE_TRUNC', groupBy, col('createdAt')), 'ASC']]
@@ -190,8 +190,8 @@ class AnalyticsService {
         attributes: [
           'type',
           [fn('COUNT', '*'), 'total'],
-          [fn('COUNT', fn('CASE', literal("WHEN status = 'confirmed' THEN 1 END"))), 'confirmed'],
-          [fn('AVG', fn('CASE', literal("WHEN status = 'confirmed' THEN EXTRACT(EPOCH FROM (\"confirmedAt\" - \"createdAt\")) END"))), 'avgConfirmationTime']
+          [literal("COUNT(CASE WHEN \"DigitalConfirmation\".\"status\" = 'confirmed' THEN 1 END)"), 'confirmed'],
+          [literal("AVG(CASE WHEN \"DigitalConfirmation\".\"status\" = 'confirmed' THEN EXTRACT(EPOCH FROM (\"confirmedAt\" - \"createdAt\")) END)"), 'avgConfirmationTime']
         ],
         group: ['type']
       });
@@ -231,7 +231,7 @@ class AnalyticsService {
       const topEmployees = await DigitalConfirmation.findAll({
         where: {
           ...whereClause,
-          createdAt: { [Op.gte]: startDate }
+          '$DigitalConfirmation.createdAt$': { [Op.gte]: startDate }
         },
         include: [
           {
@@ -250,8 +250,8 @@ class AnalyticsService {
         attributes: [
           'employeeId',
           [fn('COUNT', '*'), 'totalConfirmations'],
-          [fn('COUNT', fn('CASE', literal("WHEN status = 'confirmed' THEN 1 END"))), 'confirmedCount'],
-          [fn('AVG', fn('CASE', literal("WHEN status = 'confirmed' THEN EXTRACT(EPOCH FROM (\"confirmedAt\" - \"createdAt\")) END"))), 'avgResponseTime']
+          [literal("COUNT(CASE WHEN \"DigitalConfirmation\".\"status\" = 'confirmed' THEN 1 END)"), 'confirmedCount'],
+          [literal("AVG(CASE WHEN \"DigitalConfirmation\".\"status\" = 'confirmed' THEN EXTRACT(EPOCH FROM (\"DigitalConfirmation\".\"confirmedAt\" - \"DigitalConfirmation\".\"createdAt\")) END)"), 'avgResponseTime']
         ],
         group: ['employeeId', 'Employee.id', 'Employee.name', 'Employee.matricula', 'Employee->unit.id', 'Employee->unit.name'],
         order: [[fn('COUNT', '*'), 'DESC']],

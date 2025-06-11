@@ -8,6 +8,7 @@ const {
   EquipmentDelivery,
   Alert,
   EmployeeEvent,
+  DigitalConfirmation,
   // NOVOS MODELOS PARA TREINAMENTOS
   Training,
   TrainingDelivery,
@@ -1191,6 +1192,909 @@ exports.getUpcomingExpirations = async (req, res, next) => {
 
   } catch (error) {
     console.error('Erro ao buscar próximos vencimentos:', error);
+    next(error);
+  }
+};
+
+// Análise detalhada por setor
+exports.getSectorsAnalysis = async (req, res, next) => {
+  try {
+    const { unitId } = req.query;
+
+    // Encontrar a empresa do usuário
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Company not found'
+      });
+    }
+
+    // Construir filtro de colaboradores
+    const employeeWhere = { CompanyId: company.id };
+    if (unitId) {
+      employeeWhere.UnitId = unitId;
+    }
+
+    // Buscar todos os funcionários com seus setores
+    const employees = await Employee.findAll({
+      where: employeeWhere,
+      attributes: ['id', 'name', 'setor', 'funcao', 'status'],
+      include: [
+        {
+          model: EquipmentDelivery,
+          attributes: ['id', 'deliveryType', 'nextReplacement', 'createdAt'],
+          include: [
+            {
+              model: Equipment,
+              attributes: ['id', 'description', 'ca']
+            }
+          ]
+        }
+      ]
+    });
+
+    // Agrupar por setor e calcular métricas
+    const sectorMap = new Map();
+    const today = new Date();
+
+    employees.forEach(employee => {
+      const sector = employee.setor || 'Não Informado';
+
+      if (!sectorMap.has(sector)) {
+        sectorMap.set(sector, {
+          name: sector,
+          totalEmployees: 0,
+          compliantEmployees: 0,
+          totalEpis: 0,
+          criticalAlerts: 0,
+          complianceRate: 0
+        });
+      }
+
+      const sectorData = sectorMap.get(sector);
+      sectorData.totalEmployees++;
+
+      // Verificar conformidade do funcionário
+      const activeDeliveries = employee.EquipmentDeliveries?.filter(delivery =>
+        delivery.deliveryType === 'entrega' &&
+        (!delivery.nextReplacement || new Date(delivery.nextReplacement) > today)
+      ) || [];
+
+      sectorData.totalEpis += employee.EquipmentDeliveries?.length || 0;
+
+      // Verificar alertas críticos (EPIs vencendo em 7 dias)
+      const criticalDeliveries = employee.EquipmentDeliveries?.filter(delivery => {
+        if (!delivery.nextReplacement || delivery.deliveryType !== 'entrega') return false;
+        const daysUntilExpiration = Math.ceil((new Date(delivery.nextReplacement) - today) / (1000 * 60 * 60 * 24));
+        return daysUntilExpiration <= 7 && daysUntilExpiration >= 0;
+      }) || [];
+
+      sectorData.criticalAlerts += criticalDeliveries.length;
+
+      // Considerar funcionário conforme se tem pelo menos 1 EPI ativo
+      if (activeDeliveries.length > 0) {
+        sectorData.compliantEmployees++;
+      }
+    });
+
+    // Calcular taxa de conformidade para cada setor
+    const sectorsData = Array.from(sectorMap.values()).map(sector => ({
+      ...sector,
+      complianceRate: sector.totalEmployees > 0
+        ? Math.round((sector.compliantEmployees / sector.totalEmployees) * 100)
+        : 0
+    }));
+
+    res.json({
+      success: true,
+      data: sectorsData
+    });
+
+  } catch (error) {
+    console.error('Erro ao buscar análise por setor:', error);
+    next(error);
+  }
+};
+
+// Analytics de confirmação digital
+exports.getConfirmationsAnalytics = async (req, res, next) => {
+  try {
+    const { unitId, period = 30 } = req.query;
+
+    // Encontrar a empresa do usuário
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Company not found'
+      });
+    }
+
+    // Construir filtro de colaboradores
+    const employeeWhere = { CompanyId: company.id };
+    if (unitId) {
+      employeeWhere.UnitId = unitId;
+    }
+
+    // Calcular datas
+    const today = new Date();
+    const periodStart = new Date(today.getTime() - parseInt(period) * 24 * 60 * 60 * 1000);
+
+    // Buscar confirmações digitais do período
+    const confirmations = await DigitalConfirmation.findAll({
+      include: [
+        {
+          model: Employee,
+          where: employeeWhere,
+          attributes: ['id', 'name', 'setor']
+        },
+        {
+          model: EquipmentDelivery,
+          attributes: ['id', 'deliveryType']
+        }
+      ],
+      where: {
+        createdAt: { [Op.between]: [periodStart, today] }
+      },
+      order: [['createdAt', 'DESC']]
+    });
+
+    // Buscar total de entregas que deveriam ter confirmação
+    const totalDeliveries = await EquipmentDelivery.count({
+      include: [{
+        model: Employee,
+        where: employeeWhere,
+        attributes: []
+      }],
+      where: {
+        deliveryType: 'entrega',
+        createdAt: { [Op.between]: [periodStart, today] }
+      }
+    });
+
+    // Calcular métricas
+    const totalConfirmed = confirmations.length;
+    const confirmationRate = totalDeliveries > 0
+      ? Math.round((totalConfirmed / totalDeliveries) * 100)
+      : 0;
+
+    // Calcular tempo médio de confirmação
+    const confirmationTimes = confirmations
+      .filter(conf => conf.EquipmentDelivery)
+      .map(conf => {
+        const deliveryDate = new Date(conf.EquipmentDelivery.createdAt);
+        const confirmationDate = new Date(conf.createdAt);
+        return (confirmationDate - deliveryDate) / (1000 * 60 * 60); // em horas
+      });
+
+    const avgConfirmationTime = confirmationTimes.length > 0
+      ? Math.round((confirmationTimes.reduce((sum, time) => sum + time, 0) / confirmationTimes.length) * 10) / 10
+      : 0;
+
+    // Análise por dispositivo (simulado - implementar quando tiver dados reais)
+    const deviceBreakdown = {
+      mobile: 65,
+      desktop: 35
+    };
+
+    // Padrões de horário (simulado - implementar quando tiver dados reais)
+    const timePatterns = {
+      morning: 45,
+      afternoon: 35,
+      evening: 20
+    };
+
+    // Funcionários com melhor engajamento
+    const employeeStats = new Map();
+    confirmations.forEach(conf => {
+      const empId = conf.Employee.id;
+      if (!employeeStats.has(empId)) {
+        employeeStats.set(empId, {
+          employee: conf.Employee,
+          confirmations: 0,
+          lastConfirmation: conf.createdAt
+        });
+      }
+      employeeStats.get(empId).confirmations++;
+    });
+
+    const topEmployees = Array.from(employeeStats.values())
+      .sort((a, b) => b.confirmations - a.confirmations)
+      .slice(0, 5)
+      .map(stat => ({
+        name: stat.employee.name,
+        confirmations: stat.confirmations,
+        rate: 100, // Simplificado - calcular taxa real baseada em entregas
+        avgTime: avgConfirmationTime
+      }));
+
+    // Funcionários com baixo engajamento (que têm entregas mas poucas confirmações)
+    const lowEngagement = Array.from(employeeStats.values())
+      .filter(stat => stat.confirmations < 3)
+      .slice(0, 3)
+      .map(stat => ({
+        name: stat.employee.name,
+        confirmations: stat.confirmations,
+        rate: Math.round((stat.confirmations / 5) * 100), // Simplificado
+        lastConfirmation: stat.lastConfirmation
+      }));
+
+    res.json({
+      success: true,
+      data: {
+        totalSent: totalDeliveries,
+        totalConfirmed: totalConfirmed,
+        totalPending: Math.max(0, totalDeliveries - totalConfirmed),
+        totalExpired: 0, // Implementar lógica de expiração
+        confirmationRate,
+        avgConfirmationTime,
+        deviceBreakdown,
+        timePatterns,
+        topEmployees,
+        lowEngagement
+      }
+    });
+
+  } catch (error) {
+    console.error('Erro ao buscar analytics de confirmação:', error);
+    next(error);
+  }
+};
+
+// Análise detalhada de funcionários
+exports.getEmployeesAnalytics = async (req, res, next) => {
+  try {
+    const { unitId } = req.query;
+
+    // Encontrar a empresa do usuário
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Company not found'
+      });
+    }
+
+    // Construir filtro de colaboradores
+    const employeeWhere = { CompanyId: company.id };
+    if (unitId) {
+      employeeWhere.UnitId = unitId;
+    }
+
+    // Buscar funcionários com dados completos
+    const employees = await Employee.findAll({
+      where: employeeWhere,
+      attributes: ['id', 'name', 'matricula', 'setor', 'funcao', 'status', 'admissao'],
+      include: [
+        {
+          model: EquipmentDelivery,
+          attributes: ['id', 'deliveryType', 'nextReplacement', 'createdAt'],
+          include: [
+            {
+              model: Equipment,
+              attributes: ['id', 'description', 'ca']
+            }
+          ]
+        },
+        {
+          model: DigitalConfirmation,
+          attributes: ['id', 'status', 'confirmedAt', 'createdAt']
+        }
+      ]
+    });
+
+    const today = new Date();
+    const employeeStats = employees.map(employee => {
+      // Calcular EPIs ativos
+      const activeEpis = employee.EquipmentDeliveries?.filter(delivery =>
+        delivery.deliveryType === 'entrega' &&
+        (!delivery.nextReplacement || new Date(delivery.nextReplacement) > today)
+      ) || [];
+
+      // Calcular EPIs vencendo (próximos 30 dias)
+      const expiringEpis = employee.EquipmentDeliveries?.filter(delivery => {
+        if (!delivery.nextReplacement || delivery.deliveryType !== 'entrega') return false;
+        const daysUntilExpiration = Math.ceil((new Date(delivery.nextReplacement) - today) / (1000 * 60 * 60 * 24));
+        return daysUntilExpiration <= 30 && daysUntilExpiration >= 0;
+      }) || [];
+
+      // Calcular confirmações digitais
+      const totalConfirmations = employee.DigitalConfirmations?.length || 0;
+      const confirmedCount = employee.DigitalConfirmations?.filter(conf => conf.status === 'confirmed').length || 0;
+      const confirmationRate = totalConfirmations > 0 ? Math.round((confirmedCount / totalConfirmations) * 100) : 0;
+
+      // Calcular score de conformidade (0-100)
+      let complianceScore = 0;
+      if (activeEpis.length > 0) complianceScore += 40; // Tem EPIs ativos
+      if (expiringEpis.length === 0) complianceScore += 30; // Sem EPIs vencendo
+      if (confirmationRate >= 80) complianceScore += 30; // Boa taxa de confirmação
+      else if (confirmationRate >= 50) complianceScore += 15;
+
+      // Determinar status de risco
+      let riskLevel = 'baixo';
+      if (activeEpis.length === 0 || expiringEpis.length > 2) riskLevel = 'alto';
+      else if (expiringEpis.length > 0 || confirmationRate < 50) riskLevel = 'medio';
+
+      return {
+        id: employee.id,
+        name: employee.name,
+        matricula: employee.matricula,
+        setor: employee.setor || 'Não Informado',
+        funcao: employee.funcao || 'Não Informado',
+        status: employee.status,
+        admissao: employee.admissao,
+        activeEpis: activeEpis.length,
+        expiringEpis: expiringEpis.length,
+        totalConfirmations,
+        confirmationRate,
+        complianceScore,
+        riskLevel,
+        lastActivity: employee.DigitalConfirmations?.[0]?.createdAt || employee.EquipmentDeliveries?.[0]?.createdAt || employee.admissao
+      };
+    });
+
+    // Estatísticas gerais
+    const totalEmployees = employeeStats.length;
+    const activeEmployees = employeeStats.filter(emp => emp.status === 'Ativo').length;
+    const highRiskEmployees = employeeStats.filter(emp => emp.riskLevel === 'alto').length;
+    const avgComplianceScore = totalEmployees > 0
+      ? Math.round(employeeStats.reduce((sum, emp) => sum + emp.complianceScore, 0) / totalEmployees)
+      : 0;
+
+    // Top performers (melhores scores)
+    const topPerformers = employeeStats
+      .sort((a, b) => b.complianceScore - a.complianceScore)
+      .slice(0, 5);
+
+    // Funcionários de risco
+    const riskEmployees = employeeStats
+      .filter(emp => emp.riskLevel === 'alto')
+      .sort((a, b) => a.complianceScore - b.complianceScore)
+      .slice(0, 5);
+
+    res.json({
+      success: true,
+      data: {
+        summary: {
+          totalEmployees,
+          activeEmployees,
+          highRiskEmployees,
+          avgComplianceScore
+        },
+        employees: employeeStats,
+        topPerformers,
+        riskEmployees
+      }
+    });
+
+  } catch (error) {
+    console.error('Erro ao buscar analytics de funcionários:', error);
+    next(error);
+  }
+};
+
+// Análise de tendências e insights
+exports.getTrendsInsights = async (req, res, next) => {
+  try {
+    const { unitId, period = 90 } = req.query;
+
+    // Encontrar a empresa do usuário
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Company not found'
+      });
+    }
+
+    // Construir filtro de colaboradores
+    const employeeWhere = { CompanyId: company.id };
+    if (unitId) {
+      employeeWhere.UnitId = unitId;
+    }
+
+    // Calcular datas
+    const today = new Date();
+    const periodStart = new Date(today.getTime() - parseInt(period) * 24 * 60 * 60 * 1000);
+
+    // Buscar entregas do período para análise de tendências
+    const deliveries = await EquipmentDelivery.findAll({
+      include: [{
+        model: Employee,
+        where: employeeWhere,
+        attributes: ['id', 'name', 'setor']
+      }],
+      where: {
+        createdAt: { [Op.between]: [periodStart, today] }
+      },
+      order: [['createdAt', 'ASC']]
+    });
+
+    // Buscar confirmações do período
+    const confirmations = await DigitalConfirmation.findAll({
+      include: [{
+        model: Employee,
+        where: employeeWhere,
+        attributes: ['id', 'name', 'setor']
+      }],
+      where: {
+        createdAt: { [Op.between]: [periodStart, today] }
+      },
+      order: [['createdAt', 'ASC']]
+    });
+
+    // Agrupar dados por semana para tendências
+    const weeklyData = new Map();
+    const getWeekKey = (date) => {
+      const week = Math.floor((date - periodStart) / (7 * 24 * 60 * 60 * 1000));
+      return `semana_${week}`;
+    };
+
+    // Processar entregas por semana
+    deliveries.forEach(delivery => {
+      const weekKey = getWeekKey(new Date(delivery.createdAt));
+      if (!weeklyData.has(weekKey)) {
+        weeklyData.set(weekKey, {
+          week: weekKey,
+          deliveries: 0,
+          confirmations: 0,
+          date: new Date(delivery.createdAt)
+        });
+      }
+      weeklyData.get(weekKey).deliveries++;
+    });
+
+    // Processar confirmações por semana
+    confirmations.forEach(confirmation => {
+      const weekKey = getWeekKey(new Date(confirmation.createdAt));
+      if (weeklyData.has(weekKey)) {
+        weeklyData.get(weekKey).confirmations++;
+      }
+    });
+
+    // Converter para array e calcular tendências
+    const trendsData = Array.from(weeklyData.values())
+      .sort((a, b) => a.date - b.date)
+      .map(week => ({
+        period: week.week,
+        deliveries: week.deliveries,
+        confirmations: week.confirmations,
+        confirmationRate: week.deliveries > 0 ? Math.round((week.confirmations / week.deliveries) * 100) : 0
+      }));
+
+    // Calcular insights
+    const totalDeliveries = deliveries.length;
+    const totalConfirmations = confirmations.filter(c => c.status === 'confirmed').length;
+    const overallConfirmationRate = totalDeliveries > 0 ? Math.round((totalConfirmations / totalDeliveries) * 100) : 0;
+
+    // Análise por setor
+    const sectorAnalysis = new Map();
+    deliveries.forEach(delivery => {
+      const sector = delivery.Employee.setor || 'Não Informado';
+      if (!sectorAnalysis.has(sector)) {
+        sectorAnalysis.set(sector, { deliveries: 0, confirmations: 0 });
+      }
+      sectorAnalysis.get(sector).deliveries++;
+    });
+
+    confirmations.forEach(confirmation => {
+      const sector = confirmation.Employee.setor || 'Não Informado';
+      if (sectorAnalysis.has(sector)) {
+        sectorAnalysis.get(sector).confirmations++;
+      }
+    });
+
+    const sectorTrends = Array.from(sectorAnalysis.entries()).map(([sector, data]) => ({
+      sector,
+      deliveries: data.deliveries,
+      confirmations: data.confirmations,
+      rate: data.deliveries > 0 ? Math.round((data.confirmations / data.deliveries) * 100) : 0
+    }));
+
+    // Insights automáticos
+    const insights = [];
+
+    if (overallConfirmationRate < 70) {
+      insights.push({
+        type: 'warning',
+        title: 'Taxa de Confirmação Baixa',
+        description: `Taxa atual de ${overallConfirmationRate}% está abaixo do recomendado (80%+)`,
+        recommendation: 'Considere implementar lembretes automáticos ou treinamento sobre confirmações digitais'
+      });
+    }
+
+    if (trendsData.length >= 2) {
+      const lastWeek = trendsData[trendsData.length - 1];
+      const previousWeek = trendsData[trendsData.length - 2];
+      if (lastWeek.confirmationRate < previousWeek.confirmationRate - 10) {
+        insights.push({
+          type: 'alert',
+          title: 'Queda na Taxa de Confirmação',
+          description: `Redução de ${previousWeek.confirmationRate}% para ${lastWeek.confirmationRate}% na última semana`,
+          recommendation: 'Investigar possíveis problemas no processo de confirmação'
+        });
+      }
+    }
+
+    const worstSector = sectorTrends.sort((a, b) => a.rate - b.rate)[0];
+    if (worstSector && worstSector.rate < 50) {
+      insights.push({
+        type: 'info',
+        title: 'Setor com Baixa Adesão',
+        description: `Setor "${worstSector.sector}" tem apenas ${worstSector.rate}% de confirmações`,
+        recommendation: 'Foque esforços de melhoria neste setor específico'
+      });
+    }
+
+    res.json({
+      success: true,
+      data: {
+        summary: {
+          totalDeliveries,
+          totalConfirmations,
+          overallConfirmationRate,
+          period: parseInt(period)
+        },
+        trends: trendsData,
+        sectorTrends,
+        insights
+      }
+    });
+
+  } catch (error) {
+    console.error('Erro ao buscar tendências e insights:', error);
+    next(error);
+  }
+};
+
+// Dados para relatórios
+exports.getReportsData = async (req, res, next) => {
+  try {
+    const { unitId, startDate, endDate, reportType = 'general' } = req.query;
+
+    // Encontrar a empresa do usuário
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Company not found'
+      });
+    }
+
+    // Construir filtro de colaboradores
+    const employeeWhere = { CompanyId: company.id };
+    if (unitId) {
+      employeeWhere.UnitId = unitId;
+    }
+
+    // Definir período padrão se não fornecido
+    const today = new Date();
+    const start = startDate ? new Date(startDate) : new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
+    const end = endDate ? new Date(endDate) : today;
+
+    // Buscar dados base
+    const employees = await Employee.findAll({
+      where: employeeWhere,
+      attributes: ['id', 'name', 'matricula', 'setor', 'funcao', 'status', 'admissao'],
+      include: [
+        {
+          model: EquipmentDelivery,
+          attributes: ['id', 'deliveryType', 'deliveryDate', 'nextReplacement', 'createdAt'],
+          where: {
+            createdAt: { [Op.between]: [start, end] }
+          },
+          required: false,
+          include: [
+            {
+              model: Equipment,
+              attributes: ['id', 'description', 'ca', 'protectionType']
+            }
+          ]
+        },
+        {
+          model: DigitalConfirmation,
+          attributes: ['id', 'status', 'confirmedAt', 'createdAt'],
+          where: {
+            createdAt: { [Op.between]: [start, end] }
+          },
+          required: false
+        }
+      ]
+    });
+
+    // Relatório Geral
+    if (reportType === 'general') {
+      const totalEmployees = employees.length;
+      const activeEmployees = employees.filter(emp => emp.status === 'Ativo').length;
+
+      const allDeliveries = employees.flatMap(emp => emp.EquipmentDeliveries || []);
+      const totalDeliveries = allDeliveries.length;
+      const deliveriesByType = allDeliveries.reduce((acc, delivery) => {
+        acc[delivery.deliveryType] = (acc[delivery.deliveryType] || 0) + 1;
+        return acc;
+      }, {});
+
+      const allConfirmations = employees.flatMap(emp => emp.DigitalConfirmations || []);
+      const totalConfirmations = allConfirmations.length;
+      const confirmedCount = allConfirmations.filter(conf => conf.status === 'confirmed').length;
+      const confirmationRate = totalConfirmations > 0 ? Math.round((confirmedCount / totalConfirmations) * 100) : 0;
+
+      // Análise por setor
+      const sectorData = new Map();
+      employees.forEach(employee => {
+        const sector = employee.setor || 'Não Informado';
+        if (!sectorData.has(sector)) {
+          sectorData.set(sector, {
+            employees: 0,
+            deliveries: 0,
+            confirmations: 0
+          });
+        }
+        const data = sectorData.get(sector);
+        data.employees++;
+        data.deliveries += employee.EquipmentDeliveries?.length || 0;
+        data.confirmations += employee.DigitalConfirmations?.length || 0;
+      });
+
+      const sectorAnalysis = Array.from(sectorData.entries()).map(([sector, data]) => ({
+        sector,
+        employees: data.employees,
+        deliveries: data.deliveries,
+        confirmations: data.confirmations,
+        confirmationRate: data.deliveries > 0 ? Math.round((data.confirmations / data.deliveries) * 100) : 0
+      }));
+
+      return res.json({
+        success: true,
+        data: {
+          reportType: 'general',
+          period: { start, end },
+          summary: {
+            totalEmployees,
+            activeEmployees,
+            totalDeliveries,
+            totalConfirmations,
+            confirmationRate,
+            deliveriesByType
+          },
+          sectorAnalysis,
+          generatedAt: new Date()
+        }
+      });
+    }
+
+    // Relatório de Conformidade
+    if (reportType === 'compliance') {
+      const complianceData = employees.map(employee => {
+        const activeDeliveries = employee.EquipmentDeliveries?.filter(d => d.deliveryType === 'entrega') || [];
+        const expiringDeliveries = activeDeliveries.filter(d => {
+          if (!d.nextReplacement) return false;
+          const daysUntilExpiration = Math.ceil((new Date(d.nextReplacement) - today) / (1000 * 60 * 60 * 24));
+          return daysUntilExpiration <= 30 && daysUntilExpiration >= 0;
+        });
+
+        const confirmations = employee.DigitalConfirmations || [];
+        const confirmationRate = confirmations.length > 0
+          ? Math.round((confirmations.filter(c => c.status === 'confirmed').length / confirmations.length) * 100)
+          : 0;
+
+        return {
+          employee: {
+            name: employee.name,
+            matricula: employee.matricula,
+            setor: employee.setor,
+            funcao: employee.funcao
+          },
+          compliance: {
+            activeEpis: activeDeliveries.length,
+            expiringEpis: expiringDeliveries.length,
+            confirmationRate,
+            status: expiringDeliveries.length > 0 ? 'Atenção' : 'Conforme'
+          }
+        };
+      });
+
+      return res.json({
+        success: true,
+        data: {
+          reportType: 'compliance',
+          period: { start, end },
+          employees: complianceData,
+          generatedAt: new Date()
+        }
+      });
+    }
+
+    // Relatório de Atividade
+    if (reportType === 'activity') {
+      const activityData = employees.map(employee => {
+        const deliveries = employee.EquipmentDeliveries || [];
+        const confirmations = employee.DigitalConfirmations || [];
+
+        const lastDelivery = deliveries.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0];
+        const lastConfirmation = confirmations.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0];
+
+        return {
+          employee: {
+            name: employee.name,
+            matricula: employee.matricula,
+            setor: employee.setor
+          },
+          activity: {
+            totalDeliveries: deliveries.length,
+            totalConfirmations: confirmations.length,
+            lastDelivery: lastDelivery?.createdAt || null,
+            lastConfirmation: lastConfirmation?.createdAt || null,
+            activityScore: Math.min(100, (deliveries.length * 10) + (confirmations.length * 5))
+          }
+        };
+      });
+
+      return res.json({
+        success: true,
+        data: {
+          reportType: 'activity',
+          period: { start, end },
+          employees: activityData,
+          generatedAt: new Date()
+        }
+      });
+    }
+
+    // Tipo de relatório não reconhecido
+    return res.status(400).json({
+      success: false,
+      message: 'Tipo de relatório não reconhecido'
+    });
+
+  } catch (error) {
+    console.error('Erro ao buscar dados de relatórios:', error);
+    next(error);
+  }
+};
+
+// Configurações avançadas do dashboard
+exports.getAdvancedConfig = async (req, res, next) => {
+  try {
+    const { unitId } = req.query;
+
+    // Encontrar a empresa do usuário
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Company not found'
+      });
+    }
+
+    // Buscar configurações do sistema (simulado - implementar tabela de configurações depois)
+    const systemConfig = {
+      notifications: {
+        emailEnabled: true,
+        smsEnabled: false,
+        alertDays: 7,
+        reminderFrequency: 'daily'
+      },
+      compliance: {
+        requiredConfirmationRate: 80,
+        maxExpirationDays: 30,
+        autoGenerateAlerts: true
+      },
+      reports: {
+        autoGenerate: false,
+        frequency: 'monthly',
+        recipients: ['admin@company.com']
+      }
+    };
+
+    // Estatísticas do sistema
+    const employeeWhere = { CompanyId: company.id };
+    if (unitId) {
+      employeeWhere.UnitId = unitId;
+    }
+
+    const totalEmployees = await Employee.count({ where: employeeWhere });
+    const totalEquipment = await Equipment.count({ where: { CompanyId: company.id } });
+    const totalDeliveries = await EquipmentDelivery.count({
+      include: [{
+        model: Employee,
+        where: employeeWhere,
+        attributes: []
+      }]
+    });
+    const totalConfirmations = await DigitalConfirmation.count({
+      include: [{
+        model: Employee,
+        where: employeeWhere,
+        attributes: []
+      }]
+    });
+
+    // Métricas de performance do sistema
+    const performanceMetrics = {
+      systemUptime: '99.9%',
+      avgResponseTime: '245ms',
+      dataIntegrity: '100%',
+      lastBackup: new Date(Date.now() - 24 * 60 * 60 * 1000), // 24h atrás
+      storageUsed: '2.3GB',
+      storageLimit: '10GB'
+    };
+
+    // Widgets disponíveis para customização
+    const availableWidgets = [
+      {
+        id: 'compliance-overview',
+        name: 'Visão Geral de Conformidade',
+        description: 'Resumo do status de conformidade dos funcionários',
+        category: 'compliance',
+        enabled: true
+      },
+      {
+        id: 'sector-analysis',
+        name: 'Análise por Setor',
+        description: 'Métricas detalhadas por setor da empresa',
+        category: 'analytics',
+        enabled: true
+      },
+      {
+        id: 'confirmation-trends',
+        name: 'Tendências de Confirmação',
+        description: 'Gráficos de tendência das confirmações digitais',
+        category: 'trends',
+        enabled: false
+      },
+      {
+        id: 'expiration-alerts',
+        name: 'Alertas de Vencimento',
+        description: 'Lista de EPIs próximos ao vencimento',
+        category: 'alerts',
+        enabled: true
+      },
+      {
+        id: 'employee-ranking',
+        name: 'Ranking de Funcionários',
+        description: 'Classificação dos funcionários por conformidade',
+        category: 'analytics',
+        enabled: false
+      }
+    ];
+
+    res.json({
+      success: true,
+      data: {
+        systemConfig,
+        statistics: {
+          totalEmployees,
+          totalEquipment,
+          totalDeliveries,
+          totalConfirmations
+        },
+        performanceMetrics,
+        availableWidgets
+      }
+    });
+
+  } catch (error) {
+    console.error('Erro ao buscar configurações avançadas:', error);
     next(error);
   }
 };

@@ -26,7 +26,9 @@ import {
   FileText,
   GraduationCap,
   Mail,
-  Bell
+  Bell,
+  ChevronRight,
+  ChevronDown
 } from 'lucide-react';
 
 const Sidebar = ({ open, setOpen }) => {
@@ -35,10 +37,28 @@ const Sidebar = ({ open, setOpen }) => {
   const { user, logout } = useAuth();
   const { selectedUnit, selectUnit, units, isMultiUnit, loading } = useUnit();
   const [hasPendingAlerts, setHasPendingAlerts] = useState(false);
+  const [expandedMenus, setExpandedMenus] = useState({
+    'Analytics': location.pathname.startsWith('/analytics')
+  });
+
+  // Atualizar estado quando a localização mudar
+  useEffect(() => {
+    setExpandedMenus(prev => ({
+      ...prev,
+      'Analytics': location.pathname.startsWith('/analytics')
+    }));
+  }, [location.pathname]);
 
   const handleLogout = () => {
     logout();
     navigate('/login');
+  };
+
+  const toggleMenu = (menuName) => {
+    setExpandedMenus(prev => ({
+      ...prev,
+      [menuName]: !prev[menuName]
+    }));
   };
 
   const handleUnitChange = (unitId) => {
@@ -180,7 +200,44 @@ const Sidebar = ({ open, setOpen }) => {
         name: 'Analytics',
         href: '/analytics',
         icon: BarChart3,
-        current: location.pathname === '/analytics'
+        current: location.pathname === '/analytics' || location.pathname.startsWith('/analytics/'),
+        submenu: [
+          {
+            name: 'Visão Geral',
+            href: '/analytics',
+            current: location.pathname === '/analytics'
+          },
+          {
+            name: 'Análise por Setor',
+            href: '/analytics/sectors',
+            current: location.pathname === '/analytics/sectors'
+          },
+          {
+            name: 'Confirmações Digitais',
+            href: '/analytics/confirmations',
+            current: location.pathname === '/analytics/confirmations'
+          },
+          {
+            name: 'Análise de Funcionários',
+            href: '/analytics/employees',
+            current: location.pathname === '/analytics/employees'
+          },
+          {
+            name: 'Tendências e Insights',
+            href: '/analytics/trends',
+            current: location.pathname === '/analytics/trends'
+          },
+          {
+            name: 'Relatórios',
+            href: '/analytics/reports',
+            current: location.pathname === '/analytics/reports'
+          },
+          {
+            name: 'Analytics Avançado',
+            href: '/analytics/advanced',
+            current: location.pathname === '/analytics/advanced'
+          }
+        ]
       },
       {
         name: 'Auditoria',
@@ -406,36 +463,96 @@ const Sidebar = ({ open, setOpen }) => {
                     </div>
                   )}
                   {navigationSections.operational.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <Link
-                      key={item.name}
-                      to={item.href}
-                      className={cn(
-                        "group flex items-center justify-between px-3 py-2 text-sm font-medium rounded-full transition-colors",
-                        item.current
-                          ? ""
-                          : "text-muted-foreground hover:text-foreground hover:bg-muted"
-                      )}
-                      style={item.current ? { backgroundColor: '#BCF49E', color: '#484D53' } : {}}
-                    >
-                      <div className="flex items-center">
-                        <Icon className="mr-3 h-5 w-5 flex-shrink-0" />
-                        {item.name}
+                    const Icon = item.icon;
+                    const isExpanded = expandedMenus[item.name];
+
+                    return (
+                      <div key={item.name}>
+                        {/* Item principal */}
+                        {item.submenu ? (
+                          <button
+                            onClick={() => toggleMenu(item.name)}
+                            className={cn(
+                              "w-full group flex items-center justify-between px-3 py-2 text-sm font-medium rounded-md transition-colors",
+                              item.current
+                                ? ""
+                                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                            )}
+                            style={item.current ? { backgroundColor: '#f1f5f9', color: '#1e293b' } : {}}
+                          >
+                            <div className="flex items-center">
+                              <Icon className="mr-3 h-5 w-5 flex-shrink-0" />
+                              {item.name}
+                            </div>
+                            <div className="flex items-center">
+                              {item.badge && (
+                                <Badge
+                                  variant={item.badgeVariant || "secondary"}
+                                  className={cn(
+                                    "mr-2",
+                                    item.name === 'Alertas' && hasPendingAlerts && "blink-animation"
+                                  )}
+                                >
+                                  {item.badge}
+                                </Badge>
+                              )}
+                              {isExpanded ? (
+                                <ChevronDown className="h-4 w-4" />
+                              ) : (
+                                <ChevronRight className="h-4 w-4" />
+                              )}
+                            </div>
+                          </button>
+                        ) : (
+                          <Link
+                            to={item.href}
+                            className={cn(
+                              "group flex items-center justify-between px-3 py-2 text-sm font-medium rounded-md transition-colors",
+                              item.current
+                                ? ""
+                                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                            )}
+                            style={item.current ? { backgroundColor: '#f1f5f9', color: '#1e293b' } : {}}
+                          >
+                            <div className="flex items-center">
+                              <Icon className="mr-3 h-5 w-5 flex-shrink-0" />
+                              {item.name}
+                            </div>
+                            {item.badge && (
+                              <Badge
+                                variant={item.badgeVariant || "secondary"}
+                                className={cn(
+                                  "ml-2",
+                                  item.name === 'Alertas' && hasPendingAlerts && "blink-animation"
+                                )}
+                              >
+                                {item.badge}
+                              </Badge>
+                            )}
+                          </Link>
+                        )}
+
+                        {/* Submenu */}
+                        {item.submenu && isExpanded && (
+                          <div className="ml-6 mt-1 space-y-1">
+                            {item.submenu.map((subItem) => (
+                              <Link
+                                key={subItem.name}
+                                to={subItem.href}
+                                className={cn(
+                                  "block px-3 py-2 text-sm rounded-md transition-colors",
+                                  subItem.current
+                                    ? "bg-primary/10 text-primary font-medium"
+                                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                                )}
+                              >
+                                {subItem.name}
+                              </Link>
+                            ))}
+                          </div>
+                        )}
                       </div>
-                      {item.badge && (
-                        <Badge
-                          variant={item.badgeVariant || "secondary"}
-                          className={cn(
-                            "ml-2",
-                            item.name === 'Alertas' && hasPendingAlerts && "blink-animation"
-                          )}
-                        >
-                          {item.badge}
-                        </Badge>
-                      )}
-                    </Link>
-                  );
+                    );
                   })}
                 </div>
               )}
@@ -665,51 +782,7 @@ const Sidebar = ({ open, setOpen }) => {
                 </div>
               )}
 
-              {/* Operational Section - Apenas para usuários comuns */}
-              {navigationSections.operational && (
-                <div className="space-y-1">
-                  {navigationSections.administrative && (
-                    <div className="px-3 py-2">
-                      <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                        Operacional
-                      </h3>
-                    </div>
-                  )}
-                  {navigationSections.operational.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <Link
-                      key={item.name}
-                      to={item.href}
-                      onClick={() => setOpen(false)}
-                      className={cn(
-                        "group flex items-center justify-between px-3 py-2 text-sm font-medium rounded-md transition-colors",
-                        item.current
-                          ? ""
-                          : "text-muted-foreground hover:text-foreground hover:bg-muted"
-                      )}
-                      style={item.current ? { backgroundColor: '#DCFCE7', color: '#34A149' } : {}}
-                    >
-                      <div className="flex items-center">
-                        <Icon className="mr-3 h-5 w-5 flex-shrink-0" />
-                        {item.name}
-                      </div>
-                      {item.badge && (
-                        <Badge
-                          variant={item.badgeVariant || "secondary"}
-                          className={cn(
-                            "ml-2",
-                            item.name === 'Alertas' && hasPendingAlerts && "blink-animation"
-                          )}
-                        >
-                          {item.badge}
-                        </Badge>
-                      )}
-                    </Link>
-                  );
-                  })}
-                </div>
-              )}
+
             </nav>
 
             {/* User Info & Settings */}

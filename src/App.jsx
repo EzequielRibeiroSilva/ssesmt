@@ -23,6 +23,12 @@ import ConfirmationPage from "./pages/ConfirmationPage";
 import DigitalConfirmations from "./pages/DigitalConfirmations";
 import NotificationDashboard from "./pages/NotificationDashboard";
 import AnalyticsDashboard from "./pages/AnalyticsDashboard";
+import AnalyticsSectors from "./pages/analytics/AnalyticsSectors";
+import AnalyticsConfirmations from "./pages/analytics/AnalyticsConfirmations";
+import AnalyticsEmployees from "./pages/analytics/AnalyticsEmployees";
+import AnalyticsTrends from "./pages/analytics/AnalyticsTrends";
+import AnalyticsReports from "./pages/analytics/AnalyticsReports";
+import AnalyticsAdvanced from "./pages/analytics/AnalyticsAdvanced";
 import EmailSettings from "./pages/EmailSettings";
 import { Toaster } from "sonner";
 
@@ -59,6 +65,12 @@ const App = () => {
                 <Route path="/confirmacoes-digitais" element={<DigitalConfirmations />} />
                 <Route path="/dashboard-notificacoes" element={<NotificationDashboard />} />
                 <Route path="/analytics" element={<AnalyticsDashboard />} />
+                <Route path="/analytics/sectors" element={<AnalyticsSectors />} />
+                <Route path="/analytics/confirmations" element={<AnalyticsConfirmations />} />
+                <Route path="/analytics/employees" element={<AnalyticsEmployees />} />
+                <Route path="/analytics/trends" element={<AnalyticsTrends />} />
+                <Route path="/analytics/reports" element={<AnalyticsReports />} />
+                <Route path="/analytics/advanced" element={<AnalyticsAdvanced />} />
                 <Route path="/configuracoes-email" element={<EmailSettings />} />
 
                 <Route path="/backup-management" element={<BackupManagement />} />

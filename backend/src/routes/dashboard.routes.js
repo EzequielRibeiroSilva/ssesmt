@@ -17,4 +17,12 @@ router.get('/critical-alerts', dashboardController.getCriticalAlerts);
 router.get('/upcoming-expirations', dashboardController.getUpcomingExpirations);
 router.get('/kpis', dashboardController.getKPIs);
 
+// Rotas para páginas especializadas de analytics
+router.get('/sectors-analysis', dashboardController.getSectorsAnalysis);
+router.get('/confirmations-analytics', dashboardController.getConfirmationsAnalytics);
+router.get('/employees-analytics', dashboardController.getEmployeesAnalytics);
+router.get('/trends-insights', dashboardController.getTrendsInsights);
+router.get('/reports-data', dashboardController.getReportsData);
+router.get('/advanced-config', dashboardController.getAdvancedConfig);
+
 module.exports = router;

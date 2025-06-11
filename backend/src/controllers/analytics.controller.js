@@ -1,6 +1,7 @@
 const analyticsService = require('../services/analyticsService');
 const exportService = require('../services/exportService');
 const AuditService = require('../services/auditService');
+const { Company } = require('../models');
 const path = require('path');
 
 /**
@@ -9,11 +10,22 @@ const path = require('path');
 exports.getConfirmationMetrics = async (req, res, next) => {
   try {
     const { period = 30, unitId } = req.query;
-    const companyId = req.user.companyId;
+
+    // Encontrar a empresa do usuário
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Company not found'
+      });
+    }
 
     const metrics = await analyticsService.getConfirmationMetrics(
-      companyId, 
-      unitId, 
+      company.id,
+      unitId,
       parseInt(period)
     );
 
@@ -33,11 +45,22 @@ exports.getConfirmationMetrics = async (req, res, next) => {
 exports.getConfirmationTrends = async (req, res, next) => {
   try {
     const { period = 30, unitId } = req.query;
-    const companyId = req.user.companyId;
+
+    // Encontrar a empresa do usuário
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Company not found'
+      });
+    }
 
     const trends = await analyticsService.getConfirmationTrends(
-      companyId, 
-      unitId, 
+      company.id,
+      unitId,
       parseInt(period)
     );
 
@@ -57,11 +80,22 @@ exports.getConfirmationTrends = async (req, res, next) => {
 exports.getConfirmationsByType = async (req, res, next) => {
   try {
     const { period = 30, unitId } = req.query;
-    const companyId = req.user.companyId;
+
+    // Encontrar a empresa do usuário
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Company not found'
+      });
+    }
 
     const typeAnalysis = await analyticsService.getConfirmationsByType(
-      companyId, 
-      unitId, 
+      company.id,
+      unitId,
       parseInt(period)
     );
 
@@ -81,11 +115,22 @@ exports.getConfirmationsByType = async (req, res, next) => {
 exports.getTopEmployees = async (req, res, next) => {
   try {
     const { period = 30, unitId, limit = 10 } = req.query;
-    const companyId = req.user.companyId;
+
+    // Encontrar a empresa do usuário
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Company not found'
+      });
+    }
 
     const topEmployees = await analyticsService.getTopEmployeesByConfirmations(
-      companyId, 
-      unitId, 
+      company.id,
+      unitId,
       parseInt(period),
       parseInt(limit)
     );
@@ -106,11 +151,22 @@ exports.getTopEmployees = async (req, res, next) => {
 exports.getSystemPerformance = async (req, res, next) => {
   try {
     const { period = 30, unitId } = req.query;
-    const companyId = req.user.companyId;
+
+    // Encontrar a empresa do usuário
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Company not found'
+      });
+    }
 
     const performance = await analyticsService.getSystemPerformanceMetrics(
-      companyId, 
-      unitId, 
+      company.id,
+      unitId,
       parseInt(period)
     );
 
@@ -130,11 +186,22 @@ exports.getSystemPerformance = async (req, res, next) => {
 exports.getDashboardAnalytics = async (req, res, next) => {
   try {
     const { period = 30, unitId } = req.query;
-    const companyId = req.user.companyId;
+
+    // Encontrar a empresa do usuário
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Company not found'
+      });
+    }
 
     const analytics = await analyticsService.getDashboardAnalytics(
-      companyId, 
-      unitId, 
+      company.id,
+      unitId,
       parseInt(period)
     );
 
@@ -168,7 +235,17 @@ exports.getDetailedReport = async (req, res, next) => {
       includeSystemMetrics = true 
     } = req.query;
     
-    const companyId = req.user.companyId;
+    // Encontrar a empresa do usuário
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Company not found'
+      });
+    }
 
     // Carregar todos os dados necessários
     const [
@@ -178,11 +255,11 @@ exports.getDetailedReport = async (req, res, next) => {
       topEmployees,
       performance
     ] = await Promise.all([
-      analyticsService.getConfirmationMetrics(companyId, unitId, parseInt(period)),
-      analyticsService.getConfirmationTrends(companyId, unitId, parseInt(period)),
-      analyticsService.getConfirmationsByType(companyId, unitId, parseInt(period)),
-      analyticsService.getTopEmployeesByConfirmations(companyId, unitId, parseInt(period), 20),
-      includeSystemMetrics ? analyticsService.getSystemPerformanceMetrics(companyId, unitId, parseInt(period)) : null
+      analyticsService.getConfirmationMetrics(company.id, unitId, parseInt(period)),
+      analyticsService.getConfirmationTrends(company.id, unitId, parseInt(period)),
+      analyticsService.getConfirmationsByType(company.id, unitId, parseInt(period)),
+      analyticsService.getTopEmployeesByConfirmations(company.id, unitId, parseInt(period), 20),
+      includeSystemMetrics ? analyticsService.getSystemPerformanceMetrics(company.id, unitId, parseInt(period)) : null
     ]);
 
     const report = {
@@ -190,7 +267,7 @@ exports.getDetailedReport = async (req, res, next) => {
         generatedAt: new Date(),
         period: parseInt(period),
         unitId,
-        companyId,
+        companyId: company.id,
         generatedBy: req.user.email
       },
       summary: {
@@ -253,12 +330,22 @@ exports.getPeriodComparison = async (req, res, next) => {
       unitId 
     } = req.query;
     
-    const companyId = req.user.companyId;
+    // Encontrar a empresa do usuário
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Company not found'
+      });
+    }
 
     // Carregar métricas para ambos os períodos
     const [currentMetrics, previousMetrics] = await Promise.all([
-      analyticsService.getConfirmationMetrics(companyId, unitId, parseInt(currentPeriod)),
-      analyticsService.getConfirmationMetrics(companyId, unitId, parseInt(previousPeriod))
+      analyticsService.getConfirmationMetrics(company.id, unitId, parseInt(currentPeriod)),
+      analyticsService.getConfirmationMetrics(company.id, unitId, parseInt(previousPeriod))
     ]);
 
     // Calcular variações percentuais
@@ -320,12 +407,22 @@ exports.calculatePercentageChange = (current, previous, invert = false) => {
 exports.getAutomatedInsights = async (req, res, next) => {
   try {
     const { period = 30, unitId } = req.query;
-    const companyId = req.user.companyId;
+    // Encontrar a empresa do usuário
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Company not found'
+      });
+    }
 
     const [metrics, typeAnalysis, performance] = await Promise.all([
-      analyticsService.getConfirmationMetrics(companyId, unitId, parseInt(period)),
-      analyticsService.getConfirmationsByType(companyId, unitId, parseInt(period)),
-      analyticsService.getSystemPerformanceMetrics(companyId, unitId, parseInt(period))
+      analyticsService.getConfirmationMetrics(company.id, unitId, parseInt(period)),
+      analyticsService.getConfirmationsByType(company.id, unitId, parseInt(period)),
+      analyticsService.getSystemPerformanceMetrics(company.id, unitId, parseInt(period))
     ]);
 
     const insights = [];
@@ -418,10 +515,20 @@ exports.exportToExcel = async (req, res, next) => {
     }
 
     const { period = 30, unitId } = req.query;
-    const companyId = req.user.companyId;
+    // Encontrar a empresa do usuário
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Company not found'
+      });
+    }
 
     // Gerar arquivo Excel
-    const result = await exportService.exportToExcel(companyId, unitId, parseInt(period));
+    const result = await exportService.exportToExcel(company.id, unitId, parseInt(period));
 
     // Log de auditoria
     await AuditService.log({
@@ -483,10 +590,20 @@ exports.exportToPDF = async (req, res, next) => {
     }
 
     const { period = 30, unitId } = req.query;
-    const companyId = req.user.companyId;
+    // Encontrar a empresa do usuário
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Company not found'
+      });
+    }
 
     // Gerar arquivo PDF
-    const result = await exportService.exportToPDF(companyId, unitId, parseInt(period));
+    const result = await exportService.exportToPDF(company.id, unitId, parseInt(period));
 
     // Log de auditoria
     await AuditService.log({

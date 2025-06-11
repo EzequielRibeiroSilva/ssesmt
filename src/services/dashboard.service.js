@@ -220,6 +220,86 @@ const dashboardService = {
       console.error('Erro ao buscar dados consolidados da dashboard:', error);
       throw error;
     }
+  },
+
+  // NOVOS MÉTODOS PARA PÁGINAS ESPECIALIZADAS
+
+  // Análise detalhada por setor
+  getSectorsAnalysis: async (unitId) => {
+    try {
+      const response = await api.get('/dashboard/sectors-analysis', {
+        params: { unitId }
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Erro ao buscar análise por setor:', error);
+      throw error;
+    }
+  },
+
+  // Analytics de confirmação digital
+  getConfirmationsAnalytics: async (unitId, period = 30) => {
+    try {
+      const response = await api.get('/dashboard/confirmations-analytics', {
+        params: { unitId, period }
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Erro ao buscar analytics de confirmação:', error);
+      throw error;
+    }
+  },
+
+  // Análise detalhada de funcionários
+  getEmployeesAnalytics: async (unitId) => {
+    try {
+      const response = await api.get('/dashboard/employees-analytics', {
+        params: { unitId }
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Erro ao buscar analytics de funcionários:', error);
+      throw error;
+    }
+  },
+
+  // Tendências e insights
+  getTrendsInsights: async (unitId, period = 90) => {
+    try {
+      const response = await api.get('/dashboard/trends-insights', {
+        params: { unitId, period }
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Erro ao buscar tendências e insights:', error);
+      throw error;
+    }
+  },
+
+  // Dados para relatórios
+  getReportsData: async (unitId, startDate, endDate, reportType = 'general') => {
+    try {
+      const response = await api.get('/dashboard/reports-data', {
+        params: { unitId, startDate, endDate, reportType }
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Erro ao buscar dados de relatórios:', error);
+      throw error;
+    }
+  },
+
+  // Configurações avançadas
+  getAdvancedConfig: async (unitId) => {
+    try {
+      const response = await api.get('/dashboard/advanced-config', {
+        params: { unitId }
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Erro ao buscar configurações avançadas:', error);
+      throw error;
+    }
   }
 };
 
