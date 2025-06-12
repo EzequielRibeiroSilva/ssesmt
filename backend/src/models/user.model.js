@@ -23,7 +23,7 @@ module.exports = (sequelize) => {
       allowNull: false
     },
     type: {
-      type: DataTypes.ENUM('master', 'common'),
+      type: DataTypes.ENUM('master', 'common', 'auxiliar'),
       allowNull: false,
       defaultValue: 'common'
     },
@@ -44,6 +44,22 @@ module.exports = (sequelize) => {
       allowNull: false,
       defaultValue: 1,
       comment: 'Limite máximo de unidades que o usuário pode criar'
+    },
+    // CAMPOS PARA SISTEMA DE AUXILIARES
+    createdBy: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      references: {
+        model: 'Users',
+        key: 'id'
+      },
+      comment: 'ID do usuário que criou este auxiliar (apenas para auxiliares)'
+    },
+    isActive: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: true,
+      comment: 'Status ativo/inativo do usuário (especialmente para auxiliares)'
     },
     // CAMPOS DE PERFIL DO USUÁRIO
     name: {

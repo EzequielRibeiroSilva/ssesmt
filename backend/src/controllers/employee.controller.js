@@ -6,39 +6,72 @@ exports.getAllEmployees = async (req, res, next) => {
   try {
     const { unitId } = req.query; // Novo parâmetro para filtrar por unidade
 
-    // Find the company associated with the current user
-    const company = await Company.findOne({
-      where: { UserId: req.user.id }
-    });
+    // Construir filtros baseado no tipo de usuário
+    let whereClause = {};
+    let company = null;
 
-    if (!company) {
-      return res.status(404).json({
-        success: false,
-        message: 'No company found for this user'
-      });
-    }
-
-    // Construir filtros
-    const whereClause = { CompanyId: company.id };
-
-    // Se unitId foi fornecido, filtrar por unidade
-    if (unitId) {
-      // Verificar se a unidade pertence à empresa do usuário
-      const unit = await Unit.findOne({
-        where: {
-          id: unitId,
-          CompanyId: company.id
-        }
-      });
-
-      if (!unit) {
-        return res.status(404).json({
+    if (req.user.type === 'auxiliar') {
+      // Para auxiliares, usar as unidades permitidas que já foram filtradas pelo middleware
+      if (!req.allowedUnitIds || req.allowedUnitIds.length === 0) {
+        return res.status(403).json({
           success: false,
-          message: 'Unit not found or not authorized'
+          message: 'Auxiliar não possui acesso a nenhuma unidade'
         });
       }
 
-      whereClause.UnitId = unitId;
+      // Filtrar funcionários apenas das unidades permitidas
+      whereClause.UnitId = req.allowedUnitIds;
+
+      // Se unitId específico foi fornecido, verificar se está nas unidades permitidas
+      if (unitId) {
+        if (!req.allowedUnitIds.includes(unitId)) {
+          return res.status(403).json({
+            success: false,
+            message: 'Acesso negado a esta unidade'
+          });
+        }
+        whereClause.UnitId = unitId;
+      }
+
+      // Para auxiliares, buscar a empresa através das unidades permitidas
+      const firstUnit = await Unit.findByPk(req.allowedUnitIds[0]);
+      if (firstUnit) {
+        whereClause.CompanyId = firstUnit.CompanyId;
+      }
+    } else {
+      // Para usuários common/admin/master, usar lógica original
+      company = await Company.findOne({
+        where: { UserId: req.user.id }
+      });
+
+      if (!company) {
+        return res.status(404).json({
+          success: false,
+          message: 'No company found for this user'
+        });
+      }
+
+      whereClause.CompanyId = company.id;
+
+      // Se unitId foi fornecido, filtrar por unidade
+      if (unitId) {
+        // Verificar se a unidade pertence à empresa do usuário
+        const unit = await Unit.findOne({
+          where: {
+            id: unitId,
+            CompanyId: company.id
+          }
+        });
+
+        if (!unit) {
+          return res.status(404).json({
+            success: false,
+            message: 'Unit not found or not authorized'
+          });
+        }
+
+        whereClause.UnitId = unitId;
+      }
     }
 
     // Get employees with unit and function information

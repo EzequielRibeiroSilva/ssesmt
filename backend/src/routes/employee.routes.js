@@ -3,6 +3,7 @@ const employeeController = require('../controllers/employee.controller');
 const { authenticate } = require('../middleware/auth');
 const { employeeValidation, sanitizeInput, queryValidation } = require('../middleware/validation');
 const { criticalLimiter, apiLimiter } = require('../middleware/rateLimiting');
+const { authorizeAuxiliar, filterByAuxiliarUnits, restrictAuxiliarEditing } = require('../middleware/auxiliarAuth');
 
 const router = express.Router();
 
@@ -13,6 +14,8 @@ router.get(
   apiLimiter,
   sanitizeInput,
   queryValidation.pagination,
+  authorizeAuxiliar(['view_employees']),
+  filterByAuxiliarUnits,
   employeeController.getAllEmployees
 );
 
@@ -20,35 +23,40 @@ router.get(
 router.get(
   '/:id',
   authenticate,
+  authorizeAuxiliar(['view_employees']),
+  filterByAuxiliarUnits,
   employeeController.getEmployeeById
 );
 
-// Create a new employee
+// Create a new employee (blocked for auxiliares)
 router.post(
   '/',
   authenticate,
   criticalLimiter,
   sanitizeInput,
+  restrictAuxiliarEditing,
   employeeValidation.create,
   employeeController.createEmployee
 );
 
-// Update employee
+// Update employee (blocked for auxiliares)
 router.put(
   '/:id',
   authenticate,
   criticalLimiter,
   sanitizeInput,
+  restrictAuxiliarEditing,
   employeeValidation.update,
   employeeController.updateEmployee
 );
 
-// Delete employee
+// Delete employee (blocked for auxiliares)
 router.delete(
   '/:id',
   authenticate,
   criticalLimiter,
   sanitizeInput,
+  restrictAuxiliarEditing,
   employeeValidation.delete,
   employeeController.deleteEmployee
 );
@@ -57,6 +65,8 @@ router.delete(
 router.get(
   '/:id/history',
   authenticate,
+  authorizeAuxiliar(['view_epi_history']),
+  filterByAuxiliarUnits,
   employeeController.getEmployeeHistory
 );
 

@@ -54,6 +54,8 @@ const FunctionTraining = require('./functionTraining.model')(sequelize);
 const DigitalConfirmation = require('./digitalConfirmation.model')(sequelize);
 // MODELO DE CONFIGURAÇÕES DE USUÁRIO
 const UserSettings = require('./userSettings.model')(sequelize);
+// MODELO PARA SISTEMA DE AUXILIARES
+const AuxiliarUnitAccess = require('./auxiliarUnitAccess.model')(sequelize);
 
 // Define associations
 User.hasOne(Company);
@@ -205,6 +207,24 @@ Employee.hasMany(DigitalConfirmation, { foreignKey: 'employeeId' });
 Company.hasMany(DigitalConfirmation, { foreignKey: 'CompanyId' });
 Unit.hasMany(DigitalConfirmation, { foreignKey: 'UnitId' });
 
+// RELACIONAMENTOS PARA SISTEMA DE AUXILIARES
+
+// User (auxiliar) → AuxiliarUnitAccess (1:N)
+User.hasMany(AuxiliarUnitAccess, { foreignKey: 'auxiliarId', as: 'unitAccesses' });
+AuxiliarUnitAccess.belongsTo(User, { foreignKey: 'auxiliarId', as: 'auxiliar' });
+
+// Unit → AuxiliarUnitAccess (1:N)
+Unit.hasMany(AuxiliarUnitAccess, { foreignKey: 'unitId', as: 'auxiliarAccesses' });
+AuxiliarUnitAccess.belongsTo(Unit, { foreignKey: 'unitId', as: 'unit' });
+
+// User (common) → AuxiliarUnitAccess (1:N) - quem criou o acesso
+User.hasMany(AuxiliarUnitAccess, { foreignKey: 'createdBy', as: 'createdAccesses' });
+AuxiliarUnitAccess.belongsTo(User, { foreignKey: 'createdBy', as: 'creator' });
+
+// User (common) → User (auxiliar) (1:N) - quem criou o auxiliar
+User.hasMany(User, { foreignKey: 'createdBy', as: 'createdAuxiliares' });
+User.belongsTo(User, { foreignKey: 'createdBy', as: 'creator' });
+
 // Export models and sequelize instance
 module.exports = {
   sequelize,
@@ -230,5 +250,7 @@ module.exports = {
   // MODELO DE CONFIRMAÇÃO DIGITAL
   DigitalConfirmation,
   // MODELO DE CONFIGURAÇÕES DE USUÁRIO
-  UserSettings
+  UserSettings,
+  // MODELO PARA SISTEMA DE AUXILIARES
+  AuxiliarUnitAccess
 };

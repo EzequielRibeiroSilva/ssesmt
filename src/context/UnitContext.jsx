@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { getAllUnits } from '../services/unit.service';
+import { getMyUnits } from '../services/auxiliarService';
 import { useAuth } from './AuthContext';
 
 const UnitContext = createContext();
@@ -12,7 +13,7 @@ export const UnitProvider = ({ children }) => {
 
   // Carregar unidades quando o usuário fizer login
   useEffect(() => {
-    if (user && user.type === 'common') {
+    if (user && (user.type === 'common' || user.type === 'auxiliar')) {
       loadUnits();
     } else {
       // Para usuários master, não carregamos unidades mas definimos loading como false
@@ -28,7 +29,15 @@ export const UnitProvider = ({ children }) => {
   const loadUnits = async () => {
     try {
       setLoading(true);
-      const unitsData = await getAllUnits();
+
+      // Para auxiliares, carregar apenas unidades permitidas
+      let unitsData;
+      if (user?.type === 'auxiliar') {
+        unitsData = await getMyUnits();
+      } else {
+        unitsData = await getAllUnits();
+      }
+
       setUnits(unitsData);
 
       // Verificar se a unidade selecionada no localStorage ainda é válida

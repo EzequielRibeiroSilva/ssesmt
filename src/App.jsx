@@ -30,6 +30,7 @@ import AnalyticsTrends from "./pages/analytics/AnalyticsTrends";
 import AnalyticsReports from "./pages/analytics/AnalyticsReports";
 import AnalyticsAdvanced from "./pages/analytics/AnalyticsAdvanced";
 import EmailSettings from "./pages/EmailSettings";
+import ManageAuxiliares from "./pages/ManageAuxiliares";
 import { Toaster } from "sonner";
 
 const App = () => {
@@ -72,6 +73,7 @@ const App = () => {
                 <Route path="/analytics/reports" element={<AnalyticsReports />} />
                 <Route path="/analytics/advanced" element={<AnalyticsAdvanced />} />
                 <Route path="/configuracoes-email" element={<EmailSettings />} />
+                <Route path="/gerenciar-auxiliares" element={<ManageAuxiliares />} />
 
                 <Route path="/backup-management" element={<BackupManagement />} />
                 <Route path="/audit" element={<AuditPage />} />

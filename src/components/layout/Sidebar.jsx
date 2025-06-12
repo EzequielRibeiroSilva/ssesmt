@@ -13,7 +13,7 @@ import {
   Shield,
   Users,
   AlertTriangle,
-
+  UserPlus,
   HardHat,
   Building2,
   LogOut,
@@ -138,6 +138,20 @@ const Sidebar = ({ open, setOpen }) => {
 
   // Navegação baseada no tipo de usuário
   const getNavigationSections = () => {
+    // Navegação simplificada para auxiliares
+    if (user?.type === 'auxiliar') {
+      return {
+        operational: [
+          {
+            name: 'Funcionários',
+            href: '/employees',
+            icon: Users,
+            current: location.pathname === '/employees'
+          }
+        ]
+      };
+    }
+
     const operationalItems = [
       {
         name: 'Dashboard',
@@ -150,6 +164,12 @@ const Sidebar = ({ open, setOpen }) => {
         href: '/employees',
         icon: Users,
         current: location.pathname === '/employees'
+      },
+      {
+        name: 'Gerenciar Auxiliares',
+        href: '/gerenciar-auxiliares',
+        icon: UserPlus,
+        current: location.pathname === '/gerenciar-auxiliares'
       },
       {
         name: 'Unidades',
@@ -325,8 +345,8 @@ const Sidebar = ({ open, setOpen }) => {
           </div>
 
           <div className="mt-5 flex-grow flex flex-col">
-            {/* Unit Selector - Mostrar para usuários comuns que têm unidades */}
-            {user?.type === 'common' && (
+            {/* Unit Selector - Mostrar para usuários comuns e auxiliares que têm unidades */}
+            {(user?.type === 'common' || user?.type === 'auxiliar') && (
               <div className="px-4 mb-4">
                 {loading ? (
                   <div className="flex items-center space-x-2 text-sm">
@@ -589,7 +609,9 @@ const Sidebar = ({ open, setOpen }) => {
                       {user?.name || user?.email}
                     </p>
                     <Badge variant="secondary" className="text-xs">
-                      {user?.type === 'master' ? 'Master' : 'Usuário'}
+                      {user?.type === 'master' ? 'Master' :
+                       user?.type === 'auxiliar' ? 'Auxiliar' :
+                       user?.type === 'admin' ? 'Admin' : 'Técnico'}
                     </Badge>
                   </div>
                 </button>
@@ -651,8 +673,8 @@ const Sidebar = ({ open, setOpen }) => {
 
           {/* Mobile Content - Same as desktop */}
           <div className="mt-5 flex-grow flex flex-col">
-            {/* Unit Selector - Mostrar para usuários comuns que têm unidades */}
-            {user?.type === 'common' && (
+            {/* Unit Selector - Mostrar para usuários comuns e auxiliares que têm unidades */}
+            {(user?.type === 'common' || user?.type === 'auxiliar') && (
               <div className="px-4 mb-4">
                 {loading ? (
                   <div className="flex items-center space-x-2 text-sm">
@@ -819,7 +841,9 @@ const Sidebar = ({ open, setOpen }) => {
                       {user?.name || user?.email}
                     </p>
                     <Badge variant="secondary" className="text-xs">
-                      {user?.type === 'master' ? 'Master' : 'Usuário'}
+                      {user?.type === 'master' ? 'Master' :
+                       user?.type === 'auxiliar' ? 'Auxiliar' :
+                       user?.type === 'admin' ? 'Admin' : 'Técnico'}
                     </Badge>
                   </div>
                 </button>

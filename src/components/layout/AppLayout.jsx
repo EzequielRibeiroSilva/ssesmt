@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import Sidebar from './Sidebar';
+import RoleBasedRedirect from '../RoleBasedRedirect';
 import { cn } from "@/lib/utils";
 
 const AppLayout = () => {
@@ -27,7 +28,9 @@ const AppLayout = () => {
         {/* Page Content - Optimized for different screen sizes */}
         <main className="flex-1 overflow-y-auto p-4 lg:p-6 max-w-full">
           <div className="max-w-7xl mx-auto w-full">
-            <Outlet />
+            <RoleBasedRedirect>
+              <Outlet />
+            </RoleBasedRedirect>
           </div>
         </main>
       </div>

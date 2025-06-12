@@ -32,8 +32,12 @@ const Login = () => {
       // Navigate based on user type
       if (user.type === "master") {
         navigate("/master-dashboard");
+      } else if (user.type === "auxiliar") {
+        navigate("/employees"); // Auxiliares vão direto para funcionários
       } else if (user.type === "common") {
         navigate("/employees");
+      } else {
+        navigate("/dashboard"); // Fallback para outros tipos
       }
     } catch (error) {
       setError("Erro ao realizar login: " + error.message);

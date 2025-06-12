@@ -34,6 +34,7 @@ const confirmationRoutes = require('./routes/confirmation.routes');
 const emailRoutes = require('./routes/email.routes');
 const notificationRoutes = require('./routes/notification.routes');
 const analyticsRoutes = require('./routes/analytics.routes');
+const auxiliarRoutes = require('./routes/auxiliar.routes');
 
 // Import database connection
 const { sequelize } = require('./models');
@@ -159,6 +160,7 @@ app.use('/api/email', emailRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/user-settings', require('./routes/userSettings.routes'));
+app.use('/api/auxiliares', auxiliarRoutes);
 
 // Error handling middleware
 app.use((err, req, res, next) => {
