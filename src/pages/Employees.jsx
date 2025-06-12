@@ -19,7 +19,7 @@ import SearchBar from "../components/SearchBar";
 import Filters from "../components/Filters";
 
 // Icons
-import { Plus, Users, Eye } from "lucide-react";
+import { Plus, Users, Eye, Check } from "lucide-react";
 
 const Employees = () => {
   const { user } = useAuth(); // Recupera o usuário autenticado
@@ -33,6 +33,7 @@ const Employees = () => {
     funcao: "",
     functionId: null, // Campo para função estruturada
     email: "", // Email pessoal do colaborador
+    isPcd: false, // Campo para identificar PCD
     admissao: "",
     unitId: "", // Campo para seleção de unidade
   }); // Dados do formulário
@@ -62,6 +63,7 @@ const Employees = () => {
       funcao: "",
       functionId: null, // Limpar função estruturada
       email: "", // Limpar email pessoal
+      isPcd: false, // Limpar campo PCD
       admissao: "",
       unitId: "", // Limpar também a unidade selecionada
     });
@@ -112,6 +114,7 @@ const Employees = () => {
         funcao: formData.funcao || '', // Manter campo funcao para compatibilidade
         functionId: formData.functionId, // Novo campo para função estruturada
         email: formData.email, // Email pessoal do colaborador
+        isPcd: formData.isPcd || false, // Campo PCD
         admissao: admissaoDate.toISOString(),
         unitId: formData.unitId || selectedUnit?.id || null, // Usar unidade do formulário ou a selecionada
       };
@@ -267,7 +270,9 @@ const Employees = () => {
                 <TableRow>
                   <TableHead>Colaborador</TableHead>
                   <TableHead>Matrícula</TableHead>
+                  <TableHead>Email</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead className="text-center">PCD</TableHead>
                   {isMultiUnit && <TableHead>Unidade</TableHead>}
                   <TableHead>Setor</TableHead>
                   <TableHead>Função</TableHead>
@@ -289,6 +294,22 @@ const Employees = () => {
                       <TableCell className="font-mono text-sm">
                         {colaborador.matricula}
                       </TableCell>
+                      <TableCell className="text-sm max-w-[150px]">
+                        {colaborador.email ? (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span className="truncate block cursor-help">
+                                {colaborador.email}
+                              </span>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>{colaborador.email}</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        ) : (
+                          <span className="text-gray-400 italic">Não informado</span>
+                        )}
+                      </TableCell>
                       <TableCell>
                         <span className={`px-2 py-1 rounded-full text-xs font-medium ${
                           colaborador.status === 'ativo' ? 'bg-green-100 text-green-700' :
@@ -299,6 +320,15 @@ const Employees = () => {
                            colaborador.status === 'afastado' ? 'Afastado' :
                            'Desligado'}
                         </span>
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Check
+                          className={`h-4 w-4 ${
+                            colaborador.isPcd
+                              ? 'text-green-600'
+                              : 'text-gray-300'
+                          }`}
+                        />
                       </TableCell>
                       {isMultiUnit && (
                         <TableCell>
@@ -363,7 +393,7 @@ const Employees = () => {
                 ) : (
                   <TableRow>
                     <TableCell
-                      colSpan={isMultiUnit ? 8 : 7}
+                      colSpan={isMultiUnit ? 10 : 9}
                       className="text-center py-8 text-muted-foreground"
                     >
                       <div className="flex flex-col items-center space-y-2">

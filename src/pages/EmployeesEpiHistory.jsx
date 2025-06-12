@@ -409,33 +409,44 @@ const EmployeesEpiHistory = () => {
               </div>
 
               {/* INFORMAÇÕES DA UNIDADE */}
-              <div className="border border-gray-300 p-4 mb-6 bg-gray-50">
-                <div className="text-center">
-                  <h2 className="text-lg font-semibold text-gray-800">
-                    {selectedUnit?.name || "Nome da Unidade"}
-                  </h2>
-                  <h3 className="text-sm text-gray-600 mb-2">
-                    CNPJ: {selectedUnit?.cnpj || "00.000.000/0000-00"}
-                  </h3>
-                  {selectedUnit?.address && (
-                    <p className="text-sm text-gray-600 mb-1">
-                      Endereço: {selectedUnit.address}
-                    </p>
-                  )}
-                  {selectedUnit?.phone && (
-                    <p className="text-sm text-gray-600 mb-1">
-                      Telefone: {selectedUnit.phone}
-                    </p>
+              <div className="border border-gray-300 mb-6">
+                <h3 className="bg-gray-200 p-3 text-lg font-semibold text-gray-800 border-b border-gray-300 text-center">
+                  {selectedUnit?.name || "Nome da Unidade"}
+                </h3>
+                <div className="p-4 space-y-3">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <span className="font-medium text-gray-700">CNPJ: </span>
+                      <span className="text-gray-900">{selectedUnit?.cnpj || "00.000.000/0000-00"}</span>
+                    </div>
+                    <div>
+                      <span className="font-medium text-gray-700">Tipo: </span>
+                      <span className="text-gray-900">{selectedUnit?.isMainUnit ? "Matriz" : "Filial"}</span>
+                    </div>
+                  </div>
+                  {(selectedUnit?.address || selectedUnit?.phone) && (
+                    <div className="grid grid-cols-2 gap-4">
+                      {selectedUnit?.address && (
+                        <div>
+                          <span className="font-medium text-gray-700">Endereço: </span>
+                          <span className="text-gray-900">{selectedUnit.address}</span>
+                        </div>
+                      )}
+                      {selectedUnit?.phone && (
+                        <div>
+                          <span className="font-medium text-gray-700">Telefone: </span>
+                          <span className="text-gray-900">{selectedUnit.phone}</span>
+                        </div>
+                      )}
+                    </div>
                   )}
                   {selectedUnit?.email && (
-                    <p className="text-sm text-gray-600 mb-1">
-                      Email: {selectedUnit.email}
-                    </p>
-                  )}
-                  {selectedUnit?.isMainUnit !== undefined && (
-                    <p className="text-xs text-gray-500 mt-2">
-                      {selectedUnit.isMainUnit ? "Matriz" : "Filial"}
-                    </p>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <span className="font-medium text-gray-700">Email: </span>
+                        <span className="text-gray-900">{selectedUnit.email}</span>
+                      </div>
+                    </div>
                   )}
                 </div>
               </div>
@@ -443,7 +454,7 @@ const EmployeesEpiHistory = () => {
               {/* DADOS DO FUNCIONÁRIO */}
               <div className="border border-gray-300 mb-6">
                 <h3 className="bg-gray-200 p-3 text-lg font-semibold text-gray-800 border-b border-gray-300">
-                  DADOS DO FUNCIONÁRIO
+                  DADOS DO COLABORADOR
                 </h3>
                 <div className="p-4 space-y-3">
                   <div className="grid grid-cols-2 gap-4">

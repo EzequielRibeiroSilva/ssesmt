@@ -58,15 +58,14 @@ module.exports = (sequelize) => {
       allowNull: true, // Opcional - colaborador pode não ter função específica
       comment: 'ID da função estruturada do colaborador'
     },
-    // NOVO CAMPO PARA CONFIRMAÇÕES DIGITAIS
-    email: {
-      type: DataTypes.STRING,
-      allowNull: true, // Opcional inicialmente para compatibilidade
-      validate: {
-        isEmail: true
-      },
-      comment: 'Email do funcionário para confirmações digitais'
+    // NOVO CAMPO PARA IDENTIFICAR PCD
+    isPcd: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+      comment: 'Indica se o colaborador é Pessoa com Deficiência (PCD)'
     },
+
     // CAMPOS DE CRIPTOGRAFIA AVANÇADA
     name_encrypted: {
       type: DataTypes.TEXT,
@@ -97,6 +96,27 @@ module.exports = (sequelize) => {
       set(value) {
         if (value) {
           this.setDataValue('cpf_encrypted', EncryptionService.encryptField(value));
+        }
+      }
+    },
+    // Campo virtual para Email (compatibilidade com middleware de criptografia)
+    email: {
+      type: DataTypes.VIRTUAL,
+      get() {
+        try {
+          const encryptedEmail = this.getDataValue('email_encrypted');
+          if (encryptedEmail) {
+            return EncryptionService.decryptField(encryptedEmail);
+          }
+          return null;
+        } catch (error) {
+          console.warn('⚠️ Erro ao descriptografar email:', error.message);
+          return null;
+        }
+      },
+      set(value) {
+        if (value) {
+          this.setDataValue('email_encrypted', EncryptionService.encryptField(value));
         }
       }
     },

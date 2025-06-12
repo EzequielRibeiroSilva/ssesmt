@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useUnit } from "@/context/UnitContext";
 import api from "@/services/api";
@@ -35,6 +36,13 @@ const AddCollaboratorForm = ({
     setFormData({
       ...formData,
       [name]: processedValue,
+    });
+  };
+
+  const handleCheckboxChange = (name, checked) => {
+    setFormData({
+      ...formData,
+      [name]: checked,
     });
   };
 
@@ -184,6 +192,22 @@ const AddCollaboratorForm = ({
             />
             <p className="text-xs text-muted-foreground">
               Email pessoal do colaborador para confirmações de EPI e treinamentos
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="isPcd"
+                checked={formData.isPcd || false}
+                onCheckedChange={(checked) => handleCheckboxChange("isPcd", checked)}
+              />
+              <Label htmlFor="isPcd" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                Pessoa com Deficiência (PCD)
+              </Label>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Marque esta opção se o colaborador é PCD. Isso pode afetar os requisitos de EPIs conforme laudos médicos.
             </p>
           </div>
 
