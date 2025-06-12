@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import dashboardService from '@/services/dashboard.service';
+import api from '@/services/api';
 import { toast } from 'sonner';
 
 const AnalyticsConfirmations = () => {
@@ -88,38 +89,92 @@ const AnalyticsConfirmations = () => {
   // Função para exportar relatório de confirmações em Excel
   const handleExportReport = async () => {
     try {
+      console.log('🔄 Iniciando exportação de relatório de confirmações...');
+      console.log('📊 Dados de confirmações:', confirmationData);
+      console.log('👤 Usuário logado:', user);
+
+      // Verificar se o usuário está logado
+      if (!user) {
+        toast.error('Usuário não está logado');
+        return;
+      }
+
       toast.info('Gerando relatório Excel de confirmações...');
 
-      // Fazer requisição para o backend para gerar Excel
-      const response = await fetch('/api/analytics/export/excel', {
-        method: 'GET',
+      // Verificar se há token de autenticação
+      const token = localStorage.getItem('token');
+      if (!token) {
+        toast.error('Token de acesso não encontrado');
+        return;
+      }
+
+      // Preparar parâmetros específicos para relatório de confirmações
+      const params = {
+        type: 'confirmations', // Identificar que é um relatório de confirmações
+        period: period
+      };
+
+      // Adicionar unitId se selecionado
+      if (selectedUnit?.id) {
+        params.unitId = selectedUnit.id;
+      }
+
+      console.log('📊 Parâmetros da exportação:', params);
+      console.log('🌐 URL da requisição: /analytics/export/excel');
+
+      // Fazer download do arquivo usando a mesma abordagem da página de setores
+      const response = await api.get('/analytics/export/excel', {
+        params,
+        responseType: 'blob',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
-          'Content-Type': 'application/json'
+          'Authorization': `Bearer ${token}`
         }
       });
 
-      if (!response.ok) {
-        throw new Error('Erro ao gerar relatório');
+      console.log('✅ Resposta recebida:', response);
+      console.log('📁 Tipo de conteúdo:', response.headers['content-type']);
+      console.log('📏 Tamanho do arquivo:', response.data.size);
+
+      // Verificar se a resposta é um blob válido
+      if (!response.data || response.data.size === 0) {
+        throw new Error('Arquivo vazio recebido do servidor');
       }
 
-      // Obter o blob do arquivo Excel
-      const blob = await response.blob();
-
       // Criar URL para download
-      const url = URL.createObjectURL(blob);
+      const url = URL.createObjectURL(response.data);
       const link = document.createElement('a');
       link.href = url;
       link.download = `relatorio_confirmacoes_${new Date().toISOString().slice(0, 10)}.xlsx`;
+
+      // Adicionar ao DOM, clicar e remover
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+
+      // Limpar URL
       URL.revokeObjectURL(url);
 
+      console.log('✅ Download do relatório de confirmações iniciado com sucesso');
       toast.success('Relatório Excel de confirmações exportado com sucesso!');
     } catch (error) {
-      console.error('Erro ao exportar relatório:', error);
-      toast.error('Erro ao exportar relatório Excel');
+      console.error('❌ Erro ao exportar relatório de confirmações:', error);
+      console.error('❌ Detalhes do erro:', error.response?.data);
+      console.error('❌ Status do erro:', error.response?.status);
+      console.error('❌ Headers do erro:', error.response?.headers);
+
+      let errorMessage = 'Erro desconhecido';
+
+      if (error.response?.status === 403) {
+        errorMessage = 'Acesso negado. Você não tem permissão para exportar relatórios.';
+      } else if (error.response?.status === 401) {
+        errorMessage = 'Sessão expirada. Faça login novamente.';
+      } else if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+
+      toast.error(`Erro ao exportar relatório Excel: ${errorMessage}`);
     }
   };
 

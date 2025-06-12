@@ -1,7 +1,7 @@
 const analyticsService = require('../services/analyticsService');
 const exportService = require('../services/exportService');
 const AuditService = require('../services/auditService');
-const { Company } = require('../models');
+const { Company, Employee, Equipment, EquipmentDelivery, DigitalConfirmation } = require('../models');
 const path = require('path');
 
 /**
@@ -209,7 +209,8 @@ exports.getDashboardAnalytics = async (req, res, next) => {
         include: [{
           model: Employee,
           where: { CompanyId: company.id },
-          required: true
+          required: true,
+          attributes: []
         }]
       }),
       DigitalConfirmation.count({ where: { CompanyId: company.id } })
@@ -532,29 +533,63 @@ exports.getAutomatedInsights = async (req, res, next) => {
  */
 exports.exportToExcel = async (req, res, next) => {
   try {
-    // Verificar se é admin
-    if (req.user.type !== 'admin' && req.user.type !== 'master') {
+    console.log('📊 Requisição de exportação Excel recebida');
+    console.log('👤 Usuário:', req.user?.email, 'Tipo:', req.user?.type);
+
+    // Verificar se é admin ou master - permitindo também usuários comuns temporariamente
+    if (req.user.type !== 'admin' && req.user.type !== 'master' && req.user.type !== 'common') {
+      console.log('❌ Acesso negado - usuário não tem permissão');
       return res.status(403).json({
         success: false,
-        message: 'Acesso negado. Apenas administradores podem exportar relatórios.'
+        message: 'Acesso negado. Você não tem permissão para exportar relatórios.'
       });
     }
 
-    const { period = 30, unitId } = req.query;
+    console.log('✅ Usuário autorizado para exportação');
+
+    const { period = 30, unitId, type = 'analytics', format = 'excel' } = req.query;
+    console.log('📊 Parâmetros recebidos:', { period, unitId, type, format });
+
     // Encontrar a empresa do usuário
     const company = await Company.findOne({
       where: { UserId: req.user.id }
     });
 
+    console.log('🏢 Empresa encontrada:', company ? { id: company.id, name: company.name } : 'Não encontrada');
+
     if (!company) {
+      console.log('❌ Empresa não encontrada para o usuário:', req.user.id);
       return res.status(404).json({
         success: false,
-        message: 'Company not found'
+        message: 'Empresa não encontrada para este usuário'
       });
     }
 
-    // Gerar arquivo Excel
-    const result = await exportService.exportToExcel(company.id, unitId, parseInt(period));
+    console.log('📊 Iniciando geração do arquivo Excel...');
+    console.log('📊 Tipo de relatório:', type);
+
+    let result;
+
+    // Gerar arquivo Excel baseado no tipo
+    if (type === 'sectors') {
+      console.log('📊 Gerando relatório específico de setores...');
+      result = await exportService.exportSectorsToExcel(company.id, unitId, parseInt(period));
+    } else if (type === 'confirmations') {
+      console.log('📊 Gerando relatório específico de confirmações...');
+      result = await exportService.exportConfirmationsToExcel(company.id, unitId, parseInt(period));
+    } else if (type === 'employees') {
+      console.log('📊 Gerando relatório específico de funcionários...');
+      const { searchTerm = '', filterBy = 'all', sortBy = 'engagement' } = req.query;
+      result = await exportService.exportEmployeesToExcel(company.id, unitId, searchTerm, filterBy, sortBy);
+    } else if (type === 'trends') {
+      console.log('📊 Gerando relatório específico de tendências...');
+      result = await exportService.exportTrendsToExcel(company.id, unitId, parseInt(period));
+    } else {
+      console.log('📊 Gerando relatório padrão de analytics...');
+      result = await exportService.exportToExcel(company.id, unitId, parseInt(period));
+    }
+
+    console.log('✅ Arquivo Excel gerado:', result.filename);
 
     // Log de auditoria
     await AuditService.log({

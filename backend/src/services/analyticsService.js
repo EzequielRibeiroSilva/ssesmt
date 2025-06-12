@@ -323,13 +323,14 @@ class AnalyticsService {
         include: [
           {
             model: Employee,
-            as: 'Employee',
             attributes: ['id', 'name', 'matricula'],
+            required: true,
             include: [
               {
                 model: Unit,
                 as: 'unit',
-                attributes: ['id', 'name']
+                attributes: ['id', 'name'],
+                required: false
               }
             ]
           }
@@ -340,7 +341,7 @@ class AnalyticsService {
           [literal("COUNT(CASE WHEN \"DigitalConfirmation\".\"status\" = 'confirmed' THEN 1 END)"), 'confirmedCount'],
           [literal("AVG(CASE WHEN \"DigitalConfirmation\".\"status\" = 'confirmed' THEN EXTRACT(EPOCH FROM (\"DigitalConfirmation\".\"confirmedAt\" - \"DigitalConfirmation\".\"createdAt\")) END)"), 'avgResponseTime']
         ],
-        group: ['employeeId', 'Employee.id', 'Employee.name', 'Employee.matricula', 'Employee->unit.id', 'Employee->unit.name'],
+        group: ['employeeId', 'Employee.id', 'Employee.name', 'Employee.matricula', 'Employee.unit.id', 'Employee.unit.name'],
         order: [[fn('COUNT', '*'), 'DESC']],
         limit
       });

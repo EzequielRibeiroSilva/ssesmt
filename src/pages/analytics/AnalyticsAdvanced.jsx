@@ -38,6 +38,7 @@ import {
 import { cn } from '@/lib/utils';
 import dashboardService from '@/services/dashboard.service';
 import userSettingsService from '@/services/userSettings.service';
+import api from '@/services/api';
 import { toast } from 'sonner';
 
 const AnalyticsAdvanced = () => {
@@ -326,38 +327,98 @@ const AnalyticsAdvanced = () => {
   // Função para exportar dashboard em Excel
   const handleExportDashboard = async () => {
     try {
+      console.log('🔄 Iniciando exportação de dashboard avançado...');
+      console.log('📊 Dashboard selecionado:', selectedDashboard);
+      console.log('👤 Usuário logado:', user);
+
+      // Verificar se o usuário está logado
+      if (!user) {
+        toast.error('Usuário não está logado');
+        return;
+      }
+
       toast.info('Gerando relatório Excel do dashboard...');
 
-      // Fazer requisição para o backend para gerar Excel
-      const response = await fetch('/api/analytics/export/excel', {
-        method: 'GET',
+      // Verificar se há token de autenticação
+      const token = localStorage.getItem('token');
+      if (!token) {
+        toast.error('Token de acesso não encontrado');
+        return;
+      }
+
+      // Preparar parâmetros específicos para dashboard avançado
+      const params = {
+        type: 'advanced', // Identificar que é um relatório de dashboard avançado
+        period: 30 // Período padrão
+      };
+
+      // Adicionar unitId se selecionado
+      if (selectedUnit?.id) {
+        params.unitId = selectedUnit.id;
+      }
+
+      // Adicionar informações do dashboard selecionado
+      if (selectedDashboard?.id) {
+        params.dashboardId = selectedDashboard.id;
+        params.dashboardName = selectedDashboard.name;
+      }
+
+      console.log('📊 Parâmetros da exportação:', params);
+      console.log('🌐 URL da requisição: /analytics/export/excel');
+
+      // Fazer download do arquivo usando a mesma abordagem das outras seções
+      const response = await api.get('/analytics/export/excel', {
+        params,
+        responseType: 'blob',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
-          'Content-Type': 'application/json'
+          'Authorization': `Bearer ${token}`
         }
       });
 
-      if (!response.ok) {
-        throw new Error('Erro ao gerar relatório');
+      console.log('✅ Resposta recebida:', response);
+      console.log('📁 Tipo de conteúdo:', response.headers['content-type']);
+      console.log('📏 Tamanho do arquivo:', response.data.size);
+
+      // Verificar se a resposta é um blob válido
+      if (!response.data || response.data.size === 0) {
+        throw new Error('Arquivo vazio recebido do servidor');
       }
 
-      // Obter o blob do arquivo Excel
-      const blob = await response.blob();
-
       // Criar URL para download
-      const url = URL.createObjectURL(blob);
+      const url = URL.createObjectURL(response.data);
       const link = document.createElement('a');
       link.href = url;
       link.download = `dashboard_avancado_${new Date().toISOString().slice(0, 10)}.xlsx`;
+
+      // Adicionar ao DOM, clicar e remover
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+
+      // Limpar URL
       URL.revokeObjectURL(url);
 
+      console.log('✅ Download do dashboard avançado iniciado com sucesso');
       toast.success('Dashboard Excel exportado com sucesso!');
     } catch (error) {
-      console.error('Erro ao exportar dashboard:', error);
-      toast.error('Erro ao exportar dashboard Excel');
+      console.error('❌ Erro ao exportar dashboard avançado:', error);
+      console.error('❌ Detalhes do erro:', error.response?.data);
+      console.error('❌ Status do erro:', error.response?.status);
+      console.error('❌ Headers do erro:', error.response?.headers);
+
+      let errorMessage = 'Erro desconhecido';
+
+      if (error.response?.status === 403) {
+        errorMessage = 'Acesso negado. Você não tem permissão para exportar relatórios.';
+      } else if (error.response?.status === 401) {
+        errorMessage = 'Sessão expirada. Faça login novamente.';
+      } else if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+
+      toast.error(`Erro ao exportar dashboard Excel: ${errorMessage}`);
     }
   };
 
@@ -395,28 +456,49 @@ const AnalyticsAdvanced = () => {
   };
 
   const handleExportSettings = () => {
-    const settings = {
-      autoRefresh: true,
-      realTime: false,
-      notifications: true,
-      exportFormat: 'pdf',
-      reportFrequency: 'monthly',
-      cacheDuration: 5,
-      dataRetention: 90
-    };
+    try {
+      console.log('🔄 Iniciando exportação de configurações...');
+      console.log('📊 Configurações atuais:', settings);
 
-    const dataStr = JSON.stringify(settings, null, 2);
-    const dataBlob = new Blob([dataStr], { type: 'application/json' });
-    const url = URL.createObjectURL(dataBlob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'configuracoes_analytics.json';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+      // Verificar se há configurações para exportar
+      if (!settings || Object.keys(settings).length === 0) {
+        toast.error('Nenhuma configuração encontrada para exportar');
+        return;
+      }
 
-    toast.success('Configurações exportadas com sucesso!');
+      // Preparar dados de configuração para exportação
+      const exportData = {
+        ...settings,
+        exportedAt: new Date().toISOString(),
+        exportedBy: user?.name || 'Usuário',
+        version: '1.0',
+        unitId: selectedUnit?.id || null,
+        unitName: selectedUnit?.name || null
+      };
+
+      console.log('📊 Dados preparados para exportação:', exportData);
+
+      const dataStr = JSON.stringify(exportData, null, 2);
+      const dataBlob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(dataBlob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `configuracoes_analytics_${new Date().toISOString().slice(0, 10)}.json`;
+
+      // Adicionar ao DOM, clicar e remover
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      // Limpar URL
+      URL.revokeObjectURL(url);
+
+      console.log('✅ Configurações exportadas com sucesso');
+      toast.success('Configurações exportadas com sucesso!');
+    } catch (error) {
+      console.error('❌ Erro ao exportar configurações:', error);
+      toast.error('Erro ao exportar configurações');
+    }
   };
 
   const handleSaveSettings = () => {

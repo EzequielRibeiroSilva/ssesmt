@@ -38,6 +38,7 @@ import {
 } from 'recharts';
 import { useToast } from '@/hooks/use-toast';
 import { useUnit } from '@/context/UnitContext';
+import { useAuth } from '@/context/AuthContext';
 import api from '@/services/api';
 
 const AnalyticsDashboard = () => {
@@ -50,6 +51,7 @@ const AnalyticsDashboard = () => {
 
   const { toast } = useToast();
   const { selectedUnit } = useUnit();
+  const { user } = useAuth();
 
   // Cores para gráficos
   const colors = {
@@ -99,6 +101,20 @@ const AnalyticsDashboard = () => {
   // Função para exportar relatório
   const handleExport = async (format) => {
     try {
+      console.log(`🔄 Iniciando exportação ${format}...`);
+      console.log(`👤 Usuário logado:`, user);
+      console.log(`🔑 Tipo do usuário:`, user?.type);
+
+      // Verificar se o usuário está logado
+      if (!user) {
+        toast({
+          title: "Erro de autenticação",
+          description: "Usuário não está logado",
+          variant: "destructive",
+        });
+        return;
+      }
+
       setExporting(format);
 
       const params = { period: selectedPeriod };
@@ -106,36 +122,89 @@ const AnalyticsDashboard = () => {
         params.unitId = selectedUnit.id;
       }
 
+      console.log(`📊 Parâmetros da exportação:`, params);
+      console.log(`🌐 URL da requisição: /analytics/export/${format}`);
+
+      // Verificar se há token de autenticação
+      const token = localStorage.getItem('token');
+      if (!token) {
+        toast({
+          title: "Erro de autenticação",
+          description: "Token de acesso não encontrado",
+          variant: "destructive",
+        });
+        setExporting(null);
+        return;
+      }
+
       // Fazer download do arquivo
       const response = await api.get(`/analytics/export/${format}`, {
         params,
-        responseType: 'blob'
+        responseType: 'blob',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
       });
 
+      console.log(`✅ Resposta recebida:`, response);
+      console.log(`📁 Tipo de conteúdo:`, response.headers['content-type']);
+      console.log(`📏 Tamanho do arquivo:`, response.data.size);
+
+      // Verificar se a resposta é um blob válido
+      if (!response.data || response.data.size === 0) {
+        throw new Error('Arquivo vazio recebido do servidor');
+      }
+
       // Criar URL para download
-      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const blob = new Blob([response.data], {
+        type: response.headers['content-type'] || 'application/octet-stream'
+      });
+      const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
 
       // Definir nome do arquivo
       const timestamp = new Date().toISOString().slice(0, 10);
-      link.setAttribute('download', `relatorio_analytics_${timestamp}.${format === 'excel' ? 'xlsx' : 'pdf'}`);
+      const filename = `relatorio_analytics_${timestamp}.${format === 'excel' ? 'xlsx' : 'pdf'}`;
+      link.setAttribute('download', filename);
+
+      console.log(`💾 Iniciando download do arquivo: ${filename}`);
 
       // Fazer download
       document.body.appendChild(link);
       link.click();
       link.remove();
-      window.URL.revokeObjectURL(url);
+
+      // Limpar URL após um pequeno delay
+      setTimeout(() => {
+        window.URL.revokeObjectURL(url);
+      }, 100);
 
       toast({
         title: "Exportação concluída!",
         description: `Relatório ${format.toUpperCase()} baixado com sucesso`,
       });
     } catch (error) {
-      console.error('Erro ao exportar:', error);
+      console.error(`❌ Erro ao exportar ${format}:`, error);
+      console.error(`❌ Detalhes do erro:`, error.response?.data);
+      console.error(`❌ Status do erro:`, error.response?.status);
+      console.error(`❌ Headers do erro:`, error.response?.headers);
+
+      let errorMessage = 'Erro desconhecido';
+
+      if (error.response?.status === 403) {
+        errorMessage = 'Acesso negado. Você não tem permissão para exportar relatórios.';
+      } else if (error.response?.status === 401) {
+        errorMessage = 'Sessão expirada. Faça login novamente.';
+      } else if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+
       toast({
         title: "Erro na exportação",
-        description: `Erro ao gerar relatório ${format.toUpperCase()}`,
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
@@ -146,7 +215,11 @@ const AnalyticsDashboard = () => {
   // Carregar dados ao montar componente
   useEffect(() => {
     loadAnalytics();
-  }, [selectedUnit, selectedPeriod]);
+    // Debug: verificar usuário logado
+    console.log('🔍 DEBUG - Usuário logado:', user);
+    console.log('🔍 DEBUG - Tipo do usuário:', user?.type);
+    console.log('🔍 DEBUG - Token no localStorage:', localStorage.getItem('token') ? 'Presente' : 'Ausente');
+  }, [selectedUnit, selectedPeriod, user]);
 
   // Função para formatar números
   const formatNumber = (num) => {
@@ -235,7 +308,10 @@ const AnalyticsDashboard = () => {
           </select>
 
           <Button
-            onClick={() => handleExport('excel')}
+            onClick={() => {
+              console.log('🔘 Botão Excel clicado!');
+              handleExport('excel');
+            }}
             variant="outline"
             size="sm"
             disabled={exporting === 'excel'}

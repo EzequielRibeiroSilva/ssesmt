@@ -1347,7 +1347,8 @@ exports.getConfirmationsAnalytics = async (req, res, next) => {
       include: [{
         model: Employee,
         where: employeeWhere,
-        attributes: []
+        attributes: [],
+        required: true
       }],
       where: {
         deliveryType: 'entrega',
@@ -1475,10 +1476,12 @@ exports.getEmployeesAnalytics = async (req, res, next) => {
         {
           model: EquipmentDelivery,
           attributes: ['id', 'deliveryType', 'nextReplacement', 'createdAt'],
+          required: false,
           include: [
             {
               model: Equipment,
-              attributes: ['id', 'description', 'ca']
+              attributes: ['id', 'description', 'ca'],
+              required: false
             }
           ]
         },
@@ -1799,7 +1802,8 @@ exports.getReportsData = async (req, res, next) => {
           include: [
             {
               model: Equipment,
-              attributes: ['id', 'description', 'ca', 'protectionType']
+              attributes: ['id', 'description', 'ca', 'protectionType'],
+              required: false
             }
           ]
         },

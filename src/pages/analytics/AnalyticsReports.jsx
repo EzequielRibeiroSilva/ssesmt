@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import dashboardService from '@/services/dashboard.service';
+import api from '@/services/api';
 import { toast } from 'sonner';
 import {
   Dialog,
@@ -211,32 +212,69 @@ const AnalyticsReports = () => {
   // Função para fazer download do relatório em Excel
   const handleDownloadReport = async (report) => {
     try {
+      console.log('🔄 Iniciando exportação de relatório de compliance...');
+      console.log('📊 Dados do relatório:', report);
+      console.log('👤 Usuário logado:', user);
+
+      // Verificar se o usuário está logado
+      if (!user) {
+        toast.error('Usuário não está logado');
+        return;
+      }
+
       toast.info(`Baixando relatório: ${report.name}...`);
 
-      // Fazer requisição para o backend para gerar Excel
-      const response = await fetch('/api/analytics/export/excel', {
-        method: 'GET',
+      // Verificar se há token de autenticação
+      const token = localStorage.getItem('token');
+      if (!token) {
+        toast.error('Token de acesso não encontrado');
+        return;
+      }
+
+      // Preparar parâmetros específicos para relatório de compliance
+      const params = {
+        type: report.type || 'general', // Usar o tipo do relatório
+        period: 30 // Período padrão
+      };
+
+      // Adicionar unitId se selecionado
+      if (selectedUnit?.id) {
+        params.unitId = selectedUnit.id;
+      }
+
+      console.log('📊 Parâmetros da exportação:', params);
+      console.log('🌐 URL da requisição: /analytics/export/excel');
+
+      // Fazer download do arquivo usando a mesma abordagem das outras seções
+      const response = await api.get('/analytics/export/excel', {
+        params,
+        responseType: 'blob',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
-          'Content-Type': 'application/json'
+          'Authorization': `Bearer ${token}`
         }
       });
 
-      if (!response.ok) {
-        throw new Error('Erro ao gerar relatório');
+      console.log('✅ Resposta recebida:', response);
+      console.log('📁 Tipo de conteúdo:', response.headers['content-type']);
+      console.log('📏 Tamanho do arquivo:', response.data.size);
+
+      // Verificar se a resposta é um blob válido
+      if (!response.data || response.data.size === 0) {
+        throw new Error('Arquivo vazio recebido do servidor');
       }
 
-      // Obter o blob do arquivo Excel
-      const blob = await response.blob();
-
       // Criar URL para download
-      const url = URL.createObjectURL(blob);
+      const url = URL.createObjectURL(response.data);
       const link = document.createElement('a');
       link.href = url;
       link.download = `${report.name.replace(/\s+/g, '_')}.xlsx`;
+
+      // Adicionar ao DOM, clicar e remover
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+
+      // Limpar URL
       URL.revokeObjectURL(url);
 
       // Atualizar contador de downloads
@@ -244,10 +282,27 @@ const AnalyticsReports = () => {
         r.id === report.id ? { ...r, downloads: r.downloads + 1 } : r
       ));
 
+      console.log('✅ Download do relatório de compliance iniciado com sucesso');
       toast.success(`Relatório "${report.name}" baixado com sucesso!`);
     } catch (error) {
-      console.error('Erro ao baixar relatório:', error);
-      toast.error('Erro ao baixar relatório Excel');
+      console.error('❌ Erro ao exportar relatório de compliance:', error);
+      console.error('❌ Detalhes do erro:', error.response?.data);
+      console.error('❌ Status do erro:', error.response?.status);
+      console.error('❌ Headers do erro:', error.response?.headers);
+
+      let errorMessage = 'Erro desconhecido';
+
+      if (error.response?.status === 403) {
+        errorMessage = 'Acesso negado. Você não tem permissão para exportar relatórios.';
+      } else if (error.response?.status === 401) {
+        errorMessage = 'Sessão expirada. Faça login novamente.';
+      } else if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+
+      toast.error(`Erro ao baixar relatório Excel: ${errorMessage}`);
     }
   };
 
@@ -275,61 +330,345 @@ const AnalyticsReports = () => {
   // Função para confirmar criação de novo relatório
   const handleConfirmNewReport = async () => {
     try {
+      console.log('🔄 Iniciando geração de novo relatório de compliance...');
+      console.log('📊 Tipo de relatório:', newReportType);
+      console.log('👤 Usuário logado:', user);
+
+      // Verificar se o usuário está logado
+      if (!user) {
+        toast.error('Usuário não está logado');
+        return;
+      }
+
       toast.info(`Gerando novo relatório: ${getTypeLabel(newReportType)}...`);
 
-      // Simular criação de novo relatório
+      // Verificar se há token de autenticação
+      const token = localStorage.getItem('token');
+      if (!token) {
+        toast.error('Token de acesso não encontrado');
+        return;
+      }
+
+      // Preparar parâmetros específicos para o novo relatório
+      const params = {
+        type: newReportType,
+        period: 30 // Período padrão
+      };
+
+      // Adicionar unitId se selecionado
+      if (selectedUnit?.id) {
+        params.unitId = selectedUnit.id;
+      }
+
+      console.log('📊 Parâmetros da exportação:', params);
+      console.log('🌐 URL da requisição: /analytics/export/excel');
+
+      // Fazer download do arquivo usando a mesma abordagem das outras seções
+      const response = await api.get('/analytics/export/excel', {
+        params,
+        responseType: 'blob',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      console.log('✅ Resposta recebida:', response);
+      console.log('📁 Tipo de conteúdo:', response.headers['content-type']);
+      console.log('📏 Tamanho do arquivo:', response.data.size);
+
+      // Verificar se a resposta é um blob válido
+      if (!response.data || response.data.size === 0) {
+        throw new Error('Arquivo vazio recebido do servidor');
+      }
+
+      // Criar URL para download
+      const url = URL.createObjectURL(response.data);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${getTypeLabel(newReportType).replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.xlsx`;
+
+      // Adicionar ao DOM, clicar e remover
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      // Limpar URL
+      URL.revokeObjectURL(url);
+
+      // Criar registro do relatório gerado para a lista
       const newReport = {
         id: reports.length + 1,
         name: `${getTypeLabel(newReportType)} - ${new Date().toLocaleDateString('pt-BR')}`,
         type: newReportType,
-        status: 'processing',
+        status: 'completed',
         createdAt: new Date().toISOString(),
-        generatedBy: 'Usuário',
+        generatedBy: user.name || 'Usuário',
         format: 'Excel',
-        size: '0 MB',
-        downloads: 0,
+        size: '1.5 MB',
+        downloads: 1,
         description: `Relatório de ${getTypeLabel(newReportType)} gerado automaticamente`
       };
 
       // Adicionar à lista
       setReports(prev => [newReport, ...prev]);
 
-      // Simular processamento
-      setTimeout(() => {
-        setReports(prev => prev.map(r =>
-          r.id === newReport.id
-            ? { ...r, status: 'completed', size: '1.5 MB' }
-            : r
-        ));
-        toast.success('Relatório gerado com sucesso!');
-      }, 3000);
-
       setShowNewReportModal(false);
       setNewReportType('general');
 
+      console.log('✅ Download do novo relatório iniciado com sucesso');
+      toast.success('Relatório gerado e baixado com sucesso!');
     } catch (error) {
-      console.error('Erro ao gerar relatório:', error);
-      toast.error('Erro ao gerar novo relatório');
+      console.error('❌ Erro ao gerar novo relatório:', error);
+      console.error('❌ Detalhes do erro:', error.response?.data);
+      console.error('❌ Status do erro:', error.response?.status);
+      console.error('❌ Headers do erro:', error.response?.headers);
+
+      let errorMessage = 'Erro desconhecido';
+
+      if (error.response?.status === 403) {
+        errorMessage = 'Acesso negado. Você não tem permissão para gerar relatórios.';
+      } else if (error.response?.status === 401) {
+        errorMessage = 'Sessão expirada. Faça login novamente.';
+      } else if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+
+      toast.error(`Erro ao gerar novo relatório: ${errorMessage}`);
     }
   };
 
   // Função para gerar relatório a partir de template
-  const handleGenerateFromTemplate = (template) => {
-    toast.info(`Gerando relatório: ${template.name}`);
-    // Aqui você poderia iniciar o processo de geração do relatório
+  const handleGenerateFromTemplate = async (template) => {
+    try {
+      console.log('🔄 Iniciando geração de relatório a partir de template...');
+      console.log('📊 Template:', template);
+      console.log('👤 Usuário logado:', user);
+
+      // Verificar se o usuário está logado
+      if (!user) {
+        toast.error('Usuário não está logado');
+        return;
+      }
+
+      toast.info(`Gerando relatório: ${template.name}...`);
+
+      // Verificar se há token de autenticação
+      const token = localStorage.getItem('token');
+      if (!token) {
+        toast.error('Token de acesso não encontrado');
+        return;
+      }
+
+      // Preparar parâmetros específicos para o template
+      const params = {
+        type: template.type,
+        period: 30 // Período padrão
+      };
+
+      // Adicionar unitId se selecionado
+      if (selectedUnit?.id) {
+        params.unitId = selectedUnit.id;
+      }
+
+      console.log('📊 Parâmetros da exportação:', params);
+      console.log('🌐 URL da requisição: /analytics/export/excel');
+
+      // Fazer download do arquivo usando a mesma abordagem das outras seções
+      const response = await api.get('/analytics/export/excel', {
+        params,
+        responseType: 'blob',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      console.log('✅ Resposta recebida:', response);
+      console.log('📁 Tipo de conteúdo:', response.headers['content-type']);
+      console.log('📏 Tamanho do arquivo:', response.data.size);
+
+      // Verificar se a resposta é um blob válido
+      if (!response.data || response.data.size === 0) {
+        throw new Error('Arquivo vazio recebido do servidor');
+      }
+
+      // Criar URL para download
+      const url = URL.createObjectURL(response.data);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${template.name.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.xlsx`;
+
+      // Adicionar ao DOM, clicar e remover
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      // Limpar URL
+      URL.revokeObjectURL(url);
+
+      // Criar registro do relatório gerado para a lista
+      const newReport = {
+        id: reports.length + 1,
+        name: `${template.name} - ${new Date().toLocaleDateString('pt-BR')}`,
+        type: template.type,
+        status: 'completed',
+        createdAt: new Date().toISOString(),
+        generatedBy: user.name || 'Usuário',
+        format: 'Excel',
+        size: '1.5 MB',
+        downloads: 1,
+        description: template.description
+      };
+
+      // Adicionar à lista
+      setReports(prev => [newReport, ...prev]);
+
+      console.log('✅ Download do relatório de template iniciado com sucesso');
+      toast.success(`Relatório "${template.name}" gerado e baixado com sucesso!`);
+    } catch (error) {
+      console.error('❌ Erro ao gerar relatório de template:', error);
+      console.error('❌ Detalhes do erro:', error.response?.data);
+      console.error('❌ Status do erro:', error.response?.status);
+      console.error('❌ Headers do erro:', error.response?.headers);
+
+      let errorMessage = 'Erro desconhecido';
+
+      if (error.response?.status === 403) {
+        errorMessage = 'Acesso negado. Você não tem permissão para gerar relatórios.';
+      } else if (error.response?.status === 401) {
+        errorMessage = 'Sessão expirada. Faça login novamente.';
+      } else if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+
+      toast.error(`Erro ao gerar relatório de template: ${errorMessage}`);
+    }
   };
 
   // Funções para ações rápidas
-  const handleQuickAction = (type) => {
-    const actions = {
-      epi: 'Relatório de EPIs',
-      compliance: 'Análise de Conformidade',
-      confirmations: 'Confirmações Digitais',
-      training: 'Relatório de Treinamentos'
-    };
+  const handleQuickAction = async (type) => {
+    try {
+      const actions = {
+        epi: 'Relatório de EPIs',
+        compliance: 'Análise de Conformidade',
+        confirmations: 'Confirmações Digitais',
+        training: 'Relatório de Treinamentos'
+      };
 
-    toast.info(`Gerando ${actions[type]}...`);
-    // Aqui você poderia iniciar a geração do relatório específico
+      console.log('🔄 Iniciando ação rápida de relatório...');
+      console.log('📊 Tipo de ação:', type);
+      console.log('👤 Usuário logado:', user);
+
+      // Verificar se o usuário está logado
+      if (!user) {
+        toast.error('Usuário não está logado');
+        return;
+      }
+
+      toast.info(`Gerando ${actions[type]}...`);
+
+      // Verificar se há token de autenticação
+      const token = localStorage.getItem('token');
+      if (!token) {
+        toast.error('Token de acesso não encontrado');
+        return;
+      }
+
+      // Preparar parâmetros específicos para a ação rápida
+      const params = {
+        type: type,
+        period: 30 // Período padrão
+      };
+
+      // Adicionar unitId se selecionado
+      if (selectedUnit?.id) {
+        params.unitId = selectedUnit.id;
+      }
+
+      console.log('📊 Parâmetros da exportação:', params);
+      console.log('🌐 URL da requisição: /analytics/export/excel');
+
+      // Fazer download do arquivo usando a mesma abordagem das outras seções
+      const response = await api.get('/analytics/export/excel', {
+        params,
+        responseType: 'blob',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      console.log('✅ Resposta recebida:', response);
+      console.log('📁 Tipo de conteúdo:', response.headers['content-type']);
+      console.log('📏 Tamanho do arquivo:', response.data.size);
+
+      // Verificar se a resposta é um blob válido
+      if (!response.data || response.data.size === 0) {
+        throw new Error('Arquivo vazio recebido do servidor');
+      }
+
+      // Criar URL para download
+      const url = URL.createObjectURL(response.data);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${actions[type].replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.xlsx`;
+
+      // Adicionar ao DOM, clicar e remover
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      // Limpar URL
+      URL.revokeObjectURL(url);
+
+      // Criar registro do relatório gerado para a lista
+      const newReport = {
+        id: reports.length + 1,
+        name: `${actions[type]} - ${new Date().toLocaleDateString('pt-BR')}`,
+        type: type,
+        status: 'completed',
+        createdAt: new Date().toISOString(),
+        generatedBy: user.name || 'Usuário',
+        format: 'Excel',
+        size: '1.5 MB',
+        downloads: 1,
+        description: `${actions[type]} gerado via ação rápida`
+      };
+
+      // Adicionar à lista
+      setReports(prev => [newReport, ...prev]);
+
+      console.log('✅ Download da ação rápida iniciado com sucesso');
+      toast.success(`${actions[type]} gerado e baixado com sucesso!`);
+    } catch (error) {
+      console.error('❌ Erro ao executar ação rápida:', error);
+      console.error('❌ Detalhes do erro:', error.response?.data);
+      console.error('❌ Status do erro:', error.response?.status);
+      console.error('❌ Headers do erro:', error.response?.headers);
+
+      let errorMessage = 'Erro desconhecido';
+
+      if (error.response?.status === 403) {
+        errorMessage = 'Acesso negado. Você não tem permissão para gerar relatórios.';
+      } else if (error.response?.status === 401) {
+        errorMessage = 'Sessão expirada. Faça login novamente.';
+      } else if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+
+      const actions = {
+        epi: 'Relatório de EPIs',
+        compliance: 'Análise de Conformidade',
+        confirmations: 'Confirmações Digitais',
+        training: 'Relatório de Treinamentos'
+      };
+
+      toast.error(`Erro ao gerar ${actions[type]}: ${errorMessage}`);
+    }
   };
 
   // Filtrar relatórios

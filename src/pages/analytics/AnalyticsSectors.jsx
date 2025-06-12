@@ -9,21 +9,23 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import { 
-  Search, 
-  Filter, 
-  Download, 
-  TrendingUp, 
-  TrendingDown, 
+import {
+  Search,
+  Filter,
+  Download,
+  TrendingUp,
+  TrendingDown,
   Minus,
   Users,
   Shield,
   AlertTriangle,
   CheckCircle,
-  Building2
+  Building2,
+  RefreshCw
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import dashboardService from '@/services/dashboard.service';
+import api from '@/services/api';
 import { toast } from 'sonner';
 
 const AnalyticsSectors = () => {
@@ -83,41 +85,113 @@ const AnalyticsSectors = () => {
     });
   };
 
+  // Estado para controlar exportação
+  const [exporting, setExporting] = React.useState(false);
+  const [selectedPeriod, setSelectedPeriod] = React.useState(30);
+
   // Função para exportar relatório em Excel
   const handleExportReport = async () => {
     try {
-      toast.info('Gerando relatório Excel...');
+      console.log('🔄 Iniciando exportação de relatório de setores...');
+      console.log('📊 Dados de setores:', sectorsData);
+      console.log('👤 Usuário logado:', user);
 
-      // Fazer requisição para o backend para gerar Excel
-      const response = await fetch('/api/analytics/export/excel', {
-        method: 'GET',
+      // Verificar se o usuário está logado
+      if (!user) {
+        toast.error('Usuário não está logado');
+        return;
+      }
+
+      setExporting(true);
+      toast.info('Gerando relatório Excel de setores...');
+
+      // Verificar se há token de autenticação
+      const token = localStorage.getItem('token');
+      if (!token) {
+        toast.error('Token de acesso não encontrado');
+        setExporting(false);
+        return;
+      }
+
+      // Preparar parâmetros específicos para relatório de setores
+      const params = {
+        type: 'sectors', // Identificar que é um relatório de setores
+        period: selectedPeriod
+      };
+
+      // Adicionar unitId se selecionado
+      if (selectedUnit?.id) {
+        params.unitId = selectedUnit.id;
+      }
+
+      console.log('📊 Parâmetros da exportação:', params);
+      console.log('🌐 URL da requisição: /analytics/export/excel');
+
+      // Fazer download do arquivo usando a mesma abordagem da página de visão geral
+      const response = await api.get('/analytics/export/excel', {
+        params,
+        responseType: 'blob',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`,
-          'Content-Type': 'application/json'
+          'Authorization': `Bearer ${token}`
         }
       });
 
-      if (!response.ok) {
-        throw new Error('Erro ao gerar relatório');
+      console.log('✅ Resposta recebida:', response);
+      console.log('📁 Tipo de conteúdo:', response.headers['content-type']);
+      console.log('📏 Tamanho do arquivo:', response.data.size);
+
+      // Verificar se a resposta é um blob válido
+      if (!response.data || response.data.size === 0) {
+        throw new Error('Arquivo vazio recebido do servidor');
       }
 
-      // Obter o blob do arquivo Excel
-      const blob = await response.blob();
-
-      // Criar URL para download
-      const url = URL.createObjectURL(blob);
+      // Criar URL para download (seguindo exatamente o padrão da implementação funcional)
+      const blob = new Blob([response.data], {
+        type: response.headers['content-type'] || 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      });
+      const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `relatorio_setores_${new Date().toISOString().slice(0, 10)}.xlsx`;
+
+      // Definir nome do arquivo
+      const timestamp = new Date().toISOString().slice(0, 10);
+      const filename = `relatorio_setores_${timestamp}.xlsx`;
+      link.setAttribute('download', filename);
+
+      console.log('💾 Iniciando download do arquivo:', filename);
+
+      // Fazer download
       document.body.appendChild(link);
       link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+      link.remove();
 
-      toast.success('Relatório Excel exportado com sucesso!');
+      // Limpar URL após um pequeno delay
+      setTimeout(() => {
+        window.URL.revokeObjectURL(url);
+      }, 100);
+
+      toast.success('Relatório Excel de setores exportado com sucesso!');
     } catch (error) {
-      console.error('Erro ao exportar relatório:', error);
-      toast.error('Erro ao exportar relatório Excel');
+      console.error('❌ Erro ao exportar relatório de setores:', error);
+      console.error('❌ Detalhes do erro:', error.response?.data);
+      console.error('❌ Status do erro:', error.response?.status);
+      console.error('❌ Headers do erro:', error.response?.headers);
+
+      let errorMessage = 'Erro desconhecido';
+
+      if (error.response?.status === 403) {
+        errorMessage = 'Acesso negado. Você não tem permissão para exportar relatórios.';
+      } else if (error.response?.status === 401) {
+        errorMessage = 'Sessão expirada. Faça login novamente.';
+      } else if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+
+      toast.error(`Erro ao exportar relatório Excel: ${errorMessage}`);
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -213,14 +287,32 @@ const AnalyticsSectors = () => {
             Análise detalhada de conformidade e performance por setor
           </p>
         </div>
-        <Button
-          variant="outline"
-          className="flex items-center gap-2"
-          onClick={handleExportReport}
-        >
-          <Download className="h-4 w-4" />
-          Exportar Relatório
-        </Button>
+        <div className="flex items-center gap-2">
+          <select
+            value={selectedPeriod}
+            onChange={(e) => setSelectedPeriod(parseInt(e.target.value))}
+            className="px-3 py-2 border border-input bg-background rounded-md text-sm"
+          >
+            <option value={7}>Últimos 7 dias</option>
+            <option value={30}>Últimos 30 dias</option>
+            <option value={90}>Últimos 90 dias</option>
+            <option value={365}>Último ano</option>
+          </select>
+
+          <Button
+            variant="outline"
+            className="flex items-center gap-2"
+            onClick={handleExportReport}
+            disabled={exporting}
+          >
+            {exporting ? (
+              <RefreshCw className="h-4 w-4 animate-spin" />
+            ) : (
+              <Download className="h-4 w-4" />
+            )}
+            Exportar Relatório
+          </Button>
+        </div>
       </div>
 
       {/* Erro */}

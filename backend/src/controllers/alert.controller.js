@@ -101,7 +101,11 @@ exports.getPendingAlerts = async (req, res, next) => {
         },
         {
           model: EquipmentDelivery,
-          include: [{ model: Equipment, attributes: ['id', 'ca', 'description'] }]
+          include: [{
+            model: Equipment,
+            attributes: ['id', 'ca', 'description'],
+            required: false
+          }]
         }
       ],
       order: [['dueDate', 'ASC']]
@@ -128,7 +132,10 @@ exports.getAlertById = async (req, res, next) => {
         { model: Employee },
         {
           model: EquipmentDelivery,
-          include: [{ model: Equipment }]
+          include: [{
+            model: Equipment,
+            required: false
+          }]
         }
       ]
     });
