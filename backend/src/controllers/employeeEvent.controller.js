@@ -1,4 +1,4 @@
-const { EmployeeEvent, Employee, User, Company, sequelize } = require('../models');
+const { EmployeeEvent, Employee, User, Company, AuxiliarUnitAccess, sequelize } = require('../models');
 const { Op } = require('sequelize');
 
 // Criar novo evento de colaborador
@@ -6,14 +6,33 @@ exports.createEmployeeEvent = async (req, res, next) => {
   try {
     const { employeeId, eventType, previousValue, newValue, reason } = req.body;
 
-    // Verificar se o colaborador existe e pertence à empresa do usuário
-    const employee = await Employee.findOne({
-      where: { id: employeeId },
-      include: [{
-        model: Company,
-        where: { UserId: req.user.id }
-      }]
-    });
+    let employee;
+
+    if (req.user.type === 'auxiliar') {
+      // Para auxiliares: verificar se tem acesso à unidade do colaborador
+      const allowedUnits = await AuxiliarUnitAccess.findAll({
+        where: { auxiliarId: req.user.id },
+        attributes: ['unitId']
+      });
+
+      const allowedUnitIds = allowedUnits.map(access => access.unitId);
+
+      employee = await Employee.findOne({
+        where: {
+          id: employeeId,
+          UnitId: { [Op.in]: allowedUnitIds }
+        }
+      });
+    } else {
+      // Para usuários comuns: verificar se o colaborador pertence à empresa do usuário
+      employee = await Employee.findOne({
+        where: { id: employeeId },
+        include: [{
+          model: Company,
+          where: { UserId: req.user.id }
+        }]
+      });
+    }
 
     if (!employee) {
       return res.status(404).json({
@@ -63,14 +82,33 @@ exports.getEmployeeEvents = async (req, res, next) => {
   try {
     const { employeeId } = req.params;
 
-    // Verificar se o colaborador existe e pertence à empresa do usuário
-    const employee = await Employee.findOne({
-      where: { id: employeeId },
-      include: [{
-        model: Company,
-        where: { UserId: req.user.id }
-      }]
-    });
+    let employee;
+
+    if (req.user.type === 'auxiliar') {
+      // Para auxiliares: verificar se tem acesso à unidade do colaborador
+      const allowedUnits = await AuxiliarUnitAccess.findAll({
+        where: { auxiliarId: req.user.id },
+        attributes: ['unitId']
+      });
+
+      const allowedUnitIds = allowedUnits.map(access => access.unitId);
+
+      employee = await Employee.findOne({
+        where: {
+          id: employeeId,
+          UnitId: { [Op.in]: allowedUnitIds }
+        }
+      });
+    } else {
+      // Para usuários comuns: verificar se o colaborador pertence à empresa do usuário
+      employee = await Employee.findOne({
+        where: { id: employeeId },
+        include: [{
+          model: Company,
+          where: { UserId: req.user.id }
+        }]
+      });
+    }
 
     if (!employee) {
       return res.status(404).json({
@@ -125,30 +163,62 @@ exports.getAllEvents = async (req, res, next) => {
       };
     }
 
-    // Buscar eventos apenas de colaboradores da empresa do usuário
-    const events = await EmployeeEvent.findAndCountAll({
-      where: whereClause,
-      include: [
-        {
-          model: Employee,
-          as: 'employee',
-          attributes: ['id', 'name', 'matricula'],
-          include: [{
-            model: Company,
-            where: { UserId: req.user.id },
-            attributes: []
-          }]
-        },
-        {
-          model: User,
-          as: 'creator',
-          attributes: ['id', 'name', 'email']
-        }
-      ],
-      order: [['eventDate', 'DESC']],
-      limit: parseInt(limit),
-      offset: parseInt(offset)
-    });
+    let events;
+
+    if (req.user.type === 'auxiliar') {
+      // Para auxiliares: buscar eventos apenas de colaboradores das unidades permitidas
+      const allowedUnits = await AuxiliarUnitAccess.findAll({
+        where: { auxiliarId: req.user.id },
+        attributes: ['unitId']
+      });
+
+      const allowedUnitIds = allowedUnits.map(access => access.unitId);
+
+      events = await EmployeeEvent.findAndCountAll({
+        where: whereClause,
+        include: [
+          {
+            model: Employee,
+            as: 'employee',
+            attributes: ['id', 'name', 'matricula'],
+            where: { UnitId: { [Op.in]: allowedUnitIds } }
+          },
+          {
+            model: User,
+            as: 'creator',
+            attributes: ['id', 'name', 'email']
+          }
+        ],
+        order: [['eventDate', 'DESC']],
+        limit: parseInt(limit),
+        offset: parseInt(offset)
+      });
+    } else {
+      // Para usuários comuns: buscar eventos apenas de colaboradores da empresa do usuário
+      events = await EmployeeEvent.findAndCountAll({
+        where: whereClause,
+        include: [
+          {
+            model: Employee,
+            as: 'employee',
+            attributes: ['id', 'name', 'matricula'],
+            include: [{
+              model: Company,
+              where: { UserId: req.user.id },
+              attributes: []
+            }]
+          },
+          {
+            model: User,
+            as: 'creator',
+            attributes: ['id', 'name', 'email']
+          }
+        ],
+        order: [['eventDate', 'DESC']],
+        limit: parseInt(limit),
+        offset: parseInt(offset)
+      });
+    }
 
     res.json({
       success: true,
@@ -175,30 +245,62 @@ exports.getEventStats = async (req, res, next) => {
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - period);
 
-    // Buscar estatísticas apenas de colaboradores da empresa do usuário
-    const stats = await EmployeeEvent.findAll({
-      attributes: [
-        'eventType',
-        [sequelize.fn('COUNT', sequelize.col('EmployeeEvent.id')), 'count']
-      ],
-      include: [{
-        model: Employee,
-        as: 'employee',
-        attributes: [],
+    let stats;
+
+    if (req.user.type === 'auxiliar') {
+      // Para auxiliares: buscar estatísticas apenas de colaboradores das unidades permitidas
+      const allowedUnits = await AuxiliarUnitAccess.findAll({
+        where: { auxiliarId: req.user.id },
+        attributes: ['unitId']
+      });
+
+      const allowedUnitIds = allowedUnits.map(access => access.unitId);
+
+      stats = await EmployeeEvent.findAll({
+        attributes: [
+          'eventType',
+          [sequelize.fn('COUNT', sequelize.col('EmployeeEvent.id')), 'count']
+        ],
         include: [{
-          model: Company,
-          where: { UserId: req.user.id },
-          attributes: []
-        }]
-      }],
-      where: {
-        eventDate: {
-          [Op.gte]: startDate
-        }
-      },
-      group: ['eventType'],
-      raw: true
-    });
+          model: Employee,
+          as: 'employee',
+          attributes: [],
+          where: { UnitId: { [Op.in]: allowedUnitIds } }
+        }],
+        where: {
+          eventDate: {
+            [Op.gte]: startDate
+          }
+        },
+        group: ['eventType'],
+        raw: true
+      });
+    } else {
+      // Para usuários comuns: buscar estatísticas apenas de colaboradores da empresa do usuário
+      stats = await EmployeeEvent.findAll({
+        attributes: [
+          'eventType',
+          [sequelize.fn('COUNT', sequelize.col('EmployeeEvent.id')), 'count']
+        ],
+        include: [{
+          model: Employee,
+          as: 'employee',
+          attributes: [],
+          include: [{
+            model: Company,
+            where: { UserId: req.user.id },
+            attributes: []
+          }]
+        }],
+        where: {
+          eventDate: {
+            [Op.gte]: startDate
+          }
+        },
+        group: ['eventType'],
+        raw: true
+      });
+    }
 
     res.json({
       success: true,

@@ -149,7 +149,7 @@ app.use('/api/employee-events', employeeEventRoutes);
 app.use('/api/backup', backupRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/audit', auditRoutes);
-app.use('/api/encryption', require('./routes/encryption.routes'));
+
 app.use('/api/functions', require('./routes/function.routes'));
 // NOVAS ROTAS PARA SISTEMA DE TREINAMENTOS
 app.use('/api/trainings', trainingRoutes);

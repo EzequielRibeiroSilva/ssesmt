@@ -1,5 +1,4 @@
 const { DataTypes } = require('sequelize');
-const encryptionMiddleware = require('../middleware/encryptionMiddleware');
 
 module.exports = (sequelize) => {
   const Function = sequelize.define('Function', {
@@ -65,34 +64,6 @@ module.exports = (sequelize) => {
         }
       },
       comment: 'ID da empresa proprietária da função'
-    },
-    // CAMPOS DE CRIPTOGRAFIA AVANÇADA
-    name_encrypted: {
-      type: DataTypes.TEXT,
-      allowNull: true,
-      comment: 'Nome criptografado com novo sistema'
-    },
-    description_encrypted: {
-      type: DataTypes.TEXT,
-      allowNull: true,
-      comment: 'Descrição criptografada com novo sistema'
-    },
-    encryption_key_version: {
-      type: DataTypes.INTEGER,
-      allowNull: true,
-      defaultValue: 1,
-      comment: 'Versão da chave de criptografia utilizada'
-    },
-    encryption_enabled: {
-      type: DataTypes.BOOLEAN,
-      allowNull: true,
-      defaultValue: false,
-      comment: 'Indica se os dados estão criptografados'
-    },
-    last_encryption_update: {
-      type: DataTypes.DATE,
-      allowNull: true,
-      comment: 'Data da última atualização de criptografia'
     }
   }, {
     timestamps: true,
@@ -169,14 +140,6 @@ module.exports = (sequelize) => {
   // Métodos de instância
   Function.prototype.toSafeJSON = function() {
     const values = { ...this.dataValues };
-    
-    // Remover campos sensíveis se necessário
-    delete values.name_encrypted;
-    delete values.description_encrypted;
-    delete values.encryption_key_version;
-    delete values.encryption_enabled;
-    delete values.last_encryption_update;
-    
     return values;
   };
 
@@ -231,9 +194,6 @@ module.exports = (sequelize) => {
 
     return functionRecord?.functionEquipments || [];
   };
-
-  // Aplicar hooks de criptografia avançada
-  encryptionMiddleware.applyHooks(Function, 'Function');
 
   return Function;
 };

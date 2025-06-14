@@ -1,5 +1,4 @@
 const { DataTypes } = require('sequelize');
-const encryptionMiddleware = require('../middleware/encryptionMiddleware');
 
 module.exports = (sequelize) => {
   const DigitalConfirmation = sequelize.define('DigitalConfirmation', {
@@ -38,38 +37,9 @@ module.exports = (sequelize) => {
       comment: 'Email para onde foi enviada a confirmação'
     },
     cpf: {
-      type: DataTypes.TEXT,
+      type: DataTypes.STRING,
       allowNull: false,
-      comment: 'CPF criptografado do funcionário para validação',
-      set(value) {
-        if (value) {
-          // Usar EncryptionService para criptografar CPF
-          try {
-            const EncryptionService = require('../services/encryptionService');
-            const encrypted = EncryptionService.encryptField(value);
-            this.setDataValue('cpf', encrypted);
-          } catch (error) {
-            console.error('Erro ao criptografar CPF:', error);
-            // Fallback: salvar valor sem criptografia
-            this.setDataValue('cpf', value);
-          }
-        }
-      },
-      get() {
-        const value = this.getDataValue('cpf');
-        if (value) {
-          try {
-            // Usar EncryptionService para descriptografar CPF
-            const EncryptionService = require('../services/encryptionService');
-            return EncryptionService.decryptField(value);
-          } catch (error) {
-            console.error('Erro ao descriptografar CPF:', error);
-            // Fallback: retornar valor sem descriptografia
-            return value;
-          }
-        }
-        return null;
-      }
+      comment: 'CPF do funcionário para validação'
     },
     status: {
       type: DataTypes.ENUM('pending', 'confirmed', 'expired', 'failed'),
@@ -187,11 +157,6 @@ module.exports = (sequelize) => {
       }
     }
   });
-
-  // Aplicar hooks de criptografia avançada se disponível
-  if (encryptionMiddleware && typeof encryptionMiddleware.applyHooks === 'function') {
-    encryptionMiddleware.applyHooks(DigitalConfirmation, 'DigitalConfirmation');
-  }
 
   return DigitalConfirmation;
 };

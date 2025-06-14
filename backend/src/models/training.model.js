@@ -1,5 +1,4 @@
 const { DataTypes } = require('sequelize');
-const encryptionMiddleware = require('../middleware/encryptionMiddleware');
 
 module.exports = (sequelize) => {
   const Training = sequelize.define('Training', {
@@ -78,9 +77,6 @@ module.exports = (sequelize) => {
       }
     ]
   });
-
-  // Aplicar hooks de criptografia avançada
-  encryptionMiddleware.applyHooks(Training, 'Training');
 
   return Training;
 };
