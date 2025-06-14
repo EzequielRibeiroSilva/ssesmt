@@ -26,7 +26,7 @@ const AppLayout = () => {
         )}
 
         {/* Page Content - Optimized for different screen sizes */}
-        <main className="flex-1 overflow-y-auto p-4 lg:p-6 max-w-full">
+        <main className="flex-1 overflow-y-auto p-4 pt-16 lg:pt-6 lg:p-6 max-w-full">
           <div className="max-w-7xl mx-auto w-full">
             <RoleBasedRedirect>
               <Outlet />

@@ -182,67 +182,75 @@ const Dashboard = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="space-y-1">
-          <div className="flex items-center space-x-2">
-            <Home className="h-5 w-5 text-muted-foreground" />
-            <h1 className="text-2xl font-semibold tracking-tight">
-              Dashboard
-            </h1>
+      {/* Header - Mobile Optimized */}
+      <div className="space-y-4 lg:space-y-0">
+        {/* Title Section */}
+        <div className="flex flex-col space-y-2 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-1">
+            <div className="flex items-center space-x-2">
+              <Home className="h-5 w-5 text-muted-foreground" />
+              <h1 className="text-xl lg:text-2xl font-semibold tracking-tight">
+                Dashboard
+              </h1>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Painel de controle de segurança do trabalho
+            </p>
           </div>
-          <div className="flex items-center space-x-4 text-sm text-muted-foreground">
-            <span>Painel de controle de segurança do trabalho</span>
-            {selectedUnit && (
-              <>
-                <span>•</span>
-                <div className="flex items-center space-x-1">
-                  <Building2 className="h-4 w-4" />
-                  <span>
-                    {isMultiUnit ? `Unidade: ${selectedUnit.name}` : selectedUnit.name}
-                  </span>
-                  {selectedUnit.isMainUnit && (
-                    <Badge variant="secondary" className="text-xs">
-                      Matriz
-                    </Badge>
-                  )}
-                </div>
-              </>
-            )}
+
+          {/* Controls - Mobile Stack */}
+          <div className="flex flex-col space-y-3 lg:flex-row lg:items-center lg:space-y-0 lg:space-x-4">
+            {/* Period Selector */}
+            <div className="w-full lg:w-auto">
+              <Select value={selectedPeriod.toString()} onValueChange={(value) => setSelectedPeriod(Number(value))}>
+                <SelectTrigger className="w-full lg:w-40">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="7">Últimos 7 dias</SelectItem>
+                  <SelectItem value="30">Últimos 30 dias</SelectItem>
+                  <SelectItem value="90">Últimos 90 dias</SelectItem>
+                  <SelectItem value="180">Últimos 6 meses</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Refresh Button */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleRefresh}
+              disabled={refreshing}
+              className="w-full lg:w-auto"
+            >
+              <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
+              Atualizar
+            </Button>
+          </div>
+        </div>
+
+        {/* Unit Info - Mobile Optimized */}
+        {selectedUnit && (
+          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground bg-muted/30 rounded-lg p-3">
+            <div className="flex items-center space-x-1">
+              <Building2 className="h-4 w-4" />
+              <span className="font-medium">
+                {isMultiUnit ? `Unidade: ${selectedUnit.name}` : selectedUnit.name}
+              </span>
+              {selectedUnit.isMainUnit && (
+                <Badge variant="secondary" className="text-xs">
+                  Matriz
+                </Badge>
+              )}
+            </div>
             {lastUpdate && (
-              <>
+              <div className="flex items-center space-x-1">
                 <span>•</span>
                 <span>Atualizado: {lastUpdate.toLocaleTimeString('pt-BR')}</span>
-              </>
+              </div>
             )}
           </div>
-        </div>
-
-        <div className="flex items-center space-x-4">
-          {/* Seletor de período */}
-          <Select value={selectedPeriod.toString()} onValueChange={(value) => setSelectedPeriod(Number(value))}>
-            <SelectTrigger className="w-40">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="7">Últimos 7 dias</SelectItem>
-              <SelectItem value="30">Últimos 30 dias</SelectItem>
-              <SelectItem value="90">Últimos 90 dias</SelectItem>
-              <SelectItem value="180">Últimos 6 meses</SelectItem>
-            </SelectContent>
-          </Select>
-
-          {/* Botão de refresh */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleRefresh}
-            disabled={refreshing}
-          >
-            <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
-            Atualizar
-          </Button>
-        </div>
+        )}
       </div>
 
       {/* Erro */}
@@ -255,67 +263,69 @@ const Dashboard = () => {
 
       {/* Loading State */}
       {loading ? (
-        <div className="space-y-6">
-          {/* Cards de métricas */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="space-y-4 lg:space-y-6">
+          {/* Cards de métricas - Mobile Optimized */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
             {[...Array(4)].map((_, i) => (
-              <Card key={i}>
-                <CardContent className="p-6">
+              <Card key={i} className="border-0 shadow-sm">
+                <CardContent className="p-4 lg:p-6">
                   <Skeleton className="h-4 w-24 mb-2" />
-                  <Skeleton className="h-8 w-16 mb-2" />
+                  <Skeleton className="h-6 lg:h-8 w-16 mb-2" />
                   <Skeleton className="h-3 w-32" />
                 </CardContent>
               </Card>
             ))}
           </div>
 
-          {/* Gráficos */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card>
-              <CardHeader>
+          {/* Gráficos - Mobile Optimized */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
+            <Card className="border-0 shadow-sm">
+              <CardHeader className="pb-3">
                 <Skeleton className="h-5 w-48" />
               </CardHeader>
-              <CardContent>
-                <Skeleton className="h-64 w-full" />
+              <CardContent className="pt-0">
+                <Skeleton className="h-48 lg:h-64 w-full" />
               </CardContent>
             </Card>
-            <Card>
-              <CardHeader>
+            <Card className="border-0 shadow-sm">
+              <CardHeader className="pb-3">
                 <Skeleton className="h-5 w-48" />
               </CardHeader>
-              <CardContent>
-                <Skeleton className="h-64 w-full" />
+              <CardContent className="pt-0">
+                <Skeleton className="h-48 lg:h-64 w-full" />
               </CardContent>
             </Card>
           </div>
         </div>
       ) : (
-        <>
-          {/* Cards de Métricas Principais */}
+        <div className="space-y-4 lg:space-y-6">
+          {/* Cards de Métricas Principais - Mobile Optimized */}
           <OverviewCards data={dashboardData.overview} />
 
-          {/* Gráficos e Análises */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Gráficos e Análises - Mobile Optimized */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
             <ComplianceChart data={dashboardData.compliance} period={selectedPeriod} />
             <SectorAnalysis data={dashboardData.sectors} />
           </div>
 
-          {/* Tabelas e Listas */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Tabelas e Listas - Mobile Optimized */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
             <AlertsTable data={dashboardData.criticalAlerts} />
             <RecentEvents data={dashboardData.recentEvents} />
           </div>
 
-          {/* Indicadores e Ações */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Indicadores e Ações - Mobile Optimized */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
             <KPIIndicators data={dashboardData.kpis} />
             <EpiRanking data={dashboardData.epiRanking} />
-            <QuickActions 
-              unitId={selectedUnit?.id} 
-              onRefresh={handleRefresh}
-            />
+            <div className="md:col-span-2 lg:col-span-1">
+              <QuickActions
+                unitId={selectedUnit?.id}
+                onRefresh={handleRefresh}
+              />
+            </div>
           </div>
-        </>
+        </div>
       )}
     </div>
   );

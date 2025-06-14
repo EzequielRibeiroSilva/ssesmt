@@ -385,6 +385,57 @@ button:focus-visible {
   animation: blink 1.5s infinite;
 }
 
+/* Estilos específicos para responsividade mobile */
+@layer utilities {
+  /* Garantir espaçamento adequado em mobile */
+  .mobile-safe-area {
+    @apply pt-16 lg:pt-0;
+  }
+
+  /* Container responsivo padrão */
+  .responsive-container {
+    @apply w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+
+  /* Grid responsivo para cards */
+  .responsive-grid {
+    @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-6;
+  }
+
+  /* Espaçamento consistente entre seções */
+  .section-spacing {
+    @apply space-y-4 lg:space-y-6;
+  }
+
+  /* Botões responsivos */
+  .responsive-button {
+    @apply w-full sm:w-auto px-4 py-2 text-sm font-medium;
+  }
+
+  /* Tabelas responsivas */
+  .responsive-table {
+    @apply w-full overflow-x-auto;
+  }
+
+  .responsive-table table {
+    @apply min-w-full;
+  }
+
+  /* Cards responsivos */
+  .responsive-card {
+    @apply bg-card text-card-foreground rounded-lg border shadow-sm p-4 lg:p-6;
+  }
+
+  /* Formulários responsivos */
+  .responsive-form {
+    @apply space-y-4 lg:space-y-6;
+  }
+
+  .responsive-form-grid {
+    @apply grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-6;
+  }
+}
+
 
 
 

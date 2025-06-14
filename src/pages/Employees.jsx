@@ -227,43 +227,52 @@ const Employees = () => {
           onClearFilters={handleClearFilters}
         />
 
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="space-y-1">
-            <div className="flex items-center space-x-2">
-              <Users className="h-5 w-5 text-muted-foreground" />
-              <h1 className="text-2xl font-semibold tracking-tight">
-                {collaborators.length} Colaboradores
-              </h1>
-            </div>
-            {selectedUnit && (
-              <div className="flex items-center space-x-2 text-sm text-muted-foreground">
-                <span>
-                  {isMultiUnit ? `Unidade: ${selectedUnit.name}` : selectedUnit.name}
-                </span>
-                {selectedUnit.isMainUnit && (
-                  <Badge variant="secondary" className="text-xs">
-                    Matriz
-                  </Badge>
-                )}
+        {/* Header - Mobile Optimized */}
+        <div className="space-y-4 lg:space-y-0">
+          {/* Title and Unit Info */}
+          <div className="flex flex-col space-y-2 lg:flex-row lg:items-center lg:justify-between">
+            <div className="space-y-1">
+              <div className="flex items-center space-x-2">
+                <Users className="h-5 w-5 text-muted-foreground" />
+                <h1 className="text-xl lg:text-2xl font-semibold tracking-tight">
+                  {collaborators.length} Colaboradores
+                </h1>
               </div>
-            )}
-          </div>
+              {selectedUnit && (
+                <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+                  <span>
+                    {isMultiUnit ? `Unidade: ${selectedUnit.name}` : selectedUnit.name}
+                  </span>
+                  {selectedUnit.isMainUnit && (
+                    <Badge variant="secondary" className="text-xs">
+                      Matriz
+                    </Badge>
+                  )}
+                </div>
+              )}
+            </div>
 
-          <div className="flex items-center space-x-4">
-            <SearchBar
-              onSearch={handleSearch}
-              placeholder="Pesquise um colaborador"
-            />
-            <Button onClick={openForm} className="flex items-center space-x-2">
+            {/* Add Button - Mobile Full Width */}
+            <Button
+              onClick={openForm}
+              className="w-full lg:w-auto flex items-center justify-center space-x-2"
+            >
               <Plus className="h-4 w-4" />
               <span>Adicionar Colaborador</span>
             </Button>
           </div>
+
+          {/* Search Bar - Mobile Full Width */}
+          <div className="w-full">
+            <SearchBar
+              onSearch={handleSearch}
+              placeholder="Pesquise um colaborador"
+            />
+          </div>
         </div>
 
-        {/* Tabela de Colaboradores */}
-        <Card>
+        {/* Desktop Table - Hidden on Mobile */}
+        <Card className="hidden lg:block">
           <CardContent className="p-0">
             <Table>
               <TableHeader>
@@ -410,6 +419,147 @@ const Employees = () => {
             </Table>
           </CardContent>
         </Card>
+
+        {/* Mobile Cards - Visible only on Mobile */}
+        <div className="lg:hidden space-y-3">
+          {filteredCollaborators.length > 0 ? (
+            filteredCollaborators.map((colaborador) => (
+              <Card
+                key={colaborador.id}
+                className="cursor-pointer hover:shadow-md transition-shadow border-0 shadow-sm"
+                onClick={() => handleCollaboratorClick(colaborador.id)}
+              >
+                <CardContent className="p-4">
+                  <div className="space-y-3">
+                    {/* Header with Name and Status */}
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-semibold text-base truncate">
+                          {colaborador.name}
+                        </h3>
+                        <p className="text-sm text-muted-foreground font-mono">
+                          Mat: {colaborador.matricula}
+                        </p>
+                      </div>
+                      <div className="flex items-center space-x-2 ml-2">
+                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                          colaborador.status === 'ativo' ? 'bg-green-100 text-green-700' :
+                          colaborador.status === 'afastado' ? 'bg-yellow-100 text-yellow-700' :
+                          'bg-red-100 text-red-700'
+                        }`}>
+                          {colaborador.status === 'ativo' ? 'Ativo' :
+                           colaborador.status === 'afastado' ? 'Afastado' :
+                           'Desligado'}
+                        </span>
+                        {colaborador.isPcd && (
+                          <Badge variant="outline" className="text-xs">
+                            PCD
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Details Grid */}
+                    <div className="grid grid-cols-2 gap-3 text-sm">
+                      <div>
+                        <p className="text-muted-foreground text-xs uppercase tracking-wide">Setor</p>
+                        <p className="font-medium">{colaborador.setor}</p>
+                      </div>
+                      <div>
+                        <p className="text-muted-foreground text-xs uppercase tracking-wide">Admissão</p>
+                        <p className="font-medium font-mono">
+                          {colaborador.admissao instanceof Date
+                            ? colaborador.admissao.toLocaleDateString('pt-BR')
+                            : new Date(colaborador.admissao).toLocaleDateString('pt-BR')}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Function */}
+                    <div>
+                      <p className="text-muted-foreground text-xs uppercase tracking-wide">Função</p>
+                      {colaborador.function ? (
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className="font-medium">{colaborador.function.name}</span>
+                          {colaborador.function.riskLevel && (
+                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                              colaborador.function.riskLevel === 'alto' ? 'bg-red-100 text-red-700' :
+                              colaborador.function.riskLevel === 'médio' ? 'bg-yellow-100 text-yellow-700' :
+                              'bg-green-100 text-green-700'
+                            }`}>
+                              {colaborador.function.riskLevel}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <p className="text-muted-foreground italic mt-1">
+                          {colaborador.funcao || 'Sem função definida'}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Email */}
+                    {colaborador.email && (
+                      <div>
+                        <p className="text-muted-foreground text-xs uppercase tracking-wide">Email</p>
+                        <p className="text-sm truncate">{colaborador.email}</p>
+                      </div>
+                    )}
+
+                    {/* Unit (if multi-unit) */}
+                    {isMultiUnit && (
+                      <div>
+                        <p className="text-muted-foreground text-xs uppercase tracking-wide">Unidade</p>
+                        <div className="flex items-center space-x-2 mt-1">
+                          <span>{colaborador.unit?.name || 'Sem unidade'}</span>
+                          {colaborador.unit?.isMainUnit && (
+                            <Badge variant="outline" className="text-xs">
+                              Matriz
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Action Button */}
+                    <div className="pt-2 border-t">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="w-full justify-center"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleCollaboratorClick(colaborador.id);
+                        }}
+                      >
+                        <Eye className="h-4 w-4 mr-2" />
+                        Ver Histórico de EPIs
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))
+          ) : (
+            <Card className="border-0 shadow-sm">
+              <CardContent className="p-8">
+                <div className="flex flex-col items-center space-y-3 text-center">
+                  <Users className="h-12 w-12 text-muted-foreground/50" />
+                  <div className="space-y-1">
+                    <h3 className="font-medium">Nenhum colaborador encontrado</h3>
+                    <p className="text-sm text-muted-foreground">
+                      Clique em "Adicionar Colaborador" para começar
+                    </p>
+                  </div>
+                  <Button onClick={openForm} className="mt-4">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Adicionar Colaborador
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
 
         {/* Formulário Modal */}
         <AddCollaboratorForm

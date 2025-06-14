@@ -351,15 +351,11 @@ const AuditPage = () => {
             {/* Busca */}
             <div className="space-y-2">
               <label className="text-sm font-medium">Buscar</label>
-              <div className="relative">
-                <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Buscar por descrição, usuário..."
-                  value={filters.search}
-                  onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
-                  className="pl-10"
-                />
-              </div>
+              <Input
+                placeholder="Buscar por descrição, usuário..."
+                value={filters.search}
+                onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value }))}
+              />
             </div>
 
             {/* Ação */}

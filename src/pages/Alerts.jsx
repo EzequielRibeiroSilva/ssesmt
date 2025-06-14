@@ -285,83 +285,101 @@ const Alerts = () => {
 
     return (
         <div className="space-y-6">
-            {/* Header com estatísticas */}
-            <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                    <div className="flex items-center space-x-2">
-                        <AlertTriangle className="h-5 w-5 text-muted-foreground" />
-                        <h1 className="text-2xl font-semibold tracking-tight">
-                            Pendências de EPI
-                        </h1>
-                    </div>
-                    {selectedUnit && (
-                        <div className="flex items-center space-x-2 text-sm text-muted-foreground">
-                            <span>
-                                {isMultiUnit ? `Unidade: ${selectedUnit.name}` : selectedUnit.name}
-                            </span>
-                            {selectedUnit.isMainUnit && (
-                                <Badge variant="secondary" className="text-xs">
-                                    Matriz
-                                </Badge>
-                            )}
+            {/* Header - Mobile Optimized */}
+            <div className="space-y-4 lg:space-y-0">
+                {/* Title and Unit Info */}
+                <div className="flex flex-col space-y-2 lg:flex-row lg:items-center lg:justify-between">
+                    <div className="space-y-1">
+                        <div className="flex items-center space-x-2">
+                            <AlertTriangle className="h-5 w-5 text-muted-foreground" />
+                            <h1 className="text-xl lg:text-2xl font-semibold tracking-tight">
+                                Pendências de EPI
+                            </h1>
                         </div>
-                    )}
-                </div>
+                        {selectedUnit && (
+                            <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+                                <span>
+                                    {isMultiUnit ? `Unidade: ${selectedUnit.name}` : selectedUnit.name}
+                                </span>
+                                {selectedUnit.isMainUnit && (
+                                    <Badge variant="secondary" className="text-xs">
+                                        Matriz
+                                    </Badge>
+                                )}
+                            </div>
+                        )}
+                    </div>
 
-                <div className="flex items-center space-x-4">
-                    <SearchBar
-                        onSearch={handleSearch}
-                        placeholder="Pesquise um colaborador"
-                    />
+                    {/* Resolve Button - Mobile Full Width */}
                     <Button
                         onClick={markAsResolved}
                         disabled={selectedAlerts.length === 0}
                         variant={selectedAlerts.length > 0 ? "default" : "secondary"}
-                        className="flex items-center space-x-2"
+                        className="w-full lg:w-auto flex items-center justify-center space-x-2"
                     >
                         <CheckCircle className="h-4 w-4" />
                         <span>Marcar como resolvido ({selectedAlerts.length})</span>
                     </Button>
                 </div>
+
+                {/* Search Bar - Mobile Full Width */}
+                <div className="w-full">
+                    <SearchBar
+                        onSearch={handleSearch}
+                        placeholder="Pesquise um colaborador"
+                    />
+                </div>
             </div>
 
-            {/* Cards de estatísticas */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <Card>
+            {/* Cards de estatísticas - Mobile Optimized */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 lg:gap-4">
+                <Card className="border-0 shadow-sm">
                     <CardContent className="p-4">
-                        <div className="flex items-center space-x-2">
-                            <Users className="h-4 w-4 text-muted-foreground" />
-                            <span className="text-sm font-medium">Total</span>
+                        <div className="flex items-center justify-between">
+                            <div className="space-y-1">
+                                <div className="flex items-center space-x-2">
+                                    <Users className="h-4 w-4 text-muted-foreground" />
+                                    <span className="text-sm font-medium">Total</span>
+                                </div>
+                                <p className="text-xl lg:text-2xl font-bold">{alerts.length}</p>
+                            </div>
                         </div>
-                        <p className="text-2xl font-bold">{alerts.length}</p>
                     </CardContent>
                 </Card>
-                <Card>
+                <Card className="border-0 shadow-sm">
                     <CardContent className="p-4">
-                        <div className="flex items-center space-x-2">
-                            <AlertTriangle className="h-4 w-4 text-destructive" />
-                            <span className="text-sm font-medium">Vencidos</span>
+                        <div className="flex items-center justify-between">
+                            <div className="space-y-1">
+                                <div className="flex items-center space-x-2">
+                                    <AlertTriangle className="h-4 w-4 text-destructive" />
+                                    <span className="text-sm font-medium">Vencidos</span>
+                                </div>
+                                <p className="text-xl lg:text-2xl font-bold text-destructive">
+                                    {alerts.filter(a => a.urgencyStatus === 'overdue').length}
+                                </p>
+                            </div>
                         </div>
-                        <p className="text-2xl font-bold text-destructive">
-                            {alerts.filter(a => a.urgencyStatus === 'overdue').length}
-                        </p>
                     </CardContent>
                 </Card>
-                <Card>
+                <Card className="border-0 shadow-sm">
                     <CardContent className="p-4">
-                        <div className="flex items-center space-x-2">
-                            <Clock className="h-4 w-4 text-yellow-600" />
-                            <span className="text-sm font-medium">Urgentes</span>
+                        <div className="flex items-center justify-between">
+                            <div className="space-y-1">
+                                <div className="flex items-center space-x-2">
+                                    <Clock className="h-4 w-4 text-yellow-600" />
+                                    <span className="text-sm font-medium">Urgentes</span>
+                                </div>
+                                <p className="text-xl lg:text-2xl font-bold text-yellow-600">
+                                    {alerts.filter(a => a.urgencyStatus === 'urgent').length}
+                                </p>
+                            </div>
                         </div>
-                        <p className="text-2xl font-bold text-yellow-600">
-                            {alerts.filter(a => a.urgencyStatus === 'urgent').length}
-                        </p>
                     </CardContent>
                 </Card>
             </div>
 
-            {/* Tabela de Alertas */}
-            <Card>
+            {/* Desktop Table - Hidden on Mobile */}
+            <Card className="hidden lg:block">
                 <CardContent className="p-0">
                     <Table>
                         <TableHeader>
@@ -457,6 +475,103 @@ const Alerts = () => {
                     </Table>
                 </CardContent>
             </Card>
+
+            {/* Mobile Cards - Visible only on Mobile */}
+            <div className="lg:hidden space-y-3">
+                {filteredAlerts.length === 0 ? (
+                    <Card className="border-0 shadow-sm">
+                        <CardContent className="p-8">
+                            <div className="flex flex-col items-center space-y-3 text-center">
+                                <AlertTriangle className="h-12 w-12 text-muted-foreground/50" />
+                                <div className="space-y-1">
+                                    <h3 className="font-medium">
+                                        {alerts.length === 0
+                                            ? "Nenhuma pendência de EPI encontrada!"
+                                            : "Nenhum resultado encontrado para sua busca."}
+                                    </h3>
+                                    <p className="text-sm text-muted-foreground">
+                                        {alerts.length === 0
+                                            ? "Todos os EPIs estão em dia."
+                                            : "Tente ajustar os termos da pesquisa."}
+                                    </p>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                ) : (
+                    filteredAlerts.map((alert) => (
+                        <Card
+                            key={alert.id}
+                            className={`border-0 shadow-sm ${selectedAlerts.includes(alert.id) ? 'ring-2 ring-primary/20 bg-muted/30' : ''}`}
+                        >
+                            <CardContent className="p-4">
+                                <div className="space-y-3">
+                                    {/* Header with Checkbox and Status */}
+                                    <div className="flex items-start justify-between">
+                                        <div className="flex items-start space-x-3 flex-1 min-w-0">
+                                            <Checkbox
+                                                checked={selectedAlerts.includes(alert.id)}
+                                                onCheckedChange={() => toggleSelectAlert(alert.id)}
+                                                className="mt-1"
+                                            />
+                                            <div className="flex-1 min-w-0">
+                                                <h3 className="font-semibold text-base truncate">
+                                                    {alert.employeeName}
+                                                </h3>
+                                                <p className="text-sm text-muted-foreground font-mono">
+                                                    Mat: {alert.employeeMatricula}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <Badge
+                                            variant={
+                                                alert.urgencyStatus === 'overdue' ? 'destructive' :
+                                                alert.urgencyStatus === 'urgent' ? 'secondary' : 'default'
+                                            }
+                                            className="ml-2 text-xs"
+                                        >
+                                            {alert.urgencyLabel}
+                                        </Badge>
+                                    </div>
+
+                                    {/* Details Grid */}
+                                    <div className="grid grid-cols-2 gap-3 text-sm">
+                                        <div>
+                                            <p className="text-muted-foreground text-xs uppercase tracking-wide">Setor</p>
+                                            <p className="font-medium">{alert.employeeDepartment}</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-muted-foreground text-xs uppercase tracking-wide">Quantidade</p>
+                                            <p className="font-medium font-mono">{alert.quantity}</p>
+                                        </div>
+                                    </div>
+
+                                    {/* EPI Details */}
+                                    <div>
+                                        <p className="text-muted-foreground text-xs uppercase tracking-wide">EPI</p>
+                                        <div className="mt-1">
+                                            <p className="font-medium">{alert.equipmentDescription}</p>
+                                            <p className="text-xs text-muted-foreground font-mono">
+                                                CA: {alert.equipmentCA}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    {/* Due Date */}
+                                    <div>
+                                        <p className="text-muted-foreground text-xs uppercase tracking-wide">Vencimento</p>
+                                        <p className="font-medium font-mono">
+                                            {alert.nextReplacement
+                                                ? new Date(alert.nextReplacement).toLocaleDateString('pt-BR')
+                                                : "-"}
+                                        </p>
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    ))
+                )}
+            </div>
         </div>
     );
 };

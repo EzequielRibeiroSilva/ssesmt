@@ -804,6 +804,112 @@ const Sidebar = ({ open, setOpen }) => {
                 </div>
               )}
 
+              {/* Operational Section - Apenas para usuários comuns */}
+              {navigationSections.operational && (
+                <div className="space-y-1">
+                  {navigationSections.administrative && (
+                    <div className="px-3 py-2">
+                      <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                        Operacional
+                      </h3>
+                    </div>
+                  )}
+                  {navigationSections.operational.map((item) => {
+                    const Icon = item.icon;
+                    const isExpanded = expandedMenus[item.name];
+
+                    return (
+                      <div key={item.name}>
+                        {/* Item principal */}
+                        {item.submenu ? (
+                          <button
+                            onClick={() => toggleMenu(item.name)}
+                            className={cn(
+                              "w-full group flex items-center justify-between px-3 py-2 text-sm font-medium rounded-md transition-colors",
+                              item.current
+                                ? ""
+                                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                            )}
+                            style={item.current ? { backgroundColor: '#f1f5f9', color: '#1e293b' } : {}}
+                          >
+                            <div className="flex items-center">
+                              <Icon className="mr-3 h-5 w-5 flex-shrink-0" />
+                              {item.name}
+                            </div>
+                            <div className="flex items-center">
+                              {item.badge && (
+                                <Badge
+                                  variant={item.badgeVariant || "secondary"}
+                                  className={cn(
+                                    "mr-2",
+                                    item.name === 'Alertas' && hasPendingAlerts && "blink-animation"
+                                  )}
+                                >
+                                  {item.badge}
+                                </Badge>
+                              )}
+                              {isExpanded ? (
+                                <ChevronDown className="h-4 w-4" />
+                              ) : (
+                                <ChevronRight className="h-4 w-4" />
+                              )}
+                            </div>
+                          </button>
+                        ) : (
+                          <Link
+                            to={item.href}
+                            onClick={() => setOpen(false)}
+                            className={cn(
+                              "group flex items-center justify-between px-3 py-2 text-sm font-medium rounded-md transition-colors",
+                              item.current
+                                ? ""
+                                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                            )}
+                            style={item.current ? { backgroundColor: '#f1f5f9', color: '#1e293b' } : {}}
+                          >
+                            <div className="flex items-center">
+                              <Icon className="mr-3 h-5 w-5 flex-shrink-0" />
+                              {item.name}
+                            </div>
+                            {item.badge && (
+                              <Badge
+                                variant={item.badgeVariant || "secondary"}
+                                className={cn(
+                                  "ml-2",
+                                  item.name === 'Alertas' && hasPendingAlerts && "blink-animation"
+                                )}
+                              >
+                                {item.badge}
+                              </Badge>
+                            )}
+                          </Link>
+                        )}
+
+                        {/* Submenu */}
+                        {item.submenu && isExpanded && (
+                          <div className="ml-6 mt-1 space-y-1">
+                            {item.submenu.map((subItem) => (
+                              <Link
+                                key={subItem.name}
+                                to={subItem.href}
+                                onClick={() => setOpen(false)}
+                                className={cn(
+                                  "block px-3 py-2 text-sm rounded-md transition-colors",
+                                  subItem.current
+                                    ? "bg-primary/10 text-primary font-medium"
+                                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                                )}
+                              >
+                                {subItem.name}
+                              </Link>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
 
             </nav>
 

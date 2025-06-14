@@ -170,61 +170,75 @@ const Equipment = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="space-y-1">
-          <div className="flex items-center space-x-2">
-            <HardHat className="h-5 w-5 text-muted-foreground" />
-            <h1 className="text-2xl font-semibold tracking-tight">
-              {filteredEquipments.length} EPIs Cadastrados
-            </h1>
+      {/* Header - Mobile Optimized */}
+      <div className="space-y-4 lg:space-y-0">
+        {/* Title and Actions */}
+        <div className="flex flex-col space-y-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-1">
+            <div className="flex items-center space-x-2">
+              <HardHat className="h-5 w-5 text-muted-foreground" />
+              <h1 className="text-xl lg:text-2xl font-semibold tracking-tight">
+                {filteredEquipments.length} EPIs Cadastrados
+              </h1>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Gerencie os equipamentos de proteção individual da empresa
+            </p>
           </div>
-          <p className="text-sm text-muted-foreground">
-            Gerencie os equipamentos de proteção individual da empresa
-          </p>
+
+          {/* Action Buttons - Mobile Stack */}
+          <div className="flex flex-col space-y-2 lg:flex-row lg:items-center lg:space-y-0 lg:space-x-4">
+            {/* Delete Button */}
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  disabled={selectedEquipments.length === 0}
+                  variant={selectedEquipments.length > 0 ? "destructive" : "secondary"}
+                  className="w-full lg:w-auto flex items-center justify-center space-x-2"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  <span>Excluir ({selectedEquipments.length})</span>
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Tem certeza que deseja excluir {selectedEquipments.length} EPI(s) selecionado(s)?
+                    Esta ação não pode ser desfeita.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleDeleteSelected}>
+                    Excluir
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+
+            {/* Add Button */}
+            <Button
+              onClick={handleOpenAddForm}
+              className="w-full lg:w-auto flex items-center justify-center space-x-2"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Cadastrar EPI</span>
+            </Button>
+          </div>
         </div>
 
-        <div className="flex items-center space-x-4">
+        {/* Search Bar - Mobile Full Width */}
+        <div className="w-full">
           <SearchBar
             onSearch={handleSearch}
             placeholder="Pesquise um EPI"
           />
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button
-                disabled={selectedEquipments.length === 0}
-                variant={selectedEquipments.length > 0 ? "destructive" : "secondary"}
-                className="flex items-center space-x-2"
-              >
-                <Trash2 className="h-4 w-4" />
-                <span>Excluir ({selectedEquipments.length})</span>
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
-                <AlertDialogDescription>
-                  Tem certeza que deseja excluir {selectedEquipments.length} EPI(s) selecionado(s)?
-                  Esta ação não pode ser desfeita.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                <AlertDialogAction onClick={handleDeleteSelected}>
-                  Excluir
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-          <Button onClick={handleOpenAddForm} className="flex items-center space-x-2">
-            <Plus className="h-4 w-4" />
-            <span>Cadastrar EPI</span>
-          </Button>
         </div>
       </div>
 
-      {/* Tabela de EPIs */}
-      <Card>
+      {/* Desktop Table - Hidden on Mobile */}
+      <Card className="hidden lg:block">
         <CardContent className="p-0">
           <Table>
             <TableHeader>
@@ -319,6 +333,102 @@ const Equipment = () => {
           </Table>
         </CardContent>
       </Card>
+
+      {/* Mobile Cards - Visible only on Mobile */}
+      <div className="lg:hidden space-y-3">
+        {filteredEquipments.length > 0 ? (
+          filteredEquipments.map((equipment) => (
+            <Card
+              key={equipment.id}
+              className={`border-0 shadow-sm ${selectedEquipments.includes(equipment.id) ? 'ring-2 ring-primary/20 bg-muted/30' : ''}`}
+            >
+              <CardContent className="p-4">
+                <div className="space-y-3">
+                  {/* Header with Checkbox and CA */}
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-start space-x-3 flex-1 min-w-0">
+                      <Checkbox
+                        checked={selectedEquipments.includes(equipment.id)}
+                        onCheckedChange={() => toggleSelectEquipment(equipment.id)}
+                        className="mt-1"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-semibold text-base truncate">
+                          {equipment.description}
+                        </h3>
+                        <p className="text-sm text-muted-foreground font-mono">
+                          C.A.: {equipment.ca}
+                        </p>
+                      </div>
+                    </div>
+                    <Badge variant="outline" className="ml-2 text-xs">
+                      {equipment.protectionType || 'Não especificado'}
+                    </Badge>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="pt-3 border-t flex space-x-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleOpenEditForm(equipment)}
+                      className="flex-1"
+                    >
+                      <Edit className="h-4 w-4 mr-2" />
+                      Editar
+                    </Button>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="flex-1"
+                        >
+                          <Trash2 className="h-4 w-4 mr-2" />
+                          Excluir
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Tem certeza que deseja excluir o EPI "{equipment.description}"?
+                            Esta ação não pode ser desfeita.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                          <AlertDialogAction onClick={() => handleDeleteEquipment(equipment.id)}>
+                            Excluir
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))
+        ) : (
+          <Card className="border-0 shadow-sm">
+            <CardContent className="p-8">
+              <div className="flex flex-col items-center space-y-3 text-center">
+                <Shield className="h-12 w-12 text-muted-foreground/50" />
+                <div className="space-y-1">
+                  <h3 className="font-medium">Nenhum EPI cadastrado</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Clique em "Cadastrar EPI" para adicionar o primeiro EPI
+                  </p>
+                </div>
+                <Button onClick={handleOpenAddForm} className="mt-4">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Cadastrar EPI
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
 
       {/* Modal de Cadastro */}
       <AddEquipmentForm

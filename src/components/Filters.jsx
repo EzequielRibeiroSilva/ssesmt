@@ -4,11 +4,12 @@ import { Button } from "@/components/ui/button";
 
 const Filters = ({ onFilter, onClearFilters }) => {
   return (
-    <div className="flex items-center space-x-2 mb-6">
+    <div className="flex flex-wrap items-center gap-2 mb-6">
       <Button
         variant="outline"
         size="sm"
         onClick={() => onFilter("ativo")}
+        className="flex-shrink-0"
       >
         Ativo
       </Button>
@@ -16,6 +17,7 @@ const Filters = ({ onFilter, onClearFilters }) => {
         variant="outline"
         size="sm"
         onClick={() => onFilter("afastado")}
+        className="flex-shrink-0"
       >
         Afastado
       </Button>
@@ -23,14 +25,16 @@ const Filters = ({ onFilter, onClearFilters }) => {
         variant="outline"
         size="sm"
         onClick={() => onFilter("desligado")}
+        className="flex-shrink-0"
       >
         Desligado
       </Button>
-      
+
       <Button
         variant="outline"
         size="sm"
         onClick={onClearFilters}
+        className="flex-shrink-0"
       >
         Limpar
       </Button>

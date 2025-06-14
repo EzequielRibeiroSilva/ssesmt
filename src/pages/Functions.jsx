@@ -149,13 +149,11 @@ const Functions = () => {
 
       {/* Barra de pesquisa */}
       <div className="flex items-center space-x-2 mb-6">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+        <div className="flex-1 max-w-sm">
           <Input
             placeholder="Pesquisar funções..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-8"
           />
         </div>
       </div>

@@ -335,64 +335,65 @@ const EmployeesEpiHistory = () => {
   }
 
   return (
-    <>
+    <div className="space-y-6">
+      {/* CARDS DE ESTATÍSTICAS - Mobile Optimized */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:gap-4">
+        <div className="bg-blue-50 border border-blue-200 p-4 rounded-lg shadow-sm">
+          <h4 className="font-semibold text-blue-800 text-sm lg:text-base">Total de Entregas</h4>
+          <p className="text-xl lg:text-2xl font-bold text-blue-600">
+            {deliveryHistory.filter(item => item.deliveryType === "entrega").length}
+          </p>
+        </div>
+        <div className="bg-green-50 border border-green-200 p-4 rounded-lg shadow-sm">
+          <h4 className="font-semibold text-green-800 text-sm lg:text-base">Total de Devoluções</h4>
+          <p className="text-xl lg:text-2xl font-bold text-green-600">
+            {deliveryHistory.filter(item => item.deliveryType === "devolucao").length}
+          </p>
+        </div>
+      </div>
+
+      {/* Header - Mobile Optimized */}
+      <div className="space-y-4 lg:space-y-0">
+        <div className="flex flex-col space-y-3 lg:flex-row lg:items-center lg:justify-between">
+          <h1 className="text-lg lg:text-xl font-semibold text-[#09090b]">
+            Ficha de EPI do colaborador
+          </h1>
+
+          {/* Action Buttons - Mobile Stack */}
+          <div className="flex flex-col space-y-2 lg:flex-row lg:items-center lg:space-y-0 lg:space-x-2">
+            <Button
+              variant="outline"
+              onClick={handleOpenEditForm}
+              className="w-full lg:w-auto flex items-center justify-center space-x-2"
+            >
+              <Edit className="h-4 w-4" />
+              <span>Editar Colaborador</span>
+            </Button>
+
+            <Button
+              variant="outline"
+              onClick={generatePDFWithHiddenColumns}
+              className="w-full lg:w-auto flex items-center justify-center space-x-2"
+            >
+              <Download className="h-4 w-4" />
+              <span>Gerar Ficha</span>
+            </Button>
+
+            <Button
+              onClick={handleOpenRegisterForm}
+              className="w-full lg:w-auto flex items-center justify-center space-x-2"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Registrar Entrega</span>
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Container para área de impressão */}
       <section className="mt-8">
-        {/* Container centralizado para toda a página - MESMA LARGURA DA FICHA */}
         <div className="flex justify-center pb-6">
           <div className="max-w-6xl w-full px-4 sm:px-6 lg:px-8">
-
-            {/* CARDS DE ESTATÍSTICAS - FORA DA ÁREA DE IMPRESSÃO */}
-            <div className="grid grid-cols-2 gap-4 mb-6">
-              <div className="bg-blue-50 border border-blue-200 p-4 rounded">
-                <h4 className="font-semibold text-blue-800">Total de Entregas</h4>
-                <p className="text-2xl font-bold text-blue-600">
-                  {deliveryHistory.filter(item => item.deliveryType === "entrega").length}
-                </p>
-              </div>
-              <div className="bg-green-50 border border-green-200 p-4 rounded">
-                <h4 className="font-semibold text-green-800">Total de Devoluções</h4>
-                <p className="text-2xl font-bold text-green-600">
-                  {deliveryHistory.filter(item => item.deliveryType === "devolucao").length}
-                </p>
-              </div>
-            </div>
-
-            {/* Ações */}
-            <section className="flex items-center justify-between flex-col sm:flex-row mb-6">
-              <h1 className="font-semibold text-[#09090b]">
-                Ficha de EPI do colaborador
-              </h1>
-
-              <section className="flex items-center gap-2 mt-4 sm:mt-0">
-                <Button
-                  variant="outline"
-                  onClick={handleOpenEditForm}
-                  className="flex items-center space-x-2"
-                >
-                  <Edit className="h-4 w-4" />
-                  <span>Editar Colaborador</span>
-                </Button>
-
-                <Button
-                  variant="outline"
-                  onClick={generatePDFWithHiddenColumns}
-                  className="flex items-center space-x-2"
-                >
-                  <Download className="h-4 w-4" />
-                  <span>Gerar Ficha</span>
-                </Button>
-
-
-
-                <Button
-                  onClick={handleOpenRegisterForm}
-                  className="flex items-center space-x-2"
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>Registrar Entrega</span>
-                </Button>
-              </section>
-            </section>
 
             {/* Área para ser impressa - Centralizada */}
             <section id="conteudo" className="pb-6">
@@ -414,37 +415,37 @@ const EmployeesEpiHistory = () => {
                   {selectedUnit?.name || "Nome da Unidade"}
                 </h3>
                 <div className="p-4 space-y-3">
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <span className="font-medium text-gray-700">CNPJ: </span>
-                      <span className="text-gray-900">{selectedUnit?.cnpj || "00.000.000/0000-00"}</span>
+                      <span className="text-gray-900 text-sm">{selectedUnit?.cnpj || "00.000.000/0000-00"}</span>
                     </div>
                     <div>
                       <span className="font-medium text-gray-700">Tipo: </span>
-                      <span className="text-gray-900">{selectedUnit?.isMainUnit ? "Matriz" : "Filial"}</span>
+                      <span className="text-gray-900 text-sm">{selectedUnit?.isMainUnit ? "Matriz" : "Filial"}</span>
                     </div>
                   </div>
                   {(selectedUnit?.address || selectedUnit?.phone) && (
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       {selectedUnit?.address && (
                         <div>
                           <span className="font-medium text-gray-700">Endereço: </span>
-                          <span className="text-gray-900">{selectedUnit.address}</span>
+                          <span className="text-gray-900 text-sm">{selectedUnit.address}</span>
                         </div>
                       )}
                       {selectedUnit?.phone && (
                         <div>
                           <span className="font-medium text-gray-700">Telefone: </span>
-                          <span className="text-gray-900">{selectedUnit.phone}</span>
+                          <span className="text-gray-900 text-sm">{selectedUnit.phone}</span>
                         </div>
                       )}
                     </div>
                   )}
                   {selectedUnit?.email && (
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <span className="font-medium text-gray-700">Email: </span>
-                        <span className="text-gray-900">{selectedUnit.email}</span>
+                        <span className="text-gray-900 text-sm">{selectedUnit.email}</span>
                       </div>
                     </div>
                   )}
@@ -457,34 +458,34 @@ const EmployeesEpiHistory = () => {
                   DADOS DO COLABORADOR
                 </h3>
                 <div className="p-4 space-y-3">
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <span className="font-medium text-gray-700">Nome: </span>
-                      <span className="text-gray-900">{employee.name}</span>
+                      <span className="text-gray-900 text-sm">{employee.name}</span>
                     </div>
                     <div>
                       <span className="font-medium text-gray-700">Matrícula: </span>
-                      <span className="text-gray-900">{employee.matricula}</span>
+                      <span className="text-gray-900 text-sm font-mono">{employee.matricula}</span>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <span className="font-medium text-gray-700">Setor: </span>
-                      <span className="text-gray-900">{employee.setor}</span>
+                      <span className="text-gray-900 text-sm">{employee.setor}</span>
                     </div>
                     <div>
                       <span className="font-medium text-gray-700">Status: </span>
-                      <span className="text-gray-900">{employee.status}</span>
+                      <span className="text-gray-900 text-sm">{employee.status}</span>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <span className="font-medium text-gray-700">Função: </span>
                       {employee.function ? (
-                        <div className="inline-flex items-center gap-2">
-                          <span className="text-gray-900 font-medium">{employee.function.name}</span>
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                          <span className="text-gray-900 font-medium text-sm">{employee.function.name}</span>
                           {employee.function.riskLevel && (
-                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                            <span className={`px-2 py-1 rounded-full text-xs font-medium w-fit ${
                               employee.function.riskLevel === 'alto' ? 'bg-red-100 text-red-700' :
                               employee.function.riskLevel === 'médio' ? 'bg-yellow-100 text-yellow-700' :
                               'bg-green-100 text-green-700'
@@ -494,14 +495,14 @@ const EmployeesEpiHistory = () => {
                           )}
                         </div>
                       ) : (
-                        <span className="text-gray-500 italic">
+                        <span className="text-gray-500 italic text-sm">
                           {employee.funcao || 'Sem função definida'}
                         </span>
                       )}
                     </div>
                     <div>
                       <span className="font-medium text-gray-700">Data de Admissão: </span>
-                      <span className="text-gray-900">
+                      <span className="text-gray-900 text-sm font-mono">
                         {employee.admissao ? new Date(employee.admissao).toLocaleDateString('pt-BR') : '-'}
                       </span>
                     </div>
@@ -511,8 +512,8 @@ const EmployeesEpiHistory = () => {
 
 
 
-              {/* HISTÓRICO DE EPIs */}
-              <div className="border border-gray-300 mb-6">
+              {/* HISTÓRICO DE EPIs - Desktop Table */}
+              <div className="border border-gray-300 mb-6 hidden lg:block">
                 <h3 className="bg-gray-200 p-3 text-lg font-semibold text-gray-800 border-b border-gray-300">
                   HISTÓRICO DE EPIs
                 </h3>
@@ -649,16 +650,135 @@ const EmployeesEpiHistory = () => {
                 </div>
               </div>
 
+              {/* HISTÓRICO DE EPIs - Mobile Cards */}
+              <div className="lg:hidden mb-6">
+                <h3 className="text-lg font-semibold text-gray-800 mb-4 p-3 bg-gray-200 rounded-t-lg">
+                  HISTÓRICO DE EPIs
+                </h3>
+                <div className="space-y-3">
+                  {getCombinedHistoryForTable().length > 0 ? (
+                    getCombinedHistoryForTable().map((item, index) => {
+                      if (item.type === 'event') {
+                        // Card de Evento
+                        const event = item.data;
+                        const eventTypeLabels = {
+                          function_change: 'Mudança de Função',
+                          sector_change: 'Mudança de Setor',
+                          status_change: 'Mudança de Status',
+                          unit_transfer: 'Transferência de Unidade'
+                        };
+
+                        return (
+                          <div key={`event-${event.id}-${index}`} className="bg-blue-50 border-l-4 border-l-blue-500 p-4 rounded-lg shadow-sm">
+                            <div className="space-y-2">
+                              <div className="flex items-center justify-between">
+                                <h4 className="font-semibold text-blue-700 text-sm">
+                                  📋 {eventTypeLabels[event.eventType] || 'Evento'}
+                                </h4>
+                                <span className="text-xs text-gray-500">
+                                  {new Date(event.eventDate).toLocaleDateString('pt-BR')}
+                                </span>
+                              </div>
+                              <div className="text-sm text-gray-600">
+                                <p><strong>De:</strong> {event.previousValue}</p>
+                                <p><strong>Para:</strong> {event.newValue}</p>
+                                <p><strong>Motivo:</strong> {event.reason}</p>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      } else {
+                        // Card de EPI
+                        const delivery = item.data;
+                        return (
+                          <div key={`delivery-${delivery.id}-${index}`} className="bg-white border border-gray-200 p-4 rounded-lg shadow-sm">
+                            <div className="space-y-3">
+                              {/* Header com C.A. e Descrição */}
+                              <div className="border-b pb-2">
+                                <h4 className="font-semibold text-gray-800 text-sm">
+                                  {delivery.description || 'EPI não informado'}
+                                </h4>
+                                <p className="text-xs text-gray-500 font-mono">
+                                  C.A.: {delivery.equipmentCA || '-'}
+                                </p>
+                              </div>
+
+                              {/* Detalhes em Grid */}
+                              <div className="grid grid-cols-2 gap-3 text-sm">
+                                <div>
+                                  <p className="text-gray-500 text-xs uppercase tracking-wide">Tipo de Proteção</p>
+                                  <p className="font-medium">{delivery.protectionType || 'Não especificado'}</p>
+                                </div>
+                                <div>
+                                  <p className="text-gray-500 text-xs uppercase tracking-wide">Quantidade</p>
+                                  <p className="font-medium">{delivery.quantity || '-'}</p>
+                                </div>
+                                <div>
+                                  <p className="text-gray-500 text-xs uppercase tracking-wide">Data Entrega</p>
+                                  <p className="font-medium font-mono">
+                                    {delivery.deliveryType === "entrega" ? delivery.deliveryDate : '-'}
+                                  </p>
+                                </div>
+                                <div>
+                                  <p className="text-gray-500 text-xs uppercase tracking-wide">Data Devolução</p>
+                                  <p className="font-medium font-mono">
+                                    {delivery.deliveryType === "devolucao" ? delivery.deliveryDate : (delivery.returnDate || '-')}
+                                  </p>
+                                </div>
+                              </div>
+
+                              {/* Próxima Reposição */}
+                              <div>
+                                <p className="text-gray-500 text-xs uppercase tracking-wide">Próxima Reposição</p>
+                                <p className="font-medium font-mono">{delivery.nextReplacement || '-'}</p>
+                              </div>
+
+                              {/* Assinatura */}
+                              <div className="pt-3 border-t">
+                                <p className="text-gray-500 text-xs uppercase tracking-wide mb-2">Assinatura do Colaborador</p>
+                                {delivery.signature ? (
+                                  delivery.signature.startsWith('CONF-') ? (
+                                    <div className="text-center bg-green-50 p-2 rounded">
+                                      <div className="flex items-center justify-center space-x-1 text-green-600">
+                                        <span className="text-sm font-mono">{delivery.signature}</span>
+                                      </div>
+                                      <div className="text-xs text-gray-500 mt-1">Confirmação Digital</div>
+                                    </div>
+                                  ) : (
+                                    <div className="text-center bg-gray-50 p-2 rounded">
+                                      <img
+                                        src={delivery.signature}
+                                        alt="Assinatura do Colaborador"
+                                        className="h-16 w-auto object-contain mx-auto"
+                                      />
+                                    </div>
+                                  )
+                                ) : (
+                                  <div className="text-center bg-orange-50 p-2 rounded">
+                                    <span className="text-sm text-orange-600">Aguardando confirmação</span>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      }
+                    })
+                  ) : (
+                    <div className="bg-gray-50 p-8 rounded-lg text-center">
+                      <p className="text-gray-500">Nenhum histórico encontrado.</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
               {/* Cards de estatísticas removidos daqui - movidos para fora da área de impressão */}
 
-            </div>
-          </section>
+              </div>
+            </section>
           </div>
         </div>
       </section>
-
-      
-
 
       {/* Modal do formulário */}
       {isRegisterFormOpen && (
@@ -691,8 +811,7 @@ const EmployeesEpiHistory = () => {
   />
 )}
 
-
-    </>
+    </div>
   );
 };
 
