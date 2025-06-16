@@ -9,6 +9,11 @@ class CacheService {
 
   async init() {
     try {
+      // TEMPORARIAMENTE DESABILITADO - Redis causando problemas
+      console.log('⚠️  Redis temporariamente desabilitado para correção de dados');
+      this.isConnected = false;
+      return;
+
       // Configurar cliente Redis
       this.client = redis.createClient({
         host: process.env.REDIS_HOST || 'localhost',

@@ -2,6 +2,7 @@ const express = require('express');
 const authController = require('../controllers/auth.controller');
 const { authValidation, sanitizeInput } = require('../middleware/validation');
 const { loginLimiter, suspiciousActivityDetector } = require('../middleware/rateLimiting');
+const { authenticate } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -26,5 +27,7 @@ router.post(
   '/logout',
   authController.logout
 );
+
+
 
 module.exports = router;

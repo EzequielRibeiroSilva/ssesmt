@@ -74,6 +74,22 @@ router.get(
   epiController.downloadEmployeeEPIForm
 );
 
+router.get(
+  '/delivery/employee/:employeeId/generate-pdf',
+  authenticate,
+  apiLimiter,
+  auditMiddleware('EPI_FORM_PDF_GENERATE', 'REPORT'),
+  epiController.generateEmployeeEPIFormPDF
+);
+
+router.get(
+  '/delivery/employee/:employeeId/generate-pdf-simple',
+  authenticate,
+  apiLimiter,
+  auditMiddleware('EPI_FORM_PDF_GENERATE', 'REPORT'),
+  epiController.generateEmployeeEPIFormPDFSimple
+);
+
 router.put(
   '/delivery/:id',
   authenticate,
