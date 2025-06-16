@@ -56,14 +56,14 @@ else
 fi
 
 echo ""
-echo "3. VERIFICANDO FRONTEND (porta 5174)..."
+echo "3. VERIFICANDO FRONTEND (porta 5173)..."
 echo "---------------------------------------"
 
 # Testar se frontend está rodando
-if curl -s http://localhost:5174 >/dev/null 2>&1; then
-    test_ok "Frontend está respondendo na porta 5174"
+if curl -s http://localhost:5173 >/dev/null 2>&1; then
+    test_ok "Frontend está respondendo na porta 5173"
 else
-    test_error "Frontend não está respondendo na porta 5174"
+    test_error "Frontend não está respondendo na porta 5173"
     exit 1
 fi
 
@@ -107,7 +107,7 @@ echo "--------------------------"
 
 # Verificar processos Node.js
 backend_pid=$(lsof -ti:5001 2>/dev/null)
-frontend_pid=$(lsof -ti:5174 2>/dev/null)
+frontend_pid=$(lsof -ti:5173 2>/dev/null)
 
 if [ ! -z "$backend_pid" ]; then
     test_ok "Backend rodando (PID: $backend_pid)"

@@ -205,7 +205,7 @@ else
     status_warning "Backend - Não responde"
 fi
 
-if curl -s http://localhost:5174 >/dev/null 2>&1; then
+if curl -s http://localhost:5173 >/dev/null 2>&1; then
     status_ok "Frontend - Respondendo"
 else
     status_warning "Frontend - Não responde"

@@ -25,7 +25,7 @@ echo "🔄 FASE 1: Limpando processos órfãos..."
 echo "----------------------------------------"
 
 # Matar processos nas portas específicas
-for port in 5001 5002 5174; do
+for port in 5001 5002 5173; do
     pid=$(lsof -ti:$port 2>/dev/null)
     if [ ! -z "$pid" ]; then
         kill -9 $pid 2>/dev/null
@@ -160,7 +160,7 @@ echo ""
 echo "📋 PRÓXIMOS PASSOS:"
 echo "1. Execute: ./start-backend.sh"
 echo "2. Execute: ./start-frontend.sh"
-echo "3. Acesse: http://localhost:5174"
+echo "3. Acesse: http://localhost:5173"
 echo ""
 echo "📊 VERIFICAÇÕES RECOMENDADAS:"
 echo "- Teste de login com: behringer@example.com / 123456"
