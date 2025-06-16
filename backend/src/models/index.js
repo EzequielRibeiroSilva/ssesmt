@@ -46,6 +46,7 @@ const EmployeeEvent = require('./employeeEvent.model')(sequelize);
 const AuditLog = require('./auditLog.model')(sequelize);
 const Function = require('./function.model')(sequelize);
 const FunctionEquipment = require('./functionEquipment.model')(sequelize);
+const Sector = require('./sector.model')(sequelize);
 // NOVOS MODELOS PARA SISTEMA DE TREINAMENTOS
 const Training = require('./training.model')(sequelize);
 const TrainingDelivery = require('./trainingDelivery.model')(sequelize);
@@ -124,6 +125,13 @@ Function.belongsTo(Company, { foreignKey: 'companyId', as: 'company' });
 
 Employee.belongsTo(Function, { foreignKey: 'functionId', as: 'function' });
 Function.hasMany(Employee, { foreignKey: 'functionId', as: 'employees' });
+
+// Relacionamentos de Setores
+Company.hasMany(Sector, { foreignKey: 'companyId', as: 'sectors' });
+Sector.belongsTo(Company, { foreignKey: 'companyId', as: 'company' });
+
+Employee.belongsTo(Sector, { foreignKey: 'sectorId', as: 'sector' });
+Sector.hasMany(Employee, { foreignKey: 'sectorId', as: 'employees' });
 
 // Relacionamentos Function-Equipment (N:N)
 Function.belongsToMany(Equipment, {
@@ -242,6 +250,7 @@ module.exports = {
   AuditLog,
   Function,
   FunctionEquipment,
+  Sector,
   // NOVOS MODELOS DE TREINAMENTO
   Training,
   TrainingDelivery,

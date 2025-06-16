@@ -20,6 +20,8 @@ const AddCollaboratorForm = ({
   const { units, isMultiUnit } = useUnit();
   const [functions, setFunctions] = useState([]);
   const [loadingFunctions, setLoadingFunctions] = useState(false);
+  const [sectors, setSectors] = useState([]);
+  const [loadingSectors, setLoadingSectors] = useState(false);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -60,10 +62,25 @@ const AddCollaboratorForm = ({
     }
   };
 
-  // Carregar funções quando o dialog abrir
+  // Carregar setores disponíveis
+  const loadSectors = async () => {
+    try {
+      setLoadingSectors(true);
+      const response = await api.get('/sectors');
+      setSectors(response.data.data || []);
+    } catch (error) {
+      console.error('Erro ao carregar setores:', error);
+      setSectors([]);
+    } finally {
+      setLoadingSectors(false);
+    }
+  };
+
+  // Carregar funções e setores quando o dialog abrir
   useEffect(() => {
     if (isOpen) {
       loadFunctions();
+      loadSectors();
     }
   }, [isOpen]);
 
@@ -135,14 +152,52 @@ const AddCollaboratorForm = ({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="setor">Setor</Label>
-            <Input
-              id="setor"
-              name="setor"
-              value={formData.setor}
-              onChange={handleInputChange}
-              required
-            />
+            <Label htmlFor="sectorId">Setor</Label>
+            {loadingSectors ? (
+              <div className="flex items-center space-x-2 py-2">
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
+                <span className="text-sm text-muted-foreground">Carregando setores...</span>
+              </div>
+            ) : (
+              <Select
+                value={formData.sectorId || "none"}
+                onValueChange={(value) => handleSelectChange("sectorId", value)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione o setor" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Sem setor específico</SelectItem>
+                  {sectors.map((sector) => (
+                    <SelectItem key={sector.id} value={sector.id}>
+                      <div className="flex items-center justify-between w-full">
+                        <span>{sector.name}</span>
+                        {sector.description && (
+                          <span className="text-xs text-muted-foreground ml-2">
+                            {sector.description}
+                          </span>
+                        )}
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+
+            {/* Campo de texto como fallback para compatibilidade */}
+            <div className="space-y-2">
+              <Label htmlFor="setor" className="text-xs text-muted-foreground">
+                Ou digite manualmente (compatibilidade)
+              </Label>
+              <Input
+                id="setor"
+                name="setor"
+                value={formData.setor}
+                onChange={handleInputChange}
+                placeholder="Digite o setor manualmente"
+                className="text-sm"
+              />
+            </div>
           </div>
 
           <div className="space-y-2">

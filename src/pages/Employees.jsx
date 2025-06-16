@@ -32,6 +32,7 @@ const Employees = () => {
     setor: "",
     funcao: "",
     functionId: null, // Campo para função estruturada
+    sectorId: null, // Campo para setor estruturado
     email: "", // Email pessoal do colaborador
     isPcd: false, // Campo para identificar PCD
     admissao: "",
@@ -62,6 +63,7 @@ const Employees = () => {
       setor: "",
       funcao: "",
       functionId: null, // Limpar função estruturada
+      sectorId: null, // Limpar setor estruturado
       email: "", // Limpar email pessoal
       isPcd: false, // Limpar campo PCD
       admissao: "",
@@ -113,6 +115,7 @@ const Employees = () => {
         setor: formData.setor,
         funcao: formData.funcao || '', // Manter campo funcao para compatibilidade
         functionId: formData.functionId, // Novo campo para função estruturada
+        sectorId: formData.sectorId, // Novo campo para setor estruturado
         email: formData.email, // Email pessoal do colaborador
         isPcd: formData.isPcd || false, // Campo PCD
         admissao: admissaoDate.toISOString(),

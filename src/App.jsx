@@ -16,7 +16,7 @@ import Equipment from "./pages/Equipment";
 import UserSettings from "./pages/UserSettings";
 import BackupManagement from "./pages/BackupManagement";
 import AuditPage from "./pages/AuditPage";
-import Functions from "./pages/Functions";
+import SectorsAndFunctions from "./pages/SectorsAndFunctions";
 import Trainings from "./pages/Trainings";
 import TrainingDeliveries from "./pages/TrainingDeliveries";
 import ConfirmationPage from "./pages/ConfirmationPage";
@@ -60,7 +60,7 @@ const App = () => {
                 <Route path="/employees-epi-history/:id" element={<EmployeesEpiHistory />} />
                 <Route path="/alerts" element={<Alerts />} />
                 <Route path="/equipment" element={<Equipment />} />
-                <Route path="/functions" element={<Functions />} />
+                <Route path="/functions" element={<SectorsAndFunctions />} />
                 <Route path="/trainings" element={<Trainings />} />
                 <Route path="/training-deliveries" element={<TrainingDeliveries />} />
                 <Route path="/confirmacoes-digitais" element={<DigitalConfirmations />} />

@@ -159,7 +159,7 @@ exports.getEmployeeById = async (req, res, next) => {
 // Create a new employee
 exports.createEmployee = async (req, res, next) => {
   try {
-    const { name, matricula, setor, funcao, admissao, status, unitId, functionId, email, isPcd } = req.body;
+    const { name, matricula, setor, funcao, admissao, status, unitId, functionId, sectorId, email, isPcd } = req.body;
 
     // Find the company associated with the current user
     const company = await Company.findOne({
@@ -217,10 +217,11 @@ exports.createEmployee = async (req, res, next) => {
       isPcd: isPcd || false, // Campo PCD
       CompanyId: company.id,
       UnitId: validatedUnitId,
-      functionId: functionId || null // Novo campo para função estruturada
+      functionId: functionId || null, // Novo campo para função estruturada
+      sectorId: sectorId || null // Novo campo para setor estruturado
     });
 
-    // Buscar o colaborador criado com informações da unidade e função
+    // Buscar o colaborador criado com informações da unidade, função e setor
     const employeeWithUnit = await Employee.findByPk(newEmployee.id, {
       include: [
         {
@@ -232,6 +233,12 @@ exports.createEmployee = async (req, res, next) => {
           model: Function,
           as: 'function',
           attributes: ['id', 'name', 'riskLevel'],
+          required: false
+        },
+        {
+          model: sequelize.models.Sector,
+          as: 'sector',
+          attributes: ['id', 'name', 'description'],
           required: false
         }
       ]
@@ -252,7 +259,7 @@ exports.createEmployee = async (req, res, next) => {
 // Update employee
 exports.updateEmployee = async (req, res, next) => {
   try {
-    const { name, matricula, setor, funcao, admissao, status, functionId, email, isPcd } = req.body;
+    const { name, matricula, setor, funcao, admissao, status, functionId, sectorId, email, isPcd } = req.body;
     const employeeId = req.params.id;
 
     // Find the employee
@@ -289,6 +296,7 @@ exports.updateEmployee = async (req, res, next) => {
     if (admissao) updateData.admissao = admissao;
     if (status) updateData.status = status;
     if (functionId !== undefined) updateData.functionId = functionId; // Permitir null
+    if (sectorId !== undefined) updateData.sectorId = sectorId; // Permitir null
     if (email !== undefined) updateData.email = email; // Email pessoal do colaborador
     if (isPcd !== undefined) updateData.isPcd = isPcd; // Campo PCD
 

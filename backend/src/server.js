@@ -151,6 +151,7 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/audit', auditRoutes);
 
 app.use('/api/functions', require('./routes/function.routes'));
+app.use('/api/sectors', require('./routes/sector.routes'));
 // NOVAS ROTAS PARA SISTEMA DE TREINAMENTOS
 app.use('/api/trainings', trainingRoutes);
 app.use('/api/training-deliveries', trainingDeliveryRoutes);
