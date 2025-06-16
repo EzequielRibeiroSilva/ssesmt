@@ -62,12 +62,8 @@ const corsOptions = {
       ? (process.env.CORS_ORIGIN || '').split(',').filter(Boolean)
       : [
           'http://localhost:5173',
-          'http://localhost:5174',
-          'http://localhost:5175',
-          'http://localhost:5176',
           'http://localhost:3000',
           'http://192.168.1.94:5173',
-          'http://192.168.1.94:5174',
           ...(process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').filter(Boolean) : [])
         ];
 

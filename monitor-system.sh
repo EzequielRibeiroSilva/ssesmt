@@ -51,7 +51,7 @@ check_port() {
 }
 
 check_port 5001 "Backend"
-check_port 5174 "Frontend"
+check_port 5173 "Frontend"
 check_port 5432 "PostgreSQL"
 
 # Verificar processos Node.js relacionados ao projeto

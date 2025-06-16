@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { createEquipment } from "../services/equipmentService";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -7,15 +7,19 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { X } from "lucide-react";
+import api from "@/services/api";
 
 const AddEquipmentForm = ({ isOpen, onClose, onSave }) => {
   const [formData, setFormData] = useState({
     ca: "",
     description: "",
     protectionType: "",
+    functionIds: [], // Array de IDs das funções selecionadas
   });
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
+  const [functions, setFunctions] = useState([]);
+  const [loadingFunctions, setLoadingFunctions] = useState(false);
 
   // Opções de tipos de proteção
   const protectionTypes = [
@@ -30,6 +34,35 @@ const AddEquipmentForm = ({ isOpen, onClose, onSave }) => {
     "Proteção contra quedas",
     "Outros"
   ];
+
+  // Carregar funções disponíveis
+  const loadFunctions = async () => {
+    try {
+      setLoadingFunctions(true);
+      const response = await api.get('/functions');
+      setFunctions(response.data.data || []);
+    } catch (error) {
+      console.error('Erro ao carregar funções:', error);
+      toast.error("Erro ao carregar funções");
+    } finally {
+      setLoadingFunctions(false);
+    }
+  };
+
+  // Carregar funções quando o dialog abrir
+  useEffect(() => {
+    if (isOpen) {
+      loadFunctions();
+      // Reset form quando abrir
+      setFormData({
+        ca: "",
+        description: "",
+        protectionType: "",
+        functionIds: [],
+      });
+      setErrors({});
+    }
+  }, [isOpen]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -90,9 +123,38 @@ const AddEquipmentForm = ({ isOpen, onClose, onSave }) => {
 
     setLoading(true);
     try {
-      const newEquipment = await createEquipment(formData);
+      // Criar o EPI primeiro
+      const newEquipment = await createEquipment({
+        ca: formData.ca,
+        description: formData.description,
+        protectionType: formData.protectionType
+      });
+
       console.log("EPI cadastrado com sucesso:", newEquipment);
-      toast.success("EPI cadastrado com sucesso!");
+
+      // Se há funções selecionadas, vincular o EPI a elas
+      if (formData.functionIds.length > 0) {
+        const equipmentId = newEquipment.data?.id || newEquipment.id;
+
+        for (const functionId of formData.functionIds) {
+          try {
+            await api.post(`/functions/${functionId}/equipments`, {
+              equipmentId: equipmentId,
+              mandatory: false, // Por padrão, EPIs vinculados no cadastro são opcionais
+              priority: 3,
+              notes: 'Vinculado durante o cadastro do EPI'
+            });
+          } catch (linkError) {
+            console.error(`Erro ao vincular EPI à função ${functionId}:`, linkError);
+            // Não interrompe o processo se falhar o vínculo
+          }
+        }
+
+        toast.success(`EPI cadastrado e vinculado a ${formData.functionIds.length} função(ões) com sucesso!`);
+      } else {
+        toast.success("EPI cadastrado com sucesso!");
+      }
+
       onSave(newEquipment);
     } catch (error) {
       console.error("Erro ao cadastrar EPI:", error);
@@ -166,6 +228,64 @@ const AddEquipmentForm = ({ isOpen, onClose, onSave }) => {
               </SelectContent>
             </Select>
             {errors.protectionType && <p className="text-red-500 text-xs mt-1">{errors.protectionType}</p>}
+          </div>
+
+          {/* Funções (Opcional) */}
+          <div className="space-y-2">
+            <Label htmlFor="functions">Vincular às Funções (Opcional)</Label>
+            <Select
+              value={formData.functionIds.length > 0 ? formData.functionIds[0] : ""}
+              onValueChange={(value) => {
+                if (value && !formData.functionIds.includes(value)) {
+                  handleSelectChange('functionIds', [...formData.functionIds, value]);
+                }
+              }}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder={
+                  loadingFunctions
+                    ? "Carregando funções..."
+                    : formData.functionIds.length > 0
+                      ? `${formData.functionIds.length} função(ões) selecionada(s)`
+                      : "Selecione uma ou mais funções"
+                } />
+              </SelectTrigger>
+              <SelectContent>
+                {functions.map((func) => (
+                  <SelectItem key={func.id} value={func.id}>
+                    {func.name} - {func.riskLevel}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {/* Lista de funções selecionadas */}
+            {formData.functionIds.length > 0 && (
+              <div className="flex flex-wrap gap-2 mt-2">
+                {formData.functionIds.map((functionId) => {
+                  const func = functions.find(f => f.id === functionId);
+                  return func ? (
+                    <div key={functionId} className="flex items-center bg-blue-100 text-blue-800 px-2 py-1 rounded-md text-sm">
+                      {func.name}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const newFunctionIds = formData.functionIds.filter(id => id !== functionId);
+                          handleSelectChange('functionIds', newFunctionIds);
+                        }}
+                        className="ml-2 text-blue-600 hover:text-blue-800"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ) : null;
+                })}
+              </div>
+            )}
+
+            <p className="text-xs text-gray-500">
+              Selecione as funções que utilizarão este EPI. Você pode vincular posteriormente se preferir.
+            </p>
           </div>
 
           <DialogFooter>

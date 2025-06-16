@@ -64,6 +64,17 @@ module.exports = (sequelize) => {
         }
       },
       comment: 'ID da empresa proprietária da função'
+    },
+    sectorId: {
+      type: DataTypes.UUID,
+      allowNull: true, // Opcional - função pode não estar vinculada a setor específico
+      validate: {
+        isUUID: {
+          args: 4,
+          msg: 'ID do setor deve ser um UUID válido'
+        }
+      },
+      comment: 'ID do setor ao qual a função pertence'
     }
   }, {
     timestamps: true,
@@ -106,36 +117,7 @@ module.exports = (sequelize) => {
     }
   });
 
-  // Definir associações
-  Function.associate = (models) => {
-    // Função pertence a uma empresa
-    Function.belongsTo(models.Company, {
-      foreignKey: 'companyId',
-      as: 'company',
-      onDelete: 'CASCADE'
-    });
-
-    // Função tem muitos colaboradores
-    Function.hasMany(models.Employee, {
-      foreignKey: 'functionId',
-      as: 'employees',
-      onDelete: 'SET NULL'
-    });
-
-    // Relacionamento N:N com Equipment através de FunctionEquipment
-    Function.belongsToMany(models.Equipment, {
-      through: 'FunctionEquipment',
-      foreignKey: 'functionId',
-      otherKey: 'equipmentId',
-      as: 'equipments'
-    });
-
-    // Acesso direto à tabela de relacionamento
-    Function.hasMany(models.FunctionEquipment, {
-      foreignKey: 'functionId',
-      as: 'functionEquipments'
-    });
-  };
+  // Associações são definidas no index.js para evitar duplicação
 
   // Métodos de instância
   Function.prototype.toSafeJSON = function() {

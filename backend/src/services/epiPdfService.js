@@ -51,6 +51,7 @@ class EPIPdfService {
 
   /**
    * Gera o HTML da ficha de EPI preservando 100% do layout original
+   * IMPORTANTE: Este HTML deve ser IDÊNTICO ao componente EPIFormTemplate.jsx
    */
   generateEPIFormHTML(formData) {
     const { employee, unit, company, deliveries } = formData;
@@ -74,11 +75,13 @@ class EPIPdfService {
         .a4-container {
           width: 210mm;
           min-height: 297mm;
-          padding: 20mm;
+          padding: 2rem;
           margin: 0 auto;
           background-color: white;
           box-shadow: none;
           page-break-inside: avoid;
+          font-family: Arial, sans-serif;
+          max-width: none;
         }
         
         .text-center { text-align: center; }
@@ -237,7 +240,7 @@ class EPIPdfService {
                 </div>
                 <div>
                   <p class="text-sm font-semibold text-gray-700">FUNÇÃO:</p>
-                  <p class="text-base capitalize">${employee.funcao || 'Não informado'}</p>
+                  <p class="text-base capitalize">${employee.function?.name || employee.funcao || 'Não informado'}</p>
                 </div>
                 <div>
                   <p class="text-sm font-semibold text-gray-700">ADMISSÃO:</p>
@@ -256,20 +259,14 @@ class EPIPdfService {
             </div>
           </div>
 
-          <!-- ASSINATURAS -->
-          <div class="mt-8">
-            <div class="grid grid-cols-2 gap-6">
-              <div class="text-center">
-                <div class="border-b border-gray-300 h-16 mb-2"></div>
-                <p class="text-sm font-semibold">ASSINATURA DO COLABORADOR</p>
-                <p class="text-xs text-gray-600">Data: ___/___/______</p>
-              </div>
-              <div class="text-center">
-                <div class="border-b border-gray-300 h-16 mb-2"></div>
-                <p class="text-sm font-semibold">TÉCNICO DE SEGURANÇA</p>
-                <p class="text-xs text-gray-600">Data: ___/___/______</p>
-              </div>
-            </div>
+          <!-- INFORMAÇÕES DO PROCESSO DIGITAL -->
+          <div class="mt-6 bg-blue-50 border border-blue-200 p-4 rounded-lg">
+            <h4 class="text-sm font-bold text-blue-800 mb-2">PROCESSO DE CONFIRMAÇÃO DIGITAL</h4>
+            <p class="text-xs text-blue-700">
+              ✓ Todas as entregas e devoluções são confirmadas digitalmente através de link enviado por e-mail<br/>
+              ✓ Cada confirmação gera um código único de rastreabilidade<br/>
+              ✓ O sistema registra automaticamente data, hora e IP da confirmação
+            </p>
           </div>
 
           <!-- RODAPÉ -->
@@ -287,76 +284,96 @@ class EPIPdfService {
   }
 
   /**
-   * Gera o HTML das entregas de EPI
+   * Gera o HTML das entregas de EPI em formato de tabela otimizada
    */
   generateDeliveriesHTML(deliveries) {
     if (!deliveries || deliveries.length === 0) {
       return `
-        <div class="bg-gray-50 p-8 rounded-lg text-center">
-          <p class="text-gray-500">Nenhum histórico de EPI encontrado.</p>
+        <div class="bg-gray-50 p-6 rounded-lg text-center">
+          <p class="text-gray-500 text-sm">Nenhum histórico de EPI encontrado.</p>
         </div>
       `;
     }
 
-    return deliveries.map(delivery => `
-      <div class="bg-white border border-gray-200 p-4 rounded-lg shadow-sm">
-        <div class="space-y-3">
-          <!-- Header com C.A. e Descrição -->
-          <div class="border-b pb-2">
-            <h4 class="font-semibold text-gray-800 text-sm">
-              ${delivery.description || 'EPI não informado'}
-            </h4>
-            <p class="text-xs text-gray-500 font-mono">
-              C.A.: ${delivery.equipmentCA || '-'}
-            </p>
-          </div>
+    // Função auxiliar para formatar datas
+    const formatDate = (dateString) => {
+      if (!dateString || dateString === '-' || dateString === null || dateString === undefined) {
+        return '-';
+      }
 
-          <!-- Informações da entrega -->
-          <div class="grid grid-cols-3 gap-4">
-            <div>
-              <p class="text-xs font-semibold text-gray-700">TIPO DE PROTEÇÃO:</p>
-              <p class="text-sm">${delivery.protectionType || '-'}</p>
-            </div>
-            <div>
-              <p class="text-xs font-semibold text-gray-700">QUANTIDADE:</p>
-              <p class="text-sm">${delivery.quantity || '-'}</p>
-            </div>
-            <div>
-              <p class="text-xs font-semibold text-gray-700">DATA ENTREGA:</p>
-              <p class="text-sm">${delivery.deliveryDate ? new Date(delivery.deliveryDate).toLocaleDateString('pt-BR') : '-'}</p>
-            </div>
-          </div>
+      try {
+        // Se já está no formato DD/MM/YYYY, retorna como está
+        if (typeof dateString === 'string' && dateString.match(/^\d{2}\/\d{2}\/\d{4}$/)) {
+          return dateString;
+        }
 
-          <div class="grid grid-cols-3 gap-4">
-            <div>
-              <p class="text-xs font-semibold text-gray-700">DATA DEVOLUÇÃO:</p>
-              <p class="text-sm">${delivery.returnDate ? new Date(delivery.returnDate).toLocaleDateString('pt-BR') : 'Em uso'}</p>
-            </div>
-            <div>
-              <p class="text-xs font-semibold text-gray-700">VALIDADE:</p>
-              <p class="text-sm">${delivery.expirationDate ? new Date(delivery.expirationDate).toLocaleDateString('pt-BR') : '-'}</p>
-            </div>
-            <div>
-              <p class="text-xs font-semibold text-gray-700">PRÓXIMA REPOSIÇÃO:</p>
-              <p class="text-sm">${delivery.nextReplacement ? new Date(delivery.nextReplacement).toLocaleDateString('pt-BR') : '-'}</p>
-            </div>
-          </div>
+        const date = new Date(dateString);
+        if (isNaN(date.getTime())) return '-';
 
-          <!-- Status da confirmação -->
-          <div class="mt-3">
-            ${delivery.employeeConfirmation === 'confirmed' ? `
-              <div class="text-center bg-green-50 p-2 rounded">
-                <span class="text-sm text-green-600">✅ Confirmado digitalmente</span>
-              </div>
-            ` : `
-              <div class="text-center bg-orange-50 p-2 rounded">
-                <span class="text-sm text-orange-600">⏳ Aguardando confirmação</span>
-              </div>
-            `}
-          </div>
-        </div>
-      </div>
-    `).join('');
+        return date.toLocaleDateString('pt-BR');
+      } catch (error) {
+        return '-';
+      }
+    };
+
+    // Função auxiliar para renderizar confirmação
+    const renderConfirmation = (delivery) => {
+      if (delivery.signature) {
+        if (delivery.signature.startsWith('CONF-')) {
+          return `
+            <span class="text-xs font-mono text-green-700 bg-green-50 px-2 py-1 rounded">
+              ${delivery.signature}
+            </span>
+            <div class="text-xs text-gray-500 mt-1">Confirmado Digitalmente</div>
+          `;
+        } else {
+          return `
+            <span class="text-xs text-blue-700 bg-blue-50 px-2 py-1 rounded">
+              Assinatura Registrada
+            </span>
+          `;
+        }
+      } else {
+        return `
+          <span class="text-xs text-orange-700 bg-orange-50 px-2 py-1 rounded">
+            Aguardando Confirmação
+          </span>
+        `;
+      }
+    };
+
+    return `
+      <table style="width: 100%; border-collapse: collapse; font-size: 0.75rem;">
+        <thead>
+          <tr style="background-color: #f3f4f6;">
+            <th style="border: 1px solid #d1d5db; padding: 0.5rem; text-align: left; font-weight: 600;">Descrição do EPI</th>
+            <th style="border: 1px solid #d1d5db; padding: 0.5rem; text-align: center; font-weight: 600;">C.A.</th>
+            <th style="border: 1px solid #d1d5db; padding: 0.5rem; text-align: left; font-weight: 600;">Tipo de Proteção</th>
+            <th style="border: 1px solid #d1d5db; padding: 0.5rem; text-align: center; font-weight: 600;">Qtd</th>
+            <th style="border: 1px solid #d1d5db; padding: 0.5rem; text-align: center; font-weight: 600;">Data Entrega</th>
+            <th style="border: 1px solid #d1d5db; padding: 0.5rem; text-align: center; font-weight: 600;">Data Devolução</th>
+            <th style="border: 1px solid #d1d5db; padding: 0.5rem; text-align: center; font-weight: 600;">Validade</th>
+            <th style="border: 1px solid #d1d5db; padding: 0.5rem; text-align: center; font-weight: 600;">Próxima Reposição</th>
+            <th style="border: 1px solid #d1d5db; padding: 0.5rem; text-align: center; font-weight: 600;">Confirmação de Recebimento</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${deliveries.map(delivery => `
+            <tr>
+              <td style="border: 1px solid #d1d5db; padding: 0.5rem;">${delivery.description || 'EPI não informado'}</td>
+              <td style="border: 1px solid #d1d5db; padding: 0.5rem; text-align: center; font-family: monospace;">${delivery.equipmentCA || '-'}</td>
+              <td style="border: 1px solid #d1d5db; padding: 0.5rem;">${delivery.protectionType || 'Não especificado'}</td>
+              <td style="border: 1px solid #d1d5db; padding: 0.5rem; text-align: center;">${delivery.quantity || '-'}</td>
+              <td style="border: 1px solid #d1d5db; padding: 0.5rem; text-align: center;">${formatDate(delivery.deliveryDate)}</td>
+              <td style="border: 1px solid #d1d5db; padding: 0.5rem; text-align: center;">${formatDate(delivery.returnDate)}</td>
+              <td style="border: 1px solid #d1d5db; padding: 0.5rem; text-align: center;">${formatDate(delivery.expiryDate)}</td>
+              <td style="border: 1px solid #d1d5db; padding: 0.5rem; text-align: center;">${formatDate(delivery.nextReplacement)}</td>
+              <td style="border: 1px solid #d1d5db; padding: 0.5rem; text-align: center;">${renderConfirmation(delivery)}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
   }
 
   /**

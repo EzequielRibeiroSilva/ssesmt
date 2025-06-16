@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useUnit } from "@/context/UnitContext";
 import api from "@/services/api";
 
@@ -48,11 +48,20 @@ const AddCollaboratorForm = ({
     });
   };
 
-  // Carregar funções disponíveis
-  const loadFunctions = async () => {
+  // Carregar funções disponíveis (filtradas por setor se selecionado)
+  const loadFunctions = async (sectorId = null) => {
     try {
       setLoadingFunctions(true);
-      const response = await api.get('/functions');
+      let response;
+
+      if (sectorId && sectorId !== 'none') {
+        // Carregar funções do setor específico
+        response = await api.get(`/functions/by-sector/${sectorId}`);
+      } else {
+        // Carregar todas as funções
+        response = await api.get('/functions');
+      }
+
       setFunctions(response.data.data || []);
     } catch (error) {
       console.error('Erro ao carregar funções:', error);
@@ -84,11 +93,28 @@ const AddCollaboratorForm = ({
     }
   }, [isOpen]);
 
+  // Recarregar funções quando o setor mudar
+  useEffect(() => {
+    if (isOpen && formData.sectorId) {
+      loadFunctions(formData.sectorId);
+      // Limpar função selecionada quando mudar de setor
+      if (formData.functionId && formData.functionId !== 'none') {
+        setFormData(prev => ({
+          ...prev,
+          functionId: 'none'
+        }));
+      }
+    }
+  }, [formData.sectorId, isOpen]);
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[425px]" aria-describedby="add-collaborator-description">
         <DialogHeader>
           <DialogTitle>Adicionar Colaborador</DialogTitle>
+          <DialogDescription id="add-collaborator-description">
+            Preencha as informações para cadastrar um novo colaborador no sistema.
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={onSave} className="space-y-4">
           <div className="space-y-2">
@@ -183,21 +209,6 @@ const AddCollaboratorForm = ({
                 </SelectContent>
               </Select>
             )}
-
-            {/* Campo de texto como fallback para compatibilidade */}
-            <div className="space-y-2">
-              <Label htmlFor="setor" className="text-xs text-muted-foreground">
-                Ou digite manualmente (compatibilidade)
-              </Label>
-              <Input
-                id="setor"
-                name="setor"
-                value={formData.setor}
-                onChange={handleInputChange}
-                placeholder="Digite o setor manualmente"
-                className="text-sm"
-              />
-            </div>
           </div>
 
           <div className="space-y-2">
@@ -211,9 +222,16 @@ const AddCollaboratorForm = ({
               <Select
                 value={formData.functionId || "none"}
                 onValueChange={(value) => handleSelectChange("functionId", value)}
+                disabled={!formData.sectorId || formData.sectorId === 'none'}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Selecione a função" />
+                  <SelectValue placeholder={
+                    !formData.sectorId || formData.sectorId === 'none'
+                      ? "Selecione um setor primeiro"
+                      : functions.length === 0
+                        ? "Nenhuma função encontrada para este setor"
+                        : "Selecione a função"
+                  } />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">Sem função específica</SelectItem>
@@ -229,6 +247,16 @@ const AddCollaboratorForm = ({
                   ))}
                 </SelectContent>
               </Select>
+            )}
+            {(!formData.sectorId || formData.sectorId === 'none') && (
+              <p className="text-xs text-muted-foreground">
+                💡 Selecione um setor para ver apenas as funções relacionadas
+              </p>
+            )}
+            {formData.sectorId && formData.sectorId !== 'none' && functions.length === 0 && !loadingFunctions && (
+              <p className="text-xs text-yellow-600">
+                ⚠️ Este setor não possui funções cadastradas
+              </p>
             )}
           </div>
 

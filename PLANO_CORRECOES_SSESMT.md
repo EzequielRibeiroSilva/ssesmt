@@ -210,9 +210,7 @@ const corsOptions = {
       ? (process.env.CORS_ORIGIN || '').split(',').filter(Boolean)
       : [
           'http://localhost:5173',
-          'http://localhost:5174',
-          'http://127.0.0.1:5173',
-          'http://127.0.0.1:5174'
+          'http://127.0.0.1:5173'
         ];
 
     if (allowedOrigins.indexOf(origin) !== -1) {

@@ -17,9 +17,11 @@ import { Button } from "@/components/ui/button";
 import RegisterEpiDeliveryForm from "../components/RegisterEpiDeliveryForm";
 import EditCollaboratorForm from "../components/EditCollaboratorForm";
 import CollaboratorHistoryTable from "../components/CollaboratorHistoryTable";
+import EPIFormTemplate from "../components/EPIFormTemplate";
+import EPIFormPreview from "../components/EPIFormPreview";
 
 // Icons
-import { FileText, Edit, Download, Plus } from "lucide-react";
+import { FileText, Edit, Download, Plus, Eye } from "lucide-react";
 
 
 const EmployeesEpiHistory = () => {
@@ -69,6 +71,7 @@ const EmployeesEpiHistory = () => {
         matricula: editFormData.matricula,
         status: editFormData.status,
         setor: editFormData.setor,
+        sectorId: editFormData.sectorId,
         functionId: editFormData.functionId,
         email: editFormData.email,
         admissao: editFormData.admissao,
@@ -94,6 +97,7 @@ const EmployeesEpiHistory = () => {
 
   // Estado específico para geração de PDF
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
 
   // Função para gerar PDF via backend (funciona em todos os dispositivos)
   const generateEPIFormPDF = async () => {
@@ -101,17 +105,32 @@ const EmployeesEpiHistory = () => {
       setIsGeneratingPDF(true);
       console.log(`📄 Gerando PDF da ficha de EPI para funcionário: ${id}`);
 
-      // Fazer requisição para o endpoint backend
-      const response = await api.get(`/epis/delivery/employee/${id}/generate-pdf`, {
+      // Fazer requisição para o endpoint backend (usando PDFKit que é mais confiável)
+      const response = await api.get(`/epis/delivery/employee/${id}/generate-pdf-simple`, {
         responseType: 'blob', // Importante para receber o PDF como blob
+        timeout: 30000, // 30 segundos de timeout
       });
 
       // Verificar se a resposta é válida
       console.log('📊 Resposta recebida:', {
         size: response.data.size || response.data.length,
         type: response.headers['content-type'],
-        status: response.status
+        status: response.status,
+        headers: response.headers
       });
+
+      // Verificar se realmente recebemos um PDF
+      const contentType = response.headers['content-type'];
+      if (!contentType || !contentType.includes('application/pdf')) {
+        console.error('❌ Resposta não é um PDF válido:', contentType);
+        throw new Error('Resposta do servidor não é um PDF válido');
+      }
+
+      // Verificar se os dados não estão vazios
+      if (!response.data || response.data.size === 0) {
+        console.error('❌ Dados do PDF estão vazios');
+        throw new Error('PDF recebido está vazio');
+      }
 
       // Criar blob com tipo específico
       const blob = new Blob([response.data], {
@@ -125,7 +144,7 @@ const EmployeesEpiHistory = () => {
 
       // Verificar se o blob não está vazio
       if (blob.size === 0) {
-        throw new Error('PDF recebido está vazio');
+        throw new Error('PDF processado está vazio');
       }
 
       // Método alternativo para download
@@ -157,10 +176,22 @@ const EmployeesEpiHistory = () => {
     } catch (error) {
       console.error('❌ Erro ao gerar PDF da ficha de EPI:', error);
 
+      // Log mais detalhado do erro
+      if (error.response) {
+        console.error('❌ Detalhes da resposta de erro:', {
+          status: error.response.status,
+          statusText: error.response.statusText,
+          headers: error.response.headers,
+          data: error.response.data
+        });
+      }
+
       if (error.response?.status === 404) {
         toast.error('Funcionário não encontrado.');
       } else if (error.response?.status === 403) {
         toast.error('Você não tem permissão para gerar esta ficha.');
+      } else if (error.response?.status === 500) {
+        toast.error('Erro interno do servidor ao gerar PDF.');
       } else {
         toast.error('Erro ao gerar ficha de EPI. Tente novamente.');
       }
@@ -415,12 +446,21 @@ const EmployeesEpiHistory = () => {
 
             <Button
               variant="outline"
+              onClick={() => setShowPreview(true)}
+              className="w-full lg:w-auto flex items-center justify-center space-x-2"
+            >
+              <Eye className="h-4 w-4" />
+              <span>Preview da Ficha</span>
+            </Button>
+
+            <Button
+              variant="outline"
               onClick={generateEPIFormPDF}
               disabled={isGeneratingPDF}
               className="w-full lg:w-auto flex items-center justify-center space-x-2"
             >
               <Download className="h-4 w-4" />
-              <span>{isGeneratingPDF ? 'Gerando...' : 'Gerar Ficha'}</span>
+              <span>{isGeneratingPDF ? 'Gerando...' : 'Gerar PDF'}</span>
             </Button>
 
             <Button
@@ -441,384 +481,13 @@ const EmployeesEpiHistory = () => {
 
             {/* Área para ser impressa - Centralizada */}
             <section id="conteudo" className="pb-6">
-              <div className="a4-container bg-white w-full" style={{ minHeight: '100vh', padding: '2rem', fontFamily: 'Arial, sans-serif', boxShadow: '0 0 10px rgba(0,0,0,0.1)' }}>
-
-              {/* CABEÇALHO PRINCIPAL */}
-              <div className="text-center mb-6">
-                <h1 className="text-xl font-bold  mb-2">
-                  FICHA DE ENTREGA DE E.P.I. - EQUIPAMENTO DE PROTEÇÃO INDIVIDUAL 
-                </h1>
-                <p className="text-base text-gray-600">
-                  SETOR SEGURNAÇA DO TRABALHO TERMO DE COMPROMISSO DE ENTREGA DE E.P.I. 
-                </p>
-              </div>
-
-              {/* INFORMAÇÕES DA UNIDADE */}
-              <div className="border border-gray-300 mb-6">
-                <h3 className="bg-gray-200 p-3 text-lg font-semibold text-gray-800 border-b border-gray-300 text-center">
-                  {selectedUnit?.name || "Nome da Unidade"}
-                </h3>
-                <div className="p-4 space-y-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <span className="font-medium text-gray-700">CNPJ: </span>
-                      <span className="text-gray-900 text-sm">{selectedUnit?.cnpj || "00.000.000/0000-00"}</span>
-                    </div>
-                    <div>
-                      <span className="font-medium text-gray-700">Tipo: </span>
-                      <span className="text-gray-900 text-sm">{selectedUnit?.isMainUnit ? "Matriz" : "Filial"}</span>
-                    </div>
-                  </div>
-                  {(selectedUnit?.address || selectedUnit?.phone) && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {selectedUnit?.address && (
-                        <div>
-                          <span className="font-medium text-gray-700">Endereço: </span>
-                          <span className="text-gray-900 text-sm">{selectedUnit.address}</span>
-                        </div>
-                      )}
-                      {selectedUnit?.phone && (
-                        <div>
-                          <span className="font-medium text-gray-700">Telefone: </span>
-                          <span className="text-gray-900 text-sm">{selectedUnit.phone}</span>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                  {selectedUnit?.email && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <span className="font-medium text-gray-700">Email: </span>
-                        <span className="text-gray-900 text-sm">{selectedUnit.email}</span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* DADOS DO FUNCIONÁRIO */}
-              <div className="border border-gray-300 mb-6">
-                <h3 className="bg-gray-200 p-3 text-lg font-semibold text-gray-800 border-b border-gray-300">
-                  DADOS DO COLABORADOR
-                </h3>
-                <div className="p-4 space-y-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <span className="font-medium text-gray-700">Nome: </span>
-                      <span className="text-gray-900 text-sm">{employee.name}</span>
-                    </div>
-                    <div>
-                      <span className="font-medium text-gray-700">Matrícula: </span>
-                      <span className="text-gray-900 text-sm font-mono">{employee.matricula}</span>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <span className="font-medium text-gray-700">Setor: </span>
-                      <span className="text-gray-900 text-sm">{employee.setor}</span>
-                    </div>
-                    <div>
-                      <span className="font-medium text-gray-700">Status: </span>
-                      <span className="text-gray-900 text-sm">{employee.status}</span>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <span className="font-medium text-gray-700">Função: </span>
-                      {employee.function ? (
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                          <span className="text-gray-900 font-medium text-sm">{employee.function.name}</span>
-                          {employee.function.riskLevel && (
-                            <span className={`px-2 py-1 rounded-full text-xs font-medium w-fit ${
-                              employee.function.riskLevel === 'alto' ? 'bg-red-100 text-red-700' :
-                              employee.function.riskLevel === 'médio' ? 'bg-yellow-100 text-yellow-700' :
-                              'bg-green-100 text-green-700'
-                            }`}>
-                              {employee.function.riskLevel}
-                            </span>
-                          )}
-                        </div>
-                      ) : (
-                        <span className="text-gray-500 italic text-sm">
-                          {employee.funcao || 'Sem função definida'}
-                        </span>
-                      )}
-                    </div>
-                    <div>
-                      <span className="font-medium text-gray-700">Data de Admissão: </span>
-                      <span className="text-gray-900 text-sm font-mono">
-                        {employee.admissao ? new Date(employee.admissao).toLocaleDateString('pt-BR') : '-'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-
-
-              {/* HISTÓRICO DE EPIs - Desktop Table */}
-              <div className="border border-gray-300 mb-6 hidden lg:block">
-                <h3 className="bg-gray-200 p-3 text-lg font-semibold text-gray-800 border-b border-gray-300">
-                  HISTÓRICO DE EPIs
-                </h3>
-                <div className="overflow-x-auto">
-                  <table className="w-full border-collapse text-sm">
-                    <thead>
-                      <tr className="bg-gray-100">
-                        <th className="border border-gray-300 px-3 py-2 text-center font-medium text-gray-700">C.A.</th>
-                        <th className="border border-gray-300 px-3 py-2 text-left font-medium text-gray-700">Descrição do EPI</th>
-                        <th className="border border-gray-300 px-3 py-2 text-left font-medium text-gray-700">Tipo de Proteção</th>
-                        <th className="border border-gray-300 px-3 py-2 text-center font-medium text-gray-700">Qtd</th>
-                        <th className="border border-gray-300 px-3 py-2 text-center font-medium text-gray-700">Data Entrega</th>
-                        <th className="border border-gray-300 px-3 py-2 text-center font-medium text-gray-700">Data Devolução</th>
-                        <th className="border border-gray-300 px-3 py-2 text-center font-medium text-gray-700 hide-on-print">Próxima Reposição</th>
-                        <th className="border border-gray-300 px-3 py-2 text-center font-medium text-gray-700">Assinatura do Colaborador</th>
-                      </tr>
-                    </thead>
-                  <tbody>
-                    {getCombinedHistoryForTable().length > 0 ? (
-                      getCombinedHistoryForTable().map((item, index) => {
-                        if (item.type === 'event') {
-                          // Renderizar linha de evento
-                          const event = item.data;
-                          const eventTypeLabels = {
-                            function_change: 'Mudança de Função',
-                            sector_change: 'Mudança de Setor',
-                            status_change: 'Mudança de Status',
-                            unit_transfer: 'Transferência de Unidade'
-                          };
-
-                          return (
-                            <tr key={`event-${event.id}-${index}`} className="bg-blue-50 border-l-4 border-l-blue-500">
-                              <td colSpan="8" className="border border-gray-300 px-3 py-3">
-                                <div className="flex items-center justify-between">
-                                  <div>
-                                    <div className="font-semibold text-blue-700 text-sm">
-                                      📋 {eventTypeLabels[event.eventType] || 'Evento'}
-                                    </div>
-                                    <div className="text-sm text-gray-600 mt-1">
-                                      <strong>De:</strong> {event.previousValue} → <strong>Para:</strong> {event.newValue}
-                                    </div>
-                                    <div className="text-sm text-gray-600">
-                                      <strong>Motivo:</strong> {event.reason}
-                                    </div>
-                                  </div>
-                                  <div className="text-xs text-gray-500">
-                                    {new Date(event.eventDate).toLocaleDateString('pt-BR')} às {new Date(event.eventDate).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
-                                  </div>
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        } else {
-                          // Renderizar linha de EPI
-                          const delivery = item.data;
-                          return (
-                            <tr key={`delivery-${delivery.id}-${index}`} className="hover:bg-gray-50">
-                              {/* 1. C.A. */}
-                              <td className="border border-gray-300 px-3 py-2 text-center">
-                                {delivery.equipmentCA || '-'}
-                              </td>
-
-                              {/* 2. Descrição do EPI */}
-                              <td className="border border-gray-300 px-3 py-2">
-                                {delivery.description || '-'}
-                              </td>
-
-                              {/* 3. Tipo de Proteção */}
-                              <td className="border border-gray-300 px-3 py-2">
-                                {delivery.protectionType || 'Não especificado'}
-                              </td>
-
-                              {/* 4. Qtd */}
-                              <td className="border border-gray-300 px-3 py-2 text-center">
-                                {delivery.quantity || '-'}
-                              </td>
-
-                              {/* 5. Data Entrega */}
-                              <td className="border border-gray-300 px-3 py-2 text-center">
-                                {delivery.deliveryType === "entrega" ? delivery.deliveryDate : '-'}
-                              </td>
-
-                              {/* 6. Data Devolução */}
-                              <td className="border border-gray-300 px-3 py-2 text-center">
-                                {delivery.deliveryType === "devolucao" ? delivery.deliveryDate : (delivery.returnDate || '-')}
-                              </td>
-
-                              {/* 7. Próxima Reposição */}
-                              <td className="border border-gray-300 px-3 py-2 text-center hide-on-print">
-                                {delivery.nextReplacement || '-'}
-                              </td>
-
-                              {/* 8. Assinatura do Colaborador */}
-                              <td className="border border-gray-300 px-3 py-2 text-center">
-                                {delivery.signature ? (
-                                  delivery.signature.startsWith('CONF-') ? (
-                                    <div className="text-center">
-                                      <div className="flex items-center justify-center space-x-1 text-green-600">
-                                        <span className="text-sm font-mono">{delivery.signature}</span>
-                                      </div>
-                                      <div className="text-xs text-gray-500 mt-1">Confirmação Digital</div>
-                                    </div>
-                                  ) : (
-                                    <img
-                                      src={delivery.signature}
-                                      alt="Assinatura do Colaborador"
-                                      className="h-16 w-auto object-contain mx-auto"
-                                      style={{
-                                        transform: 'rotate(deg)',
-                                        transformOrigin: 'center center',
-                                        display: 'block'
-                                      }}
-                                    />
-                                  )
-                                ) : (
-                                  <div className="text-center text-orange-600">
-                                    <span className="text-sm">Aguardando confirmação</span>
-                                  </div>
-                                )}
-                              </td>
-                            </tr>
-                          );
-                        }
-                      })
-                    ) : (
-                      <tr>
-                        <td colSpan="8" className="border border-gray-300 px-3 py-4 text-center text-gray-500">
-                          Nenhum histórico encontrado.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                  </table>
-                </div>
-              </div>
-
-              {/* HISTÓRICO DE EPIs - Mobile Cards */}
-              <div className="lg:hidden mb-6">
-                <h3 className="text-lg font-semibold text-gray-800 mb-4 p-3 bg-gray-200 rounded-t-lg">
-                  HISTÓRICO DE EPIs
-                </h3>
-                <div className="space-y-3">
-                  {getCombinedHistoryForTable().length > 0 ? (
-                    getCombinedHistoryForTable().map((item, index) => {
-                      if (item.type === 'event') {
-                        // Card de Evento
-                        const event = item.data;
-                        const eventTypeLabels = {
-                          function_change: 'Mudança de Função',
-                          sector_change: 'Mudança de Setor',
-                          status_change: 'Mudança de Status',
-                          unit_transfer: 'Transferência de Unidade'
-                        };
-
-                        return (
-                          <div key={`event-${event.id}-${index}`} className="bg-blue-50 border-l-4 border-l-blue-500 p-4 rounded-lg shadow-sm">
-                            <div className="space-y-2">
-                              <div className="flex items-center justify-between">
-                                <h4 className="font-semibold text-blue-700 text-sm">
-                                  📋 {eventTypeLabels[event.eventType] || 'Evento'}
-                                </h4>
-                                <span className="text-xs text-gray-500">
-                                  {new Date(event.eventDate).toLocaleDateString('pt-BR')}
-                                </span>
-                              </div>
-                              <div className="text-sm text-gray-600">
-                                <p><strong>De:</strong> {event.previousValue}</p>
-                                <p><strong>Para:</strong> {event.newValue}</p>
-                                <p><strong>Motivo:</strong> {event.reason}</p>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      } else {
-                        // Card de EPI
-                        const delivery = item.data;
-                        return (
-                          <div key={`delivery-${delivery.id}-${index}`} className="bg-white border border-gray-200 p-4 rounded-lg shadow-sm">
-                            <div className="space-y-3">
-                              {/* Header com C.A. e Descrição */}
-                              <div className="border-b pb-2">
-                                <h4 className="font-semibold text-gray-800 text-sm">
-                                  {delivery.description || 'EPI não informado'}
-                                </h4>
-                                <p className="text-xs text-gray-500 font-mono">
-                                  C.A.: {delivery.equipmentCA || '-'}
-                                </p>
-                              </div>
-
-                              {/* Detalhes em Grid */}
-                              <div className="grid grid-cols-2 gap-3 text-sm">
-                                <div>
-                                  <p className="text-gray-500 text-xs uppercase tracking-wide">Tipo de Proteção</p>
-                                  <p className="font-medium">{delivery.protectionType || 'Não especificado'}</p>
-                                </div>
-                                <div>
-                                  <p className="text-gray-500 text-xs uppercase tracking-wide">Quantidade</p>
-                                  <p className="font-medium">{delivery.quantity || '-'}</p>
-                                </div>
-                                <div>
-                                  <p className="text-gray-500 text-xs uppercase tracking-wide">Data Entrega</p>
-                                  <p className="font-medium font-mono">
-                                    {delivery.deliveryType === "entrega" ? delivery.deliveryDate : '-'}
-                                  </p>
-                                </div>
-                                <div>
-                                  <p className="text-gray-500 text-xs uppercase tracking-wide">Data Devolução</p>
-                                  <p className="font-medium font-mono">
-                                    {delivery.deliveryType === "devolucao" ? delivery.deliveryDate : (delivery.returnDate || '-')}
-                                  </p>
-                                </div>
-                              </div>
-
-                              {/* Próxima Reposição */}
-                              <div>
-                                <p className="text-gray-500 text-xs uppercase tracking-wide">Próxima Reposição</p>
-                                <p className="font-medium font-mono">{delivery.nextReplacement || '-'}</p>
-                              </div>
-
-                              {/* Assinatura */}
-                              <div className="pt-3 border-t">
-                                <p className="text-gray-500 text-xs uppercase tracking-wide mb-2">Assinatura do Colaborador</p>
-                                {delivery.signature ? (
-                                  delivery.signature.startsWith('CONF-') ? (
-                                    <div className="text-center bg-green-50 p-2 rounded">
-                                      <div className="flex items-center justify-center space-x-1 text-green-600">
-                                        <span className="text-sm font-mono">{delivery.signature}</span>
-                                      </div>
-                                      <div className="text-xs text-gray-500 mt-1">Confirmação Digital</div>
-                                    </div>
-                                  ) : (
-                                    <div className="text-center bg-gray-50 p-2 rounded">
-                                      <img
-                                        src={delivery.signature}
-                                        alt="Assinatura do Colaborador"
-                                        className="h-16 w-auto object-contain mx-auto"
-                                      />
-                                    </div>
-                                  )
-                                ) : (
-                                  <div className="text-center bg-orange-50 p-2 rounded">
-                                    <span className="text-sm text-orange-600">Aguardando confirmação</span>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      }
-                    })
-                  ) : (
-                    <div className="bg-gray-50 p-8 rounded-lg text-center">
-                      <p className="text-gray-500">Nenhum histórico encontrado.</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Cards de estatísticas removidos daqui - movidos para fora da área de impressão */}
-
-              </div>
+              <EPIFormTemplate
+                employee={employee}
+                unit={employee?.unit}
+                company={employee?.Company}
+                deliveries={deliveryHistory}
+                isForPDF={false}
+              />
             </section>
           </div>
         </div>
@@ -854,6 +523,21 @@ const EmployeesEpiHistory = () => {
     onClose={handleCloseHistoryModal} // Função para fechar o modal
   />
 )}
+
+      {/* Modal de Preview da Ficha */}
+      <EPIFormPreview
+        open={showPreview}
+        onOpenChange={setShowPreview}
+        employee={employee}
+        unit={employee?.unit}
+        company={employee?.Company}
+        deliveries={deliveryHistory}
+        onGeneratePDF={() => {
+          setShowPreview(false);
+          generateEPIFormPDF();
+        }}
+        isGeneratingPDF={isGeneratingPDF}
+      />
 
     </div>
   );

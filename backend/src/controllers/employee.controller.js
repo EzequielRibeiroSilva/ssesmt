@@ -205,11 +205,24 @@ exports.createEmployee = async (req, res, next) => {
       }
     }
 
+    // Se sectorId foi fornecido, buscar o nome do setor para preencher o campo setor
+    let finalSetor = setor;
+    if (sectorId && sectorId !== 'none') {
+      try {
+        const sector = await sequelize.models.Sector.findByPk(sectorId);
+        if (sector) {
+          finalSetor = sector.name;
+        }
+      } catch (error) {
+        console.warn('Erro ao buscar setor:', error);
+      }
+    }
+
     // Create new employee
     const newEmployee = await Employee.create({
       name,
       matricula,
-      setor,
+      setor: finalSetor || '', // Usar nome do setor ou string vazia
       funcao: funcao || '', // Permitir string vazia para compatibilidade
       admissao,
       status: status || 'ativo',
@@ -218,7 +231,7 @@ exports.createEmployee = async (req, res, next) => {
       CompanyId: company.id,
       UnitId: validatedUnitId,
       functionId: functionId || null, // Novo campo para função estruturada
-      sectorId: sectorId || null // Novo campo para setor estruturado
+      sectorId: sectorId && sectorId !== 'none' ? sectorId : null // Novo campo para setor estruturado
     });
 
     // Buscar o colaborador criado com informações da unidade, função e setor
@@ -287,16 +300,29 @@ exports.updateEmployee = async (req, res, next) => {
       });
     }
 
+    // Se sectorId foi fornecido, buscar o nome do setor para preencher o campo setor
+    let finalSetor = setor;
+    if (sectorId !== undefined && sectorId && sectorId !== 'none') {
+      try {
+        const sector = await sequelize.models.Sector.findByPk(sectorId);
+        if (sector) {
+          finalSetor = sector.name;
+        }
+      } catch (error) {
+        console.warn('Erro ao buscar setor:', error);
+      }
+    }
+
     // Update employee
     const updateData = {};
     if (name) updateData.name = name;
     if (matricula) updateData.matricula = matricula;
-    if (setor) updateData.setor = setor;
+    if (setor || finalSetor) updateData.setor = finalSetor || setor;
     if (funcao !== undefined) updateData.funcao = funcao; // Permitir string vazia
     if (admissao) updateData.admissao = admissao;
     if (status) updateData.status = status;
     if (functionId !== undefined) updateData.functionId = functionId; // Permitir null
-    if (sectorId !== undefined) updateData.sectorId = sectorId; // Permitir null
+    if (sectorId !== undefined) updateData.sectorId = sectorId && sectorId !== 'none' ? sectorId : null; // Permitir null
     if (email !== undefined) updateData.email = email; // Email pessoal do colaborador
     if (isPcd !== undefined) updateData.isPcd = isPcd; // Campo PCD
 

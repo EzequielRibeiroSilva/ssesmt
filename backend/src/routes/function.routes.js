@@ -15,9 +15,19 @@ router.use(sanitizeInput);
  * @desc Listar todas as funções da empresa
  * @access Private (Common/Admin/Master)
  */
-router.get('/', 
+router.get('/',
   apiLimiter,
   functionController.getAllFunctions
+);
+
+/**
+ * @route GET /api/functions/by-sector/:sectorId
+ * @desc Listar funções de um setor específico
+ * @access Private (Common/Admin/Master)
+ */
+router.get('/by-sector/:sectorId',
+  apiLimiter,
+  functionController.getFunctionsBySector
 );
 
 /**

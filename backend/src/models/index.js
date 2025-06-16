@@ -133,6 +133,10 @@ Sector.belongsTo(Company, { foreignKey: 'companyId', as: 'company' });
 Employee.belongsTo(Sector, { foreignKey: 'sectorId', as: 'sector' });
 Sector.hasMany(Employee, { foreignKey: 'sectorId', as: 'employees' });
 
+// Relacionamento Setor-Função (1:N) - Setor pode ter várias funções
+Function.belongsTo(Sector, { foreignKey: 'sectorId', as: 'sector' });
+Sector.hasMany(Function, { foreignKey: 'sectorId', as: 'functions' });
+
 // Relacionamentos Function-Equipment (N:N)
 Function.belongsToMany(Equipment, {
   through: FunctionEquipment,

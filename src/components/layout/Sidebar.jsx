@@ -193,7 +193,7 @@ const Sidebar = ({ open, setOpen }) => {
         current: location.pathname === '/equipment'
       },
       {
-        name: 'Funções',
+        name: 'Setores & Funções',
         href: '/functions',
         icon: Shield,
         current: location.pathname === '/functions'

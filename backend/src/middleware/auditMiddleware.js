@@ -18,7 +18,19 @@ const auditMiddleware = (action, resourceType) => {
     const originalJson = res.json;
 
     res.send = function(data) {
-      captureAuditLog(req, res, data);
+      // Verificar se é um arquivo binário (PDF, imagem, etc.)
+      const contentType = res.getHeader('content-type') || '';
+      const isBinaryFile = contentType.includes('application/pdf') ||
+                          contentType.includes('image/') ||
+                          contentType.includes('application/octet-stream') ||
+                          Buffer.isBuffer(data);
+
+      if (isBinaryFile) {
+        // Para arquivos binários, registrar log sem processar os dados
+        captureAuditLogForBinaryFile(req, res);
+      } else {
+        captureAuditLog(req, res, data);
+      }
       return originalSend.call(this, data);
     };
 
@@ -30,6 +42,66 @@ const auditMiddleware = (action, resourceType) => {
     next();
   };
 };
+
+/**
+ * Captura e registra o log de auditoria para arquivos binários (PDF, imagens, etc.)
+ */
+async function captureAuditLogForBinaryFile(req, res) {
+  try {
+    // Só registrar se tiver usuário autenticado
+    if (!req.user) return;
+
+    const { action, resourceType, startTime } = req.auditData;
+    const duration = Date.now() - startTime;
+    const success = res.statusCode >= 200 && res.statusCode < 300;
+
+    // Para arquivos binários, criar descrição específica
+    const userEmail = req.user?.email || 'Usuário desconhecido';
+    const contentType = res.getHeader('content-type') || '';
+    const fileName = res.getHeader('content-disposition') || '';
+
+    let description;
+    if (contentType.includes('application/pdf')) {
+      description = `${userEmail} gerou PDF`;
+    } else if (contentType.includes('image/')) {
+      description = `${userEmail} baixou imagem`;
+    } else {
+      description = `${userEmail} baixou arquivo`;
+    }
+
+    // Extrair nome do arquivo se disponível
+    let resourceName = 'arquivo';
+    if (fileName) {
+      const fileNameMatch = fileName.match(/filename="([^"]+)"/);
+      if (fileNameMatch) {
+        resourceName = fileNameMatch[1];
+      }
+    }
+
+    // Registrar log de auditoria
+    await AuditService.log({
+      user: req.user,
+      action,
+      resourceType,
+      resourceId: null,
+      resourceName,
+      description,
+      newValues: {
+        contentType,
+        fileName: resourceName,
+        fileSize: res.getHeader('content-length') || 'unknown'
+      },
+      req,
+      success,
+      errorMessage: success ? null : 'Erro ao gerar arquivo',
+      duration
+    });
+
+  } catch (error) {
+    console.error('Erro no middleware de auditoria para arquivo binário:', error);
+    // Não quebrar a aplicação se a auditoria falhar
+  }
+}
 
 /**
  * Captura e registra o log de auditoria baseado na resposta

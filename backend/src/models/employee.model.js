@@ -83,32 +83,7 @@ module.exports = (sequelize) => {
     timestamps: true
   });
 
-  // Definir associações
-  Employee.associate = (models) => {
-    // Colaborador pertence a uma empresa
-    Employee.belongsTo(models.Company, {
-      foreignKey: 'CompanyId',
-      as: 'company'
-    });
-
-    // Colaborador pertence a uma unidade
-    Employee.belongsTo(models.Unit, {
-      foreignKey: 'UnitId',
-      as: 'unit'
-    });
-
-    // Colaborador pertence a uma função
-    Employee.belongsTo(models.Function, {
-      foreignKey: 'functionId',
-      as: 'function'
-    });
-
-    // Colaborador pertence a um setor
-    Employee.belongsTo(models.Sector, {
-      foreignKey: 'sectorId',
-      as: 'sector'
-    });
-  };
+  // Associações são definidas no index.js para evitar duplicação
 
   return Employee;
 };

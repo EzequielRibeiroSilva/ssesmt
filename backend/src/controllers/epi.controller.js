@@ -1,8 +1,9 @@
-const { Equipment, EquipmentDelivery, Employee, Company, Unit, Alert } = require('../models');
+const { Equipment, EquipmentDelivery, Employee, Company, Unit, Alert, Function } = require('../models');
 
 const AuditService = require('../services/auditService');
 const epiPdfService = require('../services/epiPdfService');
 const simplePdfService = require('../services/simplePdfService');
+const epiFormValidationService = require('../services/epiFormValidationService');
 
 // Get all equipment
 exports.getAllEquipment = async (req, res, next) => {
@@ -496,6 +497,12 @@ exports.downloadEmployeeEPIForm = async (req, res, next) => {
           model: Unit,
           as: 'unit',
           attributes: ['id', 'name', 'cnpj', 'address', 'phone', 'email', 'isMainUnit']
+        },
+        {
+          model: Function,
+          as: 'function',
+          attributes: ['id', 'name', 'riskLevel'],
+          required: false
         }
       ]
     });
@@ -535,7 +542,8 @@ exports.downloadEmployeeEPIForm = async (req, res, next) => {
         name: employee.name,
         matricula: employee.matricula,
         setor: employee.setor,
-        funcao: employee.funcao,
+        funcao: employee.funcao, // Campo antigo para compatibilidade
+        function: employee.function, // Campo novo estruturado
         admissao: employee.admissao,
         status: employee.status
       },
@@ -613,6 +621,12 @@ exports.generateEmployeeEPIFormPDF = async (req, res, next) => {
           model: Unit,
           as: 'unit',
           attributes: ['id', 'name', 'cnpj', 'address', 'phone', 'email', 'isMainUnit']
+        },
+        {
+          model: Function,
+          as: 'function',
+          attributes: ['id', 'name', 'riskLevel'],
+          required: false
         }
       ]
     });
@@ -649,7 +663,8 @@ exports.generateEmployeeEPIFormPDF = async (req, res, next) => {
         name: employee.name,
         matricula: employee.matricula,
         setor: employee.setor,
-        funcao: employee.funcao,
+        funcao: employee.funcao, // Campo antigo para compatibilidade
+        function: employee.function, // Campo novo estruturado
         admissao: employee.admissao,
         status: employee.status
       },
@@ -684,13 +699,34 @@ exports.generateEmployeeEPIFormPDF = async (req, res, next) => {
       }))
     };
 
+    // Validar dados antes da geração
+    console.log('🔍 Validando dados da ficha...');
+    const validationResult = epiFormValidationService.validateAndSanitize(formData);
+
+    console.log('📋 Relatório de validação:');
+    console.log(validationResult.report);
+
+    // Se há erros críticos, não gerar o PDF
+    if (!validationResult.validation.isValid) {
+      console.error('❌ Dados inválidos para geração de PDF');
+      return res.status(400).json({
+        success: false,
+        message: 'Dados insuficientes para gerar a ficha de EPI',
+        errors: validationResult.validation.errors,
+        warnings: validationResult.validation.warnings
+      });
+    }
+
+    // Usar dados sanitizados para geração
+    const sanitizedFormData = validationResult.sanitizedData;
+
     // Initialize PDF service if needed
     if (!epiPdfService.browser) {
       await epiPdfService.init();
     }
 
     // Generate PDF
-    const pdfBuffer = await epiPdfService.generateEPIFormPDF(formData);
+    const pdfBuffer = await epiPdfService.generateEPIFormPDF(sanitizedFormData);
 
     // Debug: salvar PDF temporariamente para verificação
     try {
@@ -746,14 +782,16 @@ exports.generateEmployeeEPIFormPDFSimple = async (req, res, next) => {
     const { employeeId } = req.params;
     console.log(`📄 Gerando PDF simples da ficha de EPI para funcionário: ${employeeId}`);
 
-    // Check if employee exists and belongs to user's company
-    const employee = await Employee.findByPk(employeeId, {
+    // Check if employee exists - incluindo dados da função
+    const employee = await Employee.findOne({
+      where: { id: employeeId },
+      attributes: ['id', 'name', 'matricula', 'setor', 'funcao', 'admissao', 'status', 'CompanyId', 'UnitId', 'functionId'],
       include: [
-        { model: Company },
         {
-          model: Unit,
-          as: 'unit',
-          attributes: ['id', 'name', 'cnpj', 'address', 'phone', 'email', 'isMainUnit']
+          model: Function,
+          as: 'function',
+          attributes: ['id', 'name', 'riskLevel'],
+          required: false
         }
       ]
     });
@@ -776,6 +814,11 @@ exports.generateEmployeeEPIFormPDFSimple = async (req, res, next) => {
       });
     }
 
+    // Buscar informações da unidade separadamente
+    const unit = await Unit.findByPk(employee.UnitId, {
+      attributes: ['id', 'name', 'cnpj', 'address', 'phone', 'email', 'isMainUnit']
+    });
+
     // Get employee deliveries
     const deliveries = await EquipmentDelivery.findAll({
       where: { EmployeeId: employeeId },
@@ -790,17 +833,18 @@ exports.generateEmployeeEPIFormPDFSimple = async (req, res, next) => {
         name: employee.name,
         matricula: employee.matricula,
         setor: employee.setor,
-        funcao: employee.funcao,
+        funcao: employee.funcao, // Campo antigo para compatibilidade
+        function: employee.function, // Campo novo estruturado
         admissao: employee.admissao,
         status: employee.status
       },
       unit: {
-        name: employee.unit?.name || 'Unidade Principal',
-        cnpj: employee.unit?.cnpj || company.cnpj,
-        address: employee.unit?.address || null,
-        phone: employee.unit?.phone || null,
-        email: employee.unit?.email || null,
-        isMainUnit: employee.unit?.isMainUnit || false
+        name: unit?.name || 'Unidade Principal',
+        cnpj: unit?.cnpj || company.cnpj,
+        address: unit?.address || null,
+        phone: unit?.phone || null,
+        email: unit?.email || null,
+        isMainUnit: unit?.isMainUnit || false
       },
       company: {
         name: company.name,
@@ -847,7 +891,7 @@ exports.generateEmployeeEPIFormPDFSimple = async (req, res, next) => {
         employeeId: employee.id,
         employeeName: employee.name,
         deliveriesCount: deliveries.length,
-        unitName: employee.unit?.name,
+        unitName: unit?.name,
         fileName,
         method: 'PDFKit'
       },

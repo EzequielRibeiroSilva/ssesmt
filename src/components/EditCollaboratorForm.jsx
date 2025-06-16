@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import EmployeeChangeConfirmationModal from "./EmployeeChangeConfirmationModal";
 import employeeEventService from "../services/employeeEvent.service";
 import { toast } from "sonner";
@@ -24,15 +24,26 @@ const EditCollaboratorForm = ({
   const [isCreatingEvent, setIsCreatingEvent] = useState(false);
   const [functions, setFunctions] = useState([]);
   const [loadingFunctions, setLoadingFunctions] = useState(false);
+  const [sectors, setSectors] = useState([]);
+  const [loadingSectors, setLoadingSectors] = useState(false);
 
   // Campos críticos que requerem confirmação
-  const criticalFields = ['status', 'setor', 'functionId'];
+  const criticalFields = ['status', 'setor', 'sectorId', 'functionId'];
 
-  // Carregar funções disponíveis
-  const loadFunctions = async () => {
+  // Carregar funções disponíveis (filtradas por setor se selecionado)
+  const loadFunctions = async (sectorId = null) => {
     try {
       setLoadingFunctions(true);
-      const response = await api.get('/functions');
+      let response;
+
+      if (sectorId && sectorId !== 'none') {
+        // Carregar funções do setor específico
+        response = await api.get(`/functions/by-sector/${sectorId}`);
+      } else {
+        // Carregar todas as funções
+        response = await api.get('/functions');
+      }
+
       setFunctions(response.data.data || []);
     } catch (error) {
       console.error('Erro ao carregar funções:', error);
@@ -42,12 +53,41 @@ const EditCollaboratorForm = ({
     }
   };
 
-  // Carregar funções quando o dialog abrir
+  // Carregar setores disponíveis
+  const loadSectors = async () => {
+    try {
+      setLoadingSectors(true);
+      const response = await api.get('/sectors');
+      setSectors(response.data.data || []);
+    } catch (error) {
+      console.error('Erro ao carregar setores:', error);
+      setSectors([]);
+    } finally {
+      setLoadingSectors(false);
+    }
+  };
+
+  // Carregar funções e setores quando o dialog abrir
   useEffect(() => {
     if (isOpen) {
       loadFunctions();
+      loadSectors();
     }
   }, [isOpen]);
+
+  // Recarregar funções quando o setor mudar
+  useEffect(() => {
+    if (isOpen && formData.sectorId) {
+      loadFunctions(formData.sectorId);
+      // Limpar função selecionada quando mudar de setor (apenas se não for a função original)
+      if (formData.functionId && formData.functionId !== 'none' && formData.functionId !== originalData?.functionId) {
+        setFormData(prev => ({
+          ...prev,
+          functionId: 'none'
+        }));
+      }
+    }
+  }, [formData.sectorId, isOpen, originalData]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -58,8 +98,8 @@ const EditCollaboratorForm = ({
   };
 
   const handleSelectChange = (name, value) => {
-    // Tratar "none" como null para functionId
-    const processedValue = (name === 'functionId' && value === 'none') ? null : value;
+    // Tratar "none" como null para functionId e sectorId
+    const processedValue = ((name === 'functionId' || name === 'sectorId') && value === 'none') ? null : value;
 
     setFormData({
       ...formData,
@@ -155,9 +195,12 @@ const EditCollaboratorForm = ({
   return (
     <>
       <Dialog open={isOpen} onOpenChange={onClose}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className="sm:max-w-[425px]" aria-describedby="edit-collaborator-description">
           <DialogHeader>
             <DialogTitle>Editar Colaborador</DialogTitle>
+            <DialogDescription id="edit-collaborator-description">
+              Edite as informações do colaborador. Mudanças críticas como status, setor ou função serão registradas no histórico.
+            </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -178,14 +221,37 @@ const EditCollaboratorForm = ({
 
           {/* Campo de Setor */}
           <div className="space-y-2">
-            <Label htmlFor="setor">Setor</Label>
-            <Input
-              id="setor"
-              name="setor"
-              value={formData.setor}
-              onChange={handleInputChange}
-              required
-            />
+            <Label htmlFor="sectorId">Setor</Label>
+            {loadingSectors ? (
+              <div className="flex items-center space-x-2 py-2">
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
+                <span className="text-sm text-muted-foreground">Carregando setores...</span>
+              </div>
+            ) : (
+              <Select
+                value={formData.sectorId || "none"}
+                onValueChange={(value) => handleSelectChange("sectorId", value)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione o setor" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Sem setor específico</SelectItem>
+                  {sectors.map((sector) => (
+                    <SelectItem key={sector.id} value={sector.id}>
+                      <div className="flex items-center justify-between w-full">
+                        <span>{sector.name}</span>
+                        {sector.description && (
+                          <span className="text-xs text-muted-foreground ml-2">
+                            {sector.description}
+                          </span>
+                        )}
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </div>
 
           {/* Campo de Função (Select) */}
@@ -200,9 +266,16 @@ const EditCollaboratorForm = ({
               <Select
                 value={formData.functionId || "none"}
                 onValueChange={(value) => handleSelectChange("functionId", value)}
+                disabled={!formData.sectorId || formData.sectorId === 'none'}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Selecione a função" />
+                  <SelectValue placeholder={
+                    !formData.sectorId || formData.sectorId === 'none'
+                      ? "Selecione um setor primeiro"
+                      : functions.length === 0
+                        ? "Nenhuma função encontrada para este setor"
+                        : "Selecione a função"
+                  } />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">Sem função específica</SelectItem>
@@ -218,6 +291,16 @@ const EditCollaboratorForm = ({
                   ))}
                 </SelectContent>
               </Select>
+            )}
+            {(!formData.sectorId || formData.sectorId === 'none') && (
+              <p className="text-xs text-muted-foreground">
+                💡 Selecione um setor para ver apenas as funções relacionadas
+              </p>
+            )}
+            {formData.sectorId && formData.sectorId !== 'none' && functions.length === 0 && !loadingFunctions && (
+              <p className="text-xs text-yellow-600">
+                ⚠️ Este setor não possui funções cadastradas
+              </p>
             )}
           </div>
 

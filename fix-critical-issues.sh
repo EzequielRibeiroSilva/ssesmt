@@ -132,7 +132,7 @@ echo "✅ FASE 7: Verificação final..."
 echo "-------------------------------"
 
 # Verificar se as portas estão livres
-for port in 5001 5174; do
+for port in 5001 5173; do
     if ! lsof -i:$port >/dev/null 2>&1; then
         show_status "Porta $port está livre"
     else

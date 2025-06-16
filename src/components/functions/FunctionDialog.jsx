@@ -25,28 +25,48 @@ const FunctionDialog = ({ open, onOpenChange, functionData, onSaved }) => {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
-    riskLevel: 'médio'
+    riskLevel: 'médio',
+    sectorId: ''
   });
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
+  const [sectors, setSectors] = useState([]);
+  const [loadingSectors, setLoadingSectors] = useState(false);
   const { toast } = useToast();
 
   const isEditing = !!functionData;
 
+  // Carregar setores disponíveis
+  const loadSectors = async () => {
+    try {
+      setLoadingSectors(true);
+      const response = await api.get('/sectors');
+      setSectors(response.data.data || []);
+    } catch (error) {
+      console.error('Erro ao carregar setores:', error);
+      setSectors([]);
+    } finally {
+      setLoadingSectors(false);
+    }
+  };
+
   // Resetar form quando dialog abre/fecha
   useEffect(() => {
     if (open) {
+      loadSectors();
       if (functionData) {
         setFormData({
           name: functionData.name || '',
           description: functionData.description || '',
-          riskLevel: functionData.riskLevel || 'médio'
+          riskLevel: functionData.riskLevel || 'médio',
+          sectorId: functionData.sectorId || 'none'
         });
       } else {
         setFormData({
           name: '',
           description: '',
-          riskLevel: 'médio'
+          riskLevel: 'médio',
+          sectorId: 'none'
         });
       }
       setErrors({});
@@ -89,7 +109,8 @@ const FunctionDialog = ({ open, onOpenChange, functionData, onSaved }) => {
       const payload = {
         name: formData.name.trim(),
         description: formData.description.trim() || null,
-        riskLevel: formData.riskLevel
+        riskLevel: formData.riskLevel,
+        sectorId: formData.sectorId && formData.sectorId !== 'none' ? formData.sectorId : null
       };
 
       if (isEditing) {
@@ -197,6 +218,40 @@ const FunctionDialog = ({ open, onOpenChange, functionData, onSaved }) => {
             )}
             <p className="text-xs text-muted-foreground">
               {formData.description.length}/1000 caracteres
+            </p>
+          </div>
+
+          {/* Setor */}
+          <div className="grid gap-2">
+            <Label htmlFor="sector">Setor (Opcional)</Label>
+            {loadingSectors ? (
+              <div className="flex items-center space-x-2 py-2">
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
+                <span className="text-sm text-muted-foreground">Carregando setores...</span>
+              </div>
+            ) : (
+              <Select
+                value={formData.sectorId}
+                onValueChange={(value) => updateField('sectorId', value)}
+              >
+                <SelectTrigger className={errors.sectorId ? 'border-destructive' : ''}>
+                  <SelectValue placeholder="Selecione um setor (opcional)" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Sem setor específico</SelectItem>
+                  {sectors.map((sector) => (
+                    <SelectItem key={sector.id} value={sector.id}>
+                      {sector.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            {errors.sectorId && (
+              <p className="text-sm text-destructive">{errors.sectorId}</p>
+            )}
+            <p className="text-xs text-muted-foreground">
+              Vincule esta função a um setor específico para facilitar o cadastro de colaboradores
             </p>
           </div>
 

@@ -185,7 +185,7 @@ ENCRYPTION_KEY=E4s79QVh2f/Hh2HK25xYATAmS9Yd3BQgzuizZIHs5kQ=
 - Porta 5432: PostgreSQL (ativa)
 - Porta 5001: Conflito detectado (processo órfão)
 - Porta 5002: Configurada no .env mas não em uso
-- Porta 5174: Frontend Vite (disponível)
+- Porta 5173: Frontend Vite (disponível)
 
 **3. Há processos órfãos executando?**
 ⚠️ **SIM** - Processo anterior na porta 5001 não foi finalizado corretamente.

@@ -88,7 +88,7 @@ const Employees = () => {
     if (
       !formData.name ||
       !formData.matricula ||
-      !formData.setor ||
+      !formData.email ||
       !formData.admissao
     ) {
       toast.error("Por favor, preencha todos os campos obrigatórios.");

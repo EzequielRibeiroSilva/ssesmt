@@ -144,10 +144,16 @@ const employeeValidation = {
       .withMessage('Matrícula deve conter apenas letras, números, hífens e underscores'),
     
     body('setor')
+      .optional({ checkFalsy: true })
       .isLength({ min: 2, max: 100 })
       .withMessage('Setor deve ter entre 2 e 100 caracteres')
       .matches(/^[a-zA-ZÀ-ÿ0-9\s\-_]+$/)
       .withMessage('Setor contém caracteres inválidos'),
+
+    body('sectorId')
+      .optional()
+      .isUUID()
+      .withMessage('ID do setor deve ser um UUID válido'),
     
     body('funcao')
       .optional({ checkFalsy: true })
@@ -177,7 +183,8 @@ const employeeValidation = {
       .withMessage('ID da unidade deve ser um UUID válido'),
 
     body('email')
-      .optional()
+      .notEmpty()
+      .withMessage('Email é obrigatório')
       .isEmail()
       .withMessage('Email deve ter formato válido')
       .normalizeEmail(),

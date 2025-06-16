@@ -1,4 +1,4 @@
-const { Function, FunctionEquipment, Equipment, Employee, Company } = require('../models');
+const { Function, FunctionEquipment, Equipment, Employee, Company, Sector } = require('../models');
 const AuditService = require('../services/auditService');
 const { Op } = require('sequelize');
 
@@ -21,7 +21,7 @@ exports.getAllFunctions = async (req, res, next) => {
 
     // Buscar funções da empresa
     const functions = await Function.findAll({
-      where: { 
+      where: {
         companyId: company.id,
         isActive: true
       },
@@ -62,6 +62,93 @@ exports.getAllFunctions = async (req, res, next) => {
     res.json({
       success: true,
       count: functionsWithCounts.length,
+      data: functionsWithCounts
+    });
+
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Listar funções de um setor específico
+ */
+exports.getFunctionsBySector = async (req, res, next) => {
+  try {
+    const { sectorId } = req.params;
+
+    // Encontrar a empresa do usuário
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Empresa não encontrada para este usuário'
+      });
+    }
+
+    // Verificar se o setor pertence à empresa
+    const sector = await Sector.findOne({
+      where: {
+        id: sectorId,
+        companyId: company.id
+      }
+    });
+
+    if (!sector) {
+      return res.status(404).json({
+        success: false,
+        message: 'Setor não encontrado ou não pertence à sua empresa'
+      });
+    }
+
+    // Buscar funções do setor
+    const functions = await Function.findAll({
+      where: {
+        sectorId: sectorId,
+        companyId: company.id,
+        isActive: true
+      },
+      include: [
+        {
+          model: Employee,
+          as: 'employees',
+          attributes: ['id', 'name'],
+          required: false
+        }
+      ],
+      order: [['name', 'ASC']]
+    });
+
+    // Adicionar contagem de EPIs para cada função
+    const functionsWithCounts = await Promise.all(
+      functions.map(async (func) => {
+        const equipmentCount = await FunctionEquipment.count({
+          where: { functionId: func.id }
+        });
+
+        const mandatoryCount = await FunctionEquipment.count({
+          where: {
+            functionId: func.id,
+            mandatory: true
+          }
+        });
+
+        return {
+          ...func.toJSON(),
+          employeeCount: func.employees?.length || 0,
+          equipmentCount,
+          mandatoryCount
+        };
+      })
+    );
+
+    res.json({
+      success: true,
+      count: functionsWithCounts.length,
+      sector: sector,
       data: functionsWithCounts
     });
 
@@ -138,7 +225,7 @@ exports.getFunctionById = async (req, res, next) => {
  */
 exports.createFunction = async (req, res, next) => {
   try {
-    const { name, description, riskLevel } = req.body;
+    const { name, description, riskLevel, sectorId } = req.body;
 
     // Encontrar a empresa do usuário
     const company = await Company.findOne({
@@ -167,12 +254,30 @@ exports.createFunction = async (req, res, next) => {
       });
     }
 
+    // Validar setor se fornecido
+    if (sectorId) {
+      const sector = await Sector.findOne({
+        where: {
+          id: sectorId,
+          companyId: company.id
+        }
+      });
+
+      if (!sector) {
+        return res.status(400).json({
+          success: false,
+          message: 'Setor não encontrado ou não pertence à sua empresa'
+        });
+      }
+    }
+
     // Criar função
     const newFunction = await Function.create({
       name,
       description,
       riskLevel: riskLevel || 'médio',
-      companyId: company.id
+      companyId: company.id,
+      sectorId: sectorId || null
     });
 
     // Log de auditoria
@@ -204,7 +309,7 @@ exports.createFunction = async (req, res, next) => {
 exports.updateFunction = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { name, description, riskLevel, isActive } = req.body;
+    const { name, description, riskLevel, isActive, sectorId } = req.body;
 
     // Encontrar a empresa do usuário
     const company = await Company.findOne({
@@ -254,12 +359,30 @@ exports.updateFunction = async (req, res, next) => {
     // Capturar dados originais para auditoria
     const originalData = functionRecord.toJSON();
 
+    // Validar setor se fornecido
+    if (sectorId !== undefined && sectorId !== null) {
+      const sector = await Sector.findOne({
+        where: {
+          id: sectorId,
+          companyId: company.id
+        }
+      });
+
+      if (!sector) {
+        return res.status(400).json({
+          success: false,
+          message: 'Setor não encontrado ou não pertence à sua empresa'
+        });
+      }
+    }
+
     // Atualizar função
     const updatedData = {};
     if (name !== undefined) updatedData.name = name;
     if (description !== undefined) updatedData.description = description;
     if (riskLevel !== undefined) updatedData.riskLevel = riskLevel;
     if (isActive !== undefined) updatedData.isActive = isActive;
+    if (sectorId !== undefined) updatedData.sectorId = sectorId;
 
     await functionRecord.update(updatedData);
 

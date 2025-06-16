@@ -20,7 +20,7 @@ import EditEquipmentForm from "../components/EditEquipmentForm";
 import { getEquipments, deleteEquipment } from "../services/equipmentService";
 
 // Icons
-import { HardHat, Plus, Edit, Trash2, Shield } from "lucide-react";
+import { HardHat, Plus, Edit, Trash2, Shield, ChevronLeft, ChevronRight } from "lucide-react";
 
 const Equipment = () => {
   const { user } = useContext(AuthContext);
@@ -31,6 +31,10 @@ const Equipment = () => {
   const [isEditFormOpen, setIsEditFormOpen] = useState(false);
   const [editFormData, setEditFormData] = useState({});
   const [selectedEquipments, setSelectedEquipments] = useState([]);
+
+  // Estados de paginação
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(10); // 10 itens por página
 
   // Buscar EPIs da empresa
   const fetchEquipments = async () => {
@@ -51,19 +55,39 @@ const Equipment = () => {
     fetchEquipments();
   }, []);
 
+  // Calcular dados de paginação
+  const totalPages = Math.ceil(filteredEquipments.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const currentEquipments = filteredEquipments.slice(startIndex, endIndex);
+
   // Busca
   const handleSearch = (searchTerm) => {
     if (!searchTerm.trim()) {
       setFilteredEquipments(equipments);
-      return;
+    } else {
+      const filtered = equipments.filter((equipment) =>
+        equipment.ca.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        equipment.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        equipment.protectionType.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+      setFilteredEquipments(filtered);
     }
+    // Reset para primeira página quando buscar
+    setCurrentPage(1);
+  };
 
-    const filtered = equipments.filter((equipment) =>
-      equipment.ca.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      equipment.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      equipment.protectionType.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-    setFilteredEquipments(filtered);
+  // Funções de paginação
+  const goToPage = (page) => {
+    setCurrentPage(page);
+  };
+
+  const goToPreviousPage = () => {
+    setCurrentPage(prev => Math.max(prev - 1, 1));
+  };
+
+  const goToNextPage = () => {
+    setCurrentPage(prev => Math.min(prev + 1, totalPages));
   };
 
   // Formulário de adição
@@ -114,10 +138,13 @@ const Equipment = () => {
   };
 
   const toggleSelectAll = () => {
-    if (selectedEquipments.length === filteredEquipments.length) {
-      setSelectedEquipments([]);
+    if (selectedEquipments.length === currentEquipments.length && currentEquipments.length > 0) {
+      // Desmarcar todos da página atual
+      setSelectedEquipments(prev => prev.filter(id => !currentEquipments.map(eq => eq.id).includes(id)));
     } else {
-      setSelectedEquipments(filteredEquipments.map(eq => eq.id));
+      // Marcar todos da página atual
+      const currentIds = currentEquipments.map(eq => eq.id);
+      setSelectedEquipments(prev => [...new Set([...prev, ...currentIds])]);
     }
   };
 
@@ -245,7 +272,7 @@ const Equipment = () => {
               <TableRow>
                 <TableHead className="w-[50px]">
                   <Checkbox
-                    checked={selectedEquipments.length === filteredEquipments.length && filteredEquipments.length > 0}
+                    checked={currentEquipments.length > 0 && currentEquipments.every(eq => selectedEquipments.includes(eq.id))}
                     onCheckedChange={toggleSelectAll}
                   />
                 </TableHead>
@@ -256,8 +283,8 @@ const Equipment = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredEquipments.length > 0 ? (
-                filteredEquipments.map((equipment) => (
+              {currentEquipments.length > 0 ? (
+                currentEquipments.map((equipment) => (
                   <TableRow key={equipment.id}>
                     <TableCell>
                       <Checkbox
@@ -336,8 +363,8 @@ const Equipment = () => {
 
       {/* Mobile Cards - Visible only on Mobile */}
       <div className="lg:hidden space-y-3">
-        {filteredEquipments.length > 0 ? (
-          filteredEquipments.map((equipment) => (
+        {currentEquipments.length > 0 ? (
+          currentEquipments.map((equipment) => (
             <Card
               key={equipment.id}
               className={`border-0 shadow-sm ${selectedEquipments.includes(equipment.id) ? 'ring-2 ring-primary/20 bg-muted/30' : ''}`}
@@ -429,6 +456,73 @@ const Equipment = () => {
           </Card>
         )}
       </div>
+
+      {/* Paginação */}
+      {filteredEquipments.length > itemsPerPage && (
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+              {/* Informações da paginação */}
+              <div className="text-sm text-muted-foreground">
+                Mostrando {startIndex + 1} a {Math.min(endIndex, filteredEquipments.length)} de {filteredEquipments.length} EPIs
+              </div>
+
+              {/* Controles de paginação */}
+              <div className="flex items-center space-x-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={goToPreviousPage}
+                  disabled={currentPage === 1}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  Anterior
+                </Button>
+
+                {/* Números das páginas */}
+                <div className="flex items-center space-x-1">
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
+                    // Mostrar apenas algumas páginas para não sobrecarregar
+                    if (
+                      page === 1 ||
+                      page === totalPages ||
+                      (page >= currentPage - 1 && page <= currentPage + 1)
+                    ) {
+                      return (
+                        <Button
+                          key={page}
+                          variant={currentPage === page ? "default" : "outline"}
+                          size="sm"
+                          onClick={() => goToPage(page)}
+                          className="w-8 h-8 p-0"
+                        >
+                          {page}
+                        </Button>
+                      );
+                    } else if (
+                      page === currentPage - 2 ||
+                      page === currentPage + 2
+                    ) {
+                      return <span key={page} className="text-muted-foreground">...</span>;
+                    }
+                    return null;
+                  })}
+                </div>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={goToNextPage}
+                  disabled={currentPage === totalPages}
+                >
+                  Próxima
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Modal de Cadastro */}
       <AddEquipmentForm

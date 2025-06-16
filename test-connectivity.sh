@@ -125,11 +125,11 @@ echo ""
 echo "📊 RESUMO DO TESTE"
 echo "=================="
 
-if curl -s http://localhost:5001/api >/dev/null 2>&1 && curl -s http://localhost:5174 >/dev/null 2>&1; then
+if curl -s http://localhost:5001/api >/dev/null 2>&1 && curl -s http://localhost:5173 >/dev/null 2>&1; then
     test_ok "CONECTIVIDADE OK - Sistema pronto para uso!"
     echo ""
     echo "🚀 PRÓXIMOS PASSOS:"
-    echo "1. Abra: http://localhost:5174"
+    echo "1. Abra: http://localhost:5173"
     echo "2. Faça login com: behringer@example.com / 123456"
     echo "3. Teste as funcionalidades do sistema"
     echo ""
