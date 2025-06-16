@@ -8,7 +8,7 @@ import { getEmployeeDeliveries } from "../services/epi.service";
 import employeeEventService from "../services/employeeEvent.service";
 import { toast } from "sonner";
 
-import generatePDF, { Margin } from 'react-to-pdf';
+import api from "../services/api";
 
 // ShadCN UI Components
 import { Button } from "@/components/ui/button";
@@ -31,7 +31,7 @@ const EmployeesEpiHistory = () => {
   const [employeeEvents, setEmployeeEvents] = useState([]); // Eventos do colaborador
   const { user } = useAuth(); // Usuário logado
   const { selectedUnit } = useUnit(); // Unidade selecionada
-  const recuperarConteudoParaPDF = () => document.getElementById('conteudo');
+
   const [isEditFormOpen, setIsEditFormOpen] = useState(false);
   const [editFormData, setEditFormData] = useState({}); // Dados para o formulário de edição
   const [originalEmployeeData, setOriginalEmployeeData] = useState({}); // Dados originais para comparação
@@ -92,39 +92,82 @@ const EmployeesEpiHistory = () => {
 
 
 
-  // Função para gerar PDF ocultando colunas específicas
-  const generatePDFWithHiddenColumns = () => {
-    // Seleciona todos os elementos com a classe hide-on-print
-    const elementsToHide = document.querySelectorAll('.hide-on-print');
+  // Estado específico para geração de PDF
+  const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
 
-    // Oculta os elementos
-    elementsToHide.forEach(element => {
-      element.style.display = 'none';
-    });
+  // Função para gerar PDF via backend (funciona em todos os dispositivos)
+  const generateEPIFormPDF = async () => {
+    try {
+      setIsGeneratingPDF(true);
+      console.log(`📄 Gerando PDF da ficha de EPI para funcionário: ${id}`);
 
-    // Gera o PDF
-    generatePDF(recuperarConteudoParaPDF, personalizacao);
-
-    // Restaura a visibilidade dos elementos após um pequeno delay
-    setTimeout(() => {
-      elementsToHide.forEach(element => {
-        element.style.display = '';
+      // Fazer requisição para o endpoint backend
+      const response = await api.get(`/epis/delivery/employee/${id}/generate-pdf`, {
+        responseType: 'blob', // Importante para receber o PDF como blob
       });
-    }, 1000);
-  };
 
-  // Gera o pdf da ficha de EPI
-  const personalizacao = {
-    method: 'open',
-    page: {
-      // margin is in MM, default is Margin.NONE = 0
-      margin: Margin.SMALL,
-      // default is 'A4'
-      format: 'A4',
-      // default is 'portrait'
-      orientation: 'portrait',
+      // Verificar se a resposta é válida
+      console.log('📊 Resposta recebida:', {
+        size: response.data.size || response.data.length,
+        type: response.headers['content-type'],
+        status: response.status
+      });
+
+      // Criar blob com tipo específico
+      const blob = new Blob([response.data], {
+        type: 'application/pdf'
+      });
+
+      console.log('📄 Blob criado:', {
+        size: blob.size,
+        type: blob.type
+      });
+
+      // Verificar se o blob não está vazio
+      if (blob.size === 0) {
+        throw new Error('PDF recebido está vazio');
+      }
+
+      // Método alternativo para download
+      if (window.navigator && window.navigator.msSaveOrOpenBlob) {
+        // Internet Explorer
+        window.navigator.msSaveOrOpenBlob(blob, `ficha_epi_${employee?.matricula || 'funcionario'}_${Date.now()}.pdf`);
+      } else {
+        // Outros navegadores
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `ficha_epi_${employee?.matricula || 'funcionario'}_${Date.now()}.pdf`;
+        link.style.display = 'none';
+
+        // Adicionar ao DOM, clicar e remover
+        document.body.appendChild(link);
+        link.click();
+
+        // Aguardar um pouco antes de limpar
+        setTimeout(() => {
+          document.body.removeChild(link);
+          window.URL.revokeObjectURL(url);
+        }, 100);
+      }
+
+      toast.success('Ficha de EPI gerada com sucesso!');
+      console.log('✅ PDF da ficha gerado e baixado com sucesso');
+
+    } catch (error) {
+      console.error('❌ Erro ao gerar PDF da ficha de EPI:', error);
+
+      if (error.response?.status === 404) {
+        toast.error('Funcionário não encontrado.');
+      } else if (error.response?.status === 403) {
+        toast.error('Você não tem permissão para gerar esta ficha.');
+      } else {
+        toast.error('Erro ao gerar ficha de EPI. Tente novamente.');
+      }
+    } finally {
+      setIsGeneratingPDF(false);
     }
-  }
+  };
 
 
   // Buscar dados do colaborador
@@ -372,11 +415,12 @@ const EmployeesEpiHistory = () => {
 
             <Button
               variant="outline"
-              onClick={generatePDFWithHiddenColumns}
+              onClick={generateEPIFormPDF}
+              disabled={isGeneratingPDF}
               className="w-full lg:w-auto flex items-center justify-center space-x-2"
             >
               <Download className="h-4 w-4" />
-              <span>Gerar Ficha</span>
+              <span>{isGeneratingPDF ? 'Gerando...' : 'Gerar Ficha'}</span>
             </Button>
 
             <Button
