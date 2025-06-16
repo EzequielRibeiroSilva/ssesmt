@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste PDF EPI</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .status {
+            margin: 20px 0;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Teste de Geração de PDF - Ficha EPI</h1>
+    
+    <div>
+        <label for="employeeId">ID do Funcionário:</label>
+        <input type="number" id="employeeId" value="1" min="1">
+    </div>
+    
+    <br>
+    
+    <button id="testBtn" onclick="testPDFGeneration()">
+        📄 Gerar PDF de Teste (Puppeteer)
+    </button>
+
+    <button id="testBtnSimple" onclick="testSimplePDFGeneration()">
+        📄 Gerar PDF Simples (PDFKit)
+    </button>
+    
+    <div id="status"></div>
+
+    <script>
+        async function testPDFGeneration() {
+            const btn = document.getElementById('testBtn');
+            const status = document.getElementById('status');
+            const employeeId = document.getElementById('employeeId').value;
+            
+            if (!employeeId) {
+                showStatus('Por favor, informe o ID do funcionário', 'error');
+                return;
+            }
+            
+            btn.disabled = true;
+            btn.textContent = '⏳ Gerando PDF...';
+            
+            try {
+                showStatus('🔄 Fazendo requisição para o backend...', 'info');
+                
+                // Obter token do localStorage (se existir)
+                const token = localStorage.getItem('token');
+                
+                const headers = {
+                    'Content-Type': 'application/json'
+                };
+                
+                if (token) {
+                    headers['Authorization'] = `Bearer ${token}`;
+                }
+                
+                const response = await fetch(`http://localhost:5002/api/epis/delivery/employee/${employeeId}/generate-pdf`, {
+                    method: 'GET',
+                    headers: headers
+                });
+                
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(`HTTP ${response.status}: ${errorText}`);
+                }
+                
+                // Verificar content-type
+                const contentType = response.headers.get('content-type');
+                console.log('Content-Type:', contentType);
+
+                // Converter resposta para blob
+                const blob = await response.blob();
+                console.log('Blob size:', blob.size, 'bytes');
+                console.log('Blob type:', blob.type);
+
+                // Verificar se o blob não está vazio
+                if (blob.size === 0) {
+                    throw new Error('PDF está vazio');
+                }
+
+                // Criar URL para download
+                const url = window.URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `ficha_epi_funcionario_${employeeId}_${Date.now()}.pdf`;
+
+                // Fazer download
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                // Limpar URL
+                window.URL.revokeObjectURL(url);
+                
+                showStatus('✅ PDF gerado e baixado com sucesso!', 'success');
+                
+            } catch (error) {
+                console.error('Erro:', error);
+                
+                if (error.message.includes('401')) {
+                    showStatus('❌ Erro de autenticação. Faça login no sistema primeiro.', 'error');
+                } else if (error.message.includes('404')) {
+                    showStatus('❌ Funcionário não encontrado. Verifique o ID.', 'error');
+                } else if (error.message.includes('403')) {
+                    showStatus('❌ Sem permissão para gerar esta ficha.', 'error');
+                } else {
+                    showStatus(`❌ Erro: ${error.message}`, 'error');
+                }
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '📄 Gerar PDF de Teste';
+            }
+        }
+        
+        function showStatus(message, type) {
+            const status = document.getElementById('status');
+            status.innerHTML = `<div class="status ${type}">${message}</div>`;
+        }
+        
+        async function testSimplePDFGeneration() {
+            const btn = document.getElementById('testBtnSimple');
+            const status = document.getElementById('status');
+            const employeeId = document.getElementById('employeeId').value;
+
+            if (!employeeId) {
+                showStatus('Por favor, informe o ID do funcionário', 'error');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = '⏳ Gerando PDF Simples...';
+
+            try {
+                showStatus('🔄 Fazendo requisição para o backend (PDFKit)...', 'info');
+
+                // Obter token do localStorage (se existir)
+                const token = localStorage.getItem('token');
+
+                const headers = {
+                    'Content-Type': 'application/json'
+                };
+
+                if (token) {
+                    headers['Authorization'] = `Bearer ${token}`;
+                }
+
+                const response = await fetch(`http://localhost:5002/api/epis/delivery/employee/${employeeId}/generate-pdf-simple`, {
+                    method: 'GET',
+                    headers: headers
+                });
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(`HTTP ${response.status}: ${errorText}`);
+                }
+
+                // Verificar content-type
+                const contentType = response.headers.get('content-type');
+                console.log('Content-Type:', contentType);
+
+                // Converter resposta para blob
+                const blob = await response.blob();
+                console.log('Blob size:', blob.size, 'bytes');
+                console.log('Blob type:', blob.type);
+
+                // Verificar se o blob não está vazio
+                if (blob.size === 0) {
+                    throw new Error('PDF está vazio');
+                }
+
+                // Criar URL para download
+                const url = window.URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `ficha_epi_simples_funcionario_${employeeId}_${Date.now()}.pdf`;
+
+                // Fazer download
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+                // Limpar URL
+                window.URL.revokeObjectURL(url);
+
+                showStatus('✅ PDF simples gerado e baixado com sucesso!', 'success');
+
+            } catch (error) {
+                console.error('Erro:', error);
+
+                if (error.message.includes('401')) {
+                    showStatus('❌ Erro de autenticação. Faça login no sistema primeiro.', 'error');
+                } else if (error.message.includes('404')) {
+                    showStatus('❌ Funcionário não encontrado. Verifique o ID.', 'error');
+                } else if (error.message.includes('403')) {
+                    showStatus('❌ Sem permissão para gerar esta ficha.', 'error');
+                } else {
+                    showStatus(`❌ Erro: ${error.message}`, 'error');
+                }
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '📄 Gerar PDF Simples (PDFKit)';
+            }
+        }
+
+        // Verificar se há token no localStorage
+        window.addEventListener('load', () => {
+            const token = localStorage.getItem('token');
+            if (token) {
+                showStatus('✅ Token de autenticação encontrado', 'success');
+            } else {
+                showStatus('⚠️ Nenhum token encontrado. Faça login no sistema primeiro.', 'info');
+            }
+        });
+    </script>
+</body>
+</html>

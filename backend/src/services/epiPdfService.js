@@ -1,0 +1,521 @@
+const puppeteer = require('puppeteer');
+const path = require('path');
+const fs = require('fs').promises;
+
+class EPIPdfService {
+  constructor() {
+    this.browser = null;
+  }
+
+  async init() {
+    try {
+      console.log('🚀 Inicializando Puppeteer...');
+
+      this.browser = await puppeteer.launch({
+        headless: 'new',
+        args: [
+          '--no-sandbox',
+          '--disable-setuid-sandbox',
+          '--disable-dev-shm-usage',
+          '--disable-accelerated-2d-canvas',
+          '--no-first-run',
+          '--no-zygote',
+          '--disable-gpu',
+          '--disable-web-security',
+          '--disable-features=VizDisplayCompositor'
+        ],
+        timeout: 30000
+      });
+
+      console.log('✅ Puppeteer inicializado com sucesso');
+
+      // Testar se o browser está funcionando
+      const testPage = await this.browser.newPage();
+      await testPage.setContent('<html><body><h1>Test</h1></body></html>');
+      await testPage.close();
+      console.log('✅ Teste do browser bem-sucedido');
+
+    } catch (error) {
+      console.error('❌ Erro ao inicializar Puppeteer:', error);
+      console.error('Stack trace:', error.stack);
+      throw error;
+    }
+  }
+
+  async close() {
+    if (this.browser) {
+      await this.browser.close();
+      this.browser = null;
+    }
+  }
+
+  /**
+   * Gera o HTML da ficha de EPI preservando 100% do layout original
+   */
+  generateEPIFormHTML(formData) {
+    const { employee, unit, company, deliveries } = formData;
+    
+    // CSS idêntico ao frontend
+    const css = `
+      <style>
+        * {
+          margin: 0;
+          padding: 0;
+          box-sizing: border-box;
+        }
+        
+        body {
+          font-family: Arial, sans-serif;
+          background-color: white;
+          margin: 0;
+          padding: 0;
+        }
+        
+        .a4-container {
+          width: 210mm;
+          min-height: 297mm;
+          padding: 20mm;
+          margin: 0 auto;
+          background-color: white;
+          box-shadow: none;
+          page-break-inside: avoid;
+        }
+        
+        .text-center { text-align: center; }
+        .text-left { text-align: left; }
+        .text-right { text-align: right; }
+        .font-bold { font-weight: bold; }
+        .font-semibold { font-weight: 600; }
+        .font-medium { font-weight: 500; }
+        
+        .text-xl { font-size: 1.25rem; }
+        .text-lg { font-size: 1.125rem; }
+        .text-base { font-size: 1rem; }
+        .text-sm { font-size: 0.875rem; }
+        .text-xs { font-size: 0.75rem; }
+        
+        .mb-2 { margin-bottom: 0.5rem; }
+        .mb-4 { margin-bottom: 1rem; }
+        .mb-6 { margin-bottom: 1.5rem; }
+        .mb-8 { margin-bottom: 2rem; }
+        .mt-4 { margin-top: 1rem; }
+        .mt-6 { margin-top: 1.5rem; }
+        .mt-8 { margin-top: 2rem; }
+        
+        .p-2 { padding: 0.5rem; }
+        .p-4 { padding: 1rem; }
+        .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+        .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+        .px-4 { padding-left: 1rem; padding-right: 1rem; }
+        
+        .border { border: 1px solid #e5e7eb; }
+        .border-b { border-bottom: 1px solid #e5e7eb; }
+        .border-gray-200 { border-color: #e5e7eb; }
+        .border-gray-300 { border-color: #d1d5db; }
+        
+        .bg-white { background-color: white; }
+        .bg-gray-50 { background-color: #f9fafb; }
+        .bg-gray-100 { background-color: #f3f4f6; }
+        .bg-orange-50 { background-color: #fff7ed; }
+        .bg-green-50 { background-color: #f0fdf4; }
+        
+        .text-gray-600 { color: #4b5563; }
+        .text-gray-700 { color: #374151; }
+        .text-gray-800 { color: #1f2937; }
+        .text-gray-500 { color: #6b7280; }
+        .text-orange-600 { color: #ea580c; }
+        .text-green-600 { color: #16a34a; }
+        
+        .rounded-lg { border-radius: 0.5rem; }
+        .shadow-sm { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
+        
+        .grid { display: grid; }
+        .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .gap-4 { gap: 1rem; }
+        .gap-6 { gap: 1.5rem; }
+        
+        .space-y-3 > * + * { margin-top: 0.75rem; }
+        .space-y-4 > * + * { margin-top: 1rem; }
+        .space-y-6 > * + * { margin-top: 1.5rem; }
+        
+        .w-full { width: 100%; }
+        .h-16 { height: 4rem; }
+        
+        .uppercase { text-transform: uppercase; }
+        .capitalize { text-transform: capitalize; }
+        
+        .font-mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", monospace; }
+        
+        @page {
+          size: A4;
+          margin: 0;
+        }
+        
+        @media print {
+          .a4-container {
+            width: 210mm !important;
+            min-height: 297mm !important;
+            padding: 20mm !important;
+            margin: 0 !important;
+            box-shadow: none !important;
+            page-break-inside: avoid;
+          }
+        }
+      </style>
+    `;
+
+    // HTML idêntico ao frontend
+    const html = `
+      <!DOCTYPE html>
+      <html lang="pt-BR">
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Ficha de EPI - ${employee.name}</title>
+        ${css}
+      </head>
+      <body>
+        <div class="a4-container">
+          <!-- CABEÇALHO PRINCIPAL -->
+          <div class="text-center mb-6">
+            <h1 class="text-xl font-bold mb-2">
+              FICHA DE ENTREGA DE E.P.I. - EQUIPAMENTO DE PROTEÇÃO INDIVIDUAL 
+            </h1>
+            <p class="text-base text-gray-600">
+              SETOR SEGURANÇA DO TRABALHO TERMO DE COMPROMISSO DE ENTREGA DE E.P.I.
+            </p>
+          </div>
+
+          <!-- INFORMAÇÕES DA EMPRESA -->
+          <div class="mb-6">
+            <div class="border border-gray-300 p-4 rounded-lg bg-gray-50">
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <p class="text-sm font-semibold text-gray-700">EMPRESA:</p>
+                  <p class="text-base font-bold">${company.name || 'Não informado'}</p>
+                </div>
+                <div>
+                  <p class="text-sm font-semibold text-gray-700">CNPJ:</p>
+                  <p class="text-base font-mono">${unit.cnpj || company.cnpj || 'Não informado'}</p>
+                </div>
+              </div>
+              
+              <div class="grid grid-cols-2 gap-4 mt-4">
+                <div>
+                  <p class="text-sm font-semibold text-gray-700">UNIDADE:</p>
+                  <p class="text-base">${unit.name || 'Unidade Principal'}</p>
+                </div>
+                <div>
+                  <p class="text-sm font-semibold text-gray-700">ENDEREÇO:</p>
+                  <p class="text-base">${unit.address || company.address || 'Não informado'}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- INFORMAÇÕES DO COLABORADOR -->
+          <div class="mb-6">
+            <div class="border border-gray-300 p-4 rounded-lg">
+              <h3 class="text-lg font-bold mb-4 text-gray-800">DADOS DO COLABORADOR</h3>
+              
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <p class="text-sm font-semibold text-gray-700">NOME COMPLETO:</p>
+                  <p class="text-base font-bold uppercase">${employee.name || 'Não informado'}</p>
+                </div>
+                <div>
+                  <p class="text-sm font-semibold text-gray-700">MATRÍCULA:</p>
+                  <p class="text-base font-mono">${employee.matricula || 'Não informado'}</p>
+                </div>
+              </div>
+              
+              <div class="grid grid-cols-3 gap-4 mt-4">
+                <div>
+                  <p class="text-sm font-semibold text-gray-700">SETOR:</p>
+                  <p class="text-base capitalize">${employee.setor || 'Não informado'}</p>
+                </div>
+                <div>
+                  <p class="text-sm font-semibold text-gray-700">FUNÇÃO:</p>
+                  <p class="text-base capitalize">${employee.funcao || 'Não informado'}</p>
+                </div>
+                <div>
+                  <p class="text-sm font-semibold text-gray-700">ADMISSÃO:</p>
+                  <p class="text-base">${employee.admissao ? new Date(employee.admissao).toLocaleDateString('pt-BR') : 'Não informado'}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- HISTÓRICO DE EPIs -->
+          <div class="mb-8">
+            <h3 class="text-lg font-bold mb-4 text-gray-800">HISTÓRICO DE EQUIPAMENTOS DE PROTEÇÃO INDIVIDUAL</h3>
+            
+            <div class="space-y-4">
+              ${this.generateDeliveriesHTML(deliveries)}
+            </div>
+          </div>
+
+          <!-- ASSINATURAS -->
+          <div class="mt-8">
+            <div class="grid grid-cols-2 gap-6">
+              <div class="text-center">
+                <div class="border-b border-gray-300 h-16 mb-2"></div>
+                <p class="text-sm font-semibold">ASSINATURA DO COLABORADOR</p>
+                <p class="text-xs text-gray-600">Data: ___/___/______</p>
+              </div>
+              <div class="text-center">
+                <div class="border-b border-gray-300 h-16 mb-2"></div>
+                <p class="text-sm font-semibold">TÉCNICO DE SEGURANÇA</p>
+                <p class="text-xs text-gray-600">Data: ___/___/______</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- RODAPÉ -->
+          <div class="mt-6 text-center">
+            <p class="text-xs text-gray-500">
+              Documento gerado automaticamente pelo Sistema SSESMT em ${new Date().toLocaleDateString('pt-BR')} às ${new Date().toLocaleTimeString('pt-BR')}
+            </p>
+          </div>
+        </div>
+      </body>
+      </html>
+    `;
+
+    return html;
+  }
+
+  /**
+   * Gera o HTML das entregas de EPI
+   */
+  generateDeliveriesHTML(deliveries) {
+    if (!deliveries || deliveries.length === 0) {
+      return `
+        <div class="bg-gray-50 p-8 rounded-lg text-center">
+          <p class="text-gray-500">Nenhum histórico de EPI encontrado.</p>
+        </div>
+      `;
+    }
+
+    return deliveries.map(delivery => `
+      <div class="bg-white border border-gray-200 p-4 rounded-lg shadow-sm">
+        <div class="space-y-3">
+          <!-- Header com C.A. e Descrição -->
+          <div class="border-b pb-2">
+            <h4 class="font-semibold text-gray-800 text-sm">
+              ${delivery.description || 'EPI não informado'}
+            </h4>
+            <p class="text-xs text-gray-500 font-mono">
+              C.A.: ${delivery.equipmentCA || '-'}
+            </p>
+          </div>
+
+          <!-- Informações da entrega -->
+          <div class="grid grid-cols-3 gap-4">
+            <div>
+              <p class="text-xs font-semibold text-gray-700">TIPO DE PROTEÇÃO:</p>
+              <p class="text-sm">${delivery.protectionType || '-'}</p>
+            </div>
+            <div>
+              <p class="text-xs font-semibold text-gray-700">QUANTIDADE:</p>
+              <p class="text-sm">${delivery.quantity || '-'}</p>
+            </div>
+            <div>
+              <p class="text-xs font-semibold text-gray-700">DATA ENTREGA:</p>
+              <p class="text-sm">${delivery.deliveryDate ? new Date(delivery.deliveryDate).toLocaleDateString('pt-BR') : '-'}</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-4">
+            <div>
+              <p class="text-xs font-semibold text-gray-700">DATA DEVOLUÇÃO:</p>
+              <p class="text-sm">${delivery.returnDate ? new Date(delivery.returnDate).toLocaleDateString('pt-BR') : 'Em uso'}</p>
+            </div>
+            <div>
+              <p class="text-xs font-semibold text-gray-700">VALIDADE:</p>
+              <p class="text-sm">${delivery.expirationDate ? new Date(delivery.expirationDate).toLocaleDateString('pt-BR') : '-'}</p>
+            </div>
+            <div>
+              <p class="text-xs font-semibold text-gray-700">PRÓXIMA REPOSIÇÃO:</p>
+              <p class="text-sm">${delivery.nextReplacement ? new Date(delivery.nextReplacement).toLocaleDateString('pt-BR') : '-'}</p>
+            </div>
+          </div>
+
+          <!-- Status da confirmação -->
+          <div class="mt-3">
+            ${delivery.employeeConfirmation === 'confirmed' ? `
+              <div class="text-center bg-green-50 p-2 rounded">
+                <span class="text-sm text-green-600">✅ Confirmado digitalmente</span>
+              </div>
+            ` : `
+              <div class="text-center bg-orange-50 p-2 rounded">
+                <span class="text-sm text-orange-600">⏳ Aguardando confirmação</span>
+              </div>
+            `}
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  /**
+   * Gera PDF da ficha de EPI
+   */
+  async generateEPIFormPDF(formData) {
+    let page = null;
+    try {
+      console.log('📄 Iniciando geração de PDF da ficha de EPI...');
+      console.log('📊 Dados recebidos:', {
+        employee: formData.employee?.name,
+        deliveries: formData.deliveries?.length || 0,
+        unit: formData.unit?.name,
+        company: formData.company?.name
+      });
+
+      // Inicializar browser se necessário
+      if (!this.browser) {
+        console.log('🚀 Inicializando Puppeteer...');
+        await this.init();
+      }
+
+      // Criar nova página
+      page = await this.browser.newPage();
+      console.log('📄 Nova página criada');
+
+      // Configurar página para A4
+      await page.setViewport({
+        width: 794,  // A4 width in pixels at 96 DPI
+        height: 1123, // A4 height in pixels at 96 DPI
+        deviceScaleFactor: 1
+      });
+      console.log('📐 Viewport configurado');
+
+      // Gerar HTML da ficha
+      console.log('🔧 Gerando HTML...');
+      const html = this.generateEPIFormHTML(formData);
+
+      // Debug: sempre salvar HTML para verificação
+      try {
+        const fs = require('fs').promises;
+        const path = require('path');
+        const debugPath = path.join(__dirname, '../../temp/debug-epi-form.html');
+        await fs.mkdir(path.dirname(debugPath), { recursive: true });
+        await fs.writeFile(debugPath, html);
+        console.log('🐛 HTML salvo para debug:', debugPath);
+      } catch (debugError) {
+        console.warn('⚠️ Erro ao salvar HTML de debug:', debugError);
+      }
+
+      // Carregar HTML na página
+      console.log('📝 Carregando HTML na página...');
+      await page.setContent(html, {
+        waitUntil: 'domcontentloaded',
+        timeout: 30000
+      });
+      console.log('✅ HTML carregado');
+
+      // Aguardar um pouco para garantir que tudo foi renderizado
+      await new Promise(resolve => setTimeout(resolve, 1000));
+
+      // Configurações do PDF - idênticas ao formato A4 original
+      const pdfOptions = {
+        format: 'A4',
+        margin: {
+          top: '20mm',
+          right: '15mm',
+          bottom: '20mm',
+          left: '15mm'
+        },
+        printBackground: true,
+        displayHeaderFooter: false,
+        preferCSSPageSize: true
+      };
+
+      // Gerar PDF
+      console.log('📄 Gerando PDF...');
+      const pdfBuffer = await page.pdf(pdfOptions);
+      console.log('✅ PDF gerado, tamanho:', pdfBuffer.length, 'bytes');
+
+      // Verificar se o buffer não está vazio
+      if (!pdfBuffer || pdfBuffer.length === 0) {
+        throw new Error('PDF buffer está vazio');
+      }
+
+      return pdfBuffer;
+
+    } catch (error) {
+      console.error('❌ Erro ao gerar PDF da ficha de EPI:', error);
+      console.error('Stack trace:', error.stack);
+      throw error;
+    } finally {
+      // Sempre fechar a página
+      if (page) {
+        try {
+          await page.close();
+          console.log('📄 Página fechada');
+        } catch (closeError) {
+          console.error('⚠️ Erro ao fechar página:', closeError);
+        }
+      }
+    }
+  }
+
+  /**
+   * Gera PDF e salva em arquivo temporário
+   */
+  async generateEPIFormPDFFile(formData, filename = null) {
+    try {
+      const pdfBuffer = await this.generateEPIFormPDF(formData);
+
+      const tempDir = path.join(__dirname, '../../temp');
+      await fs.mkdir(tempDir, { recursive: true });
+
+      const fileName = filename || `ficha_epi_${formData.employee.matricula}_${Date.now()}.pdf`;
+      const filePath = path.join(tempDir, fileName);
+
+      await fs.writeFile(filePath, pdfBuffer);
+
+      console.log(`📁 PDF salvo em: ${filePath}`);
+      return {
+        buffer: pdfBuffer,
+        filePath,
+        fileName
+      };
+
+    } catch (error) {
+      console.error('❌ Erro ao salvar PDF da ficha de EPI:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Limpa arquivos temporários antigos
+   */
+  async cleanupTempFiles(maxAge = 24 * 60 * 60 * 1000) { // 24 horas
+    try {
+      const tempDir = path.join(__dirname, '../../temp');
+      const files = await fs.readdir(tempDir);
+      const now = Date.now();
+
+      for (const file of files) {
+        if (file.endsWith('.pdf')) {
+          const filePath = path.join(tempDir, file);
+          const stats = await fs.stat(filePath);
+
+          if (now - stats.mtime.getTime() > maxAge) {
+            await fs.unlink(filePath);
+            console.log(`🗑️  Arquivo temporário removido: ${file}`);
+          }
+        }
+      }
+    } catch (error) {
+      console.error('❌ Erro ao limpar arquivos temporários:', error);
+    }
+  }
+}
+
+// Instância singleton
+const epiPdfService = new EPIPdfService();
+
+module.exports = epiPdfService;
