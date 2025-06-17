@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Plus, Edit, Trash2, Users, Shield, Building2, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -49,13 +49,15 @@ const SectorsAndFunctions = () => {
   const { toast } = useToast();
 
   // Carregar setores
-  const loadSectors = async () => {
+  const loadSectors = useCallback(async () => {
+    console.log('🔄 Carregando setores...');
     try {
       setSectorsLoading(true);
       const response = await sectorService.getAllSectors();
+      console.log('✅ Setores carregados:', response.data?.length || 0);
       setSectors(response.data || []);
     } catch (error) {
-      console.error('Erro ao carregar setores:', error);
+      console.error('❌ Erro ao carregar setores:', error);
       toast({
         title: "Erro",
         description: "Não foi possível carregar os setores",
@@ -64,7 +66,7 @@ const SectorsAndFunctions = () => {
     } finally {
       setSectorsLoading(false);
     }
-  };
+  }, [toast]);
 
 
 

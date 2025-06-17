@@ -444,30 +444,114 @@ const functionValidation = {
   ],
 
   linkEquipment: [
-    param('id')
-      .isUUID()
-      .withMessage('ID da função deve ser um UUID válido'),
+    // Validação customizada completa (sem express-validator)
+    (req, res, next) => {
 
-    body('equipmentId')
-      .isUUID()
-      .withMessage('ID do equipamento deve ser um UUID válido'),
 
-    body('mandatory')
-      .optional()
-      .isBoolean()
-      .withMessage('Campo obrigatório deve ser verdadeiro ou falso'),
+      const errors = [];
+      const { equipmentId, equipmentIds, mandatory, priority, notes } = req.body;
+      const { id } = req.params;
 
-    body('priority')
-      .optional()
-      .isInt({ min: 1, max: 5 })
-      .withMessage('Prioridade deve ser um número entre 1 e 5'),
+      // Validar ID da função
+      if (!id || !id.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i)) {
+        errors.push({
+          field: 'id',
+          message: 'ID da função deve ser um UUID válido'
+        });
+      }
 
-    body('notes')
-      .optional()
-      .isLength({ max: 500 })
-      .withMessage('Observações devem ter no máximo 500 caracteres'),
+      // Verificar se pelo menos um campo foi fornecido
+      if (!equipmentId && (!equipmentIds || !Array.isArray(equipmentIds) || equipmentIds.length === 0)) {
+        errors.push({
+          field: 'equipment',
+          message: 'Pelo menos um EPI deve ser selecionado'
+        });
+      }
 
-    validate
+      // Verificar se ambos os campos foram fornecidos
+      if (equipmentId && equipmentIds && Array.isArray(equipmentIds) && equipmentIds.length > 0) {
+        errors.push({
+          field: 'equipment',
+          message: 'Forneça apenas equipmentId OU equipmentIds, não ambos'
+        });
+      }
+
+      // Validar equipmentId se fornecido
+      if (equipmentId && !equipmentId.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i)) {
+        errors.push({
+          field: 'equipmentId',
+          message: 'ID do equipamento deve ser um UUID válido'
+        });
+      }
+
+      // Validar equipmentIds se fornecido
+      if (equipmentIds) {
+        if (!Array.isArray(equipmentIds)) {
+          errors.push({
+            field: 'equipmentIds',
+            message: 'Lista de EPIs deve ser um array'
+          });
+        } else if (equipmentIds.length === 0) {
+          errors.push({
+            field: 'equipmentIds',
+            message: 'Lista de EPIs não pode estar vazia'
+          });
+        } else if (equipmentIds.length > 50) {
+          errors.push({
+            field: 'equipmentIds',
+            message: 'Lista de EPIs deve conter no máximo 50 itens'
+          });
+        } else {
+          for (let i = 0; i < equipmentIds.length; i++) {
+            const id = equipmentIds[i];
+            if (!id || !id.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i)) {
+              errors.push({
+                field: `equipmentIds[${i}]`,
+                message: 'Cada ID de equipamento deve ser um UUID válido'
+              });
+            }
+          }
+        }
+      }
+
+      // Validar mandatory se fornecido
+      if (mandatory !== undefined && typeof mandatory !== 'boolean') {
+        errors.push({
+          field: 'mandatory',
+          message: 'Campo obrigatório deve ser verdadeiro ou falso'
+        });
+      }
+
+      // Validar priority se fornecido
+      if (priority !== undefined && (!Number.isInteger(priority) || priority < 1 || priority > 5)) {
+        errors.push({
+          field: 'priority',
+          message: 'Prioridade deve ser um número entre 1 e 5'
+        });
+      }
+
+      // Validar notes se fornecido
+      if (notes !== undefined && notes !== null) {
+        if (typeof notes !== 'string' || notes.length > 500) {
+          errors.push({
+            field: 'notes',
+            message: 'Observações devem ter no máximo 500 caracteres'
+          });
+        }
+      }
+
+      if (errors.length > 0) {
+
+        return res.status(400).json({
+          success: false,
+          message: 'Dados de entrada inválidos',
+          errors
+        });
+      }
+
+
+      next();
+    }
   ],
 
   updateEquipmentConfig: [

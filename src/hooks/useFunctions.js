@@ -12,14 +12,9 @@ export const useFunctions = () => {
     try {
       setLoading(true);
       
-      // Forçar uma nova requisição sem cache
+      // Forçar uma nova requisição sem cache usando timestamp
       const timestamp = Date.now();
-      const response = await api.get(`/functions?_t=${timestamp}`, {
-        headers: {
-          'Cache-Control': 'no-cache',
-          'Pragma': 'no-cache'
-        }
-      });
+      const response = await api.get(`/functions?_t=${timestamp}`);
       
       console.log('🔍 Carregando funções:', response.data.data);
       

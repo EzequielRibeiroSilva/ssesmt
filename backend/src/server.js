@@ -62,8 +62,10 @@ const corsOptions = {
       ? (process.env.CORS_ORIGIN || '').split(',').filter(Boolean)
       : [
           'http://localhost:5173',
+          'http://localhost:5174',
           'http://localhost:3000',
           'http://192.168.1.94:5173',
+          'http://192.168.1.94:5174',
           ...(process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').filter(Boolean) : [])
         ];
 
@@ -74,8 +76,15 @@ const corsOptions = {
     }
   },
   credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: [
+    'Content-Type',
+    'Authorization',
+    'Cache-Control',
+    'X-Requested-With',
+    'Accept',
+    'Origin'
+  ],
   optionsSuccessStatus: 200
 };
 

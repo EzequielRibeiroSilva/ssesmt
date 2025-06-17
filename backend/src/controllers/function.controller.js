@@ -479,12 +479,42 @@ exports.getFunctionEquipments = async (req, res, next) => {
 };
 
 /**
- * Vincular EPI à função
+ * Vincular EPI à função (suporte a múltiplos EPIs)
  */
 exports.linkEquipmentToFunction = async (req, res, next) => {
   try {
     const { id } = req.params; // functionId
-    const { equipmentId, mandatory = true, priority = 1, notes } = req.body;
+    const { equipmentId, equipmentIds, mandatory = true, priority = 1, notes } = req.body;
+
+    // Log para debug
+    console.log('🔧 Dados recebidos:', {
+      functionId: id,
+      equipmentId,
+      equipmentIds,
+      mandatory,
+      priority,
+      notes,
+      body: req.body
+    });
+
+    // Determinar se é um único EPI ou múltiplos EPIs
+    const isMultiple = Array.isArray(equipmentIds) && equipmentIds.length > 0;
+    const targetEquipmentIds = isMultiple ? equipmentIds : [equipmentId];
+
+    console.log('🔧 Processamento:', {
+      isMultiple,
+      targetEquipmentIds,
+      hasEquipmentId: !!equipmentId,
+      hasEquipmentIds: !!equipmentIds
+    });
+
+    if (!targetEquipmentIds.length || targetEquipmentIds.some(id => !id)) {
+      console.log('❌ Erro: Nenhum EPI selecionado');
+      return res.status(400).json({
+        success: false,
+        message: 'Pelo menos um EPI deve ser selecionado'
+      });
+    }
 
     // Encontrar a empresa do usuário
     const company = await Company.findOne({
@@ -513,47 +543,57 @@ exports.linkEquipmentToFunction = async (req, res, next) => {
       });
     }
 
-    // Verificar se EPI existe e pertence à empresa
-    const equipment = await Equipment.findOne({
+    // Verificar se todos os EPIs existem e pertencem à empresa
+    const equipments = await Equipment.findAll({
       where: {
-        id: equipmentId,
+        id: targetEquipmentIds,
         CompanyId: company.id
       }
     });
 
-    if (!equipment) {
+    if (equipments.length !== targetEquipmentIds.length) {
       return res.status(404).json({
         success: false,
-        message: 'EPI não encontrado'
+        message: 'Um ou mais EPIs não foram encontrados'
       });
     }
 
-    // Verificar se já existe vínculo
-    const existingLink = await FunctionEquipment.findOne({
+    // Verificar vínculos existentes
+    const existingLinks = await FunctionEquipment.findAll({
       where: {
         functionId: id,
-        equipmentId
+        equipmentId: targetEquipmentIds
       }
     });
 
-    if (existingLink) {
+    const existingEquipmentIds = existingLinks.map(link => link.equipmentId);
+    const newEquipmentIds = targetEquipmentIds.filter(eqId => !existingEquipmentIds.includes(eqId));
+
+    if (newEquipmentIds.length === 0) {
       return res.status(400).json({
         success: false,
-        message: 'Este EPI já está vinculado a esta função'
+        message: isMultiple ? 'Todos os EPIs selecionados já estão vinculados a esta função' : 'Este EPI já está vinculado a esta função'
       });
     }
 
-    // Criar vínculo
-    const functionEquipment = await FunctionEquipment.create({
-      functionId: id,
-      equipmentId,
-      mandatory,
-      priority,
-      notes
-    });
+    // Criar vínculos para os novos EPIs
+    const newLinks = [];
+    for (const eqId of newEquipmentIds) {
+      const functionEquipment = await FunctionEquipment.create({
+        functionId: id,
+        equipmentId: eqId,
+        mandatory,
+        priority,
+        notes
+      });
+      newLinks.push(functionEquipment);
+    }
 
     // Buscar dados completos para resposta
-    const fullData = await FunctionEquipment.findByPk(functionEquipment.id, {
+    const fullData = await FunctionEquipment.findAll({
+      where: {
+        id: newLinks.map(link => link.id)
+      },
       include: [
         {
           model: Equipment,
@@ -563,22 +603,33 @@ exports.linkEquipmentToFunction = async (req, res, next) => {
       ]
     });
 
-    // Log de auditoria
-    await AuditService.log({
-      user: req.user,
-      action: 'FUNCTION_EQUIPMENT_LINK',
-      resourceType: 'FUNCTION_EQUIPMENT',
-      resourceId: functionEquipment.id,
-      resourceName: `${functionRecord.name} - ${equipment.description}`,
-      description: `EPI "${equipment.description}" vinculado à função "${functionRecord.name}"`,
-      newValues: { functionId: id, equipmentId, mandatory, priority, notes },
-      req
-    });
+    // Log de auditoria para cada vínculo criado
+    for (const link of newLinks) {
+      const equipment = equipments.find(eq => eq.id === link.equipmentId);
+      await AuditService.log({
+        user: req.user,
+        action: 'FUNCTION_EQUIPMENT_LINK',
+        resourceType: 'FUNCTION_EQUIPMENT',
+        resourceId: link.id,
+        resourceName: `${functionRecord.name} - ${equipment.description}`,
+        description: `EPI "${equipment.description}" vinculado à função "${functionRecord.name}"`,
+        newValues: { functionId: id, equipmentId: link.equipmentId, mandatory, priority, notes },
+        req
+      });
+    }
+
+    const message = isMultiple
+      ? `${newLinks.length} EPI(s) vinculado(s) à função com sucesso${existingEquipmentIds.length > 0 ? ` (${existingEquipmentIds.length} já estavam vinculados)` : ''}`
+      : 'EPI vinculado à função com sucesso';
 
     res.status(201).json({
       success: true,
-      message: 'EPI vinculado à função com sucesso',
-      data: fullData
+      message,
+      data: {
+        created: fullData,
+        skipped: existingEquipmentIds.length,
+        total: targetEquipmentIds.length
+      }
     });
 
   } catch (error) {

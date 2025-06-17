@@ -21,20 +21,35 @@ const Functions = () => {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [functionToDelete, setFunctionToDelete] = useState(null);
   const [lastUpdate, setLastUpdate] = useState(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const { toast } = useToast();
 
-  // Carregar funções
+  // Carregar funções com proteção contra múltiplas chamadas
   const loadFunctions = async (forceRefresh = false) => {
-    try {
-      setLoading(true);
+    // Evitar múltiplas chamadas simultâneas
+    if (loading || isRefreshing) {
+      console.log('⚠️ Carregamento já em andamento, ignorando nova chamada');
+      return;
+    }
 
-      // Adicionar timestamp para evitar cache
+    try {
+      if (forceRefresh) {
+        setIsRefreshing(true);
+      } else {
+        setLoading(true);
+      }
+
+      // Adicionar timestamp para evitar cache apenas quando necessário
       const timestamp = forceRefresh ? `?t=${Date.now()}` : '';
+      console.log(`📡 Carregando funções... ${forceRefresh ? '(forçado)' : ''}`);
+
       const response = await api.get(`/functions${timestamp}`);
 
       const functionsData = response.data.data || [];
       setFunctions(functionsData);
       setLastUpdate(new Date());
+
+      console.log(`✅ ${functionsData.length} funções carregadas com sucesso`);
 
       if (forceRefresh) {
         toast({
@@ -43,7 +58,7 @@ const Functions = () => {
         });
       }
     } catch (error) {
-      console.error('Erro ao carregar funções:', error);
+      console.error('❌ Erro ao carregar funções:', error);
       toast({
         title: "Erro",
         description: "Não foi possível carregar as funções",
@@ -51,6 +66,7 @@ const Functions = () => {
       });
     } finally {
       setLoading(false);
+      setIsRefreshing(false);
     }
   };
 
@@ -58,15 +74,30 @@ const Functions = () => {
     loadFunctions();
   }, []);
 
-  // Auto-refresh quando a página ganha foco
+  // Auto-refresh quando a página ganha foco (com debounce para evitar loops)
   useEffect(() => {
+    let timeoutId;
+
     const handleFocus = () => {
-      console.log('🔄 Página ganhou foco, atualizando dados...');
-      loadFunctions(true);
+      // Limpar timeout anterior se existir
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+
+      // Debounce de 1 segundo para evitar múltiplas chamadas
+      timeoutId = setTimeout(() => {
+        console.log('🔄 Página ganhou foco, atualizando dados...');
+        loadFunctions(true);
+      }, 1000);
     };
 
     window.addEventListener('focus', handleFocus);
-    return () => window.removeEventListener('focus', handleFocus);
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+    };
   }, []);
 
   // Filtrar funções
@@ -190,10 +221,10 @@ const Functions = () => {
               onClick={() => loadFunctions(true)}
               variant="outline"
               className="font-medium"
-              disabled={loading}
+              disabled={loading || isRefreshing}
             >
-              <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-              Atualizar
+              <RefreshCw className={`mr-2 h-4 w-4 ${(loading || isRefreshing) ? 'animate-spin' : ''}`} />
+              {isRefreshing ? 'Atualizando...' : 'Atualizar'}
             </Button>
             <Button onClick={handleCreateFunction} className="font-medium">
               <Plus className="mr-2 h-4 w-4" />

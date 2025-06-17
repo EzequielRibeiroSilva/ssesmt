@@ -28,7 +28,7 @@ const AddEquipmentDialog = ({ open, onOpenChange, functionData, onAdded }) => {
   const [availableEquipments, setAvailableEquipments] = useState([]);
   const [filteredEquipments, setFilteredEquipments] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedEquipment, setSelectedEquipment] = useState(null);
+  const [selectedEquipments, setSelectedEquipments] = useState([]); // Mudança: array para múltiplos EPIs
   const [formData, setFormData] = useState({
     mandatory: true,
     priority: 1,
@@ -78,7 +78,7 @@ const AddEquipmentDialog = ({ open, onOpenChange, functionData, onAdded }) => {
   // Resetar form quando dialog abre
   useEffect(() => {
     if (open) {
-      setSelectedEquipment(null);
+      setSelectedEquipments([]); // Mudança: resetar array de EPIs selecionados
       setFormData({
         mandatory: true,
         priority: 1,
@@ -94,8 +94,8 @@ const AddEquipmentDialog = ({ open, onOpenChange, functionData, onAdded }) => {
   const validateForm = () => {
     const newErrors = {};
 
-    if (!selectedEquipment) {
-      newErrors.equipment = 'Selecione um EPI';
+    if (selectedEquipments.length === 0) {
+      newErrors.equipment = 'Selecione pelo menos um EPI';
     }
 
     if (formData.priority < 1 || formData.priority > 5) {
@@ -110,7 +110,7 @@ const AddEquipmentDialog = ({ open, onOpenChange, functionData, onAdded }) => {
     return Object.keys(newErrors).length === 0;
   };
 
-  // Adicionar EPI à função
+  // Adicionar EPIs à função
   const handleAdd = async () => {
     if (!validateForm()) {
       return;
@@ -120,17 +120,29 @@ const AddEquipmentDialog = ({ open, onOpenChange, functionData, onAdded }) => {
       setLoading(true);
 
       const payload = {
-        equipmentId: selectedEquipment.id,
+        equipmentIds: selectedEquipments.map(eq => eq.id), // Mudança: enviar array de IDs
         mandatory: formData.mandatory,
         priority: formData.priority,
         notes: formData.notes.trim() || null
       };
 
-      await api.post(`/functions/${functionData.id}/equipments`, payload);
-      
+      const response = await api.post(`/functions/${functionData.id}/equipments`, payload);
+
+      const { created, skipped, total } = response.data.data || {};
+      const createdCount = created?.length || 0;
+
+      let message = '';
+      if (createdCount === total) {
+        message = `${createdCount} EPI(s) vinculado(s) à função com sucesso`;
+      } else if (createdCount > 0 && skipped > 0) {
+        message = `${createdCount} EPI(s) vinculado(s) com sucesso. ${skipped} já estavam vinculados`;
+      } else {
+        message = response.data.message || "EPIs processados com sucesso";
+      }
+
       toast({
         title: "Sucesso",
-        description: "EPI adicionado à função com sucesso",
+        description: message,
       });
 
       onAdded();
@@ -158,13 +170,57 @@ const AddEquipmentDialog = ({ open, onOpenChange, functionData, onAdded }) => {
     }
   };
 
+  // Função para alternar seleção de EPI
+  const toggleEquipmentSelection = (equipment) => {
+    setSelectedEquipments(prev => {
+      const isSelected = prev.some(eq => eq.id === equipment.id);
+
+      if (isSelected) {
+        // Remover da seleção
+        return prev.filter(eq => eq.id !== equipment.id);
+      } else {
+        // Adicionar à seleção
+        return [...prev, equipment];
+      }
+    });
+
+    // Limpar erro de seleção se houver
+    if (errors.equipment) {
+      setErrors(prev => ({
+        ...prev,
+        equipment: undefined
+      }));
+    }
+  };
+
+  // Função para selecionar todos os EPIs visíveis
+  const selectAllVisible = () => {
+    const newSelections = filteredEquipments.filter(eq =>
+      !selectedEquipments.some(selected => selected.id === eq.id)
+    );
+
+    setSelectedEquipments(prev => [...prev, ...newSelections]);
+
+    if (errors.equipment) {
+      setErrors(prev => ({
+        ...prev,
+        equipment: undefined
+      }));
+    }
+  };
+
+  // Função para limpar todas as seleções
+  const clearAllSelections = () => {
+    setSelectedEquipments([]);
+  };
+
   // Atualizar campo do formulário
   const updateField = (field, value) => {
     setFormData(prev => ({
       ...prev,
       [field]: value
     }));
-    
+
     if (errors[field]) {
       setErrors(prev => ({
         ...prev,
@@ -177,16 +233,23 @@ const AddEquipmentDialog = ({ open, onOpenChange, functionData, onAdded }) => {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[600px] max-h-[80vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Adicionar EPI à Função</DialogTitle>
+          <DialogTitle>Adicionar EPIs à Função</DialogTitle>
           <DialogDescription>
-            Selecione um EPI para associar à função "{functionData?.name}"
+            Selecione um ou mais EPIs para associar à função "{functionData?.name}"
           </DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-4 py-4">
           {/* Pesquisa de EPIs */}
           <div className="grid gap-2">
-            <Label>Selecionar EPI</Label>
+            <div className="flex items-center justify-between">
+              <Label>Selecionar EPIs</Label>
+              {selectedEquipments.length > 0 && (
+                <span className="text-sm text-muted-foreground">
+                  {selectedEquipments.length} EPI(s) selecionado(s)
+                </span>
+              )}
+            </div>
             <div className="relative">
               <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
@@ -196,7 +259,37 @@ const AddEquipmentDialog = ({ open, onOpenChange, functionData, onAdded }) => {
                 className="pl-8"
               />
             </div>
+            {errors.equipment && (
+              <p className="text-sm text-destructive">{errors.equipment}</p>
+            )}
           </div>
+
+          {/* Controles de seleção */}
+          {filteredEquipments.length > 0 && (
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={selectAllVisible}
+                disabled={filteredEquipments.every(eq =>
+                  selectedEquipments.some(selected => selected.id === eq.id)
+                )}
+              >
+                Selecionar Todos Visíveis
+              </Button>
+              {selectedEquipments.length > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={clearAllSelections}
+                >
+                  Limpar Seleção
+                </Button>
+              )}
+            </div>
+          )}
 
           {/* Lista de EPIs */}
           <div className="grid gap-2">
@@ -211,40 +304,47 @@ const AddEquipmentDialog = ({ open, onOpenChange, functionData, onAdded }) => {
                 </div>
               ) : (
                 <div className="p-2 space-y-1">
-                  {filteredEquipments.map((equipment) => (
-                    <div
-                      key={equipment.id}
-                      className={`p-3 rounded-lg cursor-pointer transition-colors ${
-                        selectedEquipment?.id === equipment.id
-                          ? 'bg-primary text-primary-foreground'
-                          : 'hover:bg-muted'
-                      }`}
-                      onClick={() => setSelectedEquipment(equipment)}
-                    >
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <div className="font-medium">{equipment.description}</div>
-                          <div className="text-sm opacity-75">
-                            CA {equipment.ca}
-                            {equipment.protectionType && ` • ${equipment.protectionType}`}
+                  {filteredEquipments.map((equipment) => {
+                    const isSelected = selectedEquipments.some(eq => eq.id === equipment.id);
+
+                    return (
+                      <div
+                        key={equipment.id}
+                        className={`p-3 rounded-lg cursor-pointer transition-colors border-2 ${
+                          isSelected
+                            ? 'bg-primary text-primary-foreground border-primary'
+                            : 'hover:bg-muted border-transparent'
+                        }`}
+                        onClick={() => toggleEquipmentSelection(equipment)}
+                      >
+                        <div className="flex items-center gap-2">
+                          <div className={`w-4 h-4 rounded border-2 flex items-center justify-center ${
+                            isSelected
+                              ? 'bg-primary-foreground border-primary-foreground'
+                              : 'border-muted-foreground'
+                          }`}>
+                            {isSelected && (
+                              <div className="w-2 h-2 bg-primary rounded-sm"></div>
+                            )}
+                          </div>
+                          <div className="flex-1">
+                            <div className="font-medium">{equipment.description}</div>
+                            <div className="text-sm opacity-75">
+                              CA {equipment.ca}
+                              {equipment.protectionType && ` • ${equipment.protectionType}`}
+                            </div>
                           </div>
                         </div>
-                        {selectedEquipment?.id === equipment.id && (
-                          <Badge variant="secondary">Selecionado</Badge>
-                        )}
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
-            {errors.equipment && (
-              <p className="text-sm text-destructive">{errors.equipment}</p>
-            )}
           </div>
 
-          {/* Configurações do EPI */}
-          {selectedEquipment && (
+          {/* Configurações dos EPIs */}
+          {selectedEquipments.length > 0 && (
             <>
               {/* Obrigatório */}
               <div className="flex items-center space-x-2">
@@ -313,7 +413,7 @@ const AddEquipmentDialog = ({ open, onOpenChange, functionData, onAdded }) => {
           <Button
             type="button"
             onClick={handleAdd}
-            disabled={loading || !selectedEquipment}
+            disabled={loading || selectedEquipments.length === 0}
           >
             {loading ? (
               <>
@@ -321,7 +421,7 @@ const AddEquipmentDialog = ({ open, onOpenChange, functionData, onAdded }) => {
                 Adicionando...
               </>
             ) : (
-              'Adicionar EPI'
+              `Adicionar ${selectedEquipments.length} EPI(s)`
             )}
           </Button>
         </DialogFooter>
