@@ -6,6 +6,14 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { useState, useEffect, useCallback } from "react";
 import { getPendingAlerts } from "@/services/alert.service";
@@ -314,72 +322,85 @@ const Sidebar = ({ open, setOpen }) => {
   const navigationSections = getNavigationSections();
 
   return (
-    <>
-      {/* Desktop Sidebar */}
+    <div>
+      {/* Desktop Sidebar - Design ShadCN UI */}
       <div className="hidden lg:flex lg:w-64 lg:flex-col lg:h-full">
-        <div className="flex flex-col flex-grow border-r border-border pt-5 pb-4 overflow-y-auto" style={{ backgroundColor: '#ECF5EA' }}>
-          {/* Logo e Informações da Empresa */}
-          <div className="flex-shrink-0 px-4">
-            <div className="flex items-center mb-4">
-              
-              <div className="">
-                <h1 className="text-xl font-bold text-[#1F4842]">SSESMT</h1>
-                <p className="text-xs text-[#1F4842]">Segurança do Trabalho</p>
-              </div>
-            </div>
-
-            {/* Informações da Empresa */}
-            {user?.Company && (
-              <div className="bg-muted/50 rounded-lg p-3 space-y-1">
-                <div className="flex items-center">
-                  <Building2 className="w-4 h-4 text-muted-foreground mr-2" />
-                  <span className="text-sm font-medium text-foreground truncate">
-                    {user.Company.name}
-                  </span>
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  CNPJ: {user.Company.cnpj}
-                </div>
-              </div>
-            )}
+        <div className="flex flex-col h-full border-r bg-sidebar">
+          {/* Header da Empresa - Fixo - Estilo ShadCN */}
+          <div className="flex-shrink-0 px-4 pt-4 pb-4">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="flex items-center justify-between w-full p-2 rounded-lg hover:bg-sidebar-accent/50 transition-colors">
+                  <div className="flex items-center min-w-0">
+                    <div className="flex items-center justify-center w-8 h-8 bg-sidebar-primary rounded-md mr-3 flex-shrink-0">
+                      <Shield className="w-4 h-4 text-sidebar-primary-foreground" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-sidebar-foreground truncate">
+                        {user?.Company?.name || 'SSESMT'}
+                      </div>
+                      <div className="text-xs text-sidebar-foreground/60 truncate">
+                        {user?.Company ? 'Enterprise' : 'Segurança do Trabalho'}
+                      </div>
+                    </div>
+                  </div>
+                  <ChevronDown className="w-4 h-4 text-sidebar-foreground/60 flex-shrink-0" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-56" align="start" side="right">
+                <DropdownMenuLabel>Empresa</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => navigate('/settings')}>
+                  <Settings className="mr-2 h-4 w-4" />
+                  <span>Configurações</span>
+                </DropdownMenuItem>
+                {user?.type === 'admin' && (
+                  <DropdownMenuItem onClick={() => navigate('/configuracoes-email')}>
+                    <Mail className="mr-2 h-4 w-4" />
+                    <span>Config. Email</span>
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
 
-          <div className="mt-5 flex-grow flex flex-col">
-            {/* Unit Selector - Mostrar para usuários comuns e auxiliares que têm unidades */}
+          {/* Área Scrollável - Unit Selector + Navigation */}
+          <div className="flex-1 flex flex-col min-h-0">
+            {/* Unit Selector - Fixo no topo da área scrollável */}
             {(user?.type === 'common' || user?.type === 'auxiliar') && (
-              <div className="px-4 mb-4">
+              <div className="flex-shrink-0 px-4 pb-4">
                 {loading ? (
-                  <div className="flex items-center space-x-2 text-sm">
-                    <Building2 className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-muted-foreground">Carregando unidades...</span>
+                  <div className="flex items-center space-x-2 text-sm text-sidebar-foreground/60 px-2">
+                    <Building2 className="w-4 h-4" />
+                    <span>Carregando unidades...</span>
                   </div>
                 ) : units.length === 0 ? (
-                  <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+                  <div className="bg-sidebar-accent/50 border border-sidebar-border rounded-lg p-3">
                     <div className="flex items-center space-x-2">
-                      <span className="text-yellow-600">⚠️</span>
-                      <span className="text-sm text-yellow-700">Nenhuma unidade encontrada</span>
+                      <span className="text-sidebar-foreground/80">⚠️</span>
+                      <span className="text-sm text-sidebar-foreground/80">Nenhuma unidade encontrada</span>
                     </div>
                     <Button
                       variant="link"
                       size="sm"
                       onClick={() => navigate('/my-units')}
-                      className="text-yellow-700 p-0 h-auto mt-1"
+                      className="text-sidebar-foreground/80 p-0 h-auto mt-1"
                     >
                       Criar primeira unidade
                     </Button>
                   </div>
                 ) : (
                   <div>
-                    <label className="text-xs font-medium text-muted-foreground text-[#1F4842] uppercase tracking-wider">
-                      Unidade Selecionada
-                    </label>
+                    <div className="text-xs font-medium text-sidebar-foreground/60 mb-2 px-2">
+                      Platform
+                    </div>
                     <Select value={selectedUnit?.id || ''} onValueChange={handleUnitChange}>
-                      <SelectTrigger className="mt-1">
+                      <SelectTrigger className="bg-sidebar border-sidebar-border hover:bg-sidebar-accent/50 transition-colors">
                         <SelectValue placeholder="Selecione uma unidade">
                           {selectedUnit && (
                             <div className="flex items-center">
-                              <Building2 className="w-4 h-4 mr-2" />
-                              <span className="truncate">{selectedUnit.name}</span>
+                              <Building2 className="w-4 h-4 mr-2 text-sidebar-foreground/60" />
+                              <span className="truncate text-sidebar-foreground">{selectedUnit.name}</span>
                               {selectedUnit.isMainUnit && (
                                 <Badge variant="secondary" className="ml-2 text-xs">
                                   Matriz
@@ -425,15 +446,14 @@ const Sidebar = ({ open, setOpen }) => {
               </div>
             )}
 
-            <Separator className="mx-4" />
-
-            {/* Navigation */}
-            <nav className="mt-4 flex-1 px-4 space-y-4">
+            {/* Navigation - Área Scrollável */}
+            <div className="flex-1 overflow-y-auto">
+              <nav className="px-4 space-y-1 pb-4">
               {/* Administrative Section (Master only) */}
               {navigationSections.administrative && (
                 <div className="space-y-1">
-                  <div className="px-3 py-2">
-                    <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  <div className="px-2 py-1.5">
+                    <h3 className="text-xs font-medium text-sidebar-foreground/60 uppercase tracking-wider">
                       Administração
                     </h3>
                   </div>
@@ -444,22 +464,21 @@ const Sidebar = ({ open, setOpen }) => {
                         key={item.name}
                         to={item.href}
                         className={cn(
-                          "group flex items-center justify-between px-3 py-2 text-sm font-medium rounded-md transition-colors",
+                          "group flex items-center justify-between px-2 py-2 text-sm font-medium rounded-md transition-all duration-200",
                           item.current
-                            ? ""
-                            : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                            ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                            : "text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
                         )}
-                        style={item.current ? { backgroundColor: '#DCFCE7', color: '#34A149' } : {}}
                       >
                         <div className="flex items-center">
-                          <Icon className="mr-3 h-5 w-5 flex-shrink-0" />
+                          <Icon className="mr-3 h-4 w-4 flex-shrink-0" />
                           {item.name}
                         </div>
                         {item.badge && (
                           <Badge
                             variant={item.badgeVariant || "secondary"}
                             className={cn(
-                              "ml-2",
+                              "ml-2 text-xs",
                               item.name === 'Alertas' && hasPendingAlerts && "blink-animation"
                             )}
                           >
@@ -472,12 +491,12 @@ const Sidebar = ({ open, setOpen }) => {
                 </div>
               )}
 
-              {/* Operational Section - Apenas para usuários comuns */}
+              {/* Operational Section - Estilo ShadCN */}
               {navigationSections.operational && (
                 <div className="space-y-1">
                   {navigationSections.administrative && (
-                    <div className="px-3 py-2">
-                      <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    <div className="px-2 py-1.5 mt-4">
+                      <h3 className="text-xs font-medium text-sidebar-foreground/60 uppercase tracking-wider">
                         Operacional
                       </h3>
                     </div>
@@ -493,15 +512,14 @@ const Sidebar = ({ open, setOpen }) => {
                           <button
                             onClick={() => toggleMenu(item.name)}
                             className={cn(
-                              "w-full group flex items-center justify-between px-3 py-2 text-sm font-medium rounded-md transition-colors",
+                              "w-full group flex items-center justify-between px-2 py-2 text-sm font-medium rounded-md transition-all duration-200",
                               item.current
-                                ? ""
-                                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                                ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                                : "text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
                             )}
-                            style={item.current ? { backgroundColor: '#f1f5f9', color: '#1e293b' } : {}}
                           >
                             <div className="flex items-center">
-                              <Icon className="mr-3 h-5 w-5 flex-shrink-0" />
+                              <Icon className="mr-3 h-4 w-4 flex-shrink-0" />
                               {item.name}
                             </div>
                             <div className="flex items-center">
@@ -509,7 +527,7 @@ const Sidebar = ({ open, setOpen }) => {
                                 <Badge
                                   variant={item.badgeVariant || "secondary"}
                                   className={cn(
-                                    "mr-2",
+                                    "mr-2 text-xs",
                                     item.name === 'Alertas' && hasPendingAlerts && "blink-animation"
                                   )}
                                 >
@@ -517,9 +535,9 @@ const Sidebar = ({ open, setOpen }) => {
                                 </Badge>
                               )}
                               {isExpanded ? (
-                                <ChevronDown className="h-4 w-4" />
+                                <ChevronDown className="h-3 w-3" />
                               ) : (
-                                <ChevronRight className="h-4 w-4" />
+                                <ChevronRight className="h-3 w-3" />
                               )}
                             </div>
                           </button>
@@ -527,22 +545,21 @@ const Sidebar = ({ open, setOpen }) => {
                           <Link
                             to={item.href}
                             className={cn(
-                              "group flex items-center justify-between px-3 py-2 text-sm font-medium rounded-md transition-colors",
+                              "group flex items-center justify-between px-2 py-2 text-sm font-medium rounded-md transition-all duration-200",
                               item.current
-                                ? ""
-                                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                                ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                                : "text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
                             )}
-                            style={item.current ? { backgroundColor: '#f1f5f9', color: '#1e293b' } : {}}
                           >
                             <div className="flex items-center">
-                              <Icon className="mr-3 h-5 w-5 flex-shrink-0" />
+                              <Icon className="mr-3 h-4 w-4 flex-shrink-0" />
                               {item.name}
                             </div>
                             {item.badge && (
                               <Badge
                                 variant={item.badgeVariant || "secondary"}
                                 className={cn(
-                                  "ml-2",
+                                  "ml-2 text-xs",
                                   item.name === 'Alertas' && hasPendingAlerts && "blink-animation"
                                 )}
                               >
@@ -554,16 +571,16 @@ const Sidebar = ({ open, setOpen }) => {
 
                         {/* Submenu */}
                         {item.submenu && isExpanded && (
-                          <div className="ml-6 mt-1 space-y-1">
+                          <div className="ml-5 mt-1 space-y-1">
                             {item.submenu.map((subItem) => (
                               <Link
                                 key={subItem.name}
                                 to={subItem.href}
                                 className={cn(
-                                  "block px-3 py-2 text-sm rounded-md transition-colors",
+                                  "block px-2 py-1.5 text-sm rounded-md transition-all duration-200",
                                   subItem.current
-                                    ? "bg-primary/10 text-primary font-medium"
-                                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                                    ? "bg-sidebar-accent/80 text-sidebar-accent-foreground font-medium"
+                                    : "text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent/30"
                                 )}
                               >
                                 {subItem.name}
@@ -576,116 +593,139 @@ const Sidebar = ({ open, setOpen }) => {
                   })}
                 </div>
               )}
-            </nav>
+              </nav>
+            </div>
+          </div>
 
-            {/* User Info & Settings */}
-            <div className="flex-shrink-0 px-4">
-              <Separator className="mb-4" />
-              <div className="flex items-center justify-between">
-                <button
-                  onClick={() => navigate('/settings')}
-                  className="flex items-center flex-1 hover:bg-muted rounded-lg p-2 transition-colors"
-                >
-                  <div className="flex-shrink-0">
-                    {user?.avatar ? (
-                      <img
-                        src={user.avatar}
-                        alt="Avatar"
-                        className="w-8 h-8 rounded-full object-cover"
-                        onError={(e) => {
-                          e.target.style.display = 'none';
-                          e.target.nextSibling.style.display = 'flex';
-                        }}
-                      />
-                    ) : null}
-                    <div
-                      className={`w-8 h-8 bg-muted rounded-full flex items-center justify-center text-sm font-medium ${user?.avatar ? 'hidden' : 'flex'}`}
-                    >
-                      {user?.name?.charAt(0)?.toUpperCase() || user?.email?.charAt(0)?.toUpperCase()}
+          {/* User Profile - Footer Fixo - Estilo ShadCN */}
+          <div className="flex-shrink-0 px-4 pb-4">
+            <div className="border-t border-sidebar-border pt-4">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="flex items-center justify-between w-full p-2 rounded-md hover:bg-sidebar-accent/50 transition-colors">
+                    <div className="flex items-center min-w-0">
+                      <div className="flex-shrink-0">
+                        {user?.avatar ? (
+                          <img
+                            src={user.avatar}
+                            alt="Avatar"
+                            className="w-8 h-8 rounded-full object-cover"
+                            onError={(e) => {
+                              e.target.style.display = 'none';
+                              e.target.nextSibling.style.display = 'flex';
+                            }}
+                          />
+                        ) : null}
+                        <div
+                          className={`w-8 h-8 bg-sidebar-primary/10 text-sidebar-primary rounded-full flex items-center justify-center text-xs font-semibold ${user?.avatar ? 'hidden' : 'flex'}`}
+                        >
+                          {user?.name?.charAt(0)?.toUpperCase() || user?.email?.charAt(0)?.toUpperCase()}
+                        </div>
+                      </div>
+                      <div className="ml-3 min-w-0 flex-1 text-left">
+                        <p className="text-sm font-medium text-sidebar-foreground truncate">
+                          {user?.name || user?.email?.split('@')[0]}
+                        </p>
+                        <p className="text-xs text-sidebar-foreground/60 truncate">
+                          {user?.email}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                  <div className="ml-3 min-w-0 flex-1 text-left">
-                    <p className="text-sm font-medium text-foreground truncate">
-                      {user?.name || user?.email}
-                    </p>
-                    <Badge variant="secondary" className="text-xs">
-                      {user?.type === 'master' ? 'Master' :
-                       user?.type === 'auxiliar' ? 'Auxiliar' :
-                       user?.type === 'admin' ? 'Admin' : 'Técnico'}
-                    </Badge>
-                  </div>
-                </button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleLogout}
-                  className="text-primary hover:text-primary/80 hover:bg-primary/10 ml-2"
-                  title="Sair"
-                >
-                  <LogOut className="h-4 w-4" />
-                </Button>
-              </div>
+                    <ChevronDown className="w-4 h-4 text-sidebar-foreground/60 flex-shrink-0" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56" align="start" side="right">
+                  <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => navigate('/settings')}>
+                    <Settings className="mr-2 h-4 w-4" />
+                    <span>Configurações</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/profile')}>
+                    <Users className="mr-2 h-4 w-4" />
+                    <span>Perfil</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleLogout} className="text-red-600">
+                    <LogOut className="mr-2 h-4 w-4" />
+                    <span>Sair</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Mobile Sidebar */}
+      {/* Mobile Sidebar - Design ShadCN UI */}
       <div className={cn(
-        "lg:hidden fixed inset-y-0 left-0 z-50 w-64 border-r border-border transform transition-transform duration-300 ease-in-out",
+        "lg:hidden fixed inset-y-0 left-0 z-50 w-64 border-r border-sidebar-border bg-sidebar transform transition-transform duration-300 ease-in-out",
         open ? "translate-x-0" : "-translate-x-full"
-      )}
-      style={{ backgroundColor: '#ECF5EA' }}>
-        <div className="flex flex-col h-full pt-5 pb-4 overflow-y-auto">
-          {/* Mobile Header */}
-          <div className="flex-shrink-0 px-4">
+      )}>
+        <div className="flex flex-col h-full">
+          {/* Mobile Header - Fixo */}
+          <div className="flex-shrink-0 px-4 pt-4 pb-4">
             <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center">
-                <div className="flex items-center justify-center w-8 h-8 bg-primary rounded-lg">
-                  <Shield className="w-5 h-5 text-primary-foreground" />
-                </div>
-                <h1 className="ml-2 text-lg font-bold text-foreground">SSESMT</h1>
-              </div>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="flex items-center justify-between p-2 rounded-lg hover:bg-sidebar-accent/50 transition-colors">
+                    <div className="flex items-center min-w-0">
+                      <div className="flex items-center justify-center w-8 h-8 bg-sidebar-primary rounded-md mr-3 flex-shrink-0">
+                        <Shield className="w-4 h-4 text-sidebar-primary-foreground" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-sidebar-foreground truncate">
+                          {user?.Company?.name || 'SSESMT'}
+                        </div>
+                        <div className="text-xs text-sidebar-foreground/60 truncate">
+                          {user?.Company ? 'Enterprise' : 'Segurança do Trabalho'}
+                        </div>
+                      </div>
+                    </div>
+                    <ChevronDown className="w-4 h-4 text-sidebar-foreground/60 flex-shrink-0" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56" align="start" side="right">
+                  <DropdownMenuLabel>Empresa</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => { navigate('/settings'); setOpen(false); }}>
+                    <Settings className="mr-2 h-4 w-4" />
+                    <span>Configurações</span>
+                  </DropdownMenuItem>
+                  {user?.type === 'admin' && (
+                    <DropdownMenuItem onClick={() => { navigate('/configuracoes-email'); setOpen(false); }}>
+                      <Mail className="mr-2 h-4 w-4" />
+                      <span>Config. Email</span>
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => setOpen(false)}
+                className="text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent"
               >
                 <X className="h-5 w-5" />
               </Button>
             </div>
-
-            {/* Informações da Empresa */}
-            {user?.Company && (
-              <div className="bg-muted/50 rounded-lg p-3 space-y-1 mb-4">
-                <div className="flex items-center">
-                  <Building2 className="w-4 h-4 text-muted-foreground mr-2" />
-                  <span className="text-sm font-medium text-foreground truncate">
-                    {user.Company.name}
-                  </span>
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  CNPJ: {user.Company.cnpj}
-                </div>
-              </div>
-            )}
           </div>
 
-          {/* Mobile Content - Same as desktop */}
-          <div className="mt-5 flex-grow flex flex-col">
-            {/* Unit Selector - Mostrar para usuários comuns e auxiliares que têm unidades */}
+          {/* Mobile Content - Área Scrollável */}
+          <div className="flex-1 flex flex-col min-h-0">
+            {/* Unit Selector - Fixo no topo da área scrollável */}
             {(user?.type === 'common' || user?.type === 'auxiliar') && (
-              <div className="px-4 mb-4">
+              <div className="flex-shrink-0 px-4 pb-4">
                 {loading ? (
-                  <div className="flex items-center space-x-2 text-sm">
-                    <Building2 className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-muted-foreground">Carregando unidades...</span>
+                  <div className="flex items-center space-x-2 text-sm text-sidebar-foreground/60 px-2">
+                    <Building2 className="w-4 h-4" />
+                    <span>Carregando unidades...</span>
                   </div>
                 ) : units.length === 0 ? (
-                  <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+                  <div className="bg-sidebar-accent/50 border border-sidebar-border rounded-lg p-3">
                     <div className="flex items-center space-x-2">
-                      <span className="text-yellow-600">⚠️</span>
-                      <span className="text-sm text-yellow-700">Nenhuma unidade encontrada</span>
+                      <span className="text-sidebar-foreground/80">⚠️</span>
+                      <span className="text-sm text-sidebar-foreground/80">Nenhuma unidade encontrada</span>
                     </div>
                     <Button
                       variant="link"
@@ -694,23 +734,23 @@ const Sidebar = ({ open, setOpen }) => {
                         navigate('/my-units');
                         setOpen(false);
                       }}
-                      className="text-yellow-700 p-0 h-auto mt-1"
+                      className="text-sidebar-foreground/80 p-0 h-auto mt-1"
                     >
                       Criar primeira unidade
                     </Button>
                   </div>
                 ) : (
                   <div>
-                    <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                      Unidade Selecionada
-                    </label>
+                    <div className="text-xs font-medium text-sidebar-foreground/60 mb-2 px-2">
+                      Platform
+                    </div>
                     <Select value={selectedUnit?.id || ''} onValueChange={handleUnitChange}>
-                      <SelectTrigger className="mt-1">
+                      <SelectTrigger className="bg-sidebar border-sidebar-border hover:bg-sidebar-accent/50 transition-colors">
                         <SelectValue placeholder="Selecione uma unidade">
                           {selectedUnit && (
                             <div className="flex items-center">
-                              <Building2 className="w-4 h-4 mr-2" />
-                              <span className="truncate">{selectedUnit.name}</span>
+                              <Building2 className="w-4 h-4 mr-2 text-sidebar-foreground/60" />
+                              <span className="truncate text-sidebar-foreground">{selectedUnit.name}</span>
                               {selectedUnit.isMainUnit && (
                                 <Badge variant="secondary" className="ml-2 text-xs">
                                   Matriz
@@ -756,15 +796,14 @@ const Sidebar = ({ open, setOpen }) => {
               </div>
             )}
 
-            <Separator className="mx-4" />
-
-            {/* Navigation */}
-            <nav className="mt-4 flex-1 px-4 space-y-4">
-              {/* Administrative Section (Master only) */}
+            {/* Navigation - Área Scrollável */}
+            <div className="flex-1 overflow-y-auto">
+              <nav className="px-4 space-y-1 pb-4">
+              {/* Administrative Section (Master only) - Estilo ShadCN */}
               {navigationSections.administrative && (
                 <div className="space-y-1">
-                  <div className="px-3 py-2">
-                    <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  <div className="px-2 py-1.5">
+                    <h3 className="text-xs font-medium text-sidebar-foreground/60 uppercase tracking-wider">
                       Administração
                     </h3>
                   </div>
@@ -776,22 +815,21 @@ const Sidebar = ({ open, setOpen }) => {
                         to={item.href}
                         onClick={() => setOpen(false)}
                         className={cn(
-                          "group flex items-center justify-between px-3 py-2 text-sm font-medium rounded-md transition-colors",
+                          "group flex items-center justify-between px-2 py-2 text-sm font-medium rounded-md transition-all duration-200",
                           item.current
-                            ? ""
-                            : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                            ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                            : "text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
                         )}
-                        style={item.current ? { backgroundColor: '#DCFCE7', color: '#34A149' } : {}}
                       >
                         <div className="flex items-center">
-                          <Icon className="mr-3 h-5 w-5 flex-shrink-0" />
+                          <Icon className="mr-3 h-4 w-4 flex-shrink-0" />
                           {item.name}
                         </div>
                         {item.badge && (
                           <Badge
                             variant={item.badgeVariant || "secondary"}
                             className={cn(
-                              "ml-2",
+                              "ml-2 text-xs",
                               item.name === 'Alertas' && hasPendingAlerts && "blink-animation"
                             )}
                           >
@@ -804,12 +842,12 @@ const Sidebar = ({ open, setOpen }) => {
                 </div>
               )}
 
-              {/* Operational Section - Apenas para usuários comuns */}
+              {/* Operational Section - Estilo ShadCN */}
               {navigationSections.operational && (
                 <div className="space-y-1">
                   {navigationSections.administrative && (
-                    <div className="px-3 py-2">
-                      <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    <div className="px-2 py-1.5 mt-4">
+                      <h3 className="text-xs font-medium text-sidebar-foreground/60 uppercase tracking-wider">
                         Operacional
                       </h3>
                     </div>
@@ -825,15 +863,14 @@ const Sidebar = ({ open, setOpen }) => {
                           <button
                             onClick={() => toggleMenu(item.name)}
                             className={cn(
-                              "w-full group flex items-center justify-between px-3 py-2 text-sm font-medium rounded-md transition-colors",
+                              "w-full group flex items-center justify-between px-2 py-2 text-sm font-medium rounded-md transition-all duration-200",
                               item.current
-                                ? ""
-                                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                                ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                                : "text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
                             )}
-                            style={item.current ? { backgroundColor: '#f1f5f9', color: '#1e293b' } : {}}
                           >
                             <div className="flex items-center">
-                              <Icon className="mr-3 h-5 w-5 flex-shrink-0" />
+                              <Icon className="mr-3 h-4 w-4 flex-shrink-0" />
                               {item.name}
                             </div>
                             <div className="flex items-center">
@@ -841,7 +878,7 @@ const Sidebar = ({ open, setOpen }) => {
                                 <Badge
                                   variant={item.badgeVariant || "secondary"}
                                   className={cn(
-                                    "mr-2",
+                                    "mr-2 text-xs",
                                     item.name === 'Alertas' && hasPendingAlerts && "blink-animation"
                                   )}
                                 >
@@ -849,9 +886,9 @@ const Sidebar = ({ open, setOpen }) => {
                                 </Badge>
                               )}
                               {isExpanded ? (
-                                <ChevronDown className="h-4 w-4" />
+                                <ChevronDown className="h-3 w-3" />
                               ) : (
-                                <ChevronRight className="h-4 w-4" />
+                                <ChevronRight className="h-3 w-3" />
                               )}
                             </div>
                           </button>
@@ -860,22 +897,21 @@ const Sidebar = ({ open, setOpen }) => {
                             to={item.href}
                             onClick={() => setOpen(false)}
                             className={cn(
-                              "group flex items-center justify-between px-3 py-2 text-sm font-medium rounded-md transition-colors",
+                              "group flex items-center justify-between px-2 py-2 text-sm font-medium rounded-md transition-all duration-200",
                               item.current
-                                ? ""
-                                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                                ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                                : "text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/50"
                             )}
-                            style={item.current ? { backgroundColor: '#f1f5f9', color: '#1e293b' } : {}}
                           >
                             <div className="flex items-center">
-                              <Icon className="mr-3 h-5 w-5 flex-shrink-0" />
+                              <Icon className="mr-3 h-4 w-4 flex-shrink-0" />
                               {item.name}
                             </div>
                             {item.badge && (
                               <Badge
                                 variant={item.badgeVariant || "secondary"}
                                 className={cn(
-                                  "ml-2",
+                                  "ml-2 text-xs",
                                   item.name === 'Alertas' && hasPendingAlerts && "blink-animation"
                                 )}
                               >
@@ -887,17 +923,17 @@ const Sidebar = ({ open, setOpen }) => {
 
                         {/* Submenu */}
                         {item.submenu && isExpanded && (
-                          <div className="ml-6 mt-1 space-y-1">
+                          <div className="ml-5 mt-1 space-y-1">
                             {item.submenu.map((subItem) => (
                               <Link
                                 key={subItem.name}
                                 to={subItem.href}
                                 onClick={() => setOpen(false)}
                                 className={cn(
-                                  "block px-3 py-2 text-sm rounded-md transition-colors",
+                                  "block px-2 py-1.5 text-sm rounded-md transition-all duration-200",
                                   subItem.current
-                                    ? "bg-primary/10 text-primary font-medium"
-                                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                                    ? "bg-sidebar-accent/80 text-sidebar-accent-foreground font-medium"
+                                    : "text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent/30"
                                 )}
                               >
                                 {subItem.name}
@@ -911,58 +947,65 @@ const Sidebar = ({ open, setOpen }) => {
                 </div>
               )}
 
-            </nav>
+              </nav>
+            </div>
+          </div>
 
-            {/* User Info & Settings */}
-            <div className="flex-shrink-0 px-4">
-              <Separator className="mb-4" />
-              <div className="flex items-center justify-between">
-                <button
-                  onClick={() => {
-                    navigate('/settings');
-                    setOpen(false);
-                  }}
-                  className="flex items-center flex-1 hover:bg-muted rounded-lg p-2 transition-colors"
-                >
-                  <div className="flex-shrink-0">
-                    {user?.avatar ? (
-                      <img
-                        src={user.avatar}
-                        alt="Avatar"
-                        className="w-8 h-8 rounded-full object-cover"
-                        onError={(e) => {
-                          e.target.style.display = 'none';
-                          e.target.nextSibling.style.display = 'flex';
-                        }}
-                      />
-                    ) : null}
-                    <div
-                      className={`w-8 h-8 bg-muted rounded-full flex items-center justify-center text-sm font-medium ${user?.avatar ? 'hidden' : 'flex'}`}
-                    >
-                      {user?.name?.charAt(0)?.toUpperCase() || user?.email?.charAt(0)?.toUpperCase()}
+          {/* User Profile Mobile - Footer Fixo - Estilo ShadCN */}
+          <div className="flex-shrink-0 px-4 pb-4">
+            <div className="border-t border-sidebar-border pt-4">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="flex items-center justify-between w-full p-2 rounded-md hover:bg-sidebar-accent/50 transition-colors">
+                    <div className="flex items-center min-w-0">
+                      <div className="flex-shrink-0">
+                        {user?.avatar ? (
+                          <img
+                            src={user.avatar}
+                            alt="Avatar"
+                            className="w-8 h-8 rounded-full object-cover"
+                            onError={(e) => {
+                              e.target.style.display = 'none';
+                              e.target.nextSibling.style.display = 'flex';
+                            }}
+                          />
+                        ) : null}
+                        <div
+                          className={`w-8 h-8 bg-sidebar-primary/10 text-sidebar-primary rounded-full flex items-center justify-center text-xs font-semibold ${user?.avatar ? 'hidden' : 'flex'}`}
+                        >
+                          {user?.name?.charAt(0)?.toUpperCase() || user?.email?.charAt(0)?.toUpperCase()}
+                        </div>
+                      </div>
+                      <div className="ml-3 min-w-0 flex-1 text-left">
+                        <p className="text-sm font-medium text-sidebar-foreground truncate">
+                          {user?.name || user?.email?.split('@')[0]}
+                        </p>
+                        <p className="text-xs text-sidebar-foreground/60 truncate">
+                          {user?.email}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                  <div className="ml-3 min-w-0 flex-1 text-left">
-                    <p className="text-sm font-medium text-foreground truncate">
-                      {user?.name || user?.email}
-                    </p>
-                    <Badge variant="secondary" className="text-xs">
-                      {user?.type === 'master' ? 'Master' :
-                       user?.type === 'auxiliar' ? 'Auxiliar' :
-                       user?.type === 'admin' ? 'Admin' : 'Técnico'}
-                    </Badge>
-                  </div>
-                </button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleLogout}
-                  className="text-primary hover:text-primary/80 hover:bg-primary/10 ml-2"
-                  title="Sair"
-                >
-                  <LogOut className="h-4 w-4 " />
-                </Button>
-              </div>
+                    <ChevronDown className="w-4 h-4 text-sidebar-foreground/60 flex-shrink-0" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56" align="start" side="right">
+                  <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => { navigate('/settings'); setOpen(false); }}>
+                    <Settings className="mr-2 h-4 w-4" />
+                    <span>Configurações</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => { navigate('/profile'); setOpen(false); }}>
+                    <Users className="mr-2 h-4 w-4" />
+                    <span>Perfil</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleLogout} className="text-red-600">
+                    <LogOut className="mr-2 h-4 w-4" />
+                    <span>Sair</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
         </div>
@@ -979,7 +1022,7 @@ const Sidebar = ({ open, setOpen }) => {
           <Menu className="h-5 w-5" />
         </Button>
       </div>
-    </>
+    </div>
   );
 };
 

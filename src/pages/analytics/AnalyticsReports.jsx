@@ -707,19 +707,34 @@ const AnalyticsReports = () => {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-7xl">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Relatórios de Compliance</h1>
-          <p className="text-muted-foreground mt-1">
-            Geração e gerenciamento de relatórios para auditoria e compliance
-          </p>
+    <div className="space-y-8">
+      {/* Header - Design Minimalista */}
+      <div className="space-y-6">
+        <div className="flex flex-col space-y-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-2">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <FileText className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-foreground">
+                  Relatórios de Compliance
+                </h1>
+                <p className="text-sm font-medium text-muted-foreground">
+                  {reports.length} {reports.length === 1 ? 'relatório disponível' : 'relatórios disponíveis'}
+                </p>
+              </div>
+            </div>
+            <p className="text-sm text-muted-foreground ml-11">
+              Geração e gerenciamento de relatórios para auditoria e compliance
+            </p>
+          </div>
+
+          <Button className="w-full lg:w-auto flex items-center gap-2 font-medium" onClick={handleNewReport}>
+            <FileText className="h-4 w-4" />
+            Novo Relatório
+          </Button>
         </div>
-        <Button className="flex items-center gap-2" onClick={handleNewReport}>
-          <FileText className="h-4 w-4" />
-          Novo Relatório
-        </Button>
       </div>
 
       {/* Erro */}
@@ -733,8 +748,8 @@ const AnalyticsReports = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Lista de Relatórios */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Filtros */}
-          <Card>
+          {/* Filtros - Design Minimalista */}
+          <Card className="border-0 shadow-sm">
             <CardContent className="p-6">
               <div className="flex flex-col sm:flex-row gap-4">
                 <div className="flex-1">
@@ -742,11 +757,12 @@ const AnalyticsReports = () => {
                     placeholder="Buscar relatórios..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
+                    className="font-medium"
                   />
                 </div>
-                
+
                 <Select value={filterType} onValueChange={setFilterType}>
-                  <SelectTrigger className="w-full sm:w-48">
+                  <SelectTrigger className="w-full sm:w-48 font-medium">
                     <SelectValue placeholder="Tipo" />
                   </SelectTrigger>
                   <SelectContent>
@@ -760,7 +776,7 @@ const AnalyticsReports = () => {
                 </Select>
 
                 <Select value={filterStatus} onValueChange={setFilterStatus}>
-                  <SelectTrigger className="w-full sm:w-48">
+                  <SelectTrigger className="w-full sm:w-48 font-medium">
                     <SelectValue placeholder="Status" />
                   </SelectTrigger>
                   <SelectContent>
@@ -774,72 +790,83 @@ const AnalyticsReports = () => {
             </CardContent>
           </Card>
 
-          {/* Relatórios */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Relatórios Gerados ({filteredReports.length})</CardTitle>
-              <CardDescription>
+          {/* Relatórios - Design Minimalista */}
+          <Card className="border-0 shadow-sm">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg font-semibold">Relatórios Gerados ({filteredReports.length})</CardTitle>
+              <CardDescription className="text-muted-foreground">
                 Histórico de relatórios gerados e disponíveis para download
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-0">
               <div className="space-y-4">
                 {filteredReports.map((report) => (
-                  <div key={report.id} className="border rounded-lg p-4 hover:bg-muted/50 transition-colors">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-3 mb-2">
-                          {getTypeIcon(report.type)}
-                          <h3 className="font-semibold">{report.name}</h3>
-                          {getStatusBadge(report.status)}
-                          <Badge variant="outline" className="flex items-center gap-1">
-                            {getFormatIcon(report.format)}
-                            {report.format}
-                          </Badge>
+                  <div key={report.id} className="border border-border/50 rounded-xl p-4 lg:p-6 hover:shadow-sm transition-all duration-200">
+                    <div className="space-y-4">
+                      {/* Header com título e badges */}
+                      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-3 mb-2 flex-wrap">
+                            {getTypeIcon(report.type)}
+                            <h3 className="font-semibold text-foreground truncate">{report.name}</h3>
+                            {getStatusBadge(report.status)}
+                          </div>
+                          <div className="flex items-center gap-2 mb-3">
+                            <Badge variant="outline" className="flex items-center gap-1 font-medium">
+                              {getFormatIcon(report.format)}
+                              {report.format}
+                            </Badge>
+                          </div>
                         </div>
-                        
-                        <p className="text-sm text-muted-foreground mb-3">
-                          {report.description}
-                        </p>
-                        
-                        <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                          <span>
-                            Criado em {format(new Date(report.createdAt), 'dd/MM/yyyy HH:mm', { locale: ptBR })}
-                          </span>
-                          <span>Por {report.generatedBy}</span>
-                          {report.size && <span>{report.size}</span>}
-                          <span>{report.downloads} downloads</span>
+
+                        {/* Botões de ação - Responsivos */}
+                        <div className="flex flex-col sm:flex-row gap-2 sm:shrink-0">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={report.status !== 'completed'}
+                            onClick={() => handleViewReport(report)}
+                            className="font-medium w-full sm:w-auto"
+                          >
+                            <Eye className="h-4 w-4 mr-1" />
+                            Visualizar
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={report.status !== 'completed'}
+                            onClick={() => handleDownloadReport(report)}
+                            className="font-medium w-full sm:w-auto"
+                          >
+                            <Download className="h-4 w-4 mr-1" />
+                            Download
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={report.status !== 'completed'}
+                            onClick={() => handleShareReport(report)}
+                            className="font-medium w-full sm:w-auto"
+                          >
+                            <Share className="h-4 w-4 mr-1" />
+                            Compartilhar
+                          </Button>
                         </div>
                       </div>
-                      
-                      <div className="flex gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={report.status !== 'completed'}
-                          onClick={() => handleViewReport(report)}
-                        >
-                          <Eye className="h-4 w-4 mr-1" />
-                          Visualizar
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={report.status !== 'completed'}
-                          onClick={() => handleDownloadReport(report)}
-                        >
-                          <Download className="h-4 w-4 mr-1" />
-                          Download
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={report.status !== 'completed'}
-                          onClick={() => handleShareReport(report)}
-                        >
-                          <Share className="h-4 w-4 mr-1" />
-                          Compartilhar
-                        </Button>
+
+                      {/* Descrição */}
+                      <p className="text-sm font-medium text-muted-foreground">
+                        {report.description}
+                      </p>
+
+                      {/* Informações adicionais */}
+                      <div className="flex flex-wrap items-center gap-3 text-xs bg-muted/20 p-3 rounded-lg">
+                        <span className="font-medium text-foreground">
+                          Criado em {format(new Date(report.createdAt), 'dd/MM/yyyy HH:mm', { locale: ptBR })}
+                        </span>
+                        <span className="font-medium text-foreground">Por {report.generatedBy}</span>
+                        {report.size && <span className="font-medium text-foreground">{report.size}</span>}
+                        <span className="font-medium text-foreground">{report.downloads} downloads</span>
                       </div>
                     </div>
                   </div>
@@ -851,33 +878,34 @@ const AnalyticsReports = () => {
 
         {/* Templates e Ações Rápidas */}
         <div className="space-y-6">
-          {/* Templates */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Templates Disponíveis</CardTitle>
-              <CardDescription>
+          {/* Templates - Design Minimalista */}
+          <Card className="border-0 shadow-sm">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg font-semibold">Templates Disponíveis</CardTitle>
+              <CardDescription className="text-muted-foreground">
                 Modelos pré-configurados para geração rápida
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-0">
               <div className="space-y-3">
                 {templates.map((template) => (
-                  <div key={template.id} className="border rounded-lg p-3 hover:bg-muted/50 transition-colors">
+                  <div key={template.id} className="border border-border/50 rounded-xl p-4 hover:shadow-sm transition-all duration-200">
                     <div className="flex items-center gap-2 mb-2">
                       {getTypeIcon(template.type)}
-                      <h4 className="font-medium text-sm">{template.name}</h4>
+                      <h4 className="font-semibold text-sm text-foreground">{template.name}</h4>
                     </div>
-                    <p className="text-xs text-muted-foreground mb-2">
+                    <p className="text-xs font-medium text-muted-foreground mb-3">
                       {template.description}
                     </p>
                     <div className="flex items-center justify-between">
-                      <Badge variant="outline" className="text-xs">
+                      <Badge variant="outline" className="text-xs font-medium">
                         {template.frequency}
                       </Badge>
                       <Button
                         size="sm"
                         variant="outline"
                         onClick={() => handleGenerateFromTemplate(template)}
+                        className="font-medium"
                       >
                         Gerar
                       </Button>
@@ -888,32 +916,32 @@ const AnalyticsReports = () => {
             </CardContent>
           </Card>
 
-          {/* Estatísticas */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Estatísticas</CardTitle>
+          {/* Estatísticas - Design Minimalista */}
+          <Card className="border-0 shadow-sm">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg font-semibold">Estatísticas</CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-0">
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Total de Relatórios</span>
-                  <span className="font-medium">{reports.length}</span>
+                <div className="flex items-center justify-between p-3 bg-muted/20 rounded-lg">
+                  <span className="text-sm font-medium text-muted-foreground">Total de Relatórios</span>
+                  <span className="font-semibold text-foreground">{reports.length}</span>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Concluídos</span>
-                  <span className="font-medium text-green-600">
+                <div className="flex items-center justify-between p-3 bg-primary/5 rounded-lg">
+                  <span className="text-sm font-medium text-muted-foreground">Concluídos</span>
+                  <span className="font-semibold text-primary">
                     {reports.filter(r => r.status === 'completed').length}
                   </span>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Em Processamento</span>
-                  <span className="font-medium text-blue-600">
+                <div className="flex items-center justify-between p-3 bg-muted/20 rounded-lg">
+                  <span className="text-sm font-medium text-muted-foreground">Em Processamento</span>
+                  <span className="font-semibold text-foreground">
                     {reports.filter(r => r.status === 'processing').length}
                   </span>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground">Total de Downloads</span>
-                  <span className="font-medium">
+                <div className="flex items-center justify-between p-3 bg-muted/20 rounded-lg">
+                  <span className="text-sm font-medium text-muted-foreground">Total de Downloads</span>
+                  <span className="font-semibold text-foreground">
                     {reports.reduce((sum, r) => sum + r.downloads, 0)}
                   </span>
                 </div>
@@ -921,16 +949,16 @@ const AnalyticsReports = () => {
             </CardContent>
           </Card>
 
-          {/* Ações Rápidas */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Ações Rápidas</CardTitle>
+          {/* Ações Rápidas - Design Minimalista */}
+          <Card className="border-0 shadow-sm">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg font-semibold">Ações Rápidas</CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
+            <CardContent className="pt-0">
+              <div className="space-y-3">
                 <Button
                   variant="outline"
-                  className="w-full justify-start"
+                  className="w-full justify-start font-medium"
                   onClick={() => handleQuickAction('epi')}
                 >
                   <HardHat className="h-4 w-4 mr-2" />
@@ -938,7 +966,7 @@ const AnalyticsReports = () => {
                 </Button>
                 <Button
                   variant="outline"
-                  className="w-full justify-start"
+                  className="w-full justify-start font-medium"
                   onClick={() => handleQuickAction('compliance')}
                 >
                   <Shield className="h-4 w-4 mr-2" />
@@ -946,7 +974,7 @@ const AnalyticsReports = () => {
                 </Button>
                 <Button
                   variant="outline"
-                  className="w-full justify-start"
+                  className="w-full justify-start font-medium"
                   onClick={() => handleQuickAction('confirmations')}
                 >
                   <Mail className="h-4 w-4 mr-2" />
@@ -954,7 +982,7 @@ const AnalyticsReports = () => {
                 </Button>
                 <Button
                   variant="outline"
-                  className="w-full justify-start"
+                  className="w-full justify-start font-medium"
                   onClick={() => handleQuickAction('training')}
                 >
                   <Users className="h-4 w-4 mr-2" />

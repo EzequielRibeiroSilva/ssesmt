@@ -84,6 +84,10 @@ const FunctionEquipmentsDialog = ({ open, onOpenChange, functionData, onUpdated 
         description: "EPI removido da função com sucesso",
       });
       loadFunctionEquipments();
+      // Notificar componente pai para atualizar contadores
+      if (onUpdated) {
+        onUpdated();
+      }
     } catch (error) {
       console.error('Erro ao remover EPI:', error);
       toast({
@@ -101,12 +105,20 @@ const FunctionEquipmentsDialog = ({ open, onOpenChange, functionData, onUpdated 
   const handleEquipmentAdded = () => {
     loadFunctionEquipments();
     setAddDialogOpen(false);
+    // Notificar componente pai para atualizar contadores
+    if (onUpdated) {
+      onUpdated();
+    }
   };
 
   // Callback para atualizar lista após editar
   const handleEquipmentUpdated = () => {
     loadFunctionEquipments();
     setEditDialogOpen(false);
+    // Notificar componente pai para atualizar contadores
+    if (onUpdated) {
+      onUpdated();
+    }
   };
 
   // Renderizar lista de EPIs

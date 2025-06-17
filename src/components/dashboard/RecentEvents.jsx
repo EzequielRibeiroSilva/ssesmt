@@ -109,108 +109,74 @@ const RecentEvents = ({ data }) => {
   };
 
   return (
-    <Card>
-      <CardHeader>
+    <Card className="border-0 shadow-sm">
+      <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle className="text-lg flex items-center space-x-2">
-              <Clock className="h-5 w-5 text-blue-600" />
+            <CardTitle className="text-lg font-semibold flex items-center space-x-2">
+              <div className="p-1.5 rounded-lg bg-primary/10">
+                <Clock className="h-4 w-4 text-primary" />
+              </div>
               <span>Eventos Recentes</span>
             </CardTitle>
-            <CardDescription>
-              Mudanças e eventos de colaboradores
+            <CardDescription className="text-muted-foreground">
+              {stats.todayEvents || 0} hoje • {stats.weekEvents || 0} esta semana
             </CardDescription>
           </div>
-          <Button 
-            variant="outline" 
+          <Button
+            variant="outline"
             size="sm"
             onClick={handleViewEmployees}
+            className="font-medium"
           >
-            <ExternalLink className="h-4 w-4 mr-2" />
-            Ver Funcionários
+            <ExternalLink className="h-4 w-4 mr-1" />
+            Ver Todos
           </Button>
         </div>
       </CardHeader>
-      <CardContent>
-        {/* Resumo dos eventos */}
-        <div className="grid grid-cols-3 gap-4 mb-4">
-          <div className="text-center p-3 bg-blue-50 rounded-lg">
-            <div className="text-lg font-bold text-blue-600">{stats.todayEvents || 0}</div>
-            <div className="text-xs text-blue-600">Hoje</div>
-          </div>
-          <div className="text-center p-3 bg-purple-50 rounded-lg">
-            <div className="text-lg font-bold text-purple-600">{stats.weekEvents || 0}</div>
-            <div className="text-xs text-purple-600">Esta Semana</div>
-          </div>
-          <div className="text-center p-3 bg-gray-50 rounded-lg">
-            <div className="text-lg font-bold text-gray-600">{stats.totalEvents || 0}</div>
-            <div className="text-xs text-gray-600">Total</div>
-          </div>
-        </div>
+      <CardContent className="pt-0">
 
-        {/* Lista de eventos */}
+        {/* Lista de eventos - Compacta */}
         {events.length === 0 ? (
-          <div className="text-center py-8">
-            <Clock className="h-8 w-8 text-muted-foreground/50 mx-auto mb-2" />
-            <p className="text-muted-foreground">Nenhum evento recente</p>
-            <p className="text-xs text-muted-foreground mt-1">Eventos de colaboradores aparecerão aqui</p>
+          <div className="text-center py-6">
+            <div className="p-3 rounded-full bg-primary/10 w-fit mx-auto mb-3">
+              <Clock className="h-6 w-6 text-primary/60" />
+            </div>
+            <p className="text-sm font-medium text-foreground">Nenhum evento recente</p>
+            <p className="text-xs text-muted-foreground mt-1">Eventos aparecerão aqui</p>
           </div>
         ) : (
-          <div className="space-y-3">
-            {events.slice(0, 6).map((event, index) => {
+          <div className="space-y-2">
+            {events.slice(0, 4).map((event, index) => {
               const eventIcon = getEventIcon(event.eventType);
               const eventBadge = getEventBadge(event.eventType);
               const Icon = eventIcon.icon;
-              
+
               return (
-                <div 
-                  key={index} 
-                  className="flex items-center space-x-3 p-3 border border-border rounded-lg hover:bg-muted/50 transition-colors cursor-pointer"
+                <div
+                  key={index}
+                  className="flex items-center space-x-3 p-3 border border-border/50 rounded-xl hover:shadow-sm transition-all duration-200 cursor-pointer"
                   onClick={() => handleViewEmployee(event.employeeId)}
                 >
                   {/* Ícone do evento */}
-                  <div className={`p-2 rounded-full ${eventIcon.bgColor}`}>
+                  <div className={`p-2 rounded-lg ${eventIcon.bgColor}`}>
                     <Icon className={`h-4 w-4 ${eventIcon.color}`} />
                   </div>
 
                   {/* Informações do evento */}
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center space-x-2">
-                      <span className="font-medium truncate">
+                    <div className="flex items-center space-x-2 mb-1">
+                      <span className="font-semibold text-sm text-foreground truncate">
                         {event.employeeName || 'Nome não informado'}
                       </span>
-                      <Badge variant={eventBadge.variant} className="text-xs">
+                      <Badge variant={eventBadge.variant} className="text-xs font-medium">
                         {getEventLabel(event.eventType)}
                       </Badge>
                     </div>
-                    
-                    <div className="text-sm text-muted-foreground mt-1">
-                      {event.description || event.reason || 'Sem descrição'}
-                    </div>
-                    
-                    {/* Informações adicionais baseadas no tipo de evento */}
-                    {event.eventType === 'mudanca_funcao' && event.newValue && (
-                      <div className="text-xs text-muted-foreground mt-1">
-                        Nova função: {event.newValue}
-                      </div>
-                    )}
-                    
-                    {event.eventType === 'mudanca_setor' && event.newValue && (
-                      <div className="text-xs text-muted-foreground mt-1">
-                        Novo setor: {event.newValue}
-                      </div>
-                    )}
-                    
-                    {event.eventType === 'transferencia_unidade' && event.newValue && (
-                      <div className="text-xs text-muted-foreground mt-1">
-                        Nova unidade: {event.newValue}
-                      </div>
-                    )}
-                  </div>
 
-                  {/* Data do evento */}
-                  <div className="text-xs text-muted-foreground text-right">
-                    {formatDate(event.eventDate || event.createdAt)}
+                    <div className="text-xs font-medium text-muted-foreground">
+                      {formatDate(event.eventDate || event.createdAt)}
+                    </div>
                   </div>
                 </div>
               );

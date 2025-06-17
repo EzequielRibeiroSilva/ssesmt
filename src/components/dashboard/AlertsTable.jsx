@@ -59,51 +59,56 @@ const AlertsTable = ({ data }) => {
   };
 
   return (
-    <Card>
-      <CardHeader>
+    <Card className="border-0 shadow-sm">
+      <CardHeader className="pb-4">
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle className="text-lg flex items-center space-x-2">
-              <AlertTriangle className="h-5 w-5 text-red-600" />
+            <CardTitle className="text-xl font-semibold flex items-center space-x-3">
+              <div className="p-2 rounded-lg bg-destructive/10">
+                <AlertTriangle className="h-6 w-6 text-destructive" />
+              </div>
               <span>Alertas Prioritários</span>
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-muted-foreground mt-2">
               EPIs e Treinamentos que requerem atenção imediata
             </CardDescription>
           </div>
-          <Button 
-            variant="outline" 
+          <Button
+            variant="outline"
             size="sm"
             onClick={handleViewAllAlerts}
+            className="font-medium"
           >
             <ExternalLink className="h-4 w-4 mr-2" />
             Ver Todos
           </Button>
         </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className="pt-0">
         {/* Resumo dos alertas */}
-        <div className="grid grid-cols-3 gap-4 mb-4">
-          <div className="text-center p-3 bg-red-50 rounded-lg">
-            <div className="text-lg font-bold text-red-600">{stats.totalOverdue || 0}</div>
-            <div className="text-xs text-red-600">Vencidos</div>
+        <div className="grid grid-cols-3 gap-4 mb-6">
+          <div className="text-center p-4 bg-destructive/5 rounded-xl border border-destructive/10">
+            <div className="text-2xl font-bold text-destructive">{stats.totalOverdue || 0}</div>
+            <div className="text-sm font-medium text-destructive/80 mt-1">Vencidos</div>
           </div>
-          <div className="text-center p-3 bg-orange-50 rounded-lg">
-            <div className="text-lg font-bold text-orange-600">{stats.totalCritical || 0}</div>
-            <div className="text-xs text-orange-600">Críticos</div>
+          <div className="text-center p-4 bg-primary/5 rounded-xl border border-primary/10">
+            <div className="text-2xl font-bold text-primary">{stats.totalCritical || 0}</div>
+            <div className="text-sm font-medium text-primary/80 mt-1">Críticos</div>
           </div>
-          <div className="text-center p-3 bg-yellow-50 rounded-lg">
-            <div className="text-lg font-bold text-yellow-600">{stats.totalUpcoming || 0}</div>
-            <div className="text-xs text-yellow-600">Próximos</div>
+          <div className="text-center p-4 bg-muted/30 rounded-xl border border-muted">
+            <div className="text-2xl font-bold text-muted-foreground">{stats.totalUpcoming || 0}</div>
+            <div className="text-sm font-medium text-muted-foreground/80 mt-1">Próximos</div>
           </div>
         </div>
 
         {/* Tabela de alertas */}
         {alerts.length === 0 ? (
-          <div className="text-center py-8">
-            <AlertTriangle className="h-8 w-8 text-muted-foreground/50 mx-auto mb-2" />
-            <p className="text-muted-foreground">Nenhum alerta crítico no momento</p>
-            <p className="text-xs text-muted-foreground mt-1">Parabéns! Todos os EPIs e treinamentos estão em dia.</p>
+          <div className="text-center py-12">
+            <div className="p-4 rounded-full bg-primary/10 w-fit mx-auto mb-4">
+              <AlertTriangle className="h-12 w-12 text-primary/60" />
+            </div>
+            <p className="text-lg font-semibold text-foreground">Nenhum alerta crítico no momento</p>
+            <p className="text-sm text-muted-foreground mt-2">Parabéns! Todos os EPIs e treinamentos estão em dia.</p>
           </div>
         ) : (
           <div className="space-y-2">

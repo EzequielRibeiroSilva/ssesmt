@@ -7,10 +7,12 @@ import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
+import { useFunctions } from '@/hooks/useFunctions';
 
 // Componentes de Funções
 import FunctionDialog from '@/components/functions/FunctionDialog';
 import FunctionEquipmentsDialog from '@/components/functions/FunctionEquipmentsDialog';
+import FunctionsList from '@/components/FunctionsList';
 
 // Componentes de Setores
 import SectorDialog from '@/components/sectors/SectorDialog';
@@ -33,8 +35,7 @@ const SectorsAndFunctions = () => {
   const [sectorToDelete, setSectorToDelete] = useState(null);
 
   // Estados para Funções
-  const [functions, setFunctions] = useState([]);
-  const [functionsLoading, setFunctionsLoading] = useState(true);
+  const { functions, loading: functionsLoading, refreshKey, loadFunctions, refreshFunctions } = useFunctions();
   const [functionsSearchTerm, setFunctionsSearchTerm] = useState('');
   const [selectedFunction, setSelectedFunction] = useState(null);
   const [functionDialogOpen, setFunctionDialogOpen] = useState(false);
@@ -65,28 +66,12 @@ const SectorsAndFunctions = () => {
     }
   };
 
-  // Carregar funções
-  const loadFunctions = async () => {
-    try {
-      setFunctionsLoading(true);
-      const response = await api.get('/functions');
-      setFunctions(response.data.data || []);
-    } catch (error) {
-      console.error('Erro ao carregar funções:', error);
-      toast({
-        title: "Erro",
-        description: "Não foi possível carregar as funções",
-        variant: "destructive",
-      });
-    } finally {
-      setFunctionsLoading(false);
-    }
-  };
+
 
   useEffect(() => {
     loadSectors();
     loadFunctions();
-  }, []);
+  }, [loadSectors, loadFunctions]);
 
   // Filtrar setores
   const filteredSectors = sectors.filter(sector =>
@@ -170,7 +155,7 @@ const SectorsAndFunctions = () => {
         title: "Sucesso",
         description: "Função excluída com sucesso",
       });
-      loadFunctions();
+      refreshFunctions();
     } catch (error) {
       console.error('Erro ao excluir função:', error);
       toast({
@@ -185,12 +170,15 @@ const SectorsAndFunctions = () => {
   };
 
   const handleFunctionSaved = () => {
-    loadFunctions();
+    refreshFunctions();
     setFunctionDialogOpen(false);
   };
 
   const handleEquipmentsUpdated = () => {
-    loadFunctions();
+    // Forçar recarregamento completo das funções
+    setTimeout(() => {
+      refreshFunctions();
+    }, 100);
     setEquipmentsDialogOpen(false);
   };
 
@@ -399,72 +387,13 @@ const SectorsAndFunctions = () => {
               </CardContent>
             </Card>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {filteredFunctions.map((func) => (
-                <Card key={func.id} className="hover:shadow-md transition-shadow">
-                  <CardHeader className="pb-3">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <CardTitle className="text-lg">{func.name}</CardTitle>
-                        <CardDescription className="mt-1">
-                          {func.description || 'Sem descrição'}
-                        </CardDescription>
-                      </div>
-                      <Badge variant={getRiskBadgeVariant(func.riskLevel)}>
-                        {func.riskLevel}
-                      </Badge>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex items-center justify-between text-sm text-muted-foreground mb-4">
-                      <div className="flex items-center">
-                        <Users className="mr-1 h-4 w-4" />
-                        {func.employeeCount || 0} colaborador(es)
-                      </div>
-                      <div className="flex items-center">
-                        <Shield className="mr-1 h-4 w-4" />
-                        {func.equipmentCount || 0} EPI(s)
-                      </div>
-                    </div>
-
-                    {func.mandatoryCount > 0 && (
-                      <div className="text-xs text-muted-foreground mb-4">
-                        {func.mandatoryCount} obrigatório(s)
-                      </div>
-                    )}
-
-                    <div className="flex gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleEditFunction(func)}
-                        className="flex-1"
-                      >
-                        <Edit className="mr-1 h-3 w-3" />
-                        Editar
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleManageEquipments(func)}
-                        className="flex-1"
-                      >
-                        <Shield className="mr-1 h-3 w-3" />
-                        EPIs
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleDeleteFunction(func)}
-                        className="text-destructive hover:text-destructive"
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+            <FunctionsList
+              functions={filteredFunctions}
+              onEdit={handleEditFunction}
+              onManageEquipments={handleManageEquipments}
+              onDelete={handleDeleteFunction}
+              refreshKey={refreshKey}
+            />
           )}
         </TabsContent>
       </Tabs>

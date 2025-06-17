@@ -114,127 +114,58 @@ const KPIIndicators = ({ data }) => {
   ];
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-lg flex items-center space-x-2">
-          <BarChart3 className="h-5 w-5 text-blue-600" />
-          <span>Indicadores de Performance</span>
+    <Card className="border-0 shadow-sm">
+      <CardHeader className="pb-3">
+        <CardTitle className="text-lg font-semibold flex items-center space-x-2">
+          <div className="p-1.5 rounded-lg bg-primary/10">
+            <BarChart3 className="h-4 w-4 text-primary" />
+          </div>
+          <span>KPIs</span>
         </CardTitle>
-        <CardDescription>
-          KPIs de segurança e eficiência operacional
+        <CardDescription className="text-muted-foreground">
+          Indicadores de performance
         </CardDescription>
       </CardHeader>
-      <CardContent>
-        <div className="space-y-6">
-          {kpis.map((kpi, index) => {
+      <CardContent className="pt-0">
+        <div className="space-y-4">
+          {kpis.slice(0, 3).map((kpi, index) => {
             const Icon = kpi.icon;
             const trendIcon = getTrendIcon(kpi.trend);
             const TrendIcon = trendIcon.icon;
             
             return (
-              <div key={index} className="space-y-3">
-                {/* Header do KPI */}
-                <div className="flex items-center justify-between">
+              <div key={index} className="p-3 border border-border/50 rounded-xl">
+                {/* Header compacto */}
+                <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center space-x-2">
                     <Icon className={`h-4 w-4 ${kpi.color}`} />
-                    <span className="font-medium text-sm">{kpi.title}</span>
-                    <Badge variant={kpi.status.variant} className="text-xs">
-                      {kpi.status.label}
-                    </Badge>
+                    <span className="font-semibold text-sm text-foreground">{kpi.title}</span>
                   </div>
-                  <div className="flex items-center space-x-1">
-                    <TrendIcon className={`h-3 w-3 ${trendIcon.color}`} />
-                  </div>
+                  <Badge variant={kpi.status.variant} className="text-xs font-medium">
+                    {kpi.status.label}
+                  </Badge>
                 </div>
 
-                {/* Valor e Meta */}
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className={`text-lg font-bold ${kpi.color}`}>
-                      {kpi.value}
+                {/* Valor e progresso */}
+                <div className="flex items-center justify-between mb-2">
+                  <div className={`text-xl font-bold ${kpi.color}`}>
+                    {kpi.value}
+                  </div>
+                  <div className="text-right">
+                    <div className="text-sm font-semibold text-foreground">
+                      {Math.round(kpi.progress)}%
                     </div>
                     <div className="text-xs text-muted-foreground">
                       Meta: {kpi.target}
                     </div>
                   </div>
-                  <div className="text-right">
-                    <div className="text-sm font-medium">
-                      {Math.round(kpi.progress)}%
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      da meta
-                    </div>
-                  </div>
                 </div>
 
-                {/* Barra de Progresso */}
-                <div>
-                  <Progress value={kpi.progress} className="h-2" />
-                </div>
-
-                {/* Descrição */}
-                <div className="text-xs text-muted-foreground">
-                  {kpi.description}
-                </div>
+                {/* Barra de progresso */}
+                <Progress value={kpi.progress} className="h-2" />
               </div>
             );
           })}
-        </div>
-
-        {/* Métricas Adicionais */}
-        <div className="mt-6 pt-4 border-t border-border">
-          <h4 className="text-sm font-medium mb-3">Métricas Operacionais</h4>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="text-center p-3 bg-blue-50 rounded-lg">
-              <div className="text-lg font-bold text-blue-600">
-                {stats.employeesPerTechnician || 0}
-              </div>
-              <div className="text-xs text-blue-600">Colaboradores/Técnico</div>
-            </div>
-            <div className="text-center p-3 bg-purple-50 rounded-lg">
-              <div className="text-lg font-bold text-purple-600">
-                {stats.deliveriesVsPlanned || 0}%
-              </div>
-              <div className="text-xs text-purple-600">Entregas vs Planejado</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Insights e Recomendações */}
-        <div className="mt-4 pt-4 border-t border-border">
-          <h4 className="text-sm font-medium mb-2">Insights</h4>
-          <div className="space-y-1 text-xs text-muted-foreground">
-            {stats.complianceRate >= 95 && (
-              <div className="flex items-center space-x-1">
-                <CheckCircle className="h-3 w-3 text-green-600" />
-                <span>Excelente taxa de conformidade mantida</span>
-              </div>
-            )}
-            {stats.complianceRate < 70 && (
-              <div className="flex items-center space-x-1">
-                <AlertTriangle className="h-3 w-3 text-red-600" />
-                <span>Taxa de conformidade crítica - ação imediata necessária</span>
-              </div>
-            )}
-            {stats.averageReplacementTime > 14 && (
-              <div className="flex items-center space-x-1">
-                <Clock className="h-3 w-3 text-yellow-600" />
-                <span>Tempo de reposição acima do ideal - revisar processo</span>
-              </div>
-            )}
-            {stats.onTimeDeliveryRate >= 95 && (
-              <div className="flex items-center space-x-1">
-                <Target className="h-3 w-3 text-green-600" />
-                <span>Excelente pontualidade nas entregas</span>
-              </div>
-            )}
-            {stats.alertResolutionRate < 70 && (
-              <div className="flex items-center space-x-1">
-                <Zap className="h-3 w-3 text-red-600" />
-                <span>Muitos alertas pendentes - priorizar resolução</span>
-              </div>
-            )}
-          </div>
         </div>
       </CardContent>
     </Card>

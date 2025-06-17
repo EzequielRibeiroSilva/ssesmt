@@ -14,11 +14,11 @@ const SectorAnalysis = ({ data }) => {
 
   const stats = data?.data || defaultData;
 
-  // Função para obter cor baseada na conformidade
+  // Função para obter cor baseada na conformidade - Sistema Minimalista
   const getComplianceColor = (rate) => {
-    if (rate >= 90) return 'text-green-600';
-    if (rate >= 70) return 'text-yellow-600';
-    return 'text-red-600';
+    if (rate >= 90) return 'text-primary';
+    if (rate >= 70) return 'text-muted-foreground';
+    return 'text-destructive';
   };
 
   const getComplianceBadge = (rate) => {
@@ -31,45 +31,51 @@ const SectorAnalysis = ({ data }) => {
   const sortedSectors = [...(stats.sectors || [])].sort((a, b) => a.complianceRate - b.complianceRate);
 
   return (
-    <Card>
-      <CardHeader>
+    <Card className="border-0 shadow-sm">
+      <CardHeader className="pb-4">
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle className="text-lg">Análise por Setor</CardTitle>
-            <CardDescription>
+            <CardTitle className="text-xl font-semibold">Análise por Setor</CardTitle>
+            <CardDescription className="text-muted-foreground">
               Conformidade de EPIs por setor da empresa
             </CardDescription>
           </div>
           <div className="text-right">
-            <div className="text-sm font-medium">{stats.totalSectors || 0} setores</div>
+            <div className="text-lg font-semibold text-foreground">{stats.totalSectors || 0}</div>
+            <div className="text-sm font-medium text-muted-foreground">setores</div>
             <div className="text-xs text-muted-foreground">{stats.totalEmployees || 0} colaboradores</div>
           </div>
         </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className="pt-0">
         {!sortedSectors.length ? (
-          <div className="text-center py-8">
-            <Building2 className="h-8 w-8 text-muted-foreground/50 mx-auto mb-2" />
-            <p className="text-muted-foreground">Nenhum dado de setor disponível</p>
+          <div className="text-center py-12">
+            <Building2 className="h-12 w-12 text-muted-foreground/30 mx-auto mb-4" />
+            <p className="text-muted-foreground font-medium">Nenhum dado de setor disponível</p>
+            <p className="text-xs text-muted-foreground mt-1">Os dados aparecerão quando houver colaboradores cadastrados</p>
           </div>
         ) : (
           <div className="space-y-4">
             {sortedSectors.map((sector, index) => {
               const badge = getComplianceBadge(sector.complianceRate);
-              
+
               return (
-                <div key={index} className="border border-border rounded-lg p-4">
+                <div key={index} className="border border-border/50 rounded-xl p-5 hover:shadow-sm transition-shadow">
                   {/* Header do setor */}
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center space-x-2">
-                      <Building2 className="h-4 w-4 text-muted-foreground" />
-                      <span className="font-medium">{sector.name}</span>
-                      <Badge variant={badge.variant} className="text-xs">
-                        {badge.label}
-                      </Badge>
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center space-x-3">
+                      <div className="p-2 rounded-lg bg-primary/10">
+                        <Building2 className="h-5 w-5 text-primary" />
+                      </div>
+                      <div>
+                        <span className="font-semibold text-foreground">{sector.name}</span>
+                        <Badge variant={badge.variant} className="ml-2 text-xs font-medium">
+                          {badge.label}
+                        </Badge>
+                      </div>
                     </div>
                     <div className="text-right">
-                      <div className={`text-lg font-bold ${getComplianceColor(sector.complianceRate)}`}>
+                      <div className={`text-2xl font-bold tracking-tight ${getComplianceColor(sector.complianceRate)}`}>
                         {sector.complianceRate}%
                       </div>
                     </div>

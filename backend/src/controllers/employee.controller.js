@@ -1,5 +1,107 @@
-const { Employee, Company, Unit, EquipmentDelivery, Function, sequelize } = require('../models');
+const { Employee, Company, Unit, EquipmentDelivery, Function, sequelize, Equipment, FunctionEquipment } = require('../models');
 const AuditService = require('../services/auditService');
+const { Op } = require('sequelize');
+
+/**
+ * Função para entregar automaticamente EPIs obrigatórios da função
+ */
+const autoDeliverMandatoryEPIs = async (employeeId, functionId, userId) => {
+  try {
+    console.log(`🔄 Iniciando entrega automática de EPIs para funcionário ${employeeId}, função ${functionId}`);
+
+    // Buscar EPIs obrigatórios da função
+    const mandatoryEPIs = await FunctionEquipment.findAll({
+      where: {
+        functionId: functionId,
+        mandatory: true
+      },
+      include: [
+        {
+          model: Equipment,
+          as: 'equipment',
+          attributes: ['id', 'ca', 'description', 'protectionType']
+        }
+      ]
+    });
+
+    if (mandatoryEPIs.length === 0) {
+      console.log(`ℹ️ Nenhum EPI obrigatório encontrado para a função ${functionId}`);
+      return;
+    }
+
+    console.log(`📦 Encontrados ${mandatoryEPIs.length} EPIs obrigatórios para entrega automática`);
+
+    // Buscar informações do funcionário para logs
+    const employee = await Employee.findByPk(employeeId, {
+      attributes: ['id', 'name', 'matricula']
+    });
+
+    if (!employee) {
+      throw new Error('Funcionário não encontrado');
+    }
+
+    // Entregar cada EPI obrigatório
+    const deliveries = [];
+    const today = new Date();
+
+    for (const functionEPI of mandatoryEPIs) {
+      try {
+        // Verificar se já existe entrega ativa deste EPI para o funcionário
+        const existingDelivery = await EquipmentDelivery.findOne({
+          where: {
+            EmployeeId: employeeId,
+            EquipmentId: functionEPI.equipment.id,
+            deliveryType: 'entrega',
+            [Op.or]: [
+              { returnDate: null }, // Sem data de retorno
+              { returnDate: { [Op.gt]: today } } // Data de retorno futura
+            ]
+          },
+          order: [['createdAt', 'DESC']]
+        });
+
+        if (existingDelivery) {
+          console.log(`⚠️ EPI ${functionEPI.equipment.description} já entregue ao funcionário ${employee.name}`);
+          continue;
+        }
+
+        // Calcular próxima reposição (6 meses por padrão)
+        const nextReplacement = new Date();
+        nextReplacement.setMonth(nextReplacement.getMonth() + 6);
+
+        // Criar entrega automática
+        const delivery = await EquipmentDelivery.create({
+          EmployeeId: employeeId,
+          EquipmentId: functionEPI.equipment.id,
+          quantity: 1, // Quantidade padrão
+          deliveryDate: today,
+          deliveryType: 'entrega',
+          nextReplacement: nextReplacement,
+          returnDate: null,
+          expirationDate: null,
+          signature: null,
+          registeredBy: `Sistema (Auto-entrega da função)`,
+          status: 'pendente', // Pendente de confirmação
+          notes: `Entrega automática - EPI obrigatório da função. Prioridade: ${functionEPI.priority}`
+        });
+
+        deliveries.push(delivery);
+        console.log(`✅ EPI ${functionEPI.equipment.description} entregue automaticamente para ${employee.name}`);
+
+      } catch (epiError) {
+        console.error(`❌ Erro ao entregar EPI ${functionEPI.equipment.description}:`, epiError);
+        // Continuar com os próximos EPIs mesmo se um falhar
+      }
+    }
+
+    console.log(`🎉 Entrega automática concluída: ${deliveries.length}/${mandatoryEPIs.length} EPIs entregues`);
+    return deliveries;
+
+  } catch (error) {
+    console.error('❌ Erro na entrega automática de EPIs:', error);
+    throw error;
+  }
+};
 
 // Get all employees for the current user's company
 exports.getAllEmployees = async (req, res, next) => {
@@ -260,6 +362,8 @@ exports.createEmployee = async (req, res, next) => {
     // Log auditoria - criação de funcionário
     await AuditService.logEmployeeCreate(req.user, employeeWithUnit, req);
 
+
+
     return res.status(201).json({
       success: true,
       data: employeeWithUnit
@@ -328,6 +432,8 @@ exports.updateEmployee = async (req, res, next) => {
 
     await employee.update(updateData);
 
+
+
     // Create a history record for this update
     await sequelize.models.EmployeeHistory.create({
       employeeId: employee.id,
@@ -344,6 +450,120 @@ exports.updateEmployee = async (req, res, next) => {
       data: employee
     });
   } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Aplicar entrega automática de EPIs para funcionários existentes
+ * Esta função corrige o problema dos EPIs não estarem vinculados às funções
+ */
+exports.applyAutoEPIDelivery = async (req, res, next) => {
+  try {
+    console.log('🔄 Iniciando aplicação de entrega automática de EPIs para funcionários existentes...');
+
+    // Encontrar a empresa do usuário
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Empresa não encontrada para este usuário'
+      });
+    }
+
+    // Buscar todos os funcionários da empresa que têm função definida
+    const employeesWithFunction = await Employee.findAll({
+      where: {
+        CompanyId: company.id,
+        functionId: { [Op.not]: null }
+      },
+      include: [
+        {
+          model: Function,
+          as: 'function',
+          attributes: ['id', 'name', 'riskLevel']
+        }
+      ],
+      attributes: ['id', 'name', 'matricula', 'functionId']
+    });
+
+    if (employeesWithFunction.length === 0) {
+      return res.json({
+        success: true,
+        message: 'Nenhum funcionário com função definida encontrado',
+        data: {
+          processed: 0,
+          delivered: 0,
+          errors: 0
+        }
+      });
+    }
+
+    console.log(`📋 Encontrados ${employeesWithFunction.length} funcionários com função definida`);
+
+    let processed = 0;
+    let totalDelivered = 0;
+    let errors = 0;
+    const results = [];
+
+    // Processar cada funcionário
+    for (const employee of employeesWithFunction) {
+      try {
+        processed++;
+        console.log(`🔄 Processando funcionário ${employee.name} (${employee.matricula}) - Função: ${employee.function.name}`);
+
+        const deliveries = await autoDeliverMandatoryEPIs(employee.id, employee.functionId, req.user.id);
+        const deliveredCount = deliveries ? deliveries.length : 0;
+        totalDelivered += deliveredCount;
+
+        results.push({
+          employeeId: employee.id,
+          employeeName: employee.name,
+          employeeMatricula: employee.matricula,
+          functionName: employee.function.name,
+          episDelivered: deliveredCount,
+          success: true
+        });
+
+        console.log(`✅ Funcionário ${employee.name}: ${deliveredCount} EPIs entregues`);
+
+      } catch (error) {
+        errors++;
+        console.error(`❌ Erro ao processar funcionário ${employee.name}:`, error);
+
+        results.push({
+          employeeId: employee.id,
+          employeeName: employee.name,
+          employeeMatricula: employee.matricula,
+          functionName: employee.function?.name || 'Função não encontrada',
+          episDelivered: 0,
+          success: false,
+          error: error.message
+        });
+      }
+    }
+
+    console.log(`🎉 Aplicação de entrega automática concluída:`);
+    console.log(`   - Funcionários processados: ${processed}`);
+    console.log(`   - Total de EPIs entregues: ${totalDelivered}`);
+    console.log(`   - Erros: ${errors}`);
+
+    return res.json({
+      success: true,
+      message: `Entrega automática aplicada com sucesso`,
+      data: {
+        processed,
+        delivered: totalDelivered,
+        errors,
+        details: results
+      }
+    });
+
+  } catch (error) {
+    console.error('❌ Erro na aplicação de entrega automática:', error);
     next(error);
   }
 };

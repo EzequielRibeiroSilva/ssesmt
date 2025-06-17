@@ -177,133 +177,153 @@ const NotificationDashboard = () => {
   }
 
   return (
-    <div className="container mx-auto p-6 max-w-7xl">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Dashboard de Notificações</h1>
-          <p className="text-muted-foreground">
-            Monitoramento e controle do sistema de notificações automáticas
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button onClick={loadDashboardData} variant="outline" size="sm">
-            <RefreshCw className="mr-2 h-4 w-4" />
-            Atualizar
-          </Button>
-          <Button 
-            onClick={handleRunJob} 
-            disabled={runningJob || jobStatus?.isRunning}
-            size="sm"
-          >
-            {runningJob || jobStatus?.isRunning ? (
-              <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <Play className="mr-2 h-4 w-4" />
-            )}
-            Executar Job
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-8">
+      {/* Header - Design Minimalista */}
+      <div className="space-y-6">
+        <div className="flex flex-col space-y-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-2">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <Bell className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-foreground">
+                  Dashboard de Notificações
+                </h1>
+                <p className="text-sm font-medium text-muted-foreground">
+                  Sistema de monitoramento ativo
+                </p>
+              </div>
+            </div>
+            <p className="text-sm text-muted-foreground ml-11">
+              Monitoramento e controle do sistema de notificações automáticas
+            </p>
+          </div>
 
-      {/* Status do Job */}
-      {jobStatus && (
-        <Alert className="mb-6">
-          <Activity className="h-4 w-4" />
-          <AlertDescription>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className={`w-2 h-2 rounded-full ${getStatusColor(jobStatus.isRunning, jobStatus.isScheduled)}`}></div>
-                <strong>Status do Job:</strong> {getStatusText(jobStatus.isRunning, jobStatus.isScheduled)}
-                {jobStatus.lastRun && (
-                  <span className="text-sm text-muted-foreground">
-                    • Última execução: {formatDate(jobStatus.lastRun)}
-                  </span>
+          <div className="flex flex-col space-y-2 lg:flex-row lg:space-y-0 lg:space-x-3">
+            <Button onClick={loadDashboardData} variant="outline" size="sm" className="w-full lg:w-auto font-medium">
+              <RefreshCw className="mr-2 h-4 w-4" />
+              Atualizar
+            </Button>
+            <Button
+              onClick={handleRunJob}
+              disabled={runningJob || jobStatus?.isRunning}
+              size="sm"
+              className="w-full lg:w-auto font-medium"
+            >
+              {runningJob || jobStatus?.isRunning ? (
+                <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Play className="mr-2 h-4 w-4" />
+              )}
+              Executar Job
+            </Button>
+          </div>
+        </div>
+
+        {/* Status do Job - Design Minimalista */}
+        {jobStatus && (
+          <Alert className="border-0 bg-primary/5">
+            <Activity className="h-4 w-4 text-primary" />
+            <AlertDescription className="text-muted-foreground">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className={`w-2 h-2 rounded-full ${getStatusColor(jobStatus.isRunning, jobStatus.isScheduled)}`}></div>
+                  <span className="font-medium">Status do Job:</span> {getStatusText(jobStatus.isRunning, jobStatus.isScheduled)}
+                  {jobStatus.lastRun && (
+                    <span className="text-sm text-muted-foreground">
+                      • Última execução: {formatDate(jobStatus.lastRun)}
+                    </span>
+                  )}
+                </div>
+                {jobStatus.nextRun && (
+                  <Badge variant="outline" className="font-medium">
+                    Próxima: {formatDate(jobStatus.nextRun)}
+                  </Badge>
                 )}
               </div>
-              {jobStatus.nextRun && (
-                <Badge variant="outline">
-                  Próxima: {formatDate(jobStatus.nextRun)}
-                </Badge>
-              )}
-            </div>
-          </AlertDescription>
-        </Alert>
-      )}
+            </AlertDescription>
+          </Alert>
+        )}
+      </div>
 
-      {/* Estatísticas Principais */}
+      {/* Estatísticas Principais - Design Minimalista */}
       {stats && (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total</CardTitle>
-              <BarChart3 className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stats.total || 0}</div>
-              <p className="text-xs text-muted-foreground">
-                Confirmações registradas
-              </p>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <Card className="border-0 shadow-sm">
+            <CardContent className="p-6">
+              <div className="flex items-center space-x-4">
+                <div className="p-3 rounded-xl bg-primary/10">
+                  <BarChart3 className="h-6 w-6 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Total</p>
+                  <p className="text-3xl font-bold tracking-tight text-foreground">{stats.total || 0}</p>
+                </div>
+              </div>
             </CardContent>
           </Card>
-          
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Pendentes</CardTitle>
-              <Clock className="h-4 w-4 text-orange-500" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stats.pending || 0}</div>
-              <p className="text-xs text-muted-foreground">
-                Aguardando confirmação
-              </p>
+
+          <Card className="border-0 shadow-sm">
+            <CardContent className="p-6">
+              <div className="flex items-center space-x-4">
+                <div className="p-3 rounded-xl bg-muted/50">
+                  <Clock className="h-6 w-6 text-muted-foreground" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Pendentes</p>
+                  <p className="text-3xl font-bold tracking-tight text-muted-foreground">{stats.pending || 0}</p>
+                </div>
+              </div>
             </CardContent>
           </Card>
-          
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Confirmadas</CardTitle>
-              <CheckCircle className="h-4 w-4 text-green-500" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stats.confirmed || 0}</div>
-              <p className="text-xs text-muted-foreground">
-                Confirmações concluídas
-              </p>
+
+          <Card className="border-0 shadow-sm">
+            <CardContent className="p-6">
+              <div className="flex items-center space-x-4">
+                <div className="p-3 rounded-xl bg-primary/10">
+                  <CheckCircle className="h-6 w-6 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Confirmadas</p>
+                  <p className="text-3xl font-bold tracking-tight text-primary">{stats.confirmed || 0}</p>
+                </div>
+              </div>
             </CardContent>
           </Card>
-          
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Expiradas</CardTitle>
-              <AlertTriangle className="h-4 w-4 text-red-500" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stats.expired || 0}</div>
-              <p className="text-xs text-muted-foreground">
-                Links expirados
-              </p>
+
+          <Card className="border-0 shadow-sm">
+            <CardContent className="p-6">
+              <div className="flex items-center space-x-4">
+                <div className="p-3 rounded-xl bg-destructive/10">
+                  <AlertTriangle className="h-6 w-6 text-destructive" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Expiradas</p>
+                  <p className="text-3xl font-bold tracking-tight text-destructive">{stats.expired || 0}</p>
+                </div>
+              </div>
             </CardContent>
           </Card>
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Controles de Processamento */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Processamento Manual</CardTitle>
-            <CardDescription>
+        {/* Controles de Processamento - Design Minimalista */}
+        <Card className="border-0 shadow-sm">
+          <CardHeader className="pb-4">
+            <CardTitle className="text-lg font-semibold">Processamento Manual</CardTitle>
+            <CardDescription className="text-muted-foreground">
               Execute processamentos específicos de notificações
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-3 pt-0">
             <div className="grid grid-cols-1 gap-3">
               <Button
                 onClick={() => handleProcessNotifications('reminders')}
                 disabled={processingType === 'reminders'}
                 variant="outline"
-                className="justify-start"
+                className="justify-start font-medium"
               >
                 {processingType === 'reminders' ? (
                   <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
@@ -312,12 +332,12 @@ const NotificationDashboard = () => {
                 )}
                 Processar Lembretes
               </Button>
-              
+
               <Button
                 onClick={() => handleProcessNotifications('expired')}
                 disabled={processingType === 'expired'}
                 variant="outline"
-                className="justify-start"
+                className="justify-start font-medium"
               >
                 {processingType === 'expired' ? (
                   <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
@@ -326,12 +346,12 @@ const NotificationDashboard = () => {
                 )}
                 Processar Expiradas
               </Button>
-              
+
               <Button
                 onClick={() => handleProcessNotifications('system_alerts')}
                 disabled={processingType === 'system_alerts'}
                 variant="outline"
-                className="justify-start"
+                className="justify-start font-medium"
               >
                 {processingType === 'system_alerts' ? (
                   <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
@@ -340,11 +360,11 @@ const NotificationDashboard = () => {
                 )}
                 Processar Alertas do Sistema
               </Button>
-              
+
               <Button
                 onClick={() => handleProcessNotifications('all')}
                 disabled={processingType === 'all'}
-                className="justify-start"
+                className="justify-start font-medium"
               >
                 {processingType === 'all' ? (
                   <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
@@ -357,83 +377,81 @@ const NotificationDashboard = () => {
           </CardContent>
         </Card>
 
-        {/* Estatísticas do Job */}
+        {/* Estatísticas do Job - Design Minimalista */}
         {jobStatus?.stats && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Estatísticas do Job</CardTitle>
-              <CardDescription>
+          <Card className="border-0 shadow-sm">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg font-semibold">Estatísticas do Job</CardTitle>
+              <CardDescription className="text-muted-foreground">
                 Performance e histórico de execuções
               </CardDescription>
             </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="text-center">
-                    <div className="text-2xl font-bold text-green-600">
-                      {jobStatus.stats.successfulRuns}
-                    </div>
-                    <p className="text-xs text-muted-foreground">Sucessos</p>
+            <CardContent className="space-y-6 pt-0">
+              <div className="grid grid-cols-2 gap-6">
+                <div className="text-center p-4 bg-primary/5 rounded-xl">
+                  <div className="text-3xl font-bold tracking-tight text-primary">
+                    {jobStatus.stats.successfulRuns}
                   </div>
-                  <div className="text-center">
-                    <div className="text-2xl font-bold text-red-600">
-                      {jobStatus.stats.failedRuns}
-                    </div>
-                    <p className="text-xs text-muted-foreground">Falhas</p>
-                  </div>
+                  <p className="text-sm font-medium text-muted-foreground mt-1">Sucessos</p>
                 </div>
-                
-                <div className="text-center">
-                  <div className="text-lg font-semibold">
-                    {jobStatus.stats.totalRuns}
+                <div className="text-center p-4 bg-destructive/5 rounded-xl">
+                  <div className="text-3xl font-bold tracking-tight text-destructive">
+                    {jobStatus.stats.failedRuns}
                   </div>
-                  <p className="text-xs text-muted-foreground">Total de Execuções</p>
+                  <p className="text-sm font-medium text-muted-foreground mt-1">Falhas</p>
                 </div>
-                
-                {jobStatus.stats.lastError && (
-                  <Alert variant="destructive">
-                    <AlertTriangle className="h-4 w-4" />
-                    <AlertDescription>
-                      <strong>Último erro:</strong> {jobStatus.stats.lastError}
-                    </AlertDescription>
-                  </Alert>
-                )}
               </div>
+
+              <div className="text-center p-4 bg-muted/20 rounded-xl">
+                <div className="text-2xl font-bold tracking-tight text-foreground">
+                  {jobStatus.stats.totalRuns}
+                </div>
+                <p className="text-sm font-medium text-muted-foreground mt-1">Total de Execuções</p>
+              </div>
+
+              {jobStatus.stats.lastError && (
+                <Alert variant="destructive" className="border-0">
+                  <AlertTriangle className="h-4 w-4" />
+                  <AlertDescription>
+                    <span className="font-medium">Último erro:</span> {jobStatus.stats.lastError}
+                  </AlertDescription>
+                </Alert>
+              )}
             </CardContent>
           </Card>
         )}
       </div>
 
-      {/* Métricas de Performance */}
+      {/* Métricas de Performance - Design Minimalista */}
       {metrics && (
-        <Card className="mt-6">
-          <CardHeader>
-            <CardTitle>Métricas de Performance</CardTitle>
-            <CardDescription>
+        <Card className="border-0 shadow-sm">
+          <CardHeader className="pb-4">
+            <CardTitle className="text-lg font-semibold">Métricas de Performance</CardTitle>
+            <CardDescription className="text-muted-foreground">
               Análise de confirmações e tempo de resposta
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="text-center">
-                <div className="text-lg font-semibold">
+          <CardContent className="pt-0">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="text-center p-4 bg-primary/5 rounded-xl">
+                <div className="text-2xl font-bold tracking-tight text-primary">
                   {Math.round(metrics.averageConfirmationTime / 3600) || 0}h
                 </div>
-                <p className="text-xs text-muted-foreground">Tempo Médio de Confirmação</p>
+                <p className="text-sm font-medium text-muted-foreground mt-1">Tempo Médio de Confirmação</p>
               </div>
-              
-              <div className="text-center">
-                <div className="text-lg font-semibold">
+
+              <div className="text-center p-4 bg-primary/5 rounded-xl">
+                <div className="text-2xl font-bold tracking-tight text-foreground">
                   {metrics.confirmationRates?.last7Days?.length || 0}
                 </div>
-                <p className="text-xs text-muted-foreground">Tipos Ativos (7 dias)</p>
+                <p className="text-sm font-medium text-muted-foreground mt-1">Tipos Ativos (7 dias)</p>
               </div>
-              
-              <div className="text-center">
-                <div className="text-lg font-semibold">
+
+              <div className="text-center p-4 bg-primary/5 rounded-xl">
+                <div className="text-2xl font-bold tracking-tight text-foreground">
                   {metrics.confirmationRates?.last30Days?.length || 0}
                 </div>
-                <p className="text-xs text-muted-foreground">Tipos Ativos (30 dias)</p>
+                <p className="text-sm font-medium text-muted-foreground mt-1">Tipos Ativos (30 dias)</p>
               </div>
             </div>
           </CardContent>

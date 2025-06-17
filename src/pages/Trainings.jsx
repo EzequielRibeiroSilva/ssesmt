@@ -166,146 +166,172 @@ const Trainings = () => {
   }
 
   return (
-    <div className="container mx-auto p-6 max-w-7xl">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Treinamentos</h1>
-          <p className="text-muted-foreground">
-            Gerencie os treinamentos de segurança e saúde ocupacional
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            onClick={() => navigate('/training-deliveries')}
-            className="w-full sm:w-auto"
-          >
-            <FileText className="mr-2 h-4 w-4" />
-            Realizações
-          </Button>
-          <Button onClick={handleCreateTraining} className="w-full sm:w-auto">
-            <Plus className="mr-2 h-4 w-4" />
-            Novo Treinamento
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-8">
+      {/* Header - Design Minimalista */}
+      <div className="space-y-6">
+        <div className="flex flex-col space-y-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-2">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <GraduationCap className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-foreground">
+                  Treinamentos
+                </h1>
+                <p className="text-sm font-medium text-muted-foreground">
+                  {trainings.length} {trainings.length === 1 ? 'treinamento cadastrado' : 'treinamentos cadastrados'}
+                </p>
+              </div>
+            </div>
+            <p className="text-sm text-muted-foreground ml-11">
+              Gerencie os treinamentos de segurança e saúde ocupacional
+            </p>
+          </div>
 
-      {/* Filtros */}
-      <div className="flex flex-col sm:flex-row gap-4 mb-6">
-        <div className="flex-1">
-          <Input
-            placeholder="Buscar por nome, descrição ou referência normativa..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+          <div className="flex flex-col space-y-2 lg:flex-row lg:space-y-0 lg:space-x-3">
+            <Button
+              variant="outline"
+              onClick={() => navigate('/training-deliveries')}
+              className="w-full lg:w-auto font-medium"
+            >
+              <FileText className="mr-2 h-4 w-4" />
+              Realizações
+            </Button>
+            <Button onClick={handleCreateTraining} className="w-full lg:w-auto font-medium">
+              <Plus className="mr-2 h-4 w-4" />
+              Novo Treinamento
+            </Button>
+          </div>
         </div>
-        <select
-          value={selectedCategory}
-          onChange={(e) => setSelectedCategory(e.target.value)}
-          className="px-3 py-2 border border-input bg-background rounded-md text-sm"
-        >
-          <option value="">Todas as categorias</option>
-          <option value="EPI">EPI</option>
-          <option value="SEGURANCA">Segurança</option>
-          <option value="SAUDE">Saúde</option>
-          <option value="AMBIENTAL">Ambiental</option>
-          <option value="OPERACIONAL">Operacional</option>
-          <option value="OUTROS">Outros</option>
-        </select>
+
+        {/* Filtros */}
+        <div className="flex flex-col sm:flex-row gap-4">
+          <div className="flex-1 max-w-md">
+            <Input
+              placeholder="Buscar treinamentos..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          <select
+            value={selectedCategory}
+            onChange={(e) => setSelectedCategory(e.target.value)}
+            className="px-3 py-2 border border-input bg-background rounded-md text-sm font-medium"
+          >
+            <option value="">Todas as categorias</option>
+            <option value="EPI">EPI</option>
+            <option value="SEGURANCA">Segurança</option>
+            <option value="SAUDE">Saúde</option>
+            <option value="AMBIENTAL">Ambiental</option>
+            <option value="OPERACIONAL">Operacional</option>
+            <option value="OUTROS">Outros</option>
+          </select>
+        </div>
       </div>
 
       {/* Lista de Treinamentos */}
       {filteredTrainings.length === 0 ? (
-        <Card>
+        <Card className="border-0 shadow-sm">
           <CardContent className="flex flex-col items-center justify-center py-12">
-            <GraduationCap className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold mb-2">Nenhum treinamento encontrado</h3>
-            <p className="text-muted-foreground text-center mb-4">
-              {searchTerm || selectedCategory
-                ? "Tente ajustar os filtros de busca"
-                : "Comece criando seu primeiro treinamento"}
-            </p>
-            {!searchTerm && !selectedCategory && (
-              <Button onClick={handleCreateTraining}>
-                <Plus className="mr-2 h-4 w-4" />
-                Criar Primeiro Treinamento
-              </Button>
-            )}
+            <div className="p-4 rounded-full bg-primary/10 w-fit mb-4">
+              <GraduationCap className="h-12 w-12 text-primary/60" />
+            </div>
+            <div className="text-center">
+              <h3 className="text-lg font-semibold text-foreground mb-2">Nenhum treinamento encontrado</h3>
+              <p className="text-sm text-muted-foreground mb-6">
+                {searchTerm || selectedCategory
+                  ? "Tente ajustar os filtros de busca"
+                  : "Comece criando seu primeiro treinamento"}
+              </p>
+              {!searchTerm && !selectedCategory && (
+                <Button onClick={handleCreateTraining} className="font-medium">
+                  <Plus className="mr-2 h-4 w-4" />
+                  Criar Primeiro Treinamento
+                </Button>
+              )}
+            </div>
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {filteredTrainings.map((training) => (
-            <Card key={training.id} className="hover:shadow-md transition-shadow">
-              <CardHeader className="pb-3">
+            <Card key={training.id} className="border-0 shadow-sm hover:shadow-md transition-all duration-200">
+              <CardHeader className="pb-4">
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
-                    <CardTitle className="text-lg">{training.name}</CardTitle>
-                    <CardDescription className="mt-1">
+                    <CardTitle className="text-lg font-semibold text-foreground">{training.name}</CardTitle>
+                    <CardDescription className="mt-1 text-muted-foreground">
                       {training.description || 'Sem descrição'}
                     </CardDescription>
                   </div>
-                  <Badge variant={getCategoryBadgeVariant(training.category)}>
+                  <Badge variant={getCategoryBadgeVariant(training.category)} className="font-medium">
                     {trainingUtils.formatCategory(training.category)}
                   </Badge>
                 </div>
               </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {/* Informações básicas */}
-                  <div className="flex items-center justify-between text-sm text-muted-foreground">
-                    <div className="flex items-center">
-                      <Calendar className="mr-1 h-4 w-4" />
-                      Validade: {training.defaultValidityMonths} meses
+              <CardContent className="space-y-4">
+                {/* Informações básicas */}
+                <div className="flex items-center justify-between text-sm">
+                  <div className="flex items-center space-x-2">
+                    <div className="p-1.5 rounded-md bg-primary/10">
+                      <Calendar className="h-3.5 w-3.5 text-primary" />
                     </div>
-                    <div className="flex items-center">
-                      <Users className="mr-1 h-4 w-4" />
-                      {training.deliveryCount || 0} realizações
-                    </div>
+                    <span className="font-medium text-foreground">
+                      {training.defaultValidityMonths} meses
+                    </span>
                   </div>
-
-                  {/* Referência normativa */}
-                  {training.normativeReference && (
-                    <div className="text-sm">
-                      <span className="font-medium">Ref. Normativa:</span> {training.normativeReference}
+                  <div className="flex items-center space-x-2">
+                    <div className="p-1.5 rounded-md bg-primary/10">
+                      <Users className="h-3.5 w-3.5 text-primary" />
                     </div>
+                    <span className="font-medium text-foreground">
+                      {training.deliveryCount || 0} realizaç{training.deliveryCount !== 1 ? 'ões' : 'ão'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Referência normativa */}
+                {training.normativeReference && (
+                  <div className="text-sm bg-muted/30 p-2 rounded-md">
+                    <span className="font-medium text-muted-foreground">Ref. Normativa:</span>
+                    <span className="ml-1 text-foreground">{training.normativeReference}</span>
+                  </div>
+                )}
+
+                {/* Requisitos */}
+                <div className="flex gap-2">
+                  {training.requiresCertificate && (
+                    <Badge variant="outline" className="text-xs font-medium">
+                      Certificado
+                    </Badge>
                   )}
+                  {training.requiresSignature && (
+                    <Badge variant="outline" className="text-xs font-medium">
+                      Assinatura
+                    </Badge>
+                  )}
+                </div>
 
-                  {/* Requisitos */}
-                  <div className="flex gap-2">
-                    {training.requiresCertificate && (
-                      <Badge variant="outline" className="text-xs">
-                        Certificado
-                      </Badge>
-                    )}
-                    {training.requiresSignature && (
-                      <Badge variant="outline" className="text-xs">
-                        Assinatura
-                      </Badge>
-                    )}
-                  </div>
-
-                  {/* Ações */}
-                  <div className="flex gap-2 pt-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleEditTraining(training)}
-                      className="flex-1"
-                    >
-                      <Edit className="mr-1 h-3 w-3" />
-                      Editar
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleDeleteClick(training)}
-                      className="text-destructive hover:text-destructive"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </Button>
-                  </div>
+                {/* Ações */}
+                <div className="flex gap-2 pt-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleEditTraining(training)}
+                    className="flex-1 font-medium"
+                  >
+                    <Edit className="mr-1 h-3 w-3" />
+                    Editar
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleDeleteClick(training)}
+                    className="text-destructive hover:text-destructive font-medium"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </Button>
                 </div>
               </CardContent>
             </Card>

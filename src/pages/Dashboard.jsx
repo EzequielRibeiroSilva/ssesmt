@@ -181,19 +181,26 @@ const Dashboard = () => {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header - Mobile Optimized */}
-      <div className="space-y-4 lg:space-y-0">
+    <div className="space-y-8">
+      {/* Header - Design Minimalista */}
+      <div className="space-y-6">
         {/* Title Section */}
-        <div className="flex flex-col space-y-2 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-1">
-            <div className="flex items-center space-x-2">
-              <Home className="h-5 w-5 text-muted-foreground" />
-              <h1 className="text-xl lg:text-2xl font-semibold tracking-tight">
-                Dashboard
-              </h1>
+        <div className="flex flex-col space-y-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-2">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <Home className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-foreground">
+                  Visão Geral
+                </h1>
+                <p className="text-sm font-medium text-muted-foreground">
+                  Dashboard operacional do sistema
+                </p>
+              </div>
             </div>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-muted-foreground ml-11">
               Painel de controle de segurança do trabalho
             </p>
           </div>
@@ -203,7 +210,7 @@ const Dashboard = () => {
             {/* Period Selector */}
             <div className="w-full lg:w-auto">
               <Select value={selectedPeriod.toString()} onValueChange={(value) => setSelectedPeriod(Number(value))}>
-                <SelectTrigger className="w-full lg:w-40">
+                <SelectTrigger className="w-full lg:w-40 font-medium">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -221,7 +228,7 @@ const Dashboard = () => {
               size="sm"
               onClick={handleRefresh}
               disabled={refreshing}
-              className="w-full lg:w-auto"
+              className="w-full lg:w-auto font-medium"
             >
               <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
               Atualizar
@@ -229,24 +236,26 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* Unit Info - Mobile Optimized */}
+        {/* Unit Info - Design Minimalista */}
         {selectedUnit && (
-          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground bg-muted/30 rounded-lg p-3">
-            <div className="flex items-center space-x-1">
-              <Building2 className="h-4 w-4" />
-              <span className="font-medium">
+          <div className="flex flex-wrap items-center gap-3 text-sm bg-primary/5 rounded-xl p-4">
+            <div className="flex items-center space-x-2">
+              <div className="p-1.5 rounded-md bg-primary/10">
+                <Building2 className="h-4 w-4 text-primary" />
+              </div>
+              <span className="font-semibold text-foreground">
                 {isMultiUnit ? `Unidade: ${selectedUnit.name}` : selectedUnit.name}
               </span>
               {selectedUnit.isMainUnit && (
-                <Badge variant="secondary" className="text-xs">
+                <Badge variant="secondary" className="text-xs font-medium">
                   Matriz
                 </Badge>
               )}
             </div>
             {lastUpdate && (
-              <div className="flex items-center space-x-1">
+              <div className="flex items-center space-x-2 text-muted-foreground">
                 <span>•</span>
-                <span>Atualizado: {lastUpdate.toLocaleTimeString('pt-BR')}</span>
+                <span className="font-medium">Atualizado: {lastUpdate.toLocaleTimeString('pt-BR')}</span>
               </div>
             )}
           </div>
@@ -298,31 +307,43 @@ const Dashboard = () => {
           </div>
         </div>
       ) : (
-        <div className="space-y-4 lg:space-y-6">
-          {/* Cards de Métricas Principais - Mobile Optimized */}
+        <div className="space-y-6">
+          {/* Cards de Métricas Principais - Compacto */}
           <OverviewCards data={dashboardData.overview} />
 
-          {/* Gráficos e Análises - Mobile Optimized */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
-            <ComplianceChart data={dashboardData.compliance} period={selectedPeriod} />
-            <SectorAnalysis data={dashboardData.sectors} />
+          {/* Seção Principal: Gráficos + Alertas Críticos */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Gráfico de Conformidade - Ocupa 2 colunas */}
+            <div className="lg:col-span-2">
+              <ComplianceChart data={dashboardData.compliance} period={selectedPeriod} />
+            </div>
+
+            {/* Alertas Críticos - Compacto */}
+            <div className="lg:col-span-1">
+              <AlertsTable data={dashboardData.criticalAlerts} />
+            </div>
           </div>
 
-          {/* Tabelas e Listas - Mobile Optimized */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6">
-            <AlertsTable data={dashboardData.criticalAlerts} />
-            <RecentEvents data={dashboardData.recentEvents} />
-          </div>
+          {/* Seção Secundária: Análises + Ações */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Análise por Setor */}
+            <div className="lg:col-span-1">
+              <SectorAnalysis data={dashboardData.sectors} />
+            </div>
 
-          {/* Indicadores e Ações - Mobile Optimized */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
-            <KPIIndicators data={dashboardData.kpis} />
-            <EpiRanking data={dashboardData.epiRanking} />
-            <div className="md:col-span-2 lg:col-span-1">
+            {/* Ranking de EPIs + KPIs Consolidados */}
+            <div className="lg:col-span-1 space-y-6">
+              <EpiRanking data={dashboardData.epiRanking} />
+              <KPIIndicators data={dashboardData.kpis} />
+            </div>
+
+            {/* Ações Rápidas + Eventos Recentes */}
+            <div className="lg:col-span-1 space-y-6">
               <QuickActions
                 unitId={selectedUnit?.id}
                 onRefresh={handleRefresh}
               />
+              <RecentEvents data={dashboardData.recentEvents} />
             </div>
           </div>
         </div>

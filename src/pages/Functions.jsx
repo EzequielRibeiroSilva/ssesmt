@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Search, Edit, Trash2, Users, Shield, AlertCircle } from 'lucide-react';
+import { Plus, Search, Edit, Trash2, Users, Shield, AlertCircle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -20,14 +20,28 @@ const Functions = () => {
   const [equipmentsDialogOpen, setEquipmentsDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [functionToDelete, setFunctionToDelete] = useState(null);
+  const [lastUpdate, setLastUpdate] = useState(null);
   const { toast } = useToast();
 
   // Carregar funções
-  const loadFunctions = async () => {
+  const loadFunctions = async (forceRefresh = false) => {
     try {
       setLoading(true);
-      const response = await api.get('/functions');
-      setFunctions(response.data.data || []);
+
+      // Adicionar timestamp para evitar cache
+      const timestamp = forceRefresh ? `?t=${Date.now()}` : '';
+      const response = await api.get(`/functions${timestamp}`);
+
+      const functionsData = response.data.data || [];
+      setFunctions(functionsData);
+      setLastUpdate(new Date());
+
+      if (forceRefresh) {
+        toast({
+          title: "Atualizado",
+          description: "Dados das funções atualizados com sucesso",
+        });
+      }
     } catch (error) {
       console.error('Erro ao carregar funções:', error);
       toast({
@@ -42,6 +56,17 @@ const Functions = () => {
 
   useEffect(() => {
     loadFunctions();
+  }, []);
+
+  // Auto-refresh quando a página ganha foco
+  useEffect(() => {
+    const handleFocus = () => {
+      console.log('🔄 Página ganhou foco, atualizando dados...');
+      loadFunctions(true);
+    };
+
+    window.addEventListener('focus', handleFocus);
+    return () => window.removeEventListener('focus', handleFocus);
   }, []);
 
   // Filtrar funções
@@ -82,7 +107,7 @@ const Functions = () => {
         title: "Sucesso",
         description: "Função excluída com sucesso",
       });
-      loadFunctions();
+      loadFunctions(true); // Forçar refresh
     } catch (error) {
       console.error('Erro ao excluir função:', error);
       toast({
@@ -98,13 +123,13 @@ const Functions = () => {
 
   // Callback para atualizar lista após salvar
   const handleFunctionSaved = () => {
-    loadFunctions();
+    loadFunctions(true); // Forçar refresh
     setDialogOpen(false);
   };
 
   // Callback para atualizar lista após gerenciar EPIs
   const handleEquipmentsUpdated = () => {
-    loadFunctions();
+    loadFunctions(true); // Forçar refresh
     setEquipmentsDialogOpen(false);
   };
 
@@ -132,104 +157,146 @@ const Functions = () => {
   }
 
   return (
-    <div className="container mx-auto p-6 max-w-7xl">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Funções</h1>
-          <p className="text-muted-foreground">
-            Gerencie as funções e seus EPIs associados
-          </p>
-        </div>
-        <Button onClick={handleCreateFunction} className="w-full sm:w-auto">
-          <Plus className="mr-2 h-4 w-4" />
-          Nova Função
-        </Button>
-      </div>
+    <div className="space-y-8">
+      {/* Header - Design Minimalista */}
+      <div className="space-y-6">
+        <div className="flex flex-col space-y-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-2">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <Users className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-foreground">
+                  Funções
+                </h1>
+                <p className="text-sm font-medium text-muted-foreground">
+                  {functions.length} {functions.length === 1 ? 'função cadastrada' : 'funções cadastradas'}
+                  {lastUpdate && (
+                    <span className="text-xs text-muted-foreground ml-2">
+                      • Atualizado às {lastUpdate.toLocaleTimeString()}
+                    </span>
+                  )}
+                </p>
+              </div>
+            </div>
+            <p className="text-sm text-muted-foreground ml-11">
+              Gerencie as funções e seus EPIs associados
+            </p>
+          </div>
 
-      {/* Barra de pesquisa */}
-      <div className="flex items-center space-x-2 mb-6">
-        <div className="flex-1 max-w-sm">
+          <div className="flex gap-2 w-full lg:w-auto">
+            <Button
+              onClick={() => loadFunctions(true)}
+              variant="outline"
+              className="font-medium"
+              disabled={loading}
+            >
+              <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+              Atualizar
+            </Button>
+            <Button onClick={handleCreateFunction} className="font-medium">
+              <Plus className="mr-2 h-4 w-4" />
+              Nova Função
+            </Button>
+          </div>
+        </div>
+
+        {/* Barra de pesquisa */}
+        <div className="w-full max-w-md">
           <Input
             placeholder="Pesquisar funções..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full"
           />
         </div>
       </div>
 
       {/* Alerta informativo */}
-      <Alert className="mb-6">
-        <AlertCircle className="h-4 w-4" />
-        <AlertDescription>
-          As funções permitem filtrar automaticamente os EPIs disponíveis durante a entrega, 
+      <Alert className="border-0 bg-primary/5">
+        <AlertCircle className="h-4 w-4 text-primary" />
+        <AlertDescription className="text-muted-foreground">
+          As funções permitem filtrar automaticamente os EPIs disponíveis durante a entrega,
           mostrando apenas os equipamentos relevantes para cada colaborador.
         </AlertDescription>
       </Alert>
 
       {/* Lista de funções */}
       {filteredFunctions.length === 0 ? (
-        <Card>
+        <Card className="border-0 shadow-sm">
           <CardContent className="flex flex-col items-center justify-center py-12">
-            <Shield className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold mb-2">
-              {searchTerm ? 'Nenhuma função encontrada' : 'Nenhuma função cadastrada'}
-            </h3>
-            <p className="text-muted-foreground text-center mb-4">
-              {searchTerm 
-                ? 'Tente ajustar os termos de pesquisa'
-                : 'Comece criando sua primeira função para organizar os EPIs por categoria'
-              }
-            </p>
-            {!searchTerm && (
-              <Button onClick={handleCreateFunction}>
-                <Plus className="mr-2 h-4 w-4" />
-                Criar Primeira Função
-              </Button>
-            )}
+            <div className="p-4 rounded-full bg-primary/10 w-fit mb-4">
+              <Shield className="h-12 w-12 text-primary/60" />
+            </div>
+            <div className="text-center">
+              <h3 className="text-lg font-semibold text-foreground mb-2">
+                {searchTerm ? 'Nenhuma função encontrada' : 'Nenhuma função cadastrada'}
+              </h3>
+              <p className="text-sm text-muted-foreground mb-6">
+                {searchTerm
+                  ? 'Tente ajustar os termos de pesquisa'
+                  : 'Comece criando sua primeira função para organizar os EPIs por categoria'
+                }
+              </p>
+              {!searchTerm && (
+                <Button onClick={handleCreateFunction} className="font-medium">
+                  <Plus className="mr-2 h-4 w-4" />
+                  Criar Primeira Função
+                </Button>
+              )}
+            </div>
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {filteredFunctions.map((func) => (
-            <Card key={func.id} className="hover:shadow-md transition-shadow">
-              <CardHeader className="pb-3">
+            <Card key={func.id} className="border-0 shadow-sm hover:shadow-md transition-all duration-200">
+              <CardHeader className="pb-4">
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
-                    <CardTitle className="text-lg">{func.name}</CardTitle>
-                    <CardDescription className="mt-1">
+                    <CardTitle className="text-lg font-semibold text-foreground">{func.name}</CardTitle>
+                    <CardDescription className="mt-1 text-muted-foreground">
                       {func.description || 'Sem descrição'}
                     </CardDescription>
                   </div>
-                  <Badge variant={getRiskBadgeVariant(func.riskLevel)}>
+                  <Badge variant={getRiskBadgeVariant(func.riskLevel)} className="font-medium">
                     {func.riskLevel}
                   </Badge>
                 </div>
               </CardHeader>
-              <CardContent>
-                <div className="flex items-center justify-between text-sm text-muted-foreground mb-4">
-                  <div className="flex items-center">
-                    <Users className="mr-1 h-4 w-4" />
-                    {func.employeeCount || 0} colaborador(es)
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between text-sm">
+                  <div className="flex items-center space-x-2">
+                    <div className="p-1.5 rounded-md bg-primary/10">
+                      <Users className="h-3.5 w-3.5 text-primary" />
+                    </div>
+                    <span className="font-medium text-foreground">
+                      {func.employeeCount || 0} colaborador{func.employeeCount !== 1 ? 'es' : ''}
+                    </span>
                   </div>
-                  <div className="flex items-center">
-                    <Shield className="mr-1 h-4 w-4" />
-                    {func.equipmentCount || 0} EPI(s)
+                  <div className="flex items-center space-x-2">
+                    <div className="p-1.5 rounded-md bg-primary/10">
+                      <Shield className="h-3.5 w-3.5 text-primary" />
+                    </div>
+                    <span className="font-medium text-foreground">
+                      {func.equipmentCount || 0} EPI{func.equipmentCount !== 1 ? 's' : ''}
+                    </span>
                   </div>
                 </div>
-                
+
                 {func.mandatoryCount > 0 && (
-                  <div className="text-xs text-muted-foreground mb-4">
-                    {func.mandatoryCount} obrigatório(s)
+                  <div className="text-xs text-muted-foreground bg-muted/30 px-2 py-1 rounded-md">
+                    {func.mandatoryCount} obrigatório{func.mandatoryCount !== 1 ? 's' : ''}
                   </div>
                 )}
 
-                <div className="flex gap-2">
+                <div className="flex gap-2 pt-2">
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => handleEditFunction(func)}
-                    className="flex-1"
+                    className="flex-1 font-medium"
                   >
                     <Edit className="mr-1 h-3 w-3" />
                     Editar
@@ -238,7 +305,7 @@ const Functions = () => {
                     variant="outline"
                     size="sm"
                     onClick={() => handleManageEquipments(func)}
-                    className="flex-1"
+                    className="flex-1 font-medium"
                   >
                     <Shield className="mr-1 h-3 w-3" />
                     EPIs
@@ -247,7 +314,7 @@ const Functions = () => {
                     variant="outline"
                     size="sm"
                     onClick={() => handleDeleteFunction(func)}
-                    className="text-destructive hover:text-destructive"
+                    className="text-destructive hover:text-destructive font-medium"
                   >
                     <Trash2 className="h-3 w-3" />
                   </Button>

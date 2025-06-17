@@ -47,12 +47,13 @@ const OverviewCards = ({ data }) => {
       value: stats.activeEmployees || 0,
       subtitle: `${stats.totalEmployees || 0} total`,
       icon: Users,
-      color: 'text-blue-600',
-      bgColor: 'bg-blue-100',
+      color: 'text-foreground',
+      bgColor: 'bg-primary/10',
+      iconColor: 'text-primary',
       details: [
-        { label: 'Ativos', value: stats.activeEmployees || 0, color: 'text-green-600' },
-        { label: 'Afastados', value: stats.awayEmployees || 0, color: 'text-yellow-600' },
-        { label: 'Desligados', value: stats.terminatedEmployees || 0, color: 'text-gray-600' }
+        { label: 'Ativos', value: stats.activeEmployees || 0, color: 'text-primary' },
+        { label: 'Afastados', value: stats.awayEmployees || 0, color: 'text-muted-foreground' },
+        { label: 'Desligados', value: stats.terminatedEmployees || 0, color: 'text-muted-foreground' }
       ]
     },
     {
@@ -60,8 +61,9 @@ const OverviewCards = ({ data }) => {
       value: `${stats.complianceRate || 0}%`,
       subtitle: `${stats.totalEpis || 0} EPIs ativos`,
       icon: Shield,
-      color: stats.complianceRate >= 90 ? 'text-green-600' : stats.complianceRate >= 70 ? 'text-yellow-600' : 'text-red-600',
-      bgColor: stats.complianceRate >= 90 ? 'bg-green-100' : stats.complianceRate >= 70 ? 'bg-yellow-100' : 'bg-red-100',
+      color: stats.complianceRate >= 90 ? 'text-primary' : stats.complianceRate >= 70 ? 'text-muted-foreground' : 'text-destructive',
+      bgColor: stats.complianceRate >= 90 ? 'bg-primary/10' : stats.complianceRate >= 70 ? 'bg-muted/50' : 'bg-destructive/10',
+      iconColor: stats.complianceRate >= 90 ? 'text-primary' : stats.complianceRate >= 70 ? 'text-muted-foreground' : 'text-destructive',
       badge: stats.complianceRate >= 90 ? 'Excelente' : stats.complianceRate >= 70 ? 'Boa' : 'Crítica',
       badgeVariant: stats.complianceRate >= 90 ? 'default' : stats.complianceRate >= 70 ? 'secondary' : 'destructive'
     },
@@ -70,13 +72,14 @@ const OverviewCards = ({ data }) => {
       value: (stats.criticalAlerts || 0) + (stats.criticalTrainingAlerts || 0),
       subtitle: 'EPIs + Treinamentos',
       icon: AlertTriangle,
-      color: ((stats.criticalAlerts || 0) + (stats.criticalTrainingAlerts || 0)) > 0 ? 'text-red-600' : 'text-green-600',
-      bgColor: ((stats.criticalAlerts || 0) + (stats.criticalTrainingAlerts || 0)) > 0 ? 'bg-red-100' : 'bg-green-100',
+      color: ((stats.criticalAlerts || 0) + (stats.criticalTrainingAlerts || 0)) > 0 ? 'text-destructive' : 'text-primary',
+      bgColor: ((stats.criticalAlerts || 0) + (stats.criticalTrainingAlerts || 0)) > 0 ? 'bg-destructive/10' : 'bg-primary/10',
+      iconColor: ((stats.criticalAlerts || 0) + (stats.criticalTrainingAlerts || 0)) > 0 ? 'text-destructive' : 'text-primary',
       details: [
-        { label: 'EPIs vencidos', value: stats.expiredEpis || 0, color: 'text-red-600' },
-        { label: 'Treinamentos vencidos', value: stats.expiredTrainings || 0, color: 'text-red-600' },
-        { label: 'EPIs (7 dias)', value: stats.expiringIn7Days || 0, color: 'text-orange-600' },
-        { label: 'Treinamentos (7 dias)', value: stats.trainingsExpiringIn7Days || 0, color: 'text-orange-600' }
+        { label: 'EPIs vencidos', value: stats.expiredEpis || 0, color: 'text-destructive' },
+        { label: 'Treinamentos vencidos', value: stats.expiredTrainings || 0, color: 'text-destructive' },
+        { label: 'EPIs (7 dias)', value: stats.expiringIn7Days || 0, color: 'text-muted-foreground' },
+        { label: 'Treinamentos (7 dias)', value: stats.trainingsExpiringIn7Days || 0, color: 'text-muted-foreground' }
       ]
     },
     {
@@ -84,61 +87,62 @@ const OverviewCards = ({ data }) => {
       value: stats.totalTrainings || 0,
       subtitle: 'Cadastrados',
       icon: GraduationCap,
-      color: 'text-purple-600',
-      bgColor: 'bg-purple-100',
+      color: 'text-foreground',
+      bgColor: 'bg-primary/10',
+      iconColor: 'text-primary',
       details: [
-        { label: 'Realizações hoje', value: stats.trainingDeliveriesToday || 0, color: 'text-purple-600' },
-        { label: 'Esta semana', value: stats.trainingDeliveriesWeek || 0, color: 'text-blue-600' },
-        { label: 'Este mês', value: stats.trainingDeliveriesMonth || 0, color: 'text-gray-600' }
+        { label: 'Realizações hoje', value: stats.trainingDeliveriesToday || 0, color: 'text-primary' },
+        { label: 'Esta semana', value: stats.trainingDeliveriesWeek || 0, color: 'text-muted-foreground' },
+        { label: 'Este mês', value: stats.trainingDeliveriesMonth || 0, color: 'text-muted-foreground' }
       ]
     }
   ];
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
       {cards.map((card, index) => {
         const Icon = card.icon;
-        
+
         return (
-          <Card key={index} className="hover:shadow-md transition-shadow">
+          <Card key={index} className="border-0 shadow-sm hover:shadow-md transition-all duration-200 bg-card">
             <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div className="flex-1">
-                  <div className="flex items-center space-x-2 mb-2">
-                    <div className={`p-2 rounded-lg ${card.bgColor}`}>
-                      <Icon className={`h-5 w-5 ${card.color}`} />
-                    </div>
-                    {card.badge && (
-                      <Badge variant={card.badgeVariant} className="text-xs">
-                        {card.badge}
-                      </Badge>
-                    )}
+              <div className="space-y-4">
+                {/* Header com ícone e badge */}
+                <div className="flex items-center justify-between">
+                  <div className={`p-3 rounded-xl ${card.bgColor}`}>
+                    <Icon className={`h-6 w-6 ${card.iconColor}`} />
                   </div>
-                  
-                  <div className="space-y-1">
-                    <p className="text-sm font-medium text-muted-foreground">
-                      {card.title}
-                    </p>
-                    <p className={`text-2xl font-bold ${card.color}`}>
-                      {card.value}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {card.subtitle}
-                    </p>
-                  </div>
+                  {card.badge && (
+                    <Badge variant={card.badgeVariant} className="text-xs font-medium">
+                      {card.badge}
+                    </Badge>
+                  )}
+                </div>
+
+                {/* Conteúdo principal */}
+                <div className="space-y-2">
+                  <p className="text-sm font-medium text-muted-foreground">
+                    {card.title}
+                  </p>
+                  <p className={`text-3xl font-bold tracking-tight ${card.color}`}>
+                    {card.value}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {card.subtitle}
+                  </p>
                 </div>
               </div>
 
               {/* Detalhes adicionais */}
               {card.details && (
-                <div className="mt-4 pt-4 border-t border-border">
-                  <div className="grid grid-cols-1 gap-2">
+                <div className="mt-6 pt-4 border-t border-border/50">
+                  <div className="space-y-3">
                     {card.details.map((detail, detailIndex) => (
                       <div key={detailIndex} className="flex items-center justify-between">
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-xs font-medium text-muted-foreground">
                           {detail.label}
                         </span>
-                        <span className={`text-xs font-medium ${detail.color}`}>
+                        <span className={`text-sm font-semibold ${detail.color}`}>
                           {detail.value}
                         </span>
                       </div>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Debug Frontend</title>
+</head>
+<body>
+    <h1>Debug Frontend - Teste de API</h1>
+    <button onclick="testAPI()">Testar API de Funções</button>
+    <div id="result"></div>
+
+    <script>
+        async function testAPI() {
+            const resultDiv = document.getElementById('result');
+            
+            try {
+                // Verificar token no localStorage
+                const token = localStorage.getItem('accessToken');
+                console.log('🔍 Token no localStorage:', token);
+                
+                if (!token) {
+                    resultDiv.innerHTML = '<p style="color: red;">❌ Nenhum token encontrado no localStorage</p>';
+                    return;
+                }
+                
+                // Fazer requisição para a API
+                const response = await fetch('http://localhost:5001/api/functions', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                console.log('🔍 Status da resposta:', response.status);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                console.log('🔍 Dados recebidos:', data);
+                
+                resultDiv.innerHTML = `
+                    <h3>✅ Sucesso!</h3>
+                    <p><strong>Total de funções:</strong> ${data.count}</p>
+                    <h4>Funções com EPIs:</h4>
+                    <ul>
+                        ${data.data.map(func => 
+                            `<li><strong>${func.name}</strong>: ${func.equipmentCount || 0} EPIs (${func.mandatoryCount || 0} obrigatórios)</li>`
+                        ).join('')}
+                    </ul>
+                `;
+                
+            } catch (error) {
+                console.error('❌ Erro:', error);
+                resultDiv.innerHTML = `<p style="color: red;">❌ Erro: ${error.message}</p>`;
+            }
+        }
+    </script>
+</body>
+</html>

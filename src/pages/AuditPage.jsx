@@ -267,90 +267,121 @@ const AuditPage = () => {
   };
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      {/* Header */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold">Auditoria do Sistema</h1>
-          <p className="text-muted-foreground">
-            Histórico completo de ações realizadas no sistema
-          </p>
+    <div className="space-y-8">
+      {/* Header - Design Minimalista */}
+      <div className="space-y-6">
+        <div className="flex flex-col space-y-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-2">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <Monitor className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-foreground">
+                  Auditoria do Sistema
+                </h1>
+                <p className="text-sm font-medium text-muted-foreground">
+                  {pagination.totalItems || 0} {pagination.totalItems === 1 ? 'registro encontrado' : 'registros encontrados'}
+                </p>
+              </div>
+            </div>
+            <p className="text-sm text-muted-foreground ml-11">
+              Histórico completo de ações realizadas no sistema
+            </p>
+          </div>
+
+          <Button
+            variant="outline"
+            className="w-full lg:w-auto gap-2 font-medium"
+            onClick={exportReport}
+            disabled={loading}
+          >
+            <Download className="h-4 w-4" />
+            {loading ? 'Exportando...' : 'Exportar Relatório'}
+          </Button>
         </div>
-        <Button
-          variant="outline"
-          className="gap-2"
-          onClick={exportReport}
-          disabled={loading}
-        >
-          <Download className="h-4 w-4" />
-          {loading ? 'Exportando...' : 'Exportar Relatório'}
-        </Button>
       </div>
 
-      {/* Estatísticas */}
+      {/* Estatísticas - Design Minimalista */}
       {stats && (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Total de Ações</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stats.totalActions}</div>
-              <p className="text-xs text-muted-foreground">Últimos 30 dias</p>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Ações Hoje</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {stats.actionsPerDay[stats.actionsPerDay.length - 1]?.count || 0}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <Card className="border-0 shadow-sm">
+            <CardContent className="p-6">
+              <div className="flex items-center space-x-4">
+                <div className="p-3 rounded-xl bg-primary/10">
+                  <Monitor className="h-6 w-6 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Total de Ações</p>
+                  <p className="text-3xl font-bold tracking-tight text-foreground">{stats.totalActions}</p>
+                </div>
               </div>
-              <p className="text-xs text-muted-foreground">Ações registradas hoje</p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Usuários Ativos</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stats.actionsByUser.length}</div>
-              <p className="text-xs text-muted-foreground">Usuários com atividade</p>
+          <Card className="border-0 shadow-sm">
+            <CardContent className="p-6">
+              <div className="flex items-center space-x-4">
+                <div className="p-3 rounded-xl bg-primary/10">
+                  <Clock className="h-6 w-6 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Ações Hoje</p>
+                  <p className="text-3xl font-bold tracking-tight text-foreground">
+                    {stats.actionsPerDay[stats.actionsPerDay.length - 1]?.count || 0}
+                  </p>
+                </div>
+              </div>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Ação Mais Comum</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-sm font-bold">
-                {stats.actionsByType[0]?.label || 'N/A'}
+          <Card className="border-0 shadow-sm">
+            <CardContent className="p-6">
+              <div className="flex items-center space-x-4">
+                <div className="p-3 rounded-xl bg-primary/10">
+                  <User className="h-6 w-6 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Usuários Ativos</p>
+                  <p className="text-3xl font-bold tracking-tight text-foreground">{stats.actionsByUser.length}</p>
+                </div>
               </div>
-              <p className="text-xs text-muted-foreground">
-                {stats.actionsByType[0]?.count || 0} ocorrências
-              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="border-0 shadow-sm">
+            <CardContent className="p-6">
+              <div className="flex items-center space-x-4">
+                <div className="p-3 rounded-xl bg-primary/10">
+                  <Globe className="h-6 w-6 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Ação Mais Comum</p>
+                  <p className="text-lg font-bold tracking-tight text-foreground">
+                    {stats.actionsByType[0]?.label || 'N/A'}
+                  </p>
+                </div>
+              </div>
             </CardContent>
           </Card>
         </div>
       )}
 
-      {/* Filtros */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Filter className="h-5 w-5" />
+      {/* Filtros - Design Minimalista */}
+      <Card className="border-0 shadow-sm">
+        <CardHeader className="pb-4">
+          <CardTitle className="flex items-center gap-3 text-lg font-semibold">
+            <div className="p-2 rounded-lg bg-primary/10">
+              <Filter className="h-5 w-5 text-primary" />
+            </div>
             Filtros
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-6 pt-0">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Busca */}
             <div className="space-y-2">
-              <label className="text-sm font-medium">Buscar</label>
+              <label className="text-sm font-medium text-foreground">Buscar</label>
               <Input
                 placeholder="Buscar por descrição, usuário..."
                 value={filters.search}
@@ -360,7 +391,7 @@ const AuditPage = () => {
 
             {/* Ação */}
             <div className="space-y-2">
-              <label className="text-sm font-medium">Ação</label>
+              <label className="text-sm font-medium text-foreground">Ação</label>
               <Select
                 value={filters.action}
                 onValueChange={(value) => setFilters(prev => ({ ...prev, action: value }))}
@@ -380,7 +411,7 @@ const AuditPage = () => {
 
             {/* Tipo de Recurso */}
             <div className="space-y-2">
-              <label className="text-sm font-medium">Tipo de Recurso</label>
+              <label className="text-sm font-medium text-foreground">Tipo de Recurso</label>
               <Select
                 value={filters.resourceType}
                 onValueChange={(value) => setFilters(prev => ({ ...prev, resourceType: value }))}
@@ -400,7 +431,7 @@ const AuditPage = () => {
 
             {/* Data Inicial */}
             <div className="space-y-2">
-              <label className="text-sm font-medium">Data Inicial</label>
+              <label className="text-sm font-medium text-foreground">Data Inicial</label>
               <Input
                 type="date"
                 value={filters.startDate ? filters.startDate.toISOString().split('T')[0] : ''}
@@ -416,7 +447,7 @@ const AuditPage = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Data Final */}
             <div className="space-y-2">
-              <label className="text-sm font-medium">Data Final</label>
+              <label className="text-sm font-medium text-foreground">Data Final</label>
               <Input
                 type="date"
                 value={filters.endDate ? filters.endDate.toISOString().split('T')[0] : ''}
@@ -433,66 +464,77 @@ const AuditPage = () => {
             <div></div>
           </div>
 
-          <div className="flex gap-2">
-            <Button onClick={applyFilters}>Aplicar Filtros</Button>
-            <Button variant="outline" onClick={clearFilters}>Limpar</Button>
+          <div className="flex gap-3">
+            <Button onClick={applyFilters} className="font-medium">Aplicar Filtros</Button>
+            <Button variant="outline" onClick={clearFilters} className="font-medium">Limpar</Button>
           </div>
         </CardContent>
       </Card>
 
-      {/* Lista de Logs */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Logs de Auditoria</CardTitle>
-          <CardDescription>
+      {/* Lista de Logs - Design Minimalista */}
+      <Card className="border-0 shadow-sm">
+        <CardHeader className="pb-4">
+          <CardTitle className="text-lg font-semibold">Logs de Auditoria</CardTitle>
+          <CardDescription className="text-muted-foreground">
             {pagination.totalItems ? `${pagination.totalItems} registros encontrados` : 'Carregando...'}
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-0">
           {loading ? (
-            <div className="text-center py-8">Carregando logs...</div>
+            <div className="text-center py-12">
+              <div className="p-4 rounded-full bg-primary/10 w-fit mx-auto mb-4">
+                <Monitor className="h-12 w-12 text-primary/60 animate-pulse" />
+              </div>
+              <p className="text-lg font-semibold text-foreground">Carregando logs...</p>
+            </div>
           ) : auditLogs.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              Nenhum log encontrado com os filtros aplicados
+            <div className="text-center py-12">
+              <div className="p-4 rounded-full bg-primary/10 w-fit mx-auto mb-4">
+                <Monitor className="h-12 w-12 text-primary/60" />
+              </div>
+              <div>
+                <p className="text-lg font-semibold text-foreground mb-2">Nenhum log encontrado</p>
+                <p className="text-sm text-muted-foreground">Tente ajustar os filtros aplicados</p>
+              </div>
             </div>
           ) : (
             <div className="space-y-4">
               {auditLogs.map((log) => (
                 <div
                   key={log.id}
-                  className="border rounded-lg p-4 hover:bg-muted/50 transition-colors"
+                  className="border border-border/50 rounded-xl p-6 hover:shadow-sm transition-all duration-200"
                 >
                   <div className="flex items-start justify-between">
-                    <div className="space-y-2 flex-1">
-                      <div className="flex items-center gap-2">
-                        <Badge variant={getActionBadgeColor(log.action, log.success)}>
+                    <div className="space-y-3 flex-1">
+                      <div className="flex items-center gap-3">
+                        <Badge variant={getActionBadgeColor(log.action, log.success)} className="font-medium">
                           {getActionLabel(log.action)}
                         </Badge>
                         {!log.success && (
-                          <Badge variant="destructive">Falhou</Badge>
+                          <Badge variant="destructive" className="font-medium">Falhou</Badge>
                         )}
-                        <span className="text-sm text-muted-foreground">
+                        <span className="text-sm font-medium text-muted-foreground">
                           {formatDate(log.createdAt)}
                         </span>
                       </div>
-                      
-                      <p className="text-sm">{log.description}</p>
-                      
-                      <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                        <span>Usuário: {log.userName || log.userEmail}</span>
+
+                      <p className="text-sm text-foreground">{log.description}</p>
+
+                      <div className="flex items-center gap-4 text-xs bg-muted/20 p-2 rounded-lg">
+                        <span className="font-medium text-foreground">Usuário: {log.userName || log.userEmail}</span>
                         {log.resourceName && (
-                          <span>Recurso: {log.resourceName}</span>
+                          <span className="font-medium text-foreground">Recurso: {log.resourceName}</span>
                         )}
                         {log.ipAddress && (
-                          <span>IP: {log.ipAddress}</span>
+                          <span className="font-medium text-foreground">IP: {log.ipAddress}</span>
                         )}
                       </div>
                     </div>
-                    
+
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="gap-2"
+                      className="gap-2 font-medium"
                       onClick={() => openLogDetails(log)}
                     >
                       <Eye className="h-4 w-4" />

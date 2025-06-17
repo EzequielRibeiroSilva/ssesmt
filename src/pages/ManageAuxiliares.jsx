@@ -127,18 +127,27 @@ const ManageAuxiliares = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header - Mobile Optimized */}
-      <div className="space-y-4 lg:space-y-0">
-        <div className="flex flex-col space-y-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-1">
-            <h1 className="text-xl lg:text-3xl font-bold tracking-tight">Gerenciar Auxiliares</h1>
-            <p className="text-sm lg:text-base text-muted-foreground">
-              Crie e gerencie auxiliares para ajudar nas atividades de EPI
-            </p>
+      {/* Header - Design Minimalista */}
+      <div className="space-y-6">
+        <div className="flex flex-col space-y-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-2">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <Users className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-foreground">
+                  Gerenciar Auxiliares
+                </h1>
+                <p className="text-sm font-medium text-muted-foreground">
+                  Crie e gerencie auxiliares para ajudar nas atividades de EPI
+                </p>
+              </div>
+            </div>
           </div>
           <Button
             onClick={() => setShowCreateModal(true)}
-            className="w-full lg:w-auto"
+            className="w-full lg:w-auto font-medium"
           >
             <Plus className="mr-2 h-4 w-4" />
             Novo Auxiliar
@@ -147,33 +156,37 @@ const ManageAuxiliares = () => {
       </div>
 
       {/* Desktop Table */}
-      <Card className="hidden lg:block">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Users className="h-5 w-5" />
+      <Card className="hidden lg:block border-0 shadow-sm">
+        <CardHeader className="pb-4">
+          <CardTitle className="flex items-center gap-3 text-xl font-semibold">
+            <div className="p-2 rounded-lg bg-primary/10">
+              <Users className="h-6 w-6 text-primary" />
+            </div>
             Auxiliares Cadastrados
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="text-muted-foreground">
             Lista de auxiliares criados por você
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-0">
           {loading ? (
-            <div className="flex items-center justify-center py-8">
+            <div className="flex items-center justify-center py-12">
               <div className="text-center">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-                <p className="mt-2 text-sm text-muted-foreground">Carregando auxiliares...</p>
+                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary mx-auto"></div>
+                <p className="mt-4 text-sm font-medium text-muted-foreground">Carregando auxiliares...</p>
               </div>
             </div>
           ) : auxiliares.length === 0 ? (
-            <div className="text-center py-8">
-              <Users className="mx-auto h-12 w-12 text-gray-400" />
-              <h3 className="mt-2 text-sm font-medium text-gray-900">Nenhum auxiliar cadastrado</h3>
-              <p className="mt-1 text-sm text-gray-500">
+            <div className="text-center py-12">
+              <div className="p-4 rounded-full bg-primary/10 w-fit mx-auto mb-4">
+                <Users className="h-12 w-12 text-primary/60" />
+              </div>
+              <h3 className="text-lg font-semibold text-foreground">Nenhum auxiliar cadastrado</h3>
+              <p className="mt-2 text-sm text-muted-foreground">
                 Comece criando seu primeiro auxiliar para delegar atividades de EPI.
               </p>
               <div className="mt-6">
-                <Button onClick={() => setShowCreateModal(true)}>
+                <Button onClick={() => setShowCreateModal(true)} className="font-medium">
                   <Plus className="mr-2 h-4 w-4" />
                   Criar Primeiro Auxiliar
                 </Button>
@@ -182,31 +195,34 @@ const ManageAuxiliares = () => {
           ) : (
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>Nome</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Unidades</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Criado em</TableHead>
-                  <TableHead className="w-[120px]">Ações</TableHead>
+                <TableRow className="border-b border-border/50">
+                  <TableHead className="font-semibold text-foreground">Nome</TableHead>
+                  <TableHead className="font-semibold text-foreground">Email</TableHead>
+                  <TableHead className="font-semibold text-foreground">Unidades</TableHead>
+                  <TableHead className="font-semibold text-foreground">Status</TableHead>
+                  <TableHead className="font-semibold text-foreground">Criado em</TableHead>
+                  <TableHead className="w-[120px] font-semibold text-foreground">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {auxiliares.map((auxiliar) => (
-                  <TableRow key={auxiliar.id}>
-                    <TableCell className="font-medium">{auxiliar.name}</TableCell>
+                  <TableRow key={auxiliar.id} className="hover:bg-muted/30 transition-colors">
+                    <TableCell className="font-semibold text-foreground">{auxiliar.name}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">
                       {auxiliar.email}
                     </TableCell>
-                    <TableCell className="text-sm">
+                    <TableCell className="text-sm font-medium text-foreground">
                       {getUnitNames(auxiliar.unitAccesses)}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={auxiliar.isActive ? "default" : "secondary"}>
+                      <Badge
+                        variant={auxiliar.isActive ? "default" : "secondary"}
+                        className="font-medium"
+                      >
                         {auxiliar.isActive ? "Ativo" : "Inativo"}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
+                    <TableCell className="text-sm font-mono text-muted-foreground">
                       {formatDate(auxiliar.createdAt)}
                     </TableCell>
                     <TableCell>
@@ -215,6 +231,7 @@ const ManageAuxiliares = () => {
                           variant="outline"
                           size="sm"
                           onClick={() => handleEditAuxiliar(auxiliar)}
+                          className="font-medium"
                         >
                           <Edit className="h-4 w-4" />
                         </Button>
@@ -223,6 +240,7 @@ const ManageAuxiliares = () => {
                           size="sm"
                           onClick={() => handleToggleStatus(auxiliar.id, auxiliar.isActive)}
                           disabled={actionLoading[auxiliar.id]}
+                          className="font-medium"
                         >
                           {auxiliar.isActive ? (
                             <PowerOff className="h-4 w-4" />
@@ -269,14 +287,16 @@ const ManageAuxiliares = () => {
           <Card className="border-0 shadow-sm">
             <CardContent className="p-8">
               <div className="text-center">
-                <Users className="mx-auto h-12 w-12 text-gray-400" />
-                <h3 className="mt-4 text-lg font-medium text-gray-900">Nenhum auxiliar cadastrado</h3>
-                <p className="mt-2 text-sm text-gray-500">
+                <div className="p-4 rounded-full bg-primary/10 w-fit mx-auto mb-4">
+                  <Users className="h-12 w-12 text-primary/60" />
+                </div>
+                <h3 className="text-lg font-semibold text-foreground">Nenhum auxiliar cadastrado</h3>
+                <p className="mt-2 text-sm text-muted-foreground">
                   Comece criando seu primeiro auxiliar para delegar atividades de EPI.
                 </p>
                 <Button
                   onClick={() => setShowCreateModal(true)}
-                  className="mt-6 w-full"
+                  className="mt-6 w-full font-medium"
                 >
                   <Plus className="mr-2 h-4 w-4" />
                   Criar Primeiro Auxiliar
@@ -285,52 +305,52 @@ const ManageAuxiliares = () => {
             </CardContent>
           </Card>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-4">
             {auxiliares.map((auxiliar) => (
-              <Card key={auxiliar.id} className="border-0 shadow-sm">
-                <CardContent className="p-4">
-                  <div className="space-y-3">
+              <Card key={auxiliar.id} className="border-0 shadow-sm hover:shadow-md transition-shadow">
+                <CardContent className="p-5">
+                  <div className="space-y-4">
                     {/* Header with Name and Status */}
                     <div className="flex items-start justify-between">
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold text-base truncate">
+                        <h3 className="font-semibold text-lg truncate text-foreground">
                           {auxiliar.name}
                         </h3>
-                        <p className="text-sm text-muted-foreground truncate">
+                        <p className="text-sm text-muted-foreground truncate mt-1">
                           {auxiliar.email}
                         </p>
                       </div>
                       <Badge
                         variant={auxiliar.isActive ? "default" : "secondary"}
-                        className="ml-2"
+                        className="ml-3 font-medium"
                       >
                         {auxiliar.isActive ? "Ativo" : "Inativo"}
                       </Badge>
                     </div>
 
                     {/* Details */}
-                    <div className="space-y-2">
+                    <div className="space-y-3">
                       <div>
-                        <p className="text-muted-foreground text-xs uppercase tracking-wide">Unidades</p>
-                        <p className="text-sm font-medium">
+                        <p className="text-muted-foreground text-xs uppercase tracking-wide font-medium">Unidades</p>
+                        <p className="text-sm font-semibold text-foreground mt-1">
                           {getUnitNames(auxiliar.unitAccesses)}
                         </p>
                       </div>
                       <div>
-                        <p className="text-muted-foreground text-xs uppercase tracking-wide">Criado em</p>
-                        <p className="text-sm font-medium font-mono">
+                        <p className="text-muted-foreground text-xs uppercase tracking-wide font-medium">Criado em</p>
+                        <p className="text-sm font-semibold font-mono text-foreground mt-1">
                           {formatDate(auxiliar.createdAt)}
                         </p>
                       </div>
                     </div>
 
                     {/* Actions */}
-                    <div className="pt-3 border-t flex space-x-2">
+                    <div className="pt-4 border-t border-border/50 flex space-x-3">
                       <Button
                         variant="outline"
                         size="sm"
                         onClick={() => handleEditAuxiliar(auxiliar)}
-                        className="flex-1"
+                        className="flex-1 font-medium"
                       >
                         <Edit className="h-4 w-4 mr-2" />
                         Editar
@@ -340,7 +360,7 @@ const ManageAuxiliares = () => {
                         size="sm"
                         onClick={() => handleToggleStatus(auxiliar.id, auxiliar.isActive)}
                         disabled={actionLoading[auxiliar.id]}
-                        className="flex-1"
+                        className="flex-1 font-medium"
                       >
                         {auxiliar.isActive ? (
                           <>

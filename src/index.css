@@ -72,42 +72,53 @@ button:focus-visible {
 @tailwind components;
 @tailwind utilities;
 
-/* Variáveis CSS para compatibilidade com shadcn/ui */
+/* Variáveis CSS para compatibilidade com shadcn/ui - Paleta Minimalista */
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 3.9%;
-    --primary: 162 42% 20%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96.1%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 45.1%;
-    --accent: 0 0% 96.1%;
-    --accent-foreground: 0 0% 9%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
-    --ring: 0 0% 3.9%;
-    --radius: 0.5rem;
-    --chart-1: 12 76% 61%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    /* Cores base - Minimalista */
+    --background: 0 0% 100%;                    /* Branco puro */
+    --foreground: 0 0% 9%;                      /* Preto para texto */
+    --card: 0 0% 100%;                          /* Cards brancos */
+    --card-foreground: 0 0% 9%;                 /* Texto preto nos cards */
+    --popover: 0 0% 100%;                       /* Popovers brancos */
+    --popover-foreground: 0 0% 9%;              /* Texto preto nos popovers */
+
+    /* Verde institucional SSESMT como cor primária */
+    --primary: 162 42% 20%;                     /* Verde SSESMT (#1F4842) */
+    --primary-foreground: 0 0% 100%;            /* Texto branco no verde */
+
+    /* Cinzas neutros para elementos secundários */
+    --secondary: 0 0% 96%;                      /* Cinza muito claro */
+    --secondary-foreground: 0 0% 9%;            /* Texto preto */
+    --muted: 0 0% 96%;                          /* Cinza claro para elementos desabilitados */
+    --muted-foreground: 0 0% 45%;               /* Cinza médio para texto secundário */
+    --accent: 0 0% 96%;                         /* Cinza claro para acentos */
+    --accent-foreground: 0 0% 9%;               /* Texto preto nos acentos */
+
+    /* Cores de sistema */
+    --destructive: 0 84% 60%;                   /* Vermelho para ações destrutivas */
+    --destructive-foreground: 0 0% 98%;         /* Texto branco no vermelho */
+    --border: 0 0% 90%;                         /* Bordas cinza claro */
+    --input: 0 0% 90%;                          /* Bordas de inputs */
+    --ring: 162 42% 20%;                        /* Focus ring verde SSESMT */
+    --radius: 0.5rem;                           /* Border radius padrão */
+
+    /* Cores para gráficos - tons neutros e verde */
+    --chart-1: 162 42% 20%;                     /* Verde SSESMT */
+    --chart-2: 0 0% 45%;                        /* Cinza médio */
+    --chart-3: 0 0% 25%;                        /* Cinza escuro */
+    --chart-4: 162 30% 35%;                     /* Verde mais claro */
+    --chart-5: 0 0% 65%;                        /* Cinza claro */
+
+    /* Sidebar minimalista - fundo branco */
+    --sidebar-background: 0 0% 100%;            /* Fundo branco */
+    --sidebar-foreground: 0 0% 9%;              /* Texto preto */
+    --sidebar-primary: 162 42% 20%;             /* Verde SSESMT para itens ativos */
+    --sidebar-primary-foreground: 0 0% 100%;    /* Texto branco nos itens ativos */
+    --sidebar-accent: 0 0% 96%;                 /* Cinza claro para hover */
+    --sidebar-accent-foreground: 0 0% 9%;       /* Texto preto no hover */
+    --sidebar-border: 0 0% 90%;                 /* Bordas cinza claro */
+    --sidebar-ring: 162 42% 20%;                /* Focus ring verde */
   }
   .dark {
     --background: 0 0% 3.9%;
@@ -145,25 +156,46 @@ button:focus-visible {
   }
 }
 
-/* Padronização de fontes para todo o projeto */
+/* Tipografia Profissional - Sistema ShadCN UI */
 @layer base {
   * {
-    font-family: 'Inter', sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
   }
 
-  /* Tamanho e peso padrão para todos os elementos */
-  body, p, span, div, td, th, input, textarea, select, button, label {
-    @apply text-sm font-medium;
+  /* Hierarquia tipográfica clara e profissional */
+  h1 {
+    @apply text-2xl font-bold tracking-tight;
   }
 
-  /* Exceções específicas */
-  h1, h2, h3, h4, h5, h6 {
-    @apply font-semibold;
+  h2 {
+    @apply text-xl font-semibold tracking-tight;
   }
 
-  /* Botões mantêm font-medium mas com text-sm */
+  h3 {
+    @apply text-lg font-semibold;
+  }
+
+  h4 {
+    @apply text-base font-semibold;
+  }
+
+  h5, h6 {
+    @apply text-sm font-semibold;
+  }
+
+  /* Texto base - legível e profissional */
+  body, p, span, div, td, th, label {
+    @apply text-sm font-normal leading-relaxed;
+  }
+
+  /* Botões com tipografia consistente */
   button {
-    @apply text-sm font-medium;
+    @apply text-sm font-medium tracking-wide;
+  }
+
+  /* Inputs com tipografia limpa */
+  input, textarea, select {
+    @apply text-sm font-normal;
   }
 
   /* Inputs e selects - Estilo padrão shadcn/ui */
@@ -433,6 +465,25 @@ button:focus-visible {
 
   .responsive-form-grid {
     @apply grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-6;
+  }
+}
+
+/* Sidebar - Classes específicas para o tema ShadCN */
+@layer components {
+  .sidebar {
+    @apply bg-sidebar text-sidebar-foreground;
+  }
+
+  .sidebar-primary {
+    @apply bg-sidebar-primary text-sidebar-primary-foreground;
+  }
+
+  .sidebar-accent {
+    @apply bg-sidebar-accent text-sidebar-accent-foreground;
+  }
+
+  .sidebar-border {
+    @apply border-sidebar-border;
   }
 }
 

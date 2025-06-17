@@ -172,111 +172,126 @@ const DigitalConfirmations = () => {
   };
 
   return (
-    <div className="container mx-auto p-6 max-w-7xl">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Confirmações Digitais</h1>
-          <p className="text-muted-foreground">
-            Gerencie confirmações por email de EPIs e treinamentos
-          </p>
-        </div>
-        <Button onClick={() => { loadConfirmations(); loadStats(); }} variant="outline">
-          <RefreshCw className="mr-2 h-4 w-4" />
-          Atualizar
-        </Button>
-      </div>
-
-      {/* Estatísticas */}
-      {stats && (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total</CardTitle>
-              <BarChart3 className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stats.total || 0}</div>
-              <p className="text-xs text-muted-foreground">
-                Confirmações registradas
-              </p>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Pendentes</CardTitle>
-              <Clock className="h-4 w-4 text-orange-500" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stats.byStatus?.pending || 0}</div>
-              <p className="text-xs text-muted-foreground">
-                Aguardando confirmação
-              </p>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Confirmadas</CardTitle>
-              <CheckCircle className="h-4 w-4 text-green-500" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stats.byStatus?.confirmed || 0}</div>
-              <p className="text-xs text-muted-foreground">
-                Confirmações concluídas
-              </p>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Expiradas</CardTitle>
-              <AlertTriangle className="h-4 w-4 text-red-500" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stats.byStatus?.expired || 0}</div>
-              <p className="text-xs text-muted-foreground">
-                Links expirados
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
-      {/* Filtros */}
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>Filtros</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div className="flex-1">
-              <div className="relative">
-                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  placeholder="Buscar por funcionário ou email..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-8"
-                />
+    <div className="space-y-8">
+      {/* Header - Design Minimalista */}
+      <div className="space-y-6">
+        <div className="flex flex-col space-y-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-2">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <Mail className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-foreground">
+                  Confirmações Digitais
+                </h1>
+                <p className="text-sm font-medium text-muted-foreground">
+                  {confirmations.length} {confirmations.length === 1 ? 'confirmação registrada' : 'confirmações registradas'}
+                </p>
               </div>
             </div>
-            
+            <p className="text-sm text-muted-foreground ml-11">
+              Gerencie confirmações por email de EPIs e treinamentos
+            </p>
+          </div>
+
+          <Button onClick={() => { loadConfirmations(); loadStats(); }} variant="outline" className="w-full lg:w-auto font-medium">
+            <RefreshCw className="mr-2 h-4 w-4" />
+            Atualizar
+          </Button>
+        </div>
+
+        {/* Estatísticas - Design Minimalista */}
+        {stats && (
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <Card className="border-0 shadow-sm">
+              <CardContent className="p-6">
+                <div className="flex items-center space-x-4">
+                  <div className="p-3 rounded-xl bg-primary/10">
+                    <BarChart3 className="h-6 w-6 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Total</p>
+                    <p className="text-3xl font-bold tracking-tight text-foreground">{stats.total || 0}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-0 shadow-sm">
+              <CardContent className="p-6">
+                <div className="flex items-center space-x-4">
+                  <div className="p-3 rounded-xl bg-muted/50">
+                    <Clock className="h-6 w-6 text-muted-foreground" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Pendentes</p>
+                    <p className="text-3xl font-bold tracking-tight text-muted-foreground">{stats.byStatus?.pending || 0}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-0 shadow-sm">
+              <CardContent className="p-6">
+                <div className="flex items-center space-x-4">
+                  <div className="p-3 rounded-xl bg-primary/10">
+                    <CheckCircle className="h-6 w-6 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Confirmadas</p>
+                    <p className="text-3xl font-bold tracking-tight text-primary">{stats.byStatus?.confirmed || 0}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-0 shadow-sm">
+              <CardContent className="p-6">
+                <div className="flex items-center space-x-4">
+                  <div className="p-3 rounded-xl bg-destructive/10">
+                    <AlertTriangle className="h-6 w-6 text-destructive" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-muted-foreground">Expiradas</p>
+                    <p className="text-3xl font-bold tracking-tight text-destructive">{stats.byStatus?.expired || 0}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+      </div>
+
+      {/* Filtros - Design Minimalista */}
+      <Card className="border-0 shadow-sm">
+        <CardHeader className="pb-4">
+          <CardTitle className="text-lg font-semibold">Filtros</CardTitle>
+        </CardHeader>
+        <CardContent className="pt-0">
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="flex-1 max-w-md">
+              <Input
+                placeholder="Buscar por funcionário ou email..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+
             <select
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
-              className="px-3 py-2 border border-input bg-background rounded-md text-sm"
+              className="px-3 py-2 border border-input bg-background rounded-md text-sm font-medium"
             >
               <option value="">Todos os tipos</option>
               <option value="EPI">EPI</option>
               <option value="TRAINING">Treinamento</option>
             </select>
-            
+
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-3 py-2 border border-input bg-background rounded-md text-sm"
+              className="px-3 py-2 border border-input bg-background rounded-md text-sm font-medium"
             >
               <option value="">Todos os status</option>
               <option value="pending">Pendente</option>
@@ -288,19 +303,19 @@ const DigitalConfirmations = () => {
         </CardContent>
       </Card>
 
-      {/* Lista de Confirmações */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Confirmações</CardTitle>
-          <CardDescription>
+      {/* Lista de Confirmações - Design Minimalista */}
+      <Card className="border-0 shadow-sm">
+        <CardHeader className="pb-4">
+          <CardTitle className="text-lg font-semibold">Confirmações</CardTitle>
+          <CardDescription className="text-muted-foreground">
             Lista de confirmações digitais {statusFilter ? `com status "${getStatusText(statusFilter)}"` : ''}
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-0">
           {loading ? (
             <div className="space-y-4">
               {[...Array(5)].map((_, i) => (
-                <div key={i} className="flex items-center space-x-4">
+                <div key={i} className="flex items-center space-x-4 p-4 border border-border/50 rounded-lg">
                   <Skeleton className="h-12 w-12 rounded-full" />
                   <div className="space-y-2 flex-1">
                     <Skeleton className="h-4 w-[250px]" />
@@ -311,42 +326,49 @@ const DigitalConfirmations = () => {
             </div>
           ) : filteredConfirmations.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12">
-              <Mail className="h-12 w-12 text-muted-foreground mb-4" />
-              <h3 className="text-lg font-semibold mb-2">Nenhuma confirmação encontrada</h3>
-              <p className="text-muted-foreground text-center">
-                {searchTerm || typeFilter || statusFilter
-                  ? "Tente ajustar os filtros de busca"
-                  : "Não há confirmações pendentes no momento"}
-              </p>
+              <div className="p-4 rounded-full bg-primary/10 w-fit mb-4">
+                <Mail className="h-12 w-12 text-primary/60" />
+              </div>
+              <div className="text-center">
+                <h3 className="text-lg font-semibold text-foreground mb-2">Nenhuma confirmação encontrada</h3>
+                <p className="text-sm text-muted-foreground">
+                  {searchTerm || typeFilter || statusFilter
+                    ? "Tente ajustar os filtros de busca"
+                    : "Não há confirmações pendentes no momento"}
+                </p>
+              </div>
             </div>
           ) : (
             <div className="space-y-4">
               {filteredConfirmations.map((confirmation) => (
-                <div key={confirmation.id} className="border rounded-lg p-4 space-y-3">
+                <div key={confirmation.id} className="border border-border/50 rounded-xl p-6 space-y-4 hover:shadow-sm transition-shadow">
                   <div className="flex items-start justify-between">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <User className="h-4 w-4 text-muted-foreground" />
-                        <span className="font-medium">{confirmation.Employee?.name}</span>
-                        <Badge variant="outline">
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 rounded-lg bg-primary/10">
+                          <User className="h-4 w-4 text-primary" />
+                        </div>
+                        <span className="font-semibold text-foreground">{confirmation.Employee?.name}</span>
+                        <Badge variant="outline" className="font-medium">
                           {getTypeText(confirmation.type)}
                         </Badge>
-                        <Badge variant={getStatusBadgeVariant(confirmation.status)}>
+                        <Badge variant={getStatusBadgeVariant(confirmation.status)} className="font-medium">
                           {getStatusText(confirmation.status)}
                         </Badge>
                       </div>
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground ml-10">
                         <Mail className="h-3 w-3" />
                         <span>{confirmation.email}</span>
                       </div>
                     </div>
-                    
+
                     {confirmation.status === 'pending' && (
                       <Button
                         size="sm"
                         variant="outline"
                         onClick={() => handleResend(confirmation.id)}
                         disabled={resendingId === confirmation.id}
+                        className="font-medium"
                       >
                         {resendingId === confirmation.id ? (
                           <RefreshCw className="h-3 w-3 animate-spin" />
@@ -357,31 +379,32 @@ const DigitalConfirmations = () => {
                       </Button>
                     )}
                   </div>
-                  
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm bg-muted/20 p-3 rounded-lg">
                     <div className="flex items-center gap-2">
                       <Calendar className="h-3 w-3 text-muted-foreground" />
-                      <span>Criado: {formatDate(confirmation.createdAt)}</span>
+                      <span className="font-medium text-foreground">Criado: {formatDate(confirmation.createdAt)}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Clock className="h-3 w-3 text-muted-foreground" />
-                      <span>Expira: {formatDate(confirmation.expiresAt)}</span>
+                      <span className="font-medium text-foreground">Expira: {formatDate(confirmation.expiresAt)}</span>
                     </div>
                     {confirmation.confirmedAt && (
                       <div className="flex items-center gap-2">
-                        <CheckCircle className="h-3 w-3 text-green-500" />
-                        <span>Confirmado: {formatDate(confirmation.confirmedAt)}</span>
+                        <CheckCircle className="h-3 w-3 text-primary" />
+                        <span className="font-medium text-primary">Confirmado: {formatDate(confirmation.confirmedAt)}</span>
                       </div>
                     )}
                   </div>
-                  
+
                   {confirmation.metadata && (
-                    <div className="text-sm text-muted-foreground">
-                      <strong>Detalhes:</strong> {
-                        confirmation.type === 'EPI' 
+                    <div className="text-sm bg-primary/5 p-3 rounded-lg">
+                      <span className="font-medium text-muted-foreground">Detalhes: </span>
+                      <span className="text-foreground">{
+                        confirmation.type === 'EPI'
                           ? confirmation.metadata.equipmentDescription
                           : confirmation.metadata.trainingName
-                      }
+                      }</span>
                     </div>
                   )}
                 </div>

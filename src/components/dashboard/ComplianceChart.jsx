@@ -88,49 +88,49 @@ const ComplianceChart = ({ data, period }) => {
   const status = getComplianceStatus(stats.currentRate);
 
   return (
-    <Card>
-      <CardHeader>
+    <Card className="border-0 shadow-sm">
+      <CardHeader className="pb-4">
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle className="text-lg">Tendência de Conformidade</CardTitle>
-            <CardDescription>
+            <CardTitle className="text-xl font-semibold">Tendência de Conformidade</CardTitle>
+            <CardDescription className="text-muted-foreground">
               Taxa de conformidade de EPIs nos últimos {period} dias
             </CardDescription>
           </div>
-          <Badge variant={status.variant}>
+          <Badge variant={status.variant} className="font-medium">
             {status.label}
           </Badge>
         </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className="pt-0">
         {/* Métricas principais */}
-        <div className="grid grid-cols-3 gap-4 mb-6">
+        <div className="grid grid-cols-3 gap-6 mb-8">
           <div className="text-center">
-            <div className={`text-2xl font-bold ${getComplianceColor(stats.currentRate)}`}>
+            <div className={`text-3xl font-bold tracking-tight ${getComplianceColor(stats.currentRate)}`}>
               {stats.currentRate}%
             </div>
-            <div className="text-xs text-muted-foreground">Taxa Atual</div>
+            <div className="text-sm font-medium text-muted-foreground mt-1">Taxa Atual</div>
           </div>
           
           <div className="text-center">
-            <div className="flex items-center justify-center space-x-1">
-              {isPositive && <TrendingUp className="h-4 w-4 text-green-600" />}
-              {isNegative && <TrendingDown className="h-4 w-4 text-red-600" />}
-              {!isPositive && !isNegative && <Minus className="h-4 w-4 text-gray-600" />}
-              <span className={`text-sm font-medium ${
-                isPositive ? 'text-green-600' : isNegative ? 'text-red-600' : 'text-gray-600'
+            <div className="flex items-center justify-center space-x-2">
+              {isPositive && <TrendingUp className="h-5 w-5 text-primary" />}
+              {isNegative && <TrendingDown className="h-5 w-5 text-destructive" />}
+              {!isPositive && !isNegative && <Minus className="h-5 w-5 text-muted-foreground" />}
+              <span className={`text-lg font-semibold ${
+                isPositive ? 'text-primary' : isNegative ? 'text-destructive' : 'text-muted-foreground'
               }`}>
                 {isPositive ? '+' : ''}{percentageChange.toFixed(1)}%
               </span>
             </div>
-            <div className="text-xs text-muted-foreground">Variação</div>
+            <div className="text-sm font-medium text-muted-foreground mt-1">Variação</div>
           </div>
-          
+
           <div className="text-center">
-            <div className="text-lg font-semibold text-muted-foreground">
+            <div className="text-3xl font-bold tracking-tight text-muted-foreground">
               {stats.previousRate}%
             </div>
-            <div className="text-xs text-muted-foreground">Período Anterior</div>
+            <div className="text-sm font-medium text-muted-foreground mt-1">Período Anterior</div>
           </div>
         </div>
 
@@ -138,19 +138,19 @@ const ComplianceChart = ({ data, period }) => {
         {renderSimpleChart()}
 
         {/* Indicadores de status */}
-        <div className="mt-4 pt-4 border-t border-border">
-          <div className="grid grid-cols-3 gap-4 text-center">
-            <div>
-              <div className="text-sm font-medium text-green-600">≥ 90%</div>
-              <div className="text-xs text-muted-foreground">Excelente</div>
+        <div className="mt-8 pt-6 border-t border-border/50">
+          <div className="grid grid-cols-3 gap-6 text-center">
+            <div className="p-3 rounded-lg bg-primary/5">
+              <div className="text-sm font-semibold text-primary">≥ 90%</div>
+              <div className="text-xs font-medium text-muted-foreground mt-1">Excelente</div>
             </div>
-            <div>
-              <div className="text-sm font-medium text-yellow-600">70-89%</div>
-              <div className="text-xs text-muted-foreground">Boa</div>
+            <div className="p-3 rounded-lg bg-muted/30">
+              <div className="text-sm font-semibold text-muted-foreground">70-89%</div>
+              <div className="text-xs font-medium text-muted-foreground mt-1">Boa</div>
             </div>
-            <div>
-              <div className="text-sm font-medium text-red-600">&lt; 70%</div>
-              <div className="text-xs text-muted-foreground">Crítica</div>
+            <div className="p-3 rounded-lg bg-destructive/5">
+              <div className="text-sm font-semibold text-destructive">&lt; 70%</div>
+              <div className="text-xs font-medium text-muted-foreground mt-1">Crítica</div>
             </div>
           </div>
         </div>

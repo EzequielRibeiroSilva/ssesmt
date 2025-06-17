@@ -12,6 +12,8 @@ import api from "../services/api";
 
 // ShadCN UI Components
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 
 // Components
 import RegisterEpiDeliveryForm from "../components/RegisterEpiDeliveryForm";
@@ -21,7 +23,7 @@ import EPIFormTemplate from "../components/EPIFormTemplate";
 import EPIFormPreview from "../components/EPIFormPreview";
 
 // Icons
-import { FileText, Edit, Download, Plus, Eye } from "lucide-react";
+import { FileText, Edit, Download, Plus, Eye, User, TrendingUp, TrendingDown } from "lucide-react";
 
 
 const EmployeesEpiHistory = () => {
@@ -409,70 +411,118 @@ const EmployeesEpiHistory = () => {
   }
 
   return (
-    <div className="space-y-6">
-      {/* CARDS DE ESTATÍSTICAS - Mobile Optimized */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:gap-4">
-        <div className="bg-blue-50 border border-blue-200 p-4 rounded-lg shadow-sm">
-          <h4 className="font-semibold text-blue-800 text-sm lg:text-base">Total de Entregas</h4>
-          <p className="text-xl lg:text-2xl font-bold text-blue-600">
-            {deliveryHistory.filter(item => item.deliveryType === "entrega").length}
-          </p>
-        </div>
-        <div className="bg-green-50 border border-green-200 p-4 rounded-lg shadow-sm">
-          <h4 className="font-semibold text-green-800 text-sm lg:text-base">Total de Devoluções</h4>
-          <p className="text-xl lg:text-2xl font-bold text-green-600">
-            {deliveryHistory.filter(item => item.deliveryType === "devolucao").length}
-          </p>
-        </div>
-      </div>
-
-      {/* Header - Mobile Optimized */}
-      <div className="space-y-4 lg:space-y-0">
-        <div className="flex flex-col space-y-3 lg:flex-row lg:items-center lg:justify-between">
-          <h1 className="text-lg lg:text-xl font-semibold text-[#09090b]">
-            Ficha de EPI do colaborador
-          </h1>
-
-          {/* Action Buttons - Mobile Stack */}
-          <div className="flex flex-col space-y-2 lg:flex-row lg:items-center lg:space-y-0 lg:space-x-2">
-            <Button
-              variant="outline"
-              onClick={handleOpenEditForm}
-              className="w-full lg:w-auto flex items-center justify-center space-x-2"
-            >
-              <Edit className="h-4 w-4" />
-              <span>Editar Colaborador</span>
-            </Button>
-
-            <Button
-              variant="outline"
-              onClick={() => setShowPreview(true)}
-              className="w-full lg:w-auto flex items-center justify-center space-x-2"
-            >
-              <Eye className="h-4 w-4" />
-              <span>Preview da Ficha</span>
-            </Button>
-
-            <Button
-              variant="outline"
-              onClick={generateEPIFormPDF}
-              disabled={isGeneratingPDF}
-              className="w-full lg:w-auto flex items-center justify-center space-x-2"
-            >
-              <Download className="h-4 w-4" />
-              <span>{isGeneratingPDF ? 'Gerando...' : 'Gerar PDF'}</span>
-            </Button>
-
-            <Button
-              onClick={handleOpenRegisterForm}
-              className="w-full lg:w-auto flex items-center justify-center space-x-2"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Registrar Entrega</span>
-            </Button>
+    <div className="space-y-8">
+      {/* Header com informações do colaborador */}
+      <div className="space-y-4">
+        <div className="flex items-center space-x-3">
+          <div className="p-2 rounded-lg bg-primary/10">
+            <User className="h-6 w-6 text-primary" />
+          </div>
+          <div>
+            <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-foreground">
+              Ficha de EPI
+            </h1>
+            <p className="text-sm font-medium text-muted-foreground">
+              {employee?.name || 'Colaborador'}
+            </p>
           </div>
         </div>
+        {employee && (
+          <div className="flex items-center space-x-4 ml-11">
+            <Badge variant="outline" className="font-medium">
+              Mat: {employee.matricula}
+            </Badge>
+            <Badge variant={employee.status === 'ativo' ? 'default' : 'secondary'} className="font-medium">
+              {employee.status === 'ativo' ? 'Ativo' : employee.status === 'afastado' ? 'Afastado' : 'Desligado'}
+            </Badge>
+          </div>
+        )}
       </div>
+
+      {/* CARDS DE ESTATÍSTICAS - Design Minimalista */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <Card className="border-0 shadow-sm">
+          <CardContent className="p-6">
+            <div className="flex items-center space-x-4">
+              <div className="p-3 rounded-xl bg-primary/10">
+                <TrendingUp className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-muted-foreground">Total de Entregas</p>
+                <p className="text-3xl font-bold tracking-tight text-foreground">
+                  {deliveryHistory.filter(item => item.deliveryType === "entrega").length}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="border-0 shadow-sm">
+          <CardContent className="p-6">
+            <div className="flex items-center space-x-4">
+              <div className="p-3 rounded-xl bg-primary/10">
+                <TrendingDown className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-muted-foreground">Total de Devoluções</p>
+                <p className="text-3xl font-bold tracking-tight text-foreground">
+                  {deliveryHistory.filter(item => item.deliveryType === "devolucao").length}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Action Buttons - Design Minimalista */}
+      <Card className="border-0 shadow-sm">
+        <CardContent className="p-6">
+          <div className="flex flex-col space-y-4 lg:flex-row lg:items-center lg:justify-between lg:space-y-0">
+            <div>
+              <h3 className="text-lg font-semibold text-foreground">Ações Disponíveis</h3>
+              <p className="text-sm text-muted-foreground">Gerencie as informações e documentos do colaborador</p>
+            </div>
+
+            {/* Action Buttons - Mobile Stack */}
+            <div className="flex flex-col space-y-3 lg:flex-row lg:items-center lg:space-y-0 lg:space-x-3">
+              <Button
+                variant="outline"
+                onClick={handleOpenEditForm}
+                className="w-full lg:w-auto flex items-center justify-center space-x-2 font-medium"
+              >
+                <Edit className="h-4 w-4" />
+                <span>Editar Colaborador</span>
+              </Button>
+
+              <Button
+                variant="outline"
+                onClick={() => setShowPreview(true)}
+                className="w-full lg:w-auto flex items-center justify-center space-x-2 font-medium"
+              >
+                <Eye className="h-4 w-4" />
+                <span>Preview da Ficha</span>
+              </Button>
+
+              <Button
+                variant="outline"
+                onClick={generateEPIFormPDF}
+                disabled={isGeneratingPDF}
+                className="w-full lg:w-auto flex items-center justify-center space-x-2 font-medium"
+              >
+                <Download className="h-4 w-4" />
+                <span>{isGeneratingPDF ? 'Gerando...' : 'Gerar PDF'}</span>
+              </Button>
+
+              <Button
+                onClick={handleOpenRegisterForm}
+                className="w-full lg:w-auto flex items-center justify-center space-x-2 font-medium"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Registrar Entrega</span>
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Container para área de impressão */}
       <section className="mt-8">

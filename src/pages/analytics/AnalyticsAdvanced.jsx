@@ -535,24 +535,39 @@ const AnalyticsAdvanced = () => {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-7xl">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Analytics Avançado</h1>
-          <p className="text-muted-foreground mt-1">
-            Dashboards personalizáveis e análises customizadas
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={handleExportDashboard}>
-            <Download className="h-4 w-4 mr-2" />
-            Exportar
-          </Button>
-          <Button onClick={handleNewDashboard}>
-            <Plus className="h-4 w-4 mr-2" />
-            Novo Dashboard
-          </Button>
+    <div className="space-y-8">
+      {/* Header - Design Minimalista */}
+      <div className="space-y-6">
+        <div className="flex flex-col space-y-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-2">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <Settings className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-foreground">
+                  Analytics Avançado
+                </h1>
+                <p className="text-sm font-medium text-muted-foreground">
+                  {customDashboards.length} {customDashboards.length === 1 ? 'dashboard disponível' : 'dashboards disponíveis'}
+                </p>
+              </div>
+            </div>
+            <p className="text-sm text-muted-foreground ml-11">
+              Dashboards personalizáveis e análises customizadas
+            </p>
+          </div>
+
+          <div className="flex flex-col space-y-3 lg:flex-row lg:space-y-0 lg:space-x-3">
+            <Button variant="outline" onClick={handleExportDashboard} className="w-full lg:w-auto font-medium">
+              <Download className="h-4 w-4 mr-2" />
+              Exportar
+            </Button>
+            <Button onClick={handleNewDashboard} className="w-full lg:w-auto font-medium">
+              <Plus className="h-4 w-4 mr-2" />
+              Novo Dashboard
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -564,28 +579,28 @@ const AnalyticsAdvanced = () => {
         </Alert>
       )}
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
-          <TabsTrigger value="widgets">Widgets</TabsTrigger>
-          <TabsTrigger value="settings">Configurações</TabsTrigger>
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8">
+        <TabsList className="grid w-full grid-cols-3 bg-muted/30">
+          <TabsTrigger value="dashboard" className="font-medium">Dashboard</TabsTrigger>
+          <TabsTrigger value="widgets" className="font-medium">Widgets</TabsTrigger>
+          <TabsTrigger value="settings" className="font-medium">Configurações</TabsTrigger>
         </TabsList>
 
         {/* Dashboard Tab */}
         <TabsContent value="dashboard" className="space-y-6">
-          {/* Seletor de Dashboard */}
-          <Card>
+          {/* Seletor de Dashboard - Design Minimalista */}
+          <Card className="border-0 shadow-sm">
             <CardContent className="p-6">
               <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
                 <div className="flex-1">
-                  <Select 
-                    value={selectedDashboard?.id?.toString()} 
+                  <Select
+                    value={selectedDashboard?.id?.toString()}
                     onValueChange={(value) => {
                       const dashboard = customDashboards.find(d => d.id.toString() === value);
                       handleDashboardSelect(dashboard);
                     }}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="font-medium">
                       <SelectValue placeholder="Selecionar dashboard" />
                     </SelectTrigger>
                     <SelectContent>
@@ -593,8 +608,8 @@ const AnalyticsAdvanced = () => {
                         <SelectItem key={dashboard.id} value={dashboard.id.toString()}>
                           <div className="flex items-center gap-2">
                             {dashboard.name}
-                            {dashboard.isDefault && <Badge variant="outline">Padrão</Badge>}
-                            {dashboard.isPublic && <Badge variant="outline">Público</Badge>}
+                            {dashboard.isDefault && <Badge variant="outline" className="font-medium">Padrão</Badge>}
+                            {dashboard.isPublic && <Badge variant="outline" className="font-medium">Público</Badge>}
                           </div>
                         </SelectItem>
                       ))}
@@ -602,57 +617,59 @@ const AnalyticsAdvanced = () => {
                   </Select>
                 </div>
                 <div className="flex gap-2">
-                  <Button variant="outline" size="sm" onClick={handleEditDashboard}>
+                  <Button variant="outline" size="sm" onClick={handleEditDashboard} className="font-medium">
                     <Edit className="h-4 w-4 mr-1" />
                     Editar
                   </Button>
-                  <Button variant="outline" size="sm" onClick={handleDuplicateDashboard}>
+                  <Button variant="outline" size="sm" onClick={handleDuplicateDashboard} className="font-medium">
                     <Copy className="h-4 w-4 mr-1" />
                     Duplicar
                   </Button>
-                  <Button variant="outline" size="sm" onClick={handleShareDashboard}>
+                  <Button variant="outline" size="sm" onClick={handleShareDashboard} className="font-medium">
                     <Share className="h-4 w-4 mr-1" />
                     Compartilhar
                   </Button>
                 </div>
               </div>
-              
+
               {selectedDashboard && (
-                <div className="mt-4 p-4 bg-muted/50 rounded-lg">
-                  <h3 className="font-medium">{selectedDashboard.name}</h3>
-                  <p className="text-sm text-muted-foreground">{selectedDashboard.description}</p>
-                  <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
-                    <span>Criado por {selectedDashboard.createdBy}</span>
-                    <span>em {selectedDashboard.createdAt}</span>
-                    <span>{dashboardWidgets.length} widgets</span>
+                <div className="mt-4 p-4 bg-primary/5 rounded-xl">
+                  <h3 className="font-semibold text-foreground">{selectedDashboard.name}</h3>
+                  <p className="text-sm font-medium text-muted-foreground">{selectedDashboard.description}</p>
+                  <div className="flex items-center gap-4 mt-2 text-xs bg-muted/20 p-2 rounded-lg">
+                    <span className="font-medium text-foreground">Criado por {selectedDashboard.createdBy}</span>
+                    <span className="font-medium text-foreground">em {selectedDashboard.createdAt}</span>
+                    <span className="font-medium text-foreground">{dashboardWidgets.length} widgets</span>
                   </div>
                 </div>
               )}
             </CardContent>
           </Card>
 
-          {/* Grid de Widgets */}
+          {/* Grid de Widgets - Design Minimalista */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {dashboardWidgets.map((widget) => {
               const IconComponent = widget.icon;
               return (
-                <Card key={widget.id} className={cn("relative", getWidgetSizeClass(widget.size))}>
+                <Card key={widget.id} className={cn("relative border-0 shadow-sm", getWidgetSizeClass(widget.size))}>
                   <CardHeader className="pb-3">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <IconComponent className="h-4 w-4" />
-                        <CardTitle className="text-sm">{widget.name}</CardTitle>
+                        <div className="p-1.5 rounded-md bg-primary/10">
+                          <IconComponent className="h-4 w-4 text-primary" />
+                        </div>
+                        <CardTitle className="text-sm font-semibold">{widget.name}</CardTitle>
                       </div>
-                      <Badge className={getCategoryColor(widget.category)}>
+                      <Badge className={cn("font-medium", getCategoryColor(widget.category))}>
                         {widget.category}
                       </Badge>
                     </div>
                   </CardHeader>
                   <CardContent>
-                    <div className="h-32 bg-muted/30 rounded-lg flex items-center justify-center">
+                    <div className="h-32 bg-muted/20 rounded-xl flex items-center justify-center">
                       <div className="text-center">
-                        <IconComponent className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-                        <p className="text-sm text-muted-foreground">
+                        <IconComponent className="h-8 w-8 mx-auto mb-2 text-primary/60" />
+                        <p className="text-sm font-medium text-muted-foreground">
                           Widget: {widget.type}
                         </p>
                       </div>
@@ -664,25 +681,27 @@ const AnalyticsAdvanced = () => {
           </div>
         </TabsContent>
 
-        {/* Widgets Tab */}
+        {/* Widgets Tab - Design Minimalista */}
         <TabsContent value="widgets" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Biblioteca de Widgets</CardTitle>
-              <CardDescription>
+          <Card className="border-0 shadow-sm">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-lg font-semibold">Biblioteca de Widgets</CardTitle>
+              <CardDescription className="text-muted-foreground">
                 Gerencie e configure widgets disponíveis para seus dashboards
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="pt-0">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {availableWidgets.map((widget) => {
                   const IconComponent = widget.icon;
                   return (
-                    <div key={widget.id} className="border rounded-lg p-4">
+                    <div key={widget.id} className="border border-border/50 rounded-xl p-6">
                       <div className="flex items-start justify-between mb-3">
                         <div className="flex items-center gap-2">
-                          <IconComponent className="h-5 w-5" />
-                          <h3 className="font-medium">{widget.name}</h3>
+                          <div className="p-1.5 rounded-md bg-primary/10">
+                            <IconComponent className="h-5 w-5 text-primary" />
+                          </div>
+                          <h3 className="font-semibold text-foreground">{widget.name}</h3>
                         </div>
                         <Switch
                           checked={widget.isActive}
@@ -692,16 +711,16 @@ const AnalyticsAdvanced = () => {
                           }}
                         />
                       </div>
-                      
-                      <p className="text-sm text-muted-foreground mb-3">
+
+                      <p className="text-sm font-medium text-muted-foreground mb-4">
                         {widget.description}
                       </p>
-                      
+
                       <div className="flex items-center justify-between">
-                        <Badge className={getCategoryColor(widget.category)}>
+                        <Badge className={cn("font-medium", getCategoryColor(widget.category))}>
                           {widget.category}
                         </Badge>
-                        <Badge variant="outline">
+                        <Badge variant="outline" className="font-medium">
                           {widget.size}
                         </Badge>
                       </div>
@@ -751,19 +770,19 @@ const AnalyticsAdvanced = () => {
           </Card>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Configurações Gerais */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Configurações Gerais</CardTitle>
-                <CardDescription>
+            {/* Configurações Gerais - Design Minimalista */}
+            <Card className="border-0 shadow-sm">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-lg font-semibold">Configurações Gerais</CardTitle>
+                <CardDescription className="text-muted-foreground">
                   Configurações globais do sistema de analytics
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center justify-between">
+              <CardContent className="space-y-6 pt-0">
+                <div className="flex items-center justify-between p-4 bg-muted/20 rounded-xl">
                   <div>
-                    <Label htmlFor="auto-refresh">Atualização Automática</Label>
-                    <p className="text-sm text-muted-foreground">
+                    <Label htmlFor="auto-refresh" className="font-semibold text-foreground">Atualização Automática</Label>
+                    <p className="text-sm font-medium text-muted-foreground">
                       Atualizar dados automaticamente a cada 5 minutos
                     </p>
                   </div>
@@ -774,11 +793,11 @@ const AnalyticsAdvanced = () => {
                     disabled={!settingsLoaded}
                   />
                 </div>
-                
-                <div className="flex items-center justify-between">
+
+                <div className="flex items-center justify-between p-4 bg-muted/20 rounded-xl">
                   <div>
-                    <Label htmlFor="real-time">Dados em Tempo Real</Label>
-                    <p className="text-sm text-muted-foreground">
+                    <Label htmlFor="real-time" className="font-semibold text-foreground">Dados em Tempo Real</Label>
+                    <p className="text-sm font-medium text-muted-foreground">
                       Habilitar atualizações em tempo real
                     </p>
                   </div>
@@ -789,11 +808,11 @@ const AnalyticsAdvanced = () => {
                     disabled={!settingsLoaded}
                   />
                 </div>
-                
-                <div className="flex items-center justify-between">
+
+                <div className="flex items-center justify-between p-4 bg-muted/20 rounded-xl">
                   <div>
-                    <Label htmlFor="notifications">Notificações</Label>
-                    <p className="text-sm text-muted-foreground">
+                    <Label htmlFor="notifications" className="font-semibold text-foreground">Notificações</Label>
+                    <p className="text-sm font-medium text-muted-foreground">
                       Receber notificações de alertas críticos
                     </p>
                   </div>
@@ -919,18 +938,18 @@ const AnalyticsAdvanced = () => {
               </CardContent>
             </Card>
 
-            {/* Ações */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Ações do Sistema</CardTitle>
-                <CardDescription>
+            {/* Ações - Design Minimalista */}
+            <Card className="border-0 shadow-sm">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-lg font-semibold">Ações do Sistema</CardTitle>
+                <CardDescription className="text-muted-foreground">
                   Operações de manutenção e limpeza
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-3">
+              <CardContent className="space-y-3 pt-0">
                 <Button
                   variant="outline"
-                  className="w-full justify-start"
+                  className="w-full justify-start font-medium"
                   onClick={handleClearCache}
                 >
                   <RefreshCw className="h-4 w-4 mr-2" />
@@ -938,7 +957,7 @@ const AnalyticsAdvanced = () => {
                 </Button>
                 <Button
                   variant="outline"
-                  className="w-full justify-start"
+                  className="w-full justify-start font-medium"
                   onClick={handleExportSettings}
                 >
                   <Download className="h-4 w-4 mr-2" />
@@ -946,7 +965,7 @@ const AnalyticsAdvanced = () => {
                 </Button>
                 <Button
                   variant="outline"
-                  className="w-full justify-start"
+                  className="w-full justify-start font-medium"
                   onClick={handleSaveSettings}
                 >
                   <Save className="h-4 w-4 mr-2" />

@@ -291,35 +291,50 @@ const AnalyticsTrends = () => {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-7xl">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Tendências e Insights</h1>
-          <p className="text-muted-foreground mt-1">
-            Análise preditiva e insights inteligentes do sistema
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Select value={period} onValueChange={setPeriod}>
-            <SelectTrigger className="w-32">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="7">7 dias</SelectItem>
-              <SelectItem value="30">30 dias</SelectItem>
-              <SelectItem value="90">90 dias</SelectItem>
-              <SelectItem value="180">6 meses</SelectItem>
-            </SelectContent>
-          </Select>
-          <Button variant="outline" onClick={loadTrendsData}>
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Atualizar
-          </Button>
-          <Button variant="outline" onClick={handleExportReport}>
-            <Download className="h-4 w-4 mr-2" />
-            Exportar
-          </Button>
+    <div className="space-y-8">
+      {/* Header - Design Minimalista */}
+      <div className="space-y-6">
+        <div className="flex flex-col space-y-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-2">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <TrendingUp className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-foreground">
+                  Tendências e Insights
+                </h1>
+                <p className="text-sm font-medium text-muted-foreground">
+                  Análise preditiva baseada em dados
+                </p>
+              </div>
+            </div>
+            <p className="text-sm text-muted-foreground ml-11">
+              Análise preditiva e insights inteligentes do sistema
+            </p>
+          </div>
+
+          <div className="flex flex-col space-y-3 lg:flex-row lg:space-y-0 lg:space-x-3">
+            <Select value={period} onValueChange={setPeriod}>
+              <SelectTrigger className="w-full lg:w-32 font-medium">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="7">7 dias</SelectItem>
+                <SelectItem value="30">30 dias</SelectItem>
+                <SelectItem value="90">90 dias</SelectItem>
+                <SelectItem value="180">6 meses</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button variant="outline" onClick={loadTrendsData} className="font-medium">
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Atualizar
+            </Button>
+            <Button variant="outline" onClick={handleExportReport} className="font-medium">
+              <Download className="h-4 w-4 mr-2" />
+              Exportar
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -331,142 +346,144 @@ const AnalyticsTrends = () => {
         </Alert>
       )}
 
-      {/* Cards de Métricas com Tendências */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <Card>
+      {/* Cards de Métricas com Tendências - Design Minimalista */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <Card className="border-0 shadow-sm">
           <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center justify-between mb-3">
               <p className="text-sm font-medium text-muted-foreground">Taxa de Conformidade</p>
               {getTrendIcon(trendsData.compliance?.trend)}
             </div>
-            <div className="flex items-center justify-between">
-              <p className="text-2xl font-bold">{trendsData.compliance?.current}%</p>
+            <div className="flex items-center justify-between mb-3">
+              <p className="text-3xl font-bold tracking-tight text-foreground">{trendsData.compliance?.current}%</p>
               <div className="text-right">
-                <p className={cn("text-sm font-medium", 
-                  trendsData.compliance?.change > 0 ? "text-green-600" : "text-red-600"
+                <p className={cn("text-sm font-semibold",
+                  trendsData.compliance?.change > 0 ? "text-primary" : "text-destructive"
                 )}>
                   {trendsData.compliance?.change > 0 ? '+' : ''}{trendsData.compliance?.change}%
                 </p>
-                <p className="text-xs text-muted-foreground">vs período anterior</p>
+                <p className="text-xs font-medium text-muted-foreground">vs período anterior</p>
               </div>
             </div>
-            <Progress 
-              value={(trendsData.compliance?.current / trendsData.compliance?.target) * 100} 
-              className="mt-3" 
+            <Progress
+              value={(trendsData.compliance?.current / trendsData.compliance?.target) * 100}
+              className="mb-2"
             />
-            <p className="text-xs text-muted-foreground mt-1">
+            <p className="text-xs font-medium text-muted-foreground">
               Meta: {trendsData.compliance?.target}%
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-0 shadow-sm">
           <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center justify-between mb-3">
               <p className="text-sm font-medium text-muted-foreground">Taxa de Confirmação</p>
               {getTrendIcon(trendsData.confirmationRate?.trend)}
             </div>
-            <div className="flex items-center justify-between">
-              <p className="text-2xl font-bold">{trendsData.confirmationRate?.current}%</p>
+            <div className="flex items-center justify-between mb-3">
+              <p className="text-3xl font-bold tracking-tight text-foreground">{trendsData.confirmationRate?.current}%</p>
               <div className="text-right">
-                <p className={cn("text-sm font-medium", 
-                  trendsData.confirmationRate?.change > 0 ? "text-green-600" : "text-red-600"
+                <p className={cn("text-sm font-semibold",
+                  trendsData.confirmationRate?.change > 0 ? "text-primary" : "text-destructive"
                 )}>
                   {trendsData.confirmationRate?.change > 0 ? '+' : ''}{trendsData.confirmationRate?.change}%
                 </p>
-                <p className="text-xs text-muted-foreground">vs período anterior</p>
+                <p className="text-xs font-medium text-muted-foreground">vs período anterior</p>
               </div>
             </div>
-            <Progress 
-              value={(trendsData.confirmationRate?.current / trendsData.confirmationRate?.target) * 100} 
-              className="mt-3" 
+            <Progress
+              value={(trendsData.confirmationRate?.current / trendsData.confirmationRate?.target) * 100}
+              className="mb-2"
             />
-            <p className="text-xs text-muted-foreground mt-1">
+            <p className="text-xs font-medium text-muted-foreground">
               Meta: {trendsData.confirmationRate?.target}%
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-0 shadow-sm">
           <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center justify-between mb-3">
               <p className="text-sm font-medium text-muted-foreground">Tempo de Resposta</p>
               {getTrendIcon(trendsData.responseTime?.trend)}
             </div>
-            <div className="flex items-center justify-between">
-              <p className="text-2xl font-bold">{trendsData.responseTime?.current}h</p>
+            <div className="flex items-center justify-between mb-3">
+              <p className="text-3xl font-bold tracking-tight text-foreground">{trendsData.responseTime?.current}h</p>
               <div className="text-right">
-                <p className={cn("text-sm font-medium", 
-                  trendsData.responseTime?.change < 0 ? "text-green-600" : "text-red-600"
+                <p className={cn("text-sm font-semibold",
+                  trendsData.responseTime?.change < 0 ? "text-primary" : "text-destructive"
                 )}>
                   {trendsData.responseTime?.change}h
                 </p>
-                <p className="text-xs text-muted-foreground">vs período anterior</p>
+                <p className="text-xs font-medium text-muted-foreground">vs período anterior</p>
               </div>
             </div>
-            <Progress 
-              value={Math.max(0, 100 - (trendsData.responseTime?.current / trendsData.responseTime?.target) * 100)} 
-              className="mt-3" 
+            <Progress
+              value={Math.max(0, 100 - (trendsData.responseTime?.current / trendsData.responseTime?.target) * 100)}
+              className="mb-2"
             />
-            <p className="text-xs text-muted-foreground mt-1">
+            <p className="text-xs font-medium text-muted-foreground">
               Meta: {trendsData.responseTime?.target}h
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-0 shadow-sm">
           <CardContent className="p-6">
-            <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center justify-between mb-3">
               <p className="text-sm font-medium text-muted-foreground">Resolução de Alertas</p>
               {getTrendIcon(trendsData.alertResolution?.trend)}
             </div>
-            <div className="flex items-center justify-between">
-              <p className="text-2xl font-bold">{trendsData.alertResolution?.current}%</p>
+            <div className="flex items-center justify-between mb-3">
+              <p className="text-3xl font-bold tracking-tight text-foreground">{trendsData.alertResolution?.current}%</p>
               <div className="text-right">
-                <p className={cn("text-sm font-medium", 
-                  trendsData.alertResolution?.change > 0 ? "text-green-600" : "text-red-600"
+                <p className={cn("text-sm font-semibold",
+                  trendsData.alertResolution?.change > 0 ? "text-primary" : "text-destructive"
                 )}>
                   {trendsData.alertResolution?.change > 0 ? '+' : ''}{trendsData.alertResolution?.change}%
                 </p>
-                <p className="text-xs text-muted-foreground">vs período anterior</p>
+                <p className="text-xs font-medium text-muted-foreground">vs período anterior</p>
               </div>
             </div>
-            <Progress 
-              value={(trendsData.alertResolution?.current / trendsData.alertResolution?.target) * 100} 
-              className="mt-3" 
+            <Progress
+              value={(trendsData.alertResolution?.current / trendsData.alertResolution?.target) * 100}
+              className="mb-2"
             />
-            <p className="text-xs text-muted-foreground mt-1">
+            <p className="text-xs font-medium text-muted-foreground">
               Meta: {trendsData.alertResolution?.target}%
             </p>
           </CardContent>
         </Card>
       </div>
 
-      {/* Insights e Predições */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+      {/* Insights e Predições - Design Minimalista */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Insights Inteligentes */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Lightbulb className="h-5 w-5" />
+        <Card className="border-0 shadow-sm">
+          <CardHeader className="pb-4">
+            <CardTitle className="flex items-center gap-3 text-lg font-semibold">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <Lightbulb className="h-5 w-5 text-primary" />
+              </div>
               Insights Inteligentes
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-muted-foreground">
               Análises automáticas baseadas nos dados do sistema
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pt-0">
             <div className="space-y-4">
               {insights.map((insight, index) => (
-                <div key={index} className={cn("p-4 rounded-lg border", getInsightColor(insight.type))}>
+                <div key={index} className={cn("p-4 rounded-xl border border-border/50", getInsightColor(insight.type))}>
                   <div className="flex items-start gap-3">
                     {getInsightIcon(insight.type)}
                     <div className="flex-1">
                       <div className="flex items-center justify-between mb-2">
-                        <h4 className="font-medium">{insight.title}</h4>
+                        <h4 className="font-semibold text-foreground">{insight.title}</h4>
                         {getImpactBadge(insight.impact)}
                       </div>
-                      <p className="text-sm text-muted-foreground">{insight.description}</p>
+                      <p className="text-sm font-medium text-muted-foreground">{insight.description}</p>
                     </div>
                   </div>
                 </div>
@@ -476,42 +493,44 @@ const AnalyticsTrends = () => {
         </Card>
 
         {/* Predições */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Target className="h-5 w-5" />
+        <Card className="border-0 shadow-sm">
+          <CardHeader className="pb-4">
+            <CardTitle className="flex items-center gap-3 text-lg font-semibold">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <Target className="h-5 w-5 text-primary" />
+              </div>
               Predições
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-muted-foreground">
               Projeções baseadas em tendências históricas
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pt-0">
             <div className="space-y-4">
               {predictions.map((prediction, index) => (
-                <div key={index} className="p-4 border rounded-lg">
+                <div key={index} className="p-4 border border-border/50 rounded-xl">
                   <div className="flex items-center justify-between mb-3">
-                    <h4 className="font-medium">{prediction.metric}</h4>
-                    <Badge variant="outline">{prediction.confidence}% confiança</Badge>
+                    <h4 className="font-semibold text-foreground">{prediction.metric}</h4>
+                    <Badge variant="outline" className="font-medium">{prediction.confidence}% confiança</Badge>
                   </div>
-                  
+
                   <div className="flex items-center gap-4 mb-3">
                     <div className="text-center">
-                      <p className="text-sm text-muted-foreground">Atual</p>
-                      <p className="text-lg font-bold">{prediction.current}%</p>
+                      <p className="text-sm font-medium text-muted-foreground">Atual</p>
+                      <p className="text-lg font-bold text-foreground">{prediction.current}%</p>
                     </div>
-                    <ArrowUp className="h-4 w-4 text-green-500" />
+                    <ArrowUp className="h-4 w-4 text-primary" />
                     <div className="text-center">
-                      <p className="text-sm text-muted-foreground">Previsto</p>
-                      <p className="text-lg font-bold text-green-600">{prediction.predicted}%</p>
+                      <p className="text-sm font-medium text-muted-foreground">Previsto</p>
+                      <p className="text-lg font-bold text-primary">{prediction.predicted}%</p>
                     </div>
                   </div>
-                  
-                  <div className="text-sm">
-                    <p className="text-muted-foreground mb-1">
+
+                  <div className="text-sm bg-muted/20 p-2 rounded-lg">
+                    <p className="font-medium text-foreground mb-1">
                       Prazo: {prediction.timeframe}
                     </p>
-                    <p className="text-muted-foreground">
+                    <p className="font-medium text-muted-foreground">
                       Fatores: {prediction.factors.join(', ')}
                     </p>
                   </div>
@@ -522,40 +541,42 @@ const AnalyticsTrends = () => {
         </Card>
       </div>
 
-      {/* Evolução Mensal */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <BarChart3 className="h-5 w-5" />
+      {/* Evolução Mensal - Design Minimalista */}
+      <Card className="border-0 shadow-sm">
+        <CardHeader className="pb-4">
+          <CardTitle className="flex items-center gap-3 text-lg font-semibold">
+            <div className="p-2 rounded-lg bg-primary/10">
+              <BarChart3 className="h-5 w-5 text-primary" />
+            </div>
             Evolução Mensal
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="text-muted-foreground">
             Tendências dos principais indicadores ao longo do tempo
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-0">
           <div className="space-y-4">
             {trendsData.monthlyData?.map((month, index) => (
-              <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
-                <div className="font-medium w-16">{month.month}</div>
-                <div className="flex-1 grid grid-cols-3 gap-4">
+              <div key={index} className="flex items-center justify-between p-4 border border-border/50 rounded-xl">
+                <div className="font-semibold text-foreground w-16">{month.month}</div>
+                <div className="flex-1 grid grid-cols-3 gap-6">
                   <div className="text-center">
-                    <p className="text-sm text-muted-foreground">Conformidade</p>
+                    <p className="text-sm font-medium text-muted-foreground mb-2">Conformidade</p>
                     <div className="flex items-center gap-2">
                       <Progress value={month.compliance} className="flex-1" />
-                      <span className="text-sm font-medium w-8">{month.compliance}%</span>
+                      <span className="text-sm font-semibold text-foreground w-8">{month.compliance}%</span>
                     </div>
                   </div>
                   <div className="text-center">
-                    <p className="text-sm text-muted-foreground">Confirmações</p>
+                    <p className="text-sm font-medium text-muted-foreground mb-2">Confirmações</p>
                     <div className="flex items-center gap-2">
                       <Progress value={month.confirmations} className="flex-1" />
-                      <span className="text-sm font-medium w-8">{month.confirmations}%</span>
+                      <span className="text-sm font-semibold text-foreground w-8">{month.confirmations}%</span>
                     </div>
                   </div>
                   <div className="text-center">
-                    <p className="text-sm text-muted-foreground">Alertas</p>
-                    <Badge variant={month.alerts <= 5 ? "default" : "destructive"}>
+                    <p className="text-sm font-medium text-muted-foreground mb-2">Alertas</p>
+                    <Badge variant={month.alerts <= 5 ? "default" : "destructive"} className="font-medium">
                       {month.alerts}
                     </Badge>
                   </div>

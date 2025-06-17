@@ -12,6 +12,8 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 // Custom components
 import AddCollaboratorForm from "../components/AddCollaboratorForm";
@@ -19,7 +21,7 @@ import SearchBar from "../components/SearchBar";
 import Filters from "../components/Filters";
 
 // Icons
-import { Plus, Users, Eye, Check } from "lucide-react";
+import { Plus, Users, Eye, Check, ChevronLeft, ChevronRight } from "lucide-react";
 
 const Employees = () => {
   const { user } = useAuth(); // Recupera o usuário autenticado
@@ -42,6 +44,10 @@ const Employees = () => {
   const [filteredCollaborators, setFilteredCollaborators] = useState([]); // Lista filtrada
   const [loading, setLoading] = useState(true); // Estado de carregamento
   const navigate = useNavigate(); // Hook para redirecionamento
+
+  // Estados para paginação
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   // Função para abrir o formulário
   const openForm = () => {
@@ -171,6 +177,35 @@ const Employees = () => {
     }
   }, [user, selectedUnit]);
 
+  // Função para lidar com o clique em um colaborador
+  const handleCollaboratorClick = (id) => {
+    navigate(`/employees-epi-history/${id}`); // Redireciona para a página com o ID do colaborador
+  };
+
+  const handleClearFilters = () => {
+    setFilteredCollaborators(collaborators); // Restaura todos os colaboradores
+    setCurrentPage(1); // Reset para primeira página
+  };
+
+  // Funções de paginação
+  const totalPages = Math.ceil(filteredCollaborators.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const currentCollaborators = filteredCollaborators.slice(startIndex, endIndex);
+
+  const goToPage = (page) => {
+    setCurrentPage(page);
+  };
+
+  const goToPreviousPage = () => {
+    setCurrentPage(prev => Math.max(prev - 1, 1));
+  };
+
+  const goToNextPage = () => {
+    setCurrentPage(prev => Math.min(prev + 1, totalPages));
+  };
+
+  // Reset página quando filtros mudarem
   const handleSearch = (searchTerm) => {
     const lowerCaseTerm = searchTerm.toLowerCase();
     const filtered = collaborators.filter(
@@ -179,23 +214,15 @@ const Employees = () => {
         collaborator.matricula?.toLowerCase().includes(lowerCaseTerm)
     );
     setFilteredCollaborators(filtered);
+    setCurrentPage(1); // Reset para primeira página
   };
 
-  // Função para lidar com o clique em um colaborador
-  const handleCollaboratorClick = (id) => {
-    navigate(`/employees-epi-history/${id}`); // Redireciona para a página com o ID do colaborador
-  };
-
-  // função para filtrar baseado no status
   const handleFilter = (status) => {
     const filtered = collaborators.filter(
       (collaborator) => collaborator.status === status
     );
     setFilteredCollaborators(filtered);
-  };
-
-  const handleClearFilters = () => {
-    setFilteredCollaborators(collaborators); // Restaura todos os colaboradores
+    setCurrentPage(1); // Reset para primeira página
   };
 
   // Funções de download removidas - agora estão na página employees-epi-history
@@ -230,27 +257,36 @@ const Employees = () => {
           onClearFilters={handleClearFilters}
         />
 
-        {/* Header - Mobile Optimized */}
-        <div className="space-y-4 lg:space-y-0">
+        {/* Header - Design Minimalista */}
+        <div className="space-y-6">
           {/* Title and Unit Info */}
-          <div className="flex flex-col space-y-2 lg:flex-row lg:items-center lg:justify-between">
-            <div className="space-y-1">
-              <div className="flex items-center space-x-2">
-                <Users className="h-5 w-5 text-muted-foreground" />
-                <h1 className="text-xl lg:text-2xl font-semibold tracking-tight">
-                  {collaborators.length} Colaboradores
-                </h1>
+          <div className="flex flex-col space-y-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="space-y-2">
+              <div className="flex items-center space-x-3">
+                <div className="p-2 rounded-lg bg-primary/10">
+                  <Users className="h-6 w-6 text-primary" />
+                </div>
+                <div>
+                  <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-foreground">
+                    Colaboradores
+                  </h1>
+                  <p className="text-sm font-medium text-muted-foreground">
+                    {collaborators.length} {collaborators.length === 1 ? 'colaborador cadastrado' : 'colaboradores cadastrados'}
+                  </p>
+                </div>
               </div>
               {selectedUnit && (
-                <div className="flex items-center space-x-2 text-sm text-muted-foreground">
-                  <span>
-                    {isMultiUnit ? `Unidade: ${selectedUnit.name}` : selectedUnit.name}
-                  </span>
-                  {selectedUnit.isMainUnit && (
-                    <Badge variant="secondary" className="text-xs">
-                      Matriz
-                    </Badge>
-                  )}
+                <div className="flex items-center space-x-2 ml-11">
+                  <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+                    <span className="font-medium">
+                      {isMultiUnit ? `Unidade: ${selectedUnit.name}` : selectedUnit.name}
+                    </span>
+                    {selectedUnit.isMainUnit && (
+                      <Badge variant="secondary" className="text-xs font-medium">
+                        Matriz
+                      </Badge>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
@@ -258,7 +294,7 @@ const Employees = () => {
             {/* Add Button - Mobile Full Width */}
             <Button
               onClick={openForm}
-              className="w-full lg:w-auto flex items-center justify-center space-x-2"
+              className="w-full lg:w-auto flex items-center justify-center space-x-2 font-medium"
             >
               <Plus className="h-4 w-4" />
               <span>Adicionar Colaborador</span>
@@ -266,122 +302,118 @@ const Employees = () => {
           </div>
 
           {/* Search Bar - Mobile Full Width */}
-          <div className="w-full">
+          <div className="w-full max-w-md">
             <SearchBar
               onSearch={handleSearch}
-              placeholder="Pesquise um colaborador"
+              placeholder="Pesquisar colaborador..."
             />
           </div>
         </div>
 
         {/* Desktop Table - Hidden on Mobile */}
-        <Card className="hidden lg:block">
+        <Card className="hidden lg:block border-0 shadow-sm">
           <CardContent className="p-0">
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>Colaborador</TableHead>
-                  <TableHead>Matrícula</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-center">PCD</TableHead>
-                  {isMultiUnit && <TableHead>Unidade</TableHead>}
-                  <TableHead>Setor</TableHead>
-                  <TableHead>Função</TableHead>
-                  <TableHead>Admissão</TableHead>
-                  <TableHead className="w-[100px]">Ações</TableHead>
+                <TableRow className="border-b border-border/50">
+                  <TableHead className="font-semibold text-foreground">Colaborador</TableHead>
+                  <TableHead className="font-semibold text-foreground">Matrícula</TableHead>
+                  <TableHead className="font-semibold text-foreground">Status</TableHead>
+                  <TableHead className="font-semibold text-foreground">Setor</TableHead>
+                  <TableHead className="w-[100px] font-semibold text-foreground text-center">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredCollaborators.length > 0 ? (
-                  filteredCollaborators.map((colaborador) => (
+                {currentCollaborators.length > 0 ? (
+                  currentCollaborators.map((colaborador) => (
                     <TableRow
                       key={colaborador.id}
-                      className="cursor-pointer"
+                      className="cursor-pointer hover:bg-muted/30 transition-colors"
                       onClick={() => handleCollaboratorClick(colaborador.id)}
                     >
-                      <TableCell className="font-medium">
-                        {colaborador.name}
+                      <TableCell>
+                        <HoverCard>
+                          <HoverCardTrigger asChild>
+                            <div className="cursor-pointer">
+                              <div className="font-semibold text-foreground">{colaborador.name}</div>
+                              {colaborador.isPcd && (
+                                <Badge variant="outline" className="text-xs mt-1">
+                                  PCD
+                                </Badge>
+                              )}
+                            </div>
+                          </HoverCardTrigger>
+                          <HoverCardContent className="w-80" side="right">
+                            <div className="space-y-3">
+                              <div>
+                                <h4 className="font-semibold text-foreground">{colaborador.name}</h4>
+                                <p className="text-sm text-muted-foreground">Informações detalhadas</p>
+                              </div>
+                              <div className="space-y-2 text-sm">
+                                <div className="flex justify-between">
+                                  <span className="text-muted-foreground">Email:</span>
+                                  <span className="font-medium">{colaborador.email || 'Não informado'}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span className="text-muted-foreground">Admissão:</span>
+                                  <span className="font-mono">
+                                    {colaborador.admissao instanceof Date
+                                      ? colaborador.admissao.toLocaleDateString('pt-BR')
+                                      : new Date(colaborador.admissao).toLocaleDateString('pt-BR')}
+                                  </span>
+                                </div>
+                                <div className="flex justify-between">
+                                  <span className="text-muted-foreground">Função:</span>
+                                  <span className="font-medium">
+                                    {colaborador.function?.name || colaborador.funcao || 'Não definida'}
+                                  </span>
+                                </div>
+                                {colaborador.function?.riskLevel && (
+                                  <div className="flex justify-between">
+                                    <span className="text-muted-foreground">Nível de Risco:</span>
+                                    <span className={`px-2 py-1 rounded-full text-xs font-semibold ${
+                                      colaborador.function.riskLevel === 'alto' ? 'bg-destructive/10 text-destructive' :
+                                      colaborador.function.riskLevel === 'médio' ? 'bg-muted text-muted-foreground' :
+                                      'bg-primary/10 text-primary'
+                                    }`}>
+                                      {colaborador.function.riskLevel}
+                                    </span>
+                                  </div>
+                                )}
+                                {isMultiUnit && colaborador.unit && (
+                                  <div className="flex justify-between">
+                                    <span className="text-muted-foreground">Unidade:</span>
+                                    <div className="flex items-center space-x-1">
+                                      <span className="font-medium">{colaborador.unit.name}</span>
+                                      {colaborador.unit.isMainUnit && (
+                                        <Badge variant="outline" className="text-xs">Matriz</Badge>
+                                      )}
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </HoverCardContent>
+                        </HoverCard>
                       </TableCell>
-                      <TableCell className="font-mono text-sm">
+                      <TableCell className="font-mono text-sm font-medium">
                         {colaborador.matricula}
                       </TableCell>
-                      <TableCell className="text-sm max-w-[150px]">
-                        {colaborador.email ? (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <span className="truncate block cursor-help">
-                                {colaborador.email}
-                              </span>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p>{colaborador.email}</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        ) : (
-                          <span className="text-gray-400 italic">Não informado</span>
-                        )}
-                      </TableCell>
                       <TableCell>
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                          colaborador.status === 'ativo' ? 'bg-green-100 text-green-700' :
-                          colaborador.status === 'afastado' ? 'bg-yellow-100 text-yellow-700' :
-                          'bg-red-100 text-red-700'
+                        <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                          colaborador.status === 'ativo' ? 'bg-primary/10 text-primary' :
+                          colaborador.status === 'afastado' ? 'bg-muted text-muted-foreground' :
+                          'bg-destructive/10 text-destructive'
                         }`}>
                           {colaborador.status === 'ativo' ? 'Ativo' :
                            colaborador.status === 'afastado' ? 'Afastado' :
                            'Desligado'}
                         </span>
                       </TableCell>
+                      <TableCell className="font-medium text-foreground">
+                        {colaborador.setor}
+                      </TableCell>
                       <TableCell className="text-center">
-                        <Check
-                          className={`h-4 w-4 ${
-                            colaborador.isPcd
-                              ? 'text-green-600'
-                              : 'text-gray-300'
-                          }`}
-                        />
-                      </TableCell>
-                      {isMultiUnit && (
-                        <TableCell>
-                          <div className="flex items-center space-x-2">
-                            <span className="text-muted-foreground">🏢</span>
-                            <span>{colaborador.unit?.name || 'Sem unidade'}</span>
-                            {colaborador.unit?.isMainUnit && (
-                              <Badge variant="outline" className="text-xs">
-                                Matriz
-                              </Badge>
-                            )}
-                          </div>
-                        </TableCell>
-                      )}
-                      <TableCell>{colaborador.setor}</TableCell>
-                      <TableCell>
-                        {colaborador.function ? (
-                          <div className="flex items-center gap-2">
-                            <span className="font-medium">{colaborador.function.name}</span>
-                            {colaborador.function.riskLevel && (
-                              <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                colaborador.function.riskLevel === 'alto' ? 'bg-red-100 text-red-700' :
-                                colaborador.function.riskLevel === 'médio' ? 'bg-yellow-100 text-yellow-700' :
-                                'bg-green-100 text-green-700'
-                              }`}>
-                                {colaborador.function.riskLevel}
-                              </span>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-gray-500 italic">
-                            {colaborador.funcao || 'Sem função definida'}
-                          </span>
-                        )}
-                      </TableCell>
-                      <TableCell className="font-mono text-sm">
-                        {colaborador.admissao instanceof Date
-                          ? colaborador.admissao.toLocaleDateString('pt-BR')
-                          : new Date(colaborador.admissao).toLocaleDateString('pt-BR')}
-                      </TableCell>
-                      <TableCell>
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <Button
@@ -391,6 +423,7 @@ const Employees = () => {
                                 e.stopPropagation();
                                 handleCollaboratorClick(colaborador.id);
                               }}
+                              className="font-medium"
                             >
                               <Eye className="h-4 w-4" />
                             </Button>
@@ -405,15 +438,19 @@ const Employees = () => {
                 ) : (
                   <TableRow>
                     <TableCell
-                      colSpan={isMultiUnit ? 10 : 9}
-                      className="text-center py-8 text-muted-foreground"
+                      colSpan={5}
+                      className="text-center py-12 text-muted-foreground"
                     >
-                      <div className="flex flex-col items-center space-y-2">
-                        <Users className="h-8 w-8 text-muted-foreground/50" />
-                        <span>Nenhum colaborador encontrado</span>
-                        <span className="text-sm">
-                          Clique em "Adicionar Colaborador" para começar
-                        </span>
+                      <div className="flex flex-col items-center space-y-3">
+                        <div className="p-4 rounded-full bg-primary/10 w-fit">
+                          <Users className="h-12 w-12 text-primary/60" />
+                        </div>
+                        <div>
+                          <p className="text-lg font-semibold text-foreground">Nenhum colaborador encontrado</p>
+                          <p className="text-sm text-muted-foreground mt-1">
+                            Clique em "Adicionar Colaborador" para começar
+                          </p>
+                        </div>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -424,38 +461,38 @@ const Employees = () => {
         </Card>
 
         {/* Mobile Cards - Visible only on Mobile */}
-        <div className="lg:hidden space-y-3">
-          {filteredCollaborators.length > 0 ? (
-            filteredCollaborators.map((colaborador) => (
+        <div className="lg:hidden space-y-4">
+          {currentCollaborators.length > 0 ? (
+            currentCollaborators.map((colaborador) => (
               <Card
                 key={colaborador.id}
-                className="cursor-pointer hover:shadow-md transition-shadow border-0 shadow-sm"
+                className="cursor-pointer hover:shadow-md transition-all duration-200 border-0 shadow-sm"
                 onClick={() => handleCollaboratorClick(colaborador.id)}
               >
-                <CardContent className="p-4">
-                  <div className="space-y-3">
+                <CardContent className="p-5">
+                  <div className="space-y-4">
                     {/* Header with Name and Status */}
                     <div className="flex items-start justify-between">
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold text-base truncate">
+                        <h3 className="font-semibold text-lg truncate text-foreground">
                           {colaborador.name}
                         </h3>
-                        <p className="text-sm text-muted-foreground font-mono">
+                        <p className="text-sm text-muted-foreground font-mono mt-1">
                           Mat: {colaborador.matricula}
                         </p>
                       </div>
-                      <div className="flex items-center space-x-2 ml-2">
-                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                          colaborador.status === 'ativo' ? 'bg-green-100 text-green-700' :
-                          colaborador.status === 'afastado' ? 'bg-yellow-100 text-yellow-700' :
-                          'bg-red-100 text-red-700'
+                      <div className="flex items-center space-x-2 ml-3">
+                        <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                          colaborador.status === 'ativo' ? 'bg-primary/10 text-primary' :
+                          colaborador.status === 'afastado' ? 'bg-muted text-muted-foreground' :
+                          'bg-destructive/10 text-destructive'
                         }`}>
                           {colaborador.status === 'ativo' ? 'Ativo' :
                            colaborador.status === 'afastado' ? 'Afastado' :
                            'Desligado'}
                         </span>
                         {colaborador.isPcd && (
-                          <Badge variant="outline" className="text-xs">
+                          <Badge variant="outline" className="text-xs font-medium">
                             PCD
                           </Badge>
                         )}
@@ -480,15 +517,15 @@ const Employees = () => {
 
                     {/* Function */}
                     <div>
-                      <p className="text-muted-foreground text-xs uppercase tracking-wide">Função</p>
+                      <p className="text-muted-foreground text-xs uppercase tracking-wide font-medium">Função</p>
                       {colaborador.function ? (
                         <div className="flex items-center gap-2 mt-1">
-                          <span className="font-medium">{colaborador.function.name}</span>
+                          <span className="font-semibold text-foreground">{colaborador.function.name}</span>
                           {colaborador.function.riskLevel && (
-                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                              colaborador.function.riskLevel === 'alto' ? 'bg-red-100 text-red-700' :
-                              colaborador.function.riskLevel === 'médio' ? 'bg-yellow-100 text-yellow-700' :
-                              'bg-green-100 text-green-700'
+                            <span className={`px-2 py-1 rounded-full text-xs font-semibold ${
+                              colaborador.function.riskLevel === 'alto' ? 'bg-destructive/10 text-destructive' :
+                              colaborador.function.riskLevel === 'médio' ? 'bg-muted text-muted-foreground' :
+                              'bg-primary/10 text-primary'
                             }`}>
                               {colaborador.function.riskLevel}
                             </span>
@@ -563,6 +600,134 @@ const Employees = () => {
             </Card>
           )}
         </div>
+
+        {/* Paginação Melhorada - Estilo Audit */}
+        {totalPages > 1 && (
+          <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mt-6 pt-4 border-t">
+            {/* Informações da paginação */}
+            <div className="text-sm text-muted-foreground">
+              Mostrando {startIndex + 1} a {Math.min(endIndex, filteredCollaborators.length)} de {filteredCollaborators.length} registros
+            </div>
+
+            {/* Controles de paginação */}
+            <div className="flex items-center gap-2">
+              {/* Seletor de itens por página */}
+              <div className="flex items-center gap-2 mr-4">
+                <span className="text-sm text-muted-foreground">Itens por página:</span>
+                <Select
+                  value={itemsPerPage.toString()}
+                  onValueChange={(value) => {
+                    setItemsPerPage(parseInt(value));
+                    setCurrentPage(1);
+                  }}
+                >
+                  <SelectTrigger className="w-20">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="5">5</SelectItem>
+                    <SelectItem value="10">10</SelectItem>
+                    <SelectItem value="20">20</SelectItem>
+                    <SelectItem value="50">50</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Botões de navegação */}
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={currentPage === 1}
+                onClick={goToPreviousPage}
+              >
+                <ChevronLeft className="h-4 w-4" />
+                Anterior
+              </Button>
+
+              {/* Números das páginas */}
+              <div className="flex items-center gap-1">
+                {(() => {
+                  const pages = [];
+
+                  // Lógica para mostrar páginas relevantes
+                  let startPage = Math.max(1, currentPage - 2);
+                  let endPage = Math.min(totalPages, currentPage + 2);
+
+                  // Ajustar se estivermos no início ou fim
+                  if (currentPage <= 3) {
+                    endPage = Math.min(5, totalPages);
+                  }
+                  if (currentPage >= totalPages - 2) {
+                    startPage = Math.max(1, totalPages - 4);
+                  }
+
+                  // Primeira página
+                  if (startPage > 1) {
+                    pages.push(
+                      <Button
+                        key={1}
+                        variant={1 === currentPage ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => goToPage(1)}
+                        className="w-10"
+                      >
+                        1
+                      </Button>
+                    );
+                    if (startPage > 2) {
+                      pages.push(<span key="ellipsis1" className="px-2">...</span>);
+                    }
+                  }
+
+                  // Páginas do meio
+                  for (let i = startPage; i <= endPage; i++) {
+                    pages.push(
+                      <Button
+                        key={i}
+                        variant={i === currentPage ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => goToPage(i)}
+                        className="w-10"
+                      >
+                        {i}
+                      </Button>
+                    );
+                  }
+
+                  // Última página
+                  if (endPage < totalPages) {
+                    if (endPage < totalPages - 1) {
+                      pages.push(<span key="ellipsis2" className="px-2">...</span>);
+                    }
+                    pages.push(
+                      <Button
+                        key={totalPages}
+                        variant={totalPages === currentPage ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => goToPage(totalPages)}
+                        className="w-10"
+                      >
+                        {totalPages}
+                      </Button>
+                    );
+                  }
+
+                  return pages;
+                })()}
+              </div>
+
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={currentPage === totalPages}
+                onClick={goToNextPage}
+              >
+                Próxima
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        )}
 
         {/* Formulário Modal */}
         <AddCollaboratorForm

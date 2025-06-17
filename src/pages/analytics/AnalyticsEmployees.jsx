@@ -281,23 +281,38 @@ const AnalyticsEmployees = () => {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-7xl">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Análise de Funcionários</h1>
-          <p className="text-muted-foreground mt-1">
-            Perfis de engajamento e performance individual
-          </p>
+    <div className="space-y-8">
+      {/* Header - Design Minimalista */}
+      <div className="space-y-6">
+        <div className="flex flex-col space-y-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-2">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <Users className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-foreground">
+                  Análise de Funcionários
+                </h1>
+                <p className="text-sm font-medium text-muted-foreground">
+                  {stats.totalEmployees} {stats.totalEmployees === 1 ? 'funcionário analisado' : 'funcionários analisados'}
+                </p>
+              </div>
+            </div>
+            <p className="text-sm text-muted-foreground ml-11">
+              Perfis de engajamento e performance individual
+            </p>
+          </div>
+
+          <Button
+            variant="outline"
+            className="w-full lg:w-auto flex items-center gap-2 font-medium"
+            onClick={handleExportReport}
+          >
+            <Download className="h-4 w-4" />
+            Exportar Relatório
+          </Button>
         </div>
-        <Button
-          variant="outline"
-          className="flex items-center gap-2"
-          onClick={handleExportReport}
-        >
-          <Download className="h-4 w-4" />
-          Exportar Relatório
-        </Button>
       </div>
 
       {/* Erro */}
@@ -309,58 +324,66 @@ const AnalyticsEmployees = () => {
       )}
 
       {/* Cards de Estatísticas */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-        <Card>
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <Card className="border-0 shadow-sm">
           <CardContent className="p-6">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <div className="p-3 rounded-xl bg-primary/10">
+                <Users className="h-6 w-6 text-primary" />
+              </div>
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Total de Funcionários</p>
-                <p className="text-2xl font-bold">{stats.totalEmployees}</p>
+                <p className="text-3xl font-bold tracking-tight text-foreground">{stats.totalEmployees}</p>
               </div>
-              <Users className="h-8 w-8 text-muted-foreground" />
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-0 shadow-sm">
           <CardContent className="p-6">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <div className="p-3 rounded-xl bg-primary/10">
+                <TrendingUp className="h-6 w-6 text-primary" />
+              </div>
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Engajamento Médio</p>
-                <p className="text-2xl font-bold">{stats.avgEngagement}%</p>
+                <p className="text-3xl font-bold tracking-tight text-foreground">{stats.avgEngagement}%</p>
               </div>
-              <TrendingUp className="h-8 w-8 text-muted-foreground" />
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-0 shadow-sm">
           <CardContent className="p-6">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <div className="p-3 rounded-xl bg-primary/10">
+                <Award className="h-6 w-6 text-primary" />
+              </div>
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Alto Desempenho</p>
-                <p className="text-2xl font-bold text-green-600">{stats.highPerformers}</p>
+                <p className="text-3xl font-bold tracking-tight text-primary">{stats.highPerformers}</p>
               </div>
-              <Award className="h-8 w-8 text-green-500" />
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-0 shadow-sm">
           <CardContent className="p-6">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <div className="p-3 rounded-xl bg-destructive/10">
+                <AlertTriangle className="h-6 w-6 text-destructive" />
+              </div>
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Precisam de Atenção</p>
-                <p className="text-2xl font-bold text-red-600">{stats.needsAttention}</p>
+                <p className="text-3xl font-bold tracking-tight text-destructive">{stats.needsAttention}</p>
               </div>
-              <AlertTriangle className="h-8 w-8 text-red-500" />
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Filtros e Busca */}
-      <Card className="mb-6">
+      {/* Filtros e Busca - Design Minimalista */}
+      <Card className="border-0 shadow-sm">
         <CardContent className="p-6">
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="flex-1">
@@ -368,11 +391,12 @@ const AnalyticsEmployees = () => {
                 placeholder="Buscar funcionário, setor ou função..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
+                className="font-medium"
               />
             </div>
-            
+
             <Select value={filterBy} onValueChange={setFilterBy}>
-              <SelectTrigger className="w-full sm:w-48">
+              <SelectTrigger className="w-full sm:w-48 font-medium">
                 <SelectValue placeholder="Filtrar por" />
               </SelectTrigger>
               <SelectContent>
@@ -385,7 +409,7 @@ const AnalyticsEmployees = () => {
             </Select>
 
             <Select value={sortBy} onValueChange={setSortBy}>
-              <SelectTrigger className="w-full sm:w-48">
+              <SelectTrigger className="w-full sm:w-48 font-medium">
                 <SelectValue placeholder="Ordenar por" />
               </SelectTrigger>
               <SelectContent>
@@ -400,69 +424,69 @@ const AnalyticsEmployees = () => {
         </CardContent>
       </Card>
 
-      {/* Lista de Funcionários */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Funcionários ({filteredAndSortedEmployees.length})</CardTitle>
-          <CardDescription>
+      {/* Lista de Funcionários - Design Minimalista */}
+      <Card className="border-0 shadow-sm">
+        <CardHeader className="pb-4">
+          <CardTitle className="text-lg font-semibold">Funcionários ({filteredAndSortedEmployees.length})</CardTitle>
+          <CardDescription className="text-muted-foreground">
             Página {currentPage} de {totalPages} • {filteredAndSortedEmployees.length} funcionários encontrados
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-0">
           <div className="space-y-4">
             {paginatedEmployees.map((employee) => (
-              <div key={employee.id} className="border rounded-lg p-4 hover:bg-muted/50 transition-colors">
+              <div key={employee.id} className="border border-border/50 rounded-xl p-6 hover:shadow-sm transition-all duration-200">
                 <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
                   <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-3">
-                      <h3 className="font-semibold text-lg">{employee.name}</h3>
-                      <Badge 
-                        className={cn("flex items-center gap-1", getEngagementColor(employee.engagementScore))}
+                    <div className="flex items-center gap-3 mb-4">
+                      <h3 className="font-semibold text-lg text-foreground">{employee.name}</h3>
+                      <Badge
+                        className={cn("flex items-center gap-1 font-medium", getEngagementColor(employee.engagementScore))}
                       >
                         {employee.engagementScore}% engajamento
                       </Badge>
                       {getTrendIcon(employee.trend)}
                       {employee.alerts > 0 && (
-                        <Badge variant="destructive">
+                        <Badge variant="destructive" className="font-medium">
                           {employee.alerts} alertas
                         </Badge>
                       )}
                     </div>
-                    
-                    <div className="grid grid-cols-2 lg:grid-cols-6 gap-4 text-sm">
+
+                    <div className="grid grid-cols-2 lg:grid-cols-6 gap-4 text-sm bg-muted/20 p-3 rounded-lg">
                       <div>
-                        <span className="text-muted-foreground">Setor:</span>
-                        <span className="ml-1 font-medium">{employee.setor}</span>
+                        <span className="text-muted-foreground font-medium">Setor:</span>
+                        <span className="ml-1 font-semibold text-foreground">{employee.setor}</span>
                       </div>
                       <div>
-                        <span className="text-muted-foreground">Função:</span>
-                        <span className="ml-1 font-medium">{employee.funcao}</span>
+                        <span className="text-muted-foreground font-medium">Função:</span>
+                        <span className="ml-1 font-semibold text-foreground">{employee.funcao}</span>
                       </div>
                       <div>
-                        <span className="text-muted-foreground">Confirmações:</span>
-                        <span className="ml-1 font-medium">{employee.totalConfirmations}</span>
+                        <span className="text-muted-foreground font-medium">Confirmações:</span>
+                        <span className="ml-1 font-semibold text-foreground">{employee.totalConfirmations}</span>
                       </div>
                       <div>
-                        <span className="text-muted-foreground">Taxa:</span>
-                        <span className="ml-1 font-medium">{employee.confirmationRate}%</span>
+                        <span className="text-muted-foreground font-medium">Taxa:</span>
+                        <span className="ml-1 font-semibold text-foreground">{employee.confirmationRate}%</span>
                       </div>
                       <div>
-                        <span className="text-muted-foreground">Tempo Médio:</span>
-                        <span className="ml-1 font-medium">{employee.avgResponseTime}h</span>
+                        <span className="text-muted-foreground font-medium">Tempo Médio:</span>
+                        <span className="ml-1 font-semibold text-foreground">{employee.avgResponseTime}h</span>
                       </div>
                       <div>
-                        <span className="text-muted-foreground">Última Atividade:</span>
-                        <span className="ml-1 font-medium">
+                        <span className="text-muted-foreground font-medium">Última Atividade:</span>
+                        <span className="ml-1 font-semibold text-foreground">
                           {new Date(employee.lastActivity).toLocaleDateString('pt-BR')}
                         </span>
                       </div>
                     </div>
                   </div>
-                  
+
                   <Button
                     variant="outline"
                     size="sm"
-                    className="flex items-center gap-2"
+                    className="flex items-center gap-2 font-medium"
                     onClick={() => handleViewProfile(employee)}
                   >
                     <Eye className="h-4 w-4" />

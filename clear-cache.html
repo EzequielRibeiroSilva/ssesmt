@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Limpar Cache</title>
+</head>
+<body>
+    <h1>Limpar Cache e Fazer Novo Login</h1>
+    <button onclick="clearAndLogin()">Limpar Cache e Fazer Login</button>
+    <div id="result"></div>
+
+    <script>
+        async function clearAndLogin() {
+            const resultDiv = document.getElementById('result');
+            
+            try {
+                // Limpar completamente o localStorage
+                localStorage.clear();
+                sessionStorage.clear();
+                
+                resultDiv.innerHTML = '<p>✅ Cache limpo. Fazendo novo login...</p>';
+                
+                // Fazer novo login
+                const loginResponse = await fetch('http://localhost:5001/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email: 'behringer@example.com',
+                        password: '123456'
+                    })
+                });
+                
+                if (!loginResponse.ok) {
+                    throw new Error(`Login failed: ${loginResponse.status}`);
+                }
+                
+                const loginData = await loginResponse.json();
+                
+                // Salvar tokens
+                localStorage.setItem('token', loginData.accessToken);
+                localStorage.setItem('refreshToken', loginData.refreshToken);
+                localStorage.setItem('user', JSON.stringify(loginData.user));
+                
+                resultDiv.innerHTML += '<p>✅ Login realizado com sucesso!</p>';
+                resultDiv.innerHTML += '<p>🔄 Redirecionando para a página de funções...</p>';
+                
+                // Redirecionar após 2 segundos
+                setTimeout(() => {
+                    window.location.href = '/test-functions';
+                }, 2000);
+                
+            } catch (error) {
+                console.error('❌ Erro:', error);
+                resultDiv.innerHTML = `<p style="color: red;">❌ Erro: ${error.message}</p>`;
+            }
+        }
+    </script>
+</body>
+</html>

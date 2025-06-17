@@ -284,28 +284,37 @@ const Alerts = () => {
     }
 
     return (
-        <div className="space-y-6">
-            {/* Header - Mobile Optimized */}
-            <div className="space-y-4 lg:space-y-0">
+        <div className="space-y-8">
+            {/* Header - Design Minimalista */}
+            <div className="space-y-4">
                 {/* Title and Unit Info */}
-                <div className="flex flex-col space-y-2 lg:flex-row lg:items-center lg:justify-between">
-                    <div className="space-y-1">
-                        <div className="flex items-center space-x-2">
-                            <AlertTriangle className="h-5 w-5 text-muted-foreground" />
-                            <h1 className="text-xl lg:text-2xl font-semibold tracking-tight">
-                                Pendências de EPI
-                            </h1>
+                <div className="flex flex-col space-y-4 lg:flex-row lg:items-center lg:justify-between">
+                    <div className="space-y-2">
+                        <div className="flex items-center space-x-3">
+                            <div className="p-2 rounded-lg bg-destructive/10">
+                                <AlertTriangle className="h-6 w-6 text-destructive" />
+                            </div>
+                            <div>
+                                <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-foreground">
+                                    Pendências de EPI
+                                </h1>
+                                <p className="text-sm font-medium text-muted-foreground">
+                                    {alerts.length} {alerts.length === 1 ? 'pendência encontrada' : 'pendências encontradas'}
+                                </p>
+                            </div>
                         </div>
                         {selectedUnit && (
-                            <div className="flex items-center space-x-2 text-sm text-muted-foreground">
-                                <span>
-                                    {isMultiUnit ? `Unidade: ${selectedUnit.name}` : selectedUnit.name}
-                                </span>
-                                {selectedUnit.isMainUnit && (
-                                    <Badge variant="secondary" className="text-xs">
-                                        Matriz
-                                    </Badge>
-                                )}
+                            <div className="flex items-center space-x-2 ml-11">
+                                <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+                                    <span className="font-medium">
+                                        {isMultiUnit ? `Unidade: ${selectedUnit.name}` : selectedUnit.name}
+                                    </span>
+                                    {selectedUnit.isMainUnit && (
+                                        <Badge variant="secondary" className="text-xs font-medium">
+                                            Matriz
+                                        </Badge>
+                                    )}
+                                </div>
                             </div>
                         )}
                     </div>
@@ -331,30 +340,30 @@ const Alerts = () => {
                 </div>
             </div>
 
-            {/* Cards de estatísticas - Mobile Optimized */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 lg:gap-4">
+            {/* Cards de estatísticas - Design Minimalista */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
                 <Card className="border-0 shadow-sm">
-                    <CardContent className="p-4">
-                        <div className="flex items-center justify-between">
-                            <div className="space-y-1">
-                                <div className="flex items-center space-x-2">
-                                    <Users className="h-4 w-4 text-muted-foreground" />
-                                    <span className="text-sm font-medium">Total</span>
-                                </div>
-                                <p className="text-xl lg:text-2xl font-bold">{alerts.length}</p>
+                    <CardContent className="p-6">
+                        <div className="flex items-center space-x-4">
+                            <div className="p-3 rounded-xl bg-primary/10">
+                                <Users className="h-6 w-6 text-primary" />
+                            </div>
+                            <div>
+                                <p className="text-sm font-medium text-muted-foreground">Total</p>
+                                <p className="text-3xl font-bold tracking-tight text-foreground">{alerts.length}</p>
                             </div>
                         </div>
                     </CardContent>
                 </Card>
                 <Card className="border-0 shadow-sm">
-                    <CardContent className="p-4">
-                        <div className="flex items-center justify-between">
-                            <div className="space-y-1">
-                                <div className="flex items-center space-x-2">
-                                    <AlertTriangle className="h-4 w-4 text-destructive" />
-                                    <span className="text-sm font-medium">Vencidos</span>
-                                </div>
-                                <p className="text-xl lg:text-2xl font-bold text-destructive">
+                    <CardContent className="p-6">
+                        <div className="flex items-center space-x-4">
+                            <div className="p-3 rounded-xl bg-destructive/10">
+                                <AlertTriangle className="h-6 w-6 text-destructive" />
+                            </div>
+                            <div>
+                                <p className="text-sm font-medium text-muted-foreground">Vencidos</p>
+                                <p className="text-3xl font-bold tracking-tight text-destructive">
                                     {alerts.filter(a => a.urgencyStatus === 'overdue').length}
                                 </p>
                             </div>
@@ -362,14 +371,14 @@ const Alerts = () => {
                     </CardContent>
                 </Card>
                 <Card className="border-0 shadow-sm">
-                    <CardContent className="p-4">
-                        <div className="flex items-center justify-between">
-                            <div className="space-y-1">
-                                <div className="flex items-center space-x-2">
-                                    <Clock className="h-4 w-4 text-yellow-600" />
-                                    <span className="text-sm font-medium">Urgentes</span>
-                                </div>
-                                <p className="text-xl lg:text-2xl font-bold text-yellow-600">
+                    <CardContent className="p-6">
+                        <div className="flex items-center space-x-4">
+                            <div className="p-3 rounded-xl bg-muted/50">
+                                <Clock className="h-6 w-6 text-muted-foreground" />
+                            </div>
+                            <div>
+                                <p className="text-sm font-medium text-muted-foreground">Urgentes</p>
+                                <p className="text-3xl font-bold tracking-tight text-muted-foreground">
                                     {alerts.filter(a => a.urgencyStatus === 'urgent').length}
                                 </p>
                             </div>
@@ -379,12 +388,12 @@ const Alerts = () => {
             </div>
 
             {/* Desktop Table - Hidden on Mobile */}
-            <Card className="hidden lg:block">
+            <Card className="hidden lg:block border-0 shadow-sm">
                 <CardContent className="p-0">
                     <Table>
                         <TableHeader>
-                            <TableRow>
-                                <TableHead className="w-[50px]">
+                            <TableRow className="border-b border-border/50">
+                                <TableHead className="w-[50px] font-semibold text-foreground">
                                     <Checkbox
                                         checked={selectedAlerts.length === filteredAlerts.length && filteredAlerts.length > 0}
                                         onCheckedChange={(checked) =>
@@ -394,30 +403,35 @@ const Alerts = () => {
                                         }
                                     />
                                 </TableHead>
-                                <TableHead>Colaborador</TableHead>
-                                <TableHead>Matrícula</TableHead>
-                                <TableHead>Setor</TableHead>
-                                <TableHead>EPI (CA)</TableHead>
-                                <TableHead>Qtd</TableHead>
-                                <TableHead>Vencimento</TableHead>
-                                <TableHead>Status</TableHead>
+                                <TableHead className="font-semibold text-foreground">Colaborador</TableHead>
+                                <TableHead className="font-semibold text-foreground">Matrícula</TableHead>
+                                <TableHead className="font-semibold text-foreground">Setor</TableHead>
+                                <TableHead className="font-semibold text-foreground">EPI (CA)</TableHead>
+                                <TableHead className="font-semibold text-foreground">Qtd</TableHead>
+                                <TableHead className="font-semibold text-foreground">Vencimento</TableHead>
+                                <TableHead className="font-semibold text-foreground">Status</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {filteredAlerts.length === 0 ? (
                                 <TableRow>
-                                    <TableCell colSpan={8} className="text-center py-8">
-                                        <div className="flex flex-col items-center space-y-2">                                            
-                                            <span className="text-lg font-medium text-muted-foreground">
-                                                {alerts.length === 0
-                                                    ? "Nenhuma pendência de EPI encontrada!"
-                                                    : "Nenhum resultado encontrado para sua busca."}
-                                            </span>
-                                            <span className="text-sm text-muted-foreground">
-                                                {alerts.length === 0
-                                                    ? "Todos os EPIs estão em dia."
-                                                    : "Tente ajustar os termos da pesquisa."}
-                                            </span>
+                                    <TableCell colSpan={8} className="text-center py-12">
+                                        <div className="flex flex-col items-center space-y-3">
+                                            <div className="p-4 rounded-full bg-primary/10 w-fit">
+                                                <AlertTriangle className="h-12 w-12 text-primary/60" />
+                                            </div>
+                                            <div>
+                                                <p className="text-lg font-semibold text-foreground">
+                                                    {alerts.length === 0
+                                                        ? "Nenhuma pendência de EPI encontrada!"
+                                                        : "Nenhum resultado encontrado para sua busca."}
+                                                </p>
+                                                <p className="text-sm text-muted-foreground mt-1">
+                                                    {alerts.length === 0
+                                                        ? "Todos os EPIs estão em dia."
+                                                        : "Tente ajustar os termos da pesquisa."}
+                                                </p>
+                                            </div>
                                         </div>
                                     </TableCell>
                                 </TableRow>

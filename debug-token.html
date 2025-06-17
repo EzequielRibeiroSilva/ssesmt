@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Debug Token</title>
+</head>
+<body>
+    <h1>Debug Token - Verificar localStorage</h1>
+    <button onclick="checkToken()">Verificar Token</button>
+    <button onclick="clearStorage()">Limpar localStorage</button>
+    <button onclick="loginAndTest()">Fazer Login e Testar</button>
+    <div id="result"></div>
+
+    <script>
+        function checkToken() {
+            const resultDiv = document.getElementById('result');
+            
+            const token = localStorage.getItem('token');
+            const accessToken = localStorage.getItem('accessToken');
+            const refreshToken = localStorage.getItem('refreshToken');
+            const user = localStorage.getItem('user');
+            
+            resultDiv.innerHTML = `
+                <h3>Estado do localStorage:</h3>
+                <p><strong>token:</strong> ${token ? 'Existe' : 'Não existe'}</p>
+                <p><strong>accessToken:</strong> ${accessToken ? 'Existe' : 'Não existe'}</p>
+                <p><strong>refreshToken:</strong> ${refreshToken ? 'Existe' : 'Não existe'}</p>
+                <p><strong>user:</strong> ${user ? 'Existe' : 'Não existe'}</p>
+                
+                <h4>Valores:</h4>
+                <p><strong>token:</strong> ${token || 'null'}</p>
+                <p><strong>accessToken:</strong> ${accessToken || 'null'}</p>
+            `;
+        }
+        
+        function clearStorage() {
+            localStorage.clear();
+            document.getElementById('result').innerHTML = '<p style="color: green;">✅ localStorage limpo!</p>';
+        }
+        
+        async function loginAndTest() {
+            const resultDiv = document.getElementById('result');
+            
+            try {
+                // Fazer login
+                const loginResponse = await fetch('http://localhost:5001/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email: 'behringer@example.com',
+                        password: '123456'
+                    })
+                });
+                
+                if (!loginResponse.ok) {
+                    throw new Error(`Login failed: ${loginResponse.status}`);
+                }
+                
+                const loginData = await loginResponse.json();
+                console.log('🔍 Dados do login:', loginData);
+                
+                // Salvar tokens como o frontend faz
+                localStorage.setItem('token', loginData.accessToken);
+                localStorage.setItem('refreshToken', loginData.refreshToken);
+                localStorage.setItem('user', JSON.stringify(loginData.user));
+                
+                // Testar API de funções
+                const functionsResponse = await fetch('http://localhost:5001/api/functions', {
+                    headers: {
+                        'Authorization': `Bearer ${loginData.accessToken}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (!functionsResponse.ok) {
+                    throw new Error(`Functions API failed: ${functionsResponse.status}`);
+                }
+                
+                const functionsData = await functionsResponse.json();
+                console.log('🔍 Dados das funções:', functionsData);
+                
+                resultDiv.innerHTML = `
+                    <h3>✅ Login e teste bem-sucedidos!</h3>
+                    <p><strong>Total de funções:</strong> ${functionsData.count}</p>
+                    <h4>Funções com EPIs:</h4>
+                    <ul>
+                        ${functionsData.data.map(func => 
+                            `<li><strong>${func.name}</strong>: ${func.equipmentCount || 0} EPIs</li>`
+                        ).join('')}
+                    </ul>
+                `;
+                
+            } catch (error) {
+                console.error('❌ Erro:', error);
+                resultDiv.innerHTML = `<p style="color: red;">❌ Erro: ${error.message}</p>`;
+            }
+        }
+    </script>
+</body>
+</html>

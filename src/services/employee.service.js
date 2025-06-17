@@ -50,6 +50,16 @@ export const deleteEmployee = async (id) => {
   }
 };
 
+// Apply automatic EPI delivery for existing employees
+export const applyAutoEPIDelivery = async () => {
+  try {
+    const response = await api.post('/employees/apply-auto-epi-delivery');
+    return response.data;
+  } catch (error) {
+    throw error.response?.data?.message || error.message || 'Failed to apply automatic EPI delivery';
+  }
+};
+
 export const getEmployeeHistory = async (id) => {
   try {
     const response = await api.get(`/employees/${id}/history`);

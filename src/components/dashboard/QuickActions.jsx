@@ -153,27 +153,29 @@ const QuickActions = ({ unitId, onRefresh }) => {
 
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-lg flex items-center space-x-2">
-          <Zap className="h-5 w-5 text-yellow-600" />
+    <Card className="border-0 shadow-sm">
+      <CardHeader className="pb-3">
+        <CardTitle className="text-lg font-semibold flex items-center space-x-2">
+          <div className="p-1.5 rounded-lg bg-primary/10">
+            <Zap className="h-4 w-4 text-primary" />
+          </div>
           <span>Ações Rápidas</span>
         </CardTitle>
-        <CardDescription>
-          Acesso rápido às principais funcionalidades
+        <CardDescription className="text-muted-foreground">
+          Acesso rápido às funcionalidades
         </CardDescription>
       </CardHeader>
-      <CardContent>
-        {/* Ações Principais */}
-        <div className="space-y-3">
-          {quickActions.map((action) => {
+      <CardContent className="pt-0">
+        {/* Ações Principais - Compacto */}
+        <div className="space-y-2">
+          {quickActions.slice(0, 4).map((action) => {
             const Icon = action.icon;
-            
+
             return (
               <Button
                 key={action.id}
                 variant="outline"
-                className="w-full justify-start h-auto p-3"
+                className="w-full justify-start h-auto p-3 font-medium"
                 onClick={action.action}
                 disabled={action.loading}
               >
@@ -183,14 +185,14 @@ const QuickActions = ({ unitId, onRefresh }) => {
                   </div>
                   <div className="flex-1 text-left">
                     <div className="flex items-center space-x-2">
-                      <span className="font-medium text-sm">{action.title}</span>
+                      <span className="font-semibold text-sm text-foreground">{action.title}</span>
                       {action.badge && (
-                        <Badge variant="destructive" className="text-xs">
+                        <Badge variant="destructive" className="text-xs font-medium">
                           {action.badge}
                         </Badge>
                       )}
                     </div>
-                    <div className="text-xs text-muted-foreground">
+                    <div className="text-xs font-medium text-muted-foreground">
                       {action.description}
                     </div>
                   </div>
@@ -198,46 +200,6 @@ const QuickActions = ({ unitId, onRefresh }) => {
               </Button>
             );
           })}
-        </div>
-
-        {/* Informações Úteis */}
-        <div className="mt-4 pt-4 border-t border-border">
-          <h4 className="text-sm font-medium mb-2">Dicas Rápidas</h4>
-          <div className="space-y-2 text-xs text-muted-foreground">
-            <div className="flex items-start space-x-2">
-              <span className="text-blue-600">•</span>
-              <span>Use Ctrl+R para atualizar rapidamente os dados</span>
-            </div>
-            <div className="flex items-start space-x-2">
-              <span className="text-green-600">•</span>
-              <span>Relatórios são gerados com dados em tempo real</span>
-            </div>
-            <div className="flex items-start space-x-2">
-              <span className="text-orange-600">•</span>
-              <span>Alertas são atualizados automaticamente a cada 5 minutos</span>
-            </div>
-            <div className="flex items-start space-x-2">
-              <span className="text-purple-600">•</span>
-              <span>Clique nos gráficos para ver mais detalhes</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Status do Sistema */}
-        <div className="mt-4 pt-4 border-t border-border">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-muted-foreground">Status do Sistema</span>
-            <div className="flex items-center space-x-1">
-              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-              <span className="text-xs text-green-600">Online</span>
-            </div>
-          </div>
-          <div className="flex items-center justify-between mt-1">
-            <span className="text-xs text-muted-foreground">Última atualização</span>
-            <span className="text-xs text-muted-foreground">
-              {new Date().toLocaleTimeString('pt-BR')}
-            </span>
-          </div>
         </div>
       </CardContent>
     </Card>

@@ -197,18 +197,25 @@ const Equipment = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header - Mobile Optimized */}
-      <div className="space-y-4 lg:space-y-0">
+      {/* Header - Design Minimalista */}
+      <div className="space-y-6">
         {/* Title and Actions */}
-        <div className="flex flex-col space-y-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-1">
-            <div className="flex items-center space-x-2">
-              <HardHat className="h-5 w-5 text-muted-foreground" />
-              <h1 className="text-xl lg:text-2xl font-semibold tracking-tight">
-                {filteredEquipments.length} EPIs Cadastrados
-              </h1>
+        <div className="flex flex-col space-y-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-2">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <HardHat className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-foreground">
+                  Equipamentos
+                </h1>
+                <p className="text-sm font-medium text-muted-foreground">
+                  {filteredEquipments.length} {filteredEquipments.length === 1 ? 'EPI cadastrado' : 'EPIs cadastrados'}
+                </p>
+              </div>
             </div>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-muted-foreground ml-11">
               Gerencie os equipamentos de proteção individual da empresa
             </p>
           </div>
@@ -247,7 +254,7 @@ const Equipment = () => {
             {/* Add Button */}
             <Button
               onClick={handleOpenAddForm}
-              className="w-full lg:w-auto flex items-center justify-center space-x-2"
+              className="w-full lg:w-auto flex items-center justify-center space-x-2 font-medium"
             >
               <Plus className="h-4 w-4" />
               <span>Cadastrar EPI</span>
@@ -256,30 +263,30 @@ const Equipment = () => {
         </div>
 
         {/* Search Bar - Mobile Full Width */}
-        <div className="w-full">
+        <div className="w-full max-w-md">
           <SearchBar
             onSearch={handleSearch}
-            placeholder="Pesquise um EPI"
+            placeholder="Pesquisar EPI..."
           />
         </div>
       </div>
 
       {/* Desktop Table - Hidden on Mobile */}
-      <Card className="hidden lg:block">
+      <Card className="hidden lg:block border-0 shadow-sm">
         <CardContent className="p-0">
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead className="w-[50px]">
+              <TableRow className="border-b border-border/50">
+                <TableHead className="w-[50px] font-semibold text-foreground">
                   <Checkbox
                     checked={currentEquipments.length > 0 && currentEquipments.every(eq => selectedEquipments.includes(eq.id))}
                     onCheckedChange={toggleSelectAll}
                   />
                 </TableHead>
-                <TableHead>C.A.</TableHead>
-                <TableHead>Descrição do EPI</TableHead>
-                <TableHead>Tipo de Proteção</TableHead>
-                <TableHead className="w-[150px]">Ações</TableHead>
+                <TableHead className="font-semibold text-foreground">C.A.</TableHead>
+                <TableHead className="font-semibold text-foreground">Descrição do EPI</TableHead>
+                <TableHead className="font-semibold text-foreground">Tipo de Proteção</TableHead>
+                <TableHead className="w-[150px] font-semibold text-foreground">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -343,15 +350,19 @@ const Equipment = () => {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center py-8">
-                    <div className="flex flex-col items-center space-y-2">
-                      <Shield className="h-8 w-8 text-muted-foreground/50" />
-                      <span className="text-lg font-medium text-muted-foreground">
-                        Nenhum EPI cadastrado
-                      </span>
-                      <span className="text-sm text-muted-foreground">
-                        Clique em "Cadastrar EPI" para adicionar o primeiro EPI
-                      </span>
+                  <TableCell colSpan={5} className="text-center py-12">
+                    <div className="flex flex-col items-center space-y-3">
+                      <div className="p-4 rounded-full bg-primary/10 w-fit">
+                        <Shield className="h-12 w-12 text-primary/60" />
+                      </div>
+                      <div>
+                        <p className="text-lg font-semibold text-foreground">
+                          Nenhum EPI cadastrado
+                        </p>
+                        <p className="text-sm text-muted-foreground mt-1">
+                          Clique em "Cadastrar EPI" para adicionar o primeiro EPI
+                        </p>
+                      </div>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -439,15 +450,17 @@ const Equipment = () => {
         ) : (
           <Card className="border-0 shadow-sm">
             <CardContent className="p-8">
-              <div className="flex flex-col items-center space-y-3 text-center">
-                <Shield className="h-12 w-12 text-muted-foreground/50" />
-                <div className="space-y-1">
-                  <h3 className="font-medium">Nenhum EPI cadastrado</h3>
-                  <p className="text-sm text-muted-foreground">
+              <div className="flex flex-col items-center space-y-4 text-center">
+                <div className="p-4 rounded-full bg-primary/10 w-fit">
+                  <Shield className="h-12 w-12 text-primary/60" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-foreground">Nenhum EPI cadastrado</h3>
+                  <p className="text-sm text-muted-foreground mt-1">
                     Clique em "Cadastrar EPI" para adicionar o primeiro EPI
                   </p>
                 </div>
-                <Button onClick={handleOpenAddForm} className="mt-4">
+                <Button onClick={handleOpenAddForm} className="mt-4 font-medium">
                   <Plus className="h-4 w-4 mr-2" />
                   Cadastrar EPI
                 </Button>

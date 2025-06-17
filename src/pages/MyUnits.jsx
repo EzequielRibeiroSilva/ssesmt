@@ -156,69 +156,78 @@ const MyUnits = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="space-y-1">
-          <div className="flex items-center space-x-2">
-            <Building2 className="h-5 w-5 text-muted-foreground" />
-            <h1 className="text-2xl font-semibold tracking-tight">
-              {units.length} Unidades Cadastradas
-            </h1>
+      {/* Header - Design Minimalista */}
+      <div className="space-y-4">
+        <div className="flex flex-col space-y-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-2">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <Building2 className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-foreground">
+                  Minhas Unidades
+                </h1>
+                <p className="text-sm font-medium text-muted-foreground">
+                  {units.length} {units.length === 1 ? 'unidade cadastrada' : 'unidades cadastradas'}
+                </p>
+              </div>
+            </div>
+            <p className="text-sm text-muted-foreground ml-11">
+              Gerencie as unidades da sua empresa
+            </p>
           </div>
-          <p className="text-sm text-muted-foreground">
-            Gerencie as unidades da sua empresa
-          </p>
-        </div>
 
-        {limitInfo?.canCreateMore && (
-          <Button
-            className="flex items-center space-x-2"
-            onClick={() => setShowModal(true)}
-          >
-            <Plus className="h-4 w-4" />
-            <span>Nova Unidade</span>
-          </Button>
-        )}
+          {limitInfo?.canCreateMore && (
+            <Button
+              className="w-full lg:w-auto flex items-center justify-center space-x-2 font-medium"
+              onClick={() => setShowModal(true)}
+            >
+              <Plus className="h-4 w-4" />
+              <span>Nova Unidade</span>
+            </Button>
+          )}
+        </div>
       </div>
 
-      {/* Card de informações do plano */}
+      {/* Card de informações do plano - Design Minimalista */}
       {limitInfo && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Informações do Plano</CardTitle>
-            <CardDescription>
+        <Card className="border-0 shadow-sm">
+          <CardHeader className="pb-4">
+            <CardTitle className="text-xl font-semibold">Informações do Plano</CardTitle>
+            <CardDescription className="text-muted-foreground">
               Resumo do uso atual da sua conta
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pt-0">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="text-center">
-                <div className="text-3xl font-bold text-primary">
+              <div className="text-center p-4 rounded-xl bg-primary/5">
+                <div className="text-3xl font-bold tracking-tight text-primary">
                   {limitInfo.currentUnits}/{limitInfo.maxUnits}
                 </div>
-                <div className="text-sm text-muted-foreground">Unidades utilizadas</div>
+                <div className="text-sm font-medium text-muted-foreground mt-1">Unidades utilizadas</div>
               </div>
 
-              <div className="text-center">
-                <div className="text-3xl font-bold text-green-600">
+              <div className="text-center p-4 rounded-xl bg-primary/5">
+                <div className="text-3xl font-bold tracking-tight text-foreground">
                   {limitInfo.totalEmployees}
                 </div>
-                <div className="text-sm text-muted-foreground">Total de colaboradores</div>
+                <div className="text-sm font-medium text-muted-foreground mt-1">Total de colaboradores</div>
               </div>
 
-              <div className="text-center">
-                <div className={`text-3xl font-bold ${
-                  limitInfo.accountType === 'multi' ? 'text-purple-600' : 'text-muted-foreground'
+              <div className="text-center p-4 rounded-xl bg-primary/5">
+                <div className={`text-3xl font-bold tracking-tight ${
+                  limitInfo.accountType === 'multi' ? 'text-primary' : 'text-muted-foreground'
                 }`}>
                   {limitInfo.accountType === 'multi' ? 'Multi' : 'Simples'}
                 </div>
-                <div className="text-sm text-muted-foreground">Tipo de plano</div>
+                <div className="text-sm font-medium text-muted-foreground mt-1">Tipo de plano</div>
               </div>
             </div>
 
             {!limitInfo.canCreateMore && (
-              <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
-                <p className="text-yellow-800 text-sm text-center">
+              <div className="mt-6 p-4 bg-muted/30 border border-muted rounded-xl">
+                <p className="text-sm font-medium text-muted-foreground text-center">
                   Você atingiu o limite de {limitInfo.maxUnits} unidades do seu plano.
                   Entre em contato para fazer upgrade.
                 </p>
@@ -228,37 +237,41 @@ const MyUnits = () => {
         </Card>
       )}
 
-      {/* Lista de unidades */}
-      <Card>
+      {/* Lista de unidades - Design Minimalista */}
+      <Card className="border-0 shadow-sm">
         <CardContent className="p-6">
           {units.length === 0 ? (
             <div className="text-center py-12">
-              <Building2 className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
-              <h3 className="text-lg font-medium text-foreground mb-2">
+              <div className="p-4 rounded-full bg-primary/10 w-fit mx-auto mb-4">
+                <Building2 className="h-12 w-12 text-primary/60" />
+              </div>
+              <h3 className="text-lg font-semibold text-foreground mb-2">
                 Nenhuma unidade cadastrada
               </h3>
-              <p className="text-muted-foreground mb-4">
+              <p className="text-sm text-muted-foreground mb-6">
                 Comece criando sua primeira unidade para organizar seus colaboradores.
               </p>
               {limitInfo?.canCreateMore && (
-                <Button onClick={() => setShowModal(true)}>
+                <Button onClick={() => setShowModal(true)} className="font-medium">
                   <Plus className="h-4 w-4 mr-2" />
                   Criar Primeira Unidade
                 </Button>
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {units.map((unit) => (
-                <Card key={unit.id} className="hover:shadow-md transition-shadow">
-                  <CardHeader className="pb-3">
+                <Card key={unit.id} className="border-0 shadow-sm hover:shadow-md transition-all duration-200">
+                  <CardHeader className="pb-4">
                     <div className="flex items-start justify-between">
-                      <div className="flex items-center space-x-2">
-                        <Building2 className="h-5 w-5 text-muted-foreground" />
+                      <div className="flex items-center space-x-3">
+                        <div className="p-2 rounded-lg bg-primary/10">
+                          <Building2 className="h-5 w-5 text-primary" />
+                        </div>
                         <div>
-                          <CardTitle className="text-base">{unit.name}</CardTitle>
+                          <CardTitle className="text-lg font-semibold text-foreground">{unit.name}</CardTitle>
                           {unit.isMainUnit && (
-                            <Badge variant="secondary" className="mt-1">
+                            <Badge variant="secondary" className="mt-1 font-medium">
                               Matriz
                             </Badge>
                           )}
@@ -267,15 +280,15 @@ const MyUnits = () => {
                     </div>
                   </CardHeader>
 
-                  <CardContent className="space-y-3">
-                    <div className="space-y-2 text-sm">
-                      <div className="flex items-center space-x-2">
-                        <span className="font-medium">CNPJ:</span>
-                        <span className="text-muted-foreground">{unit.cnpj}</span>
+                  <CardContent className="space-y-4 pt-0">
+                    <div className="space-y-3 text-sm">
+                      <div className="flex items-center justify-between">
+                        <span className="font-medium text-muted-foreground">CNPJ:</span>
+                        <span className="font-mono text-foreground">{unit.cnpj}</span>
                       </div>
                       {unit.address && (
                         <div className="flex items-start space-x-2">
-                          <MapPin className="h-4 w-4 text-muted-foreground mt-0.5" />
+                          <MapPin className="h-4 w-4 text-muted-foreground mt-0.5 flex-shrink-0" />
                           <span className="text-muted-foreground text-xs">{unit.address}</span>
                         </div>
                       )}
@@ -291,19 +304,21 @@ const MyUnits = () => {
                           <span className="text-muted-foreground text-xs">{unit.email}</span>
                         </div>
                       )}
-                      <div className="flex items-center space-x-2">
-                        <Users className="h-4 w-4 text-muted-foreground" />
-                        <span className="text-muted-foreground text-xs">
-                          {unit.employees?.length || 0} colaboradores
-                        </span>
+                      <div className="flex items-center justify-between pt-2 border-t border-border/50">
+                        <div className="flex items-center space-x-2">
+                          <Users className="h-4 w-4 text-primary" />
+                          <span className="text-sm font-medium text-foreground">
+                            {unit.employees?.length || 0} colaboradores
+                          </span>
+                        </div>
                       </div>
                     </div>
 
-                    <div className="flex space-x-2 pt-2">
+                    <div className="flex space-x-3 pt-2">
                       <Button
                         variant="outline"
                         size="sm"
-                        className="flex-1"
+                        className="flex-1 font-medium"
                         onClick={() => handleEdit(unit)}
                       >
                         <Edit className="h-4 w-4 mr-1" />
@@ -313,7 +328,7 @@ const MyUnits = () => {
                       {!unit.isMainUnit && (
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
-                            <Button variant="destructive" size="sm" className="flex-1">
+                            <Button variant="destructive" size="sm" className="flex-1 font-medium">
                               <Trash2 className="h-4 w-4 mr-1" />
                               Excluir
                             </Button>

@@ -278,40 +278,55 @@ const AnalyticsSectors = () => {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-7xl">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Análise por Setor</h1>
-          <p className="text-muted-foreground mt-1">
-            Análise detalhada de conformidade e performance por setor
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <select
-            value={selectedPeriod}
-            onChange={(e) => setSelectedPeriod(parseInt(e.target.value))}
-            className="px-3 py-2 border border-input bg-background rounded-md text-sm"
-          >
-            <option value={7}>Últimos 7 dias</option>
-            <option value={30}>Últimos 30 dias</option>
-            <option value={90}>Últimos 90 dias</option>
-            <option value={365}>Último ano</option>
-          </select>
+    <div className="space-y-8">
+      {/* Header - Design Minimalista */}
+      <div className="space-y-6">
+        <div className="flex flex-col space-y-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-2">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <Building2 className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-foreground">
+                  Análise por Setor
+                </h1>
+                <p className="text-sm font-medium text-muted-foreground">
+                  {stats.totalSectors} {stats.totalSectors === 1 ? 'setor analisado' : 'setores analisados'}
+                </p>
+              </div>
+            </div>
+            <p className="text-sm text-muted-foreground ml-11">
+              Análise detalhada de conformidade e performance por setor
+            </p>
+          </div>
 
-          <Button
-            variant="outline"
-            className="flex items-center gap-2"
-            onClick={handleExportReport}
-            disabled={exporting}
-          >
-            {exporting ? (
-              <RefreshCw className="h-4 w-4 animate-spin" />
-            ) : (
-              <Download className="h-4 w-4" />
-            )}
-            Exportar Relatório
-          </Button>
+          <div className="flex flex-col space-y-3 lg:flex-row lg:space-y-0 lg:space-x-3">
+            <select
+              value={selectedPeriod}
+              onChange={(e) => setSelectedPeriod(parseInt(e.target.value))}
+              className="px-3 py-2 border border-input bg-background rounded-md text-sm font-medium"
+            >
+              <option value={7}>Últimos 7 dias</option>
+              <option value={30}>Últimos 30 dias</option>
+              <option value={90}>Últimos 90 dias</option>
+              <option value={365}>Último ano</option>
+            </select>
+
+            <Button
+              variant="outline"
+              className="flex items-center gap-2 font-medium"
+              onClick={handleExportReport}
+              disabled={exporting}
+            >
+              {exporting ? (
+                <RefreshCw className="h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="h-4 w-4" />
+              )}
+              Exportar Relatório
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -323,59 +338,67 @@ const AnalyticsSectors = () => {
         </Alert>
       )}
 
-      {/* Cards de Estatísticas */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-        <Card>
+      {/* Cards de Estatísticas - Design Minimalista */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <Card className="border-0 shadow-sm">
           <CardContent className="p-6">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <div className="p-3 rounded-xl bg-primary/10">
+                <Building2 className="h-6 w-6 text-primary" />
+              </div>
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Total de Setores</p>
-                <p className="text-2xl font-bold">{stats.totalSectors}</p>
+                <p className="text-3xl font-bold tracking-tight text-foreground">{stats.totalSectors}</p>
               </div>
-              <Building2 className="h-8 w-8 text-muted-foreground" />
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-0 shadow-sm">
           <CardContent className="p-6">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <div className="p-3 rounded-xl bg-primary/10">
+                <Users className="h-6 w-6 text-primary" />
+              </div>
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Total de Funcionários</p>
-                <p className="text-2xl font-bold">{stats.totalEmployees}</p>
+                <p className="text-3xl font-bold tracking-tight text-foreground">{stats.totalEmployees}</p>
               </div>
-              <Users className="h-8 w-8 text-muted-foreground" />
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-0 shadow-sm">
           <CardContent className="p-6">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <div className="p-3 rounded-xl bg-primary/10">
+                <Shield className="h-6 w-6 text-primary" />
+              </div>
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Conformidade Média</p>
-                <p className="text-2xl font-bold">{stats.avgCompliance}%</p>
+                <p className="text-3xl font-bold tracking-tight text-foreground">{stats.avgCompliance}%</p>
               </div>
-              <Shield className="h-8 w-8 text-muted-foreground" />
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-0 shadow-sm">
           <CardContent className="p-6">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <div className="p-3 rounded-xl bg-destructive/10">
+                <AlertTriangle className="h-6 w-6 text-destructive" />
+              </div>
               <div>
                 <p className="text-sm font-medium text-muted-foreground">Setores Críticos</p>
-                <p className="text-2xl font-bold text-red-600">{stats.criticalSectors}</p>
+                <p className="text-3xl font-bold tracking-tight text-destructive">{stats.criticalSectors}</p>
               </div>
-              <AlertTriangle className="h-8 w-8 text-red-500" />
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Filtros e Busca */}
-      <Card className="mb-6">
+      {/* Filtros e Busca - Design Minimalista */}
+      <Card className="border-0 shadow-sm">
         <CardContent className="p-6">
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="flex-1">
@@ -383,11 +406,12 @@ const AnalyticsSectors = () => {
                 placeholder="Buscar setor..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
+                className="font-medium"
               />
             </div>
-            
+
             <Select value={filterBy} onValueChange={setFilterBy}>
-              <SelectTrigger className="w-full sm:w-48">
+              <SelectTrigger className="w-full sm:w-48 font-medium">
                 <SelectValue placeholder="Filtrar por" />
               </SelectTrigger>
               <SelectContent>
@@ -399,7 +423,7 @@ const AnalyticsSectors = () => {
             </Select>
 
             <Select value={sortBy} onValueChange={setSortBy}>
-              <SelectTrigger className="w-full sm:w-48">
+              <SelectTrigger className="w-full sm:w-48 font-medium">
                 <SelectValue placeholder="Ordenar por" />
               </SelectTrigger>
               <SelectContent>
@@ -413,54 +437,55 @@ const AnalyticsSectors = () => {
         </CardContent>
       </Card>
 
-      {/* Lista de Setores */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Setores ({filteredAndSortedSectors.length})</CardTitle>
-          <CardDescription>
+      {/* Lista de Setores - Design Minimalista */}
+      <Card className="border-0 shadow-sm">
+        <CardHeader className="pb-4">
+          <CardTitle className="text-lg font-semibold">Setores ({filteredAndSortedSectors.length})</CardTitle>
+          <CardDescription className="text-muted-foreground">
             Página {currentPage} de {totalPages} • {filteredAndSortedSectors.length} setores encontrados
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-0">
           <div className="space-y-4">
             {paginatedSectors.map((sector) => (
-              <div key={sector.name} className="border rounded-lg p-4 hover:bg-muted/50 transition-colors">
+              <div key={sector.name} className="border border-border/50 rounded-xl p-6 hover:shadow-sm transition-all duration-200">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                   <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-2">
-                      <h3 className="font-semibold text-lg">{sector.name}</h3>
-                      <Badge 
-                        className={cn("flex items-center gap-1", getComplianceColor(sector.complianceRate))}
+                    <div className="flex items-center gap-3 mb-3">
+                      <h3 className="font-semibold text-lg text-foreground">{sector.name}</h3>
+                      <Badge
+                        className={cn("flex items-center gap-1 font-medium", getComplianceColor(sector.complianceRate))}
                       >
                         {getComplianceIcon(sector.complianceRate)}
                         {sector.complianceRate}%
                       </Badge>
                     </div>
-                    
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm bg-muted/20 p-3 rounded-lg">
                       <div>
-                        <span className="text-muted-foreground">Funcionários:</span>
-                        <span className="ml-1 font-medium">{sector.totalEmployees}</span>
+                        <span className="text-muted-foreground font-medium">Funcionários:</span>
+                        <span className="ml-1 font-semibold text-foreground">{sector.totalEmployees}</span>
                       </div>
                       <div>
-                        <span className="text-muted-foreground">EPIs:</span>
-                        <span className="ml-1 font-medium">{sector.totalEpis}</span>
+                        <span className="text-muted-foreground font-medium">EPIs:</span>
+                        <span className="ml-1 font-semibold text-foreground">{sector.totalEpis}</span>
                       </div>
                       <div>
-                        <span className="text-muted-foreground">Conformes:</span>
-                        <span className="ml-1 font-medium text-green-600">{sector.compliantEmployees}</span>
+                        <span className="text-muted-foreground font-medium">Conformes:</span>
+                        <span className="ml-1 font-semibold text-primary">{sector.compliantEmployees}</span>
                       </div>
                       <div>
-                        <span className="text-muted-foreground">Alertas:</span>
-                        <span className="ml-1 font-medium text-red-600">{sector.criticalAlerts}</span>
+                        <span className="text-muted-foreground font-medium">Alertas:</span>
+                        <span className="ml-1 font-semibold text-destructive">{sector.criticalAlerts}</span>
                       </div>
                     </div>
                   </div>
-                  
+
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => handleViewDetails(sector)}
+                    className="font-medium"
                   >
                     Ver Detalhes
                   </Button>

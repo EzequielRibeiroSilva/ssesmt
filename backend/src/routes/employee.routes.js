@@ -70,4 +70,13 @@ router.get(
   employeeController.getEmployeeHistory
 );
 
+// Apply automatic EPI delivery for existing employees (Admin/Master only)
+router.post(
+  '/apply-auto-epi-delivery',
+  authenticate,
+  criticalLimiter,
+  restrictAuxiliarEditing,
+  employeeController.applyAutoEPIDelivery
+);
+
 module.exports = router;
