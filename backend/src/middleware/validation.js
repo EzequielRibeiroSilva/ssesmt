@@ -315,6 +315,7 @@ const epiDeliveryValidation = {
       .withMessage('Quantidade deve ser um número entre 1 e 100'),
 
     body('deliveryDate')
+      .optional({ nullable: true, checkFalsy: true })
       .isISO8601()
       .withMessage('Data de entrega deve ser uma data válida'),
 

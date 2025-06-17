@@ -9,7 +9,8 @@ module.exports = (sequelize) => {
     },
     deliveryDate: {
       type: DataTypes.DATE,
-      allowNull: false
+      allowNull: true,
+      comment: 'Data de entrega - pode ser null para devoluções onde será preenchida automaticamente'
     },
     quantity: {
       type: DataTypes.INTEGER,

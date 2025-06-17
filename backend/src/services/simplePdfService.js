@@ -246,14 +246,14 @@ class SimplePDFService {
 
     // Definir larguras das colunas proporcionais à largura total
     const colWidths = {
-      description: Math.floor(totalColWidth * 0.22),  // 22% - Descrição do EPI
-      ca: Math.floor(totalColWidth * 0.08),          // 8% - C.A.
-      protection: Math.floor(totalColWidth * 0.18),   // 18% - Tipo de Proteção
+      description: Math.floor(totalColWidth * 0.20),  // 20% - Descrição do EPI
+      ca: Math.floor(totalColWidth * 0.07),          // 7% - C.A.
+      protection: Math.floor(totalColWidth * 0.16),   // 16% - Tipo de Proteção
       qty: Math.floor(totalColWidth * 0.06),         // 6% - Qtd
-      delivery: Math.floor(totalColWidth * 0.11),    // 11% - Data Entrega
-      return: Math.floor(totalColWidth * 0.11),      // 11% - Data Devolução
-      validity: Math.floor(totalColWidth * 0.11),    // 11% - Validade
-      confirmation: Math.floor(totalColWidth * 0.13) // 13% - Confirmação de Recebimento
+      delivery: Math.floor(totalColWidth * 0.10),    // 10% - Data Entrega
+      return: Math.floor(totalColWidth * 0.10),      // 10% - Data Devolução
+      validity: Math.floor(totalColWidth * 0.10),    // 10% - Validade
+      confirmation: Math.floor(totalColWidth * 0.21) // 21% - Confirmação de Recebimento (aumentado)
     };
 
     // Ajustar a última coluna para usar exatamente toda a largura
@@ -404,11 +404,22 @@ class SimplePDFService {
         }
       }
 
-      doc.text(confirmationText, dataX + 2, dataY, {
+      // Usar fonte menor para códigos de confirmação longos
+      const isConfirmationCode = confirmationText.startsWith('CONF-');
+      if (isConfirmationCode) {
+        doc.fontSize(5); // Fonte menor para códigos
+      }
+
+      doc.text(confirmationText, dataX + 2, dataY + 1, {
         width: colWidths.confirmation - 4,
         align: 'center',
-        height: rowHeight - 4
+        height: rowHeight - 2
       });
+
+      // Resetar fonte para próxima linha
+      if (isConfirmationCode) {
+        doc.fontSize(6);
+      }
 
       currentY += rowHeight;
     });

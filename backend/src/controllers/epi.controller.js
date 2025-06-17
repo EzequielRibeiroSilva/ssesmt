@@ -257,6 +257,7 @@ exports.registerDelivery = async (req, res, next) => {
       deliveryDate,
       quantity,
       nextReplacement,
+      returnDate,
       signature,
       deliveryType,
       status
@@ -315,14 +316,14 @@ exports.registerDelivery = async (req, res, next) => {
       });
     }
 
-    // Create delivery record
+    // LÓGICA CORRETA: SEMPRE criar novo registro (entrega OU devolução)
     const newDelivery = await EquipmentDelivery.create({
       EmployeeId: employeeId,
       EquipmentId: equipment.id,
-      deliveryDate: new Date(deliveryDate),
+      deliveryDate: deliveryType === 'entrega' ? (deliveryDate ? new Date(deliveryDate) : new Date()) : null,
       quantity,
       nextReplacement: nextReplacement ? new Date(nextReplacement) : null,
-      returnDate: deliveryType === 'devolucao' ? new Date(deliveryDate) : null,
+      returnDate: deliveryType === 'devolucao' ? (returnDate ? new Date(returnDate) : new Date()) : null,
       signature,
       deliveryType,
       registeredBy: req.user.id,
@@ -391,7 +392,7 @@ exports.getEmployeeDeliveries = async (req, res, next) => {
       });
     }
 
-    // Get all deliveries for this employee
+    // Get all deliveries for this employee - HISTÓRICO COMPLETO (entregas E devoluções)
     const deliveries = await EquipmentDelivery.findAll({
       where: { EmployeeId: employeeId },
       include: [{ model: Equipment }],
@@ -525,7 +526,7 @@ exports.downloadEmployeeEPIForm = async (req, res, next) => {
       });
     }
 
-    // Get all deliveries for this employee
+    // Get all deliveries for this employee - HISTÓRICO COMPLETO (entregas E devoluções)
     const deliveries = await EquipmentDelivery.findAll({
       where: { EmployeeId: employeeId },
       include: [{ model: Equipment }],
@@ -649,7 +650,7 @@ exports.generateEmployeeEPIFormPDF = async (req, res, next) => {
       });
     }
 
-    // Get employee deliveries
+    // Get employee deliveries - HISTÓRICO COMPLETO (entregas E devoluções)
     const deliveries = await EquipmentDelivery.findAll({
       where: { EmployeeId: employeeId },
       include: [{ model: Equipment }],
@@ -693,7 +694,7 @@ exports.generateEmployeeEPIFormPDF = async (req, res, next) => {
         returnDate: delivery.returnDate,
         expirationDate: delivery.expirationDate,
         nextReplacement: delivery.nextReplacement,
-        employeeConfirmation: delivery.employeeConfirmation,
+        signature: delivery.signature, // Campo correto para código de confirmação
         deliveryType: delivery.deliveryType,
         status: delivery.status
       }))
@@ -819,7 +820,7 @@ exports.generateEmployeeEPIFormPDFSimple = async (req, res, next) => {
       attributes: ['id', 'name', 'cnpj', 'address', 'phone', 'email', 'isMainUnit']
     });
 
-    // Get employee deliveries
+    // Get employee deliveries - HISTÓRICO COMPLETO (entregas E devoluções)
     const deliveries = await EquipmentDelivery.findAll({
       where: { EmployeeId: employeeId },
       include: [{ model: Equipment }],
@@ -863,7 +864,7 @@ exports.generateEmployeeEPIFormPDFSimple = async (req, res, next) => {
         returnDate: delivery.returnDate,
         expirationDate: delivery.expirationDate,
         nextReplacement: delivery.nextReplacement,
-        employeeConfirmation: delivery.employeeConfirmation,
+        signature: delivery.signature, // Campo correto para código de confirmação
         deliveryType: delivery.deliveryType,
         status: delivery.status
       }))

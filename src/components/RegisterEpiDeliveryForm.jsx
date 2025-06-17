@@ -249,7 +249,11 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
         console.log("📅 Data original:", formData.data);
         console.log("📅 Próxima reposição original:", formData.proximaReposicao);
 
-        const deliveryDate = formData.data ? new Date(formData.data + 'T12:00:00.000Z').toISOString() : null;
+        // Para entregas: deliveryDate = data do formulário, returnDate = null
+        // Para devoluções: deliveryDate = null, returnDate = data do formulário
+        const deliveryDate = formData.tipoMovimentacao === "entrega" && formData.data
+            ? new Date(formData.data + 'T12:00:00.000Z').toISOString()
+            : null;
         const nextReplacement = formData.proximaReposicao && formData.proximaReposicao.trim() !== ""
             ? new Date(formData.proximaReposicao + 'T12:00:00.000Z').toISOString()
             : null;

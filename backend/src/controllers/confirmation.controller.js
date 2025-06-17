@@ -43,11 +43,12 @@ exports.processConfirmation = async (req, res, next) => {
   console.log('🚀 CONTROLLER EXECUTADO - processConfirmation');
   try {
     const { token } = req.params;
-    const { cpf: matricula } = req.body; // Renomeando para clareza
+    const { cpf: matricula, geolocation } = req.body; // Renomeando para clareza
 
     console.log('🔍 DEBUG - Dados recebidos:', {
       token,
       matricula,
+      hasGeolocation: !!geolocation,
       body: req.body,
       params: req.params
     });
@@ -74,6 +75,7 @@ exports.processConfirmation = async (req, res, next) => {
     const metadata = {
       ipAddress: req.ip || req.connection.remoteAddress,
       userAgent: req.get('User-Agent'),
+      geolocation: geolocation || null,
       timestamp: new Date(),
       method: 'web'
     };
@@ -405,6 +407,69 @@ exports.cleanupExpired = async (req, res, next) => {
     });
   } catch (error) {
     console.error('❌ Erro ao limpar confirmações expiradas:', error);
+    next(error);
+  }
+};
+
+/**
+ * Buscar confirmação por código de verificação
+ */
+exports.searchByCode = async (req, res, next) => {
+  try {
+    const { code } = req.params;
+    const user = req.user;
+
+    console.log(`🔍 Buscando confirmação pelo código: ${code}`);
+
+    // Validar formato do código
+    if (!code || !code.startsWith('CONF-')) {
+      return res.status(400).json({
+        success: false,
+        message: 'Código de confirmação inválido'
+      });
+    }
+
+    // Buscar empresa do usuário
+    const { Company } = require('../models');
+    const company = await Company.findOne({
+      where: { UserId: user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Empresa não encontrada para este usuário'
+      });
+    }
+
+    const result = await confirmationService.searchByVerificationCode(code, company.id);
+
+    if (!result.success) {
+      return res.status(404).json({
+        success: false,
+        message: result.message
+      });
+    }
+
+    // Log de auditoria
+    await AuditService.log({
+      user: req.user,
+      action: 'SEARCH_CONFIRMATION',
+      resourceType: 'CONFIRMATION',
+      resourceId: result.data.id,
+      description: `Busca por confirmação com código ${code}`,
+      newValues: { searchCode: code },
+      req,
+      success: true
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: result.data
+    });
+
+  } catch (error) {
+    console.error('❌ Erro ao buscar confirmação por código:', error);
     next(error);
   }
 };

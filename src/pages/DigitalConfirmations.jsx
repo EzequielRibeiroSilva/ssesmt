@@ -5,19 +5,20 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import { 
-  Mail, 
-  Clock, 
-  CheckCircle, 
-  AlertTriangle, 
-  RefreshCw, 
+import {
+  Mail,
+  Clock,
+  CheckCircle,
+  AlertTriangle,
+  RefreshCw,
   Search,
   Filter,
   BarChart3,
   Shield,
   User,
   Calendar,
-  ExternalLink
+  ExternalLink,
+  Eye
 } from "lucide-react";
 import { useToast } from '@/hooks/use-toast';
 import { useUnit } from '@/context/UnitContext';
@@ -31,6 +32,9 @@ const DigitalConfirmations = () => {
   const [typeFilter, setTypeFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('pending');
   const [resendingId, setResendingId] = useState(null);
+  const [searchCode, setSearchCode] = useState('');
+  const [searchResult, setSearchResult] = useState(null);
+  const [searchingCode, setSearchingCode] = useState(false);
 
   const { toast } = useToast();
   const { selectedUnit } = useUnit();
@@ -79,9 +83,9 @@ const DigitalConfirmations = () => {
   const handleResend = async (confirmationId) => {
     try {
       setResendingId(confirmationId);
-      
+
       const response = await api.post(`/confirmations/${confirmationId}/resend`);
-      
+
       if (response.data.success) {
         toast({
           title: "Email reenviado!",
@@ -98,6 +102,66 @@ const DigitalConfirmations = () => {
     } finally {
       setResendingId(null);
     }
+  };
+
+  // Buscar confirmação por código
+  const handleSearchByCode = async () => {
+    if (!searchCode.trim()) {
+      toast({
+        title: "Código obrigatório",
+        description: "Digite um código de confirmação para buscar",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!searchCode.startsWith('CONF-')) {
+      toast({
+        title: "Código inválido",
+        description: "O código deve começar com 'CONF-'",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      setSearchingCode(true);
+      setSearchResult(null);
+
+      const response = await api.get(`/confirmations/search/${searchCode}`);
+
+      if (response.data.success) {
+        setSearchResult(response.data.data);
+        toast({
+          title: "Confirmação encontrada!",
+          description: "Detalhes da confirmação carregados com sucesso",
+        });
+      }
+    } catch (error) {
+      console.error('Erro ao buscar confirmação:', error);
+      if (error.response?.status === 404) {
+        toast({
+          title: "Confirmação não encontrada",
+          description: "Nenhuma confirmação foi encontrada com este código",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Erro",
+          description: "Erro ao buscar confirmação por código",
+          variant: "destructive",
+        });
+      }
+      setSearchResult(null);
+    } finally {
+      setSearchingCode(false);
+    }
+  };
+
+  // Limpar busca por código
+  const clearCodeSearch = () => {
+    setSearchCode('');
+    setSearchResult(null);
   };
 
   // Filtrar confirmações
@@ -263,6 +327,172 @@ const DigitalConfirmations = () => {
         )}
       </div>
 
+      {/* Busca por Código - Design Minimalista */}
+      <Card className="border-0 shadow-sm">
+        <CardHeader className="pb-4">
+          <CardTitle className="text-lg font-semibold flex items-center gap-2">
+            <Search className="h-5 w-5" />
+            Buscar por Código de Confirmação
+          </CardTitle>
+          <CardDescription className="text-muted-foreground">
+            Digite o código de confirmação (ex: CONF-EPI-20250617151309-10F8) para consultar detalhes específicos
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="pt-0">
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="flex-1 max-w-md">
+              <Input
+                placeholder="CONF-EPI-20250617151309-10F8"
+                value={searchCode}
+                onChange={(e) => setSearchCode(e.target.value.toUpperCase())}
+                onKeyPress={(e) => e.key === 'Enter' && handleSearchByCode()}
+              />
+            </div>
+            <Button
+              onClick={handleSearchByCode}
+              disabled={searchingCode || !searchCode.trim()}
+              className="font-medium"
+            >
+              {searchingCode ? (
+                <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Search className="mr-2 h-4 w-4" />
+              )}
+              Buscar
+            </Button>
+            {searchResult && (
+              <Button
+                onClick={clearCodeSearch}
+                variant="outline"
+                className="font-medium"
+              >
+                Limpar
+              </Button>
+            )}
+          </div>
+
+          {/* Resultado da busca por código */}
+          {searchResult && (
+            <div className="mt-6 p-4 border border-primary/20 rounded-lg bg-primary/5">
+              <div className="flex items-start justify-between mb-4">
+                <div className="space-y-2">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-lg bg-primary/10">
+                      <User className="h-4 w-4 text-primary" />
+                    </div>
+                    <span className="font-semibold text-foreground">{searchResult.employee?.name}</span>
+                    <Badge variant="outline" className="font-medium">
+                      {getTypeText(searchResult.type)}
+                    </Badge>
+                    <Badge variant={getStatusBadgeVariant(searchResult.status)} className="font-medium">
+                      {getStatusText(searchResult.status)}
+                    </Badge>
+                  </div>
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground ml-10">
+                    <Mail className="h-3 w-3" />
+                    <span>{searchResult.email || searchResult.employee?.email}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm bg-background/50 p-3 rounded-lg">
+                {searchResult.createdAt && (
+                  <div className="flex items-center gap-2">
+                    <Calendar className="h-3 w-3 text-muted-foreground" />
+                    <span className="font-medium text-foreground">Criado: {formatDate(searchResult.createdAt)}</span>
+                  </div>
+                )}
+                {searchResult.confirmedAt && (
+                  <div className="flex items-center gap-2">
+                    <CheckCircle className="h-3 w-3 text-primary" />
+                    <span className="font-medium text-primary">Confirmado: {formatDate(searchResult.confirmedAt)}</span>
+                  </div>
+                )}
+                {searchResult.verificationCode && (
+                  <div className="flex items-center gap-2">
+                    <Shield className="h-3 w-3 text-muted-foreground" />
+                    <span className="font-medium text-foreground">Código: {searchResult.verificationCode}</span>
+                  </div>
+                )}
+              </div>
+
+              {searchResult.equipment && (
+                <div className="mt-3 text-sm bg-background/50 p-3 rounded-lg">
+                  <span className="font-medium text-muted-foreground">EPI: </span>
+                  <span className="text-foreground">{searchResult.equipment.description}</span>
+                  {searchResult.equipment.ca && (
+                    <>
+                      <span className="text-muted-foreground"> | C.A.: </span>
+                      <span className="text-foreground">{searchResult.equipment.ca}</span>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {/* Dados de auditoria e rastreabilidade */}
+              {searchResult.source === 'digital_confirmation' && searchResult.metadata?.confirmationData && (
+                <div className="mt-3 space-y-3">
+                  <h4 className="text-sm font-semibold text-foreground">Dados de Auditoria</h4>
+
+                  {/* Informações do dispositivo */}
+                  {searchResult.metadata.confirmationData.deviceInfo && (
+                    <div className="text-sm bg-background/50 p-3 rounded-lg">
+                      <span className="font-medium text-muted-foreground">Dispositivo: </span>
+                      <span className="text-foreground">
+                        {searchResult.metadata.confirmationData.deviceInfo.browser} {searchResult.metadata.confirmationData.deviceInfo.browserVersion}
+                        {' em '}
+                        {searchResult.metadata.confirmationData.deviceInfo.os} {searchResult.metadata.confirmationData.deviceInfo.osVersion}
+                        {' ('}{searchResult.metadata.confirmationData.deviceInfo.device}{')'}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* IP Address */}
+                  {searchResult.metadata.confirmationData.ipAddress && (
+                    <div className="text-sm bg-background/50 p-3 rounded-lg">
+                      <span className="font-medium text-muted-foreground">IP: </span>
+                      <span className="text-foreground font-mono">{searchResult.metadata.confirmationData.ipAddress}</span>
+                    </div>
+                  )}
+
+                  {/* Geolocalização */}
+                  {searchResult.metadata.confirmationData.geolocation && (
+                    <div className="text-sm bg-background/50 p-3 rounded-lg">
+                      <span className="font-medium text-muted-foreground">Localização: </span>
+                      <span className="text-foreground">
+                        Lat: {searchResult.metadata.confirmationData.geolocation.latitude?.toFixed(6)},
+                        Lng: {searchResult.metadata.confirmationData.geolocation.longitude?.toFixed(6)}
+                        {searchResult.metadata.confirmationData.geolocation.accuracy && (
+                          <span className="text-muted-foreground"> (±{searchResult.metadata.confirmationData.geolocation.accuracy}m)</span>
+                        )}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Timestamp detalhado */}
+                  {searchResult.metadata.confirmationData.timestamp && (
+                    <div className="text-sm bg-background/50 p-3 rounded-lg">
+                      <span className="font-medium text-muted-foreground">Timestamp: </span>
+                      <span className="text-foreground font-mono">
+                        {new Date(searchResult.metadata.confirmationData.timestamp).toLocaleString('pt-BR', {
+                          year: 'numeric',
+                          month: '2-digit',
+                          day: '2-digit',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          second: '2-digit',
+                          timeZoneName: 'short'
+                        })}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
       {/* Filtros - Design Minimalista */}
       <Card className="border-0 shadow-sm">
         <CardHeader className="pb-4">
@@ -398,13 +628,78 @@ const DigitalConfirmations = () => {
                   </div>
 
                   {confirmation.metadata && (
-                    <div className="text-sm bg-primary/5 p-3 rounded-lg">
-                      <span className="font-medium text-muted-foreground">Detalhes: </span>
-                      <span className="text-foreground">{
-                        confirmation.type === 'EPI'
-                          ? confirmation.metadata.equipmentDescription
-                          : confirmation.metadata.trainingName
-                      }</span>
+                    <div className="space-y-3">
+                      <div className="text-sm bg-primary/5 p-3 rounded-lg">
+                        <span className="font-medium text-muted-foreground">Detalhes: </span>
+                        <span className="text-foreground">{
+                          confirmation.type === 'EPI'
+                            ? confirmation.metadata.equipmentDescription
+                            : confirmation.metadata.trainingName
+                        }</span>
+                      </div>
+
+                      {/* Dados de auditoria para confirmações já processadas */}
+                      {confirmation.status === 'confirmed' && (confirmation.confirmationData || confirmation.metadata?.confirmationData) && (
+                        <div className="text-xs bg-muted/20 p-3 rounded-lg space-y-2">
+                          <div className="font-medium text-muted-foreground mb-2">Dados de Auditoria:</div>
+
+                          {/* Usar confirmationData do nível raiz ou do metadata */}
+                          {(() => {
+                            const auditData = confirmation.confirmationData || confirmation.metadata?.confirmationData;
+                            if (!auditData) return null;
+
+                            return (
+                              <>
+                                {auditData.deviceInfo && (
+                                  <div>
+                                    <span className="font-medium">Dispositivo: </span>
+                                    <span className="text-muted-foreground">
+                                      {auditData.deviceInfo.browser} {auditData.deviceInfo.browserVersion} em {auditData.deviceInfo.os} {auditData.deviceInfo.osVersion}
+                                      {' ('}{auditData.deviceInfo.device}{')'}
+                                    </span>
+                                  </div>
+                                )}
+
+                                {(confirmation.ipAddress || auditData.ipAddress) && (
+                                  <div>
+                                    <span className="font-medium">IP: </span>
+                                    <span className="text-muted-foreground font-mono">{confirmation.ipAddress || auditData.ipAddress}</span>
+                                  </div>
+                                )}
+
+                                {auditData.geolocation && (
+                                  <div>
+                                    <span className="font-medium">Localização: </span>
+                                    <span className="text-muted-foreground">
+                                      Lat: {auditData.geolocation.latitude?.toFixed(6)}, Lng: {auditData.geolocation.longitude?.toFixed(6)}
+                                      {auditData.geolocation.accuracy && (
+                                        <span> (±{auditData.geolocation.accuracy}m)</span>
+                                      )}
+                                    </span>
+                                  </div>
+                                )}
+
+                                {auditData.timestamp && (
+                                  <div>
+                                    <span className="font-medium">Timestamp: </span>
+                                    <span className="text-muted-foreground font-mono">
+                                      {new Date(auditData.timestamp).toLocaleString('pt-BR', {
+                                        year: 'numeric',
+                                        month: '2-digit',
+                                        day: '2-digit',
+                                        hour: '2-digit',
+                                        minute: '2-digit',
+                                        second: '2-digit',
+                                        timeZoneName: 'short'
+                                      })}
+                                    </span>
+                                  </div>
+                                )}
+                              </>
+                            );
+                          })()}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

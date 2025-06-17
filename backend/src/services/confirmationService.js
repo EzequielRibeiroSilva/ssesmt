@@ -357,6 +357,17 @@ class ConfirmationService {
         confirmation.token
       );
 
+      // Processar dados de geolocalização se disponíveis
+      const geoData = metadata.geolocation ? {
+        latitude: metadata.geolocation.latitude,
+        longitude: metadata.geolocation.longitude,
+        accuracy: metadata.geolocation.accuracy,
+        timestamp: metadata.geolocation.timestamp
+      } : null;
+
+      // Processar informações do dispositivo
+      const deviceInfo = this.parseUserAgent(metadata.userAgent);
+
       await confirmation.update({
         status: 'confirmed',
         confirmedAt: confirmedAt,
@@ -365,8 +376,12 @@ class ConfirmationService {
         confirmationData: {
           ...metadata,
           confirmedAt: confirmedAt,
+          geolocation: geoData,
+          deviceInfo: deviceInfo,
           method: 'email',
-          verificationCode: verificationCode
+          verificationCode: verificationCode,
+          timestamp: new Date().toISOString(),
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
         }
       });
 
@@ -529,6 +544,202 @@ class ConfirmationService {
       return expiredCount[0];
     } catch (error) {
       console.error('❌ Erro ao limpar confirmações expiradas:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Analisar User Agent para extrair informações do dispositivo
+   */
+  parseUserAgent(userAgent) {
+    if (!userAgent) return null;
+
+    const deviceInfo = {
+      browser: 'Desconhecido',
+      browserVersion: 'Desconhecido',
+      os: 'Desconhecido',
+      osVersion: 'Desconhecido',
+      device: 'Desconhecido',
+      isMobile: false,
+      isTablet: false,
+      isDesktop: false
+    };
+
+    try {
+      // Detectar navegador
+      if (userAgent.includes('Chrome')) {
+        deviceInfo.browser = 'Chrome';
+        const match = userAgent.match(/Chrome\/([0-9.]+)/);
+        if (match) deviceInfo.browserVersion = match[1];
+      } else if (userAgent.includes('Firefox')) {
+        deviceInfo.browser = 'Firefox';
+        const match = userAgent.match(/Firefox\/([0-9.]+)/);
+        if (match) deviceInfo.browserVersion = match[1];
+      } else if (userAgent.includes('Safari') && !userAgent.includes('Chrome')) {
+        deviceInfo.browser = 'Safari';
+        const match = userAgent.match(/Version\/([0-9.]+)/);
+        if (match) deviceInfo.browserVersion = match[1];
+      } else if (userAgent.includes('Edge')) {
+        deviceInfo.browser = 'Edge';
+        const match = userAgent.match(/Edge\/([0-9.]+)/);
+        if (match) deviceInfo.browserVersion = match[1];
+      }
+
+      // Detectar sistema operacional
+      if (userAgent.includes('Windows NT')) {
+        deviceInfo.os = 'Windows';
+        const match = userAgent.match(/Windows NT ([0-9.]+)/);
+        if (match) {
+          const version = match[1];
+          if (version === '10.0') deviceInfo.osVersion = '10';
+          else if (version === '6.3') deviceInfo.osVersion = '8.1';
+          else if (version === '6.2') deviceInfo.osVersion = '8';
+          else if (version === '6.1') deviceInfo.osVersion = '7';
+          else deviceInfo.osVersion = version;
+        }
+      } else if (userAgent.includes('Mac OS X')) {
+        deviceInfo.os = 'macOS';
+        const match = userAgent.match(/Mac OS X ([0-9_]+)/);
+        if (match) deviceInfo.osVersion = match[1].replace(/_/g, '.');
+      } else if (userAgent.includes('Android')) {
+        deviceInfo.os = 'Android';
+        const match = userAgent.match(/Android ([0-9.]+)/);
+        if (match) deviceInfo.osVersion = match[1];
+      } else if (userAgent.includes('iPhone') || userAgent.includes('iPad')) {
+        deviceInfo.os = 'iOS';
+        const match = userAgent.match(/OS ([0-9_]+)/);
+        if (match) deviceInfo.osVersion = match[1].replace(/_/g, '.');
+      } else if (userAgent.includes('Linux')) {
+        deviceInfo.os = 'Linux';
+      }
+
+      // Detectar tipo de dispositivo
+      if (userAgent.includes('Mobile') || userAgent.includes('Android')) {
+        deviceInfo.isMobile = true;
+        deviceInfo.device = 'Mobile';
+      } else if (userAgent.includes('iPad') || userAgent.includes('Tablet')) {
+        deviceInfo.isTablet = true;
+        deviceInfo.device = 'Tablet';
+      } else {
+        deviceInfo.isDesktop = true;
+        deviceInfo.device = 'Desktop';
+      }
+
+    } catch (error) {
+      console.error('Erro ao analisar User Agent:', error);
+    }
+
+    return deviceInfo;
+  }
+
+  /**
+   * Buscar confirmação por código de verificação
+   */
+  async searchByVerificationCode(verificationCode, companyId) {
+    try {
+      console.log(`🔍 Buscando confirmação pelo código: ${verificationCode}`);
+
+      // Buscar na tabela de confirmações digitais
+      const confirmation = await DigitalConfirmation.findOne({
+        where: {
+          CompanyId: companyId
+        },
+        include: [
+          {
+            model: Employee,
+            attributes: ['id', 'name', 'matricula', 'email'],
+            include: [
+              { model: Unit, as: 'unit', attributes: ['id', 'name'] }
+            ]
+          }
+        ]
+      });
+
+      if (!confirmation) {
+        // Se não encontrou na tabela de confirmações, buscar nas entregas de EPI
+        const { EquipmentDelivery } = require('../models');
+        const delivery = await EquipmentDelivery.findOne({
+          where: {
+            signature: verificationCode
+          },
+          include: [
+            {
+              model: Employee,
+              attributes: ['id', 'name', 'matricula', 'email'],
+              where: { CompanyId: companyId },
+              include: [
+                { model: Unit, as: 'unit', attributes: ['id', 'name'] }
+              ]
+            },
+            {
+              model: Equipment,
+              attributes: ['id', 'description', 'ca', 'protectionType']
+            }
+          ]
+        });
+
+        if (!delivery) {
+          return {
+            success: false,
+            message: 'Confirmação não encontrada'
+          };
+        }
+
+        // Retornar dados da entrega de EPI
+        return {
+          success: true,
+          data: {
+            id: delivery.id,
+            verificationCode: delivery.signature,
+            type: 'EPI',
+            status: 'confirmed',
+            confirmedAt: delivery.deliveryDate,
+            employee: delivery.Employee,
+            equipment: delivery.Equipment,
+            deliveryDate: delivery.deliveryDate,
+            returnDate: delivery.returnDate,
+            expirationDate: delivery.expirationDate,
+            source: 'equipment_delivery'
+          }
+        };
+      }
+
+      // Buscar dados relacionados baseado no tipo
+      let relatedData = null;
+      if (confirmation.type === 'EPI') {
+        const { EquipmentDelivery } = require('../models');
+        relatedData = await EquipmentDelivery.findByPk(confirmation.documentId, {
+          include: [{ model: Equipment }]
+        });
+      } else if (confirmation.type === 'TRAINING') {
+        const { TrainingDelivery } = require('../models');
+        relatedData = await TrainingDelivery.findByPk(confirmation.documentId, {
+          include: [{ model: Training }]
+        });
+      }
+
+      return {
+        success: true,
+        data: {
+          id: confirmation.id,
+          verificationCode: confirmation.status === 'confirmed' ?
+            this.generateVerificationCode(confirmation.type, confirmation.confirmedAt, confirmation.token) :
+            null,
+          type: confirmation.type,
+          status: confirmation.status,
+          email: confirmation.email,
+          createdAt: confirmation.createdAt,
+          confirmedAt: confirmation.confirmedAt,
+          expiresAt: confirmation.expiresAt,
+          employee: confirmation.Employee,
+          relatedData,
+          metadata: confirmation.metadata,
+          source: 'digital_confirmation'
+        }
+      };
+
+    } catch (error) {
+      console.error('❌ Erro ao buscar confirmação por código:', error);
       throw error;
     }
   }

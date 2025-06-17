@@ -219,6 +219,18 @@ router.post(
   confirmationController.cleanupExpired
 );
 
+/**
+ * Buscar confirmação por código de verificação
+ * GET /api/confirmations/search/:code
+ */
+router.get(
+  '/search/:code',
+  authenticate,
+  apiLimiter,
+  sanitizeInput,
+  confirmationController.searchByCode
+);
+
 // ==========================================
 // MIDDLEWARE DE TRATAMENTO DE ERROS
 // ==========================================
