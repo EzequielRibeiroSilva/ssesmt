@@ -344,26 +344,15 @@ const Sidebar = ({ open, setOpen }) => {
                       </div>
                     </div>
                   </div>
-                  <ChevronDown className="w-4 h-4 text-sidebar-foreground/60 flex-shrink-0" />
+                  
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56" align="start" side="right">
-                <DropdownMenuLabel>Empresa</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => navigate('/settings')}>
-                  <Settings className="mr-2 h-4 w-4" />
-                  <span>Configurações</span>
-                </DropdownMenuItem>
-                {user?.type === 'admin' && (
-                  <DropdownMenuItem onClick={() => navigate('/configuracoes-email')}>
-                    <Mail className="mr-2 h-4 w-4" />
-                    <span>Config. Email</span>
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
+              
             </DropdownMenu>
           </div>
-
+          <div className="text-xs font-medium text-sidebar-foreground/60 ml-4 mb-2 px-2">
+                      Instituição
+                    </div>
           {/* Área Scrollável - Unit Selector + Navigation */}
           <div className="flex-1 flex flex-col min-h-0">
             {/* Unit Selector - Fixo no topo da área scrollável */}
@@ -391,9 +380,7 @@ const Sidebar = ({ open, setOpen }) => {
                   </div>
                 ) : (
                   <div>
-                    <div className="text-xs font-medium text-sidebar-foreground/60 mb-2 px-2">
-                      Platform
-                    </div>
+                    
                     <Select value={selectedUnit?.id || ''} onValueChange={handleUnitChange}>
                       <SelectTrigger className="bg-sidebar border-sidebar-border hover:bg-sidebar-accent/50 transition-colors">
                         <SelectValue placeholder="Selecione uma unidade">
@@ -641,10 +628,7 @@ const Sidebar = ({ open, setOpen }) => {
                     <Settings className="mr-2 h-4 w-4" />
                     <span>Configurações</span>
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => navigate('/profile')}>
-                    <Users className="mr-2 h-4 w-4" />
-                    <span>Perfil</span>
-                  </DropdownMenuItem>
+
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout} className="text-red-600">
                     <LogOut className="mr-2 h-4 w-4" />
@@ -682,23 +666,10 @@ const Sidebar = ({ open, setOpen }) => {
                         </div>
                       </div>
                     </div>
-                    <ChevronDown className="w-4 h-4 text-sidebar-foreground/60 flex-shrink-0" />
+                  
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-56" align="start" side="right">
-                  <DropdownMenuLabel>Empresa</DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => { navigate('/settings'); setOpen(false); }}>
-                    <Settings className="mr-2 h-4 w-4" />
-                    <span>Configurações</span>
-                  </DropdownMenuItem>
-                  {user?.type === 'admin' && (
-                    <DropdownMenuItem onClick={() => { navigate('/configuracoes-email'); setOpen(false); }}>
-                      <Mail className="mr-2 h-4 w-4" />
-                      <span>Config. Email</span>
-                    </DropdownMenuItem>
-                  )}
-                </DropdownMenuContent>
+                
               </DropdownMenu>
               <Button
                 variant="ghost"
@@ -742,7 +713,7 @@ const Sidebar = ({ open, setOpen }) => {
                 ) : (
                   <div>
                     <div className="text-xs font-medium text-sidebar-foreground/60 mb-2 px-2">
-                      Platform
+                      Instituição
                     </div>
                     <Select value={selectedUnit?.id || ''} onValueChange={handleUnitChange}>
                       <SelectTrigger className="bg-sidebar border-sidebar-border hover:bg-sidebar-accent/50 transition-colors">
@@ -995,10 +966,7 @@ const Sidebar = ({ open, setOpen }) => {
                     <Settings className="mr-2 h-4 w-4" />
                     <span>Configurações</span>
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => { navigate('/profile'); setOpen(false); }}>
-                    <Users className="mr-2 h-4 w-4" />
-                    <span>Perfil</span>
-                  </DropdownMenuItem>
+
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout} className="text-red-600">
                     <LogOut className="mr-2 h-4 w-4" />
