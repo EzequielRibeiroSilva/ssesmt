@@ -8,8 +8,25 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   process.exit(1);
 }
 
+// Função para extrair JWT de múltiplas fontes (cookie ou header)
+const extractJWT = (req) => {
+  let token = null;
+
+  // Primeiro, tentar extrair do cookie (mais seguro)
+  if (req && req.cookies && req.cookies.accessToken) {
+    token = req.cookies.accessToken;
+  }
+
+  // Se não encontrar no cookie, tentar no header (compatibilidade)
+  if (!token) {
+    token = ExtractJwt.fromAuthHeaderAsBearerToken()(req);
+  }
+
+  return token;
+};
+
 const options = {
-  jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+  jwtFromRequest: extractJWT,
   secretOrKey: process.env.JWT_SECRET
 };
 

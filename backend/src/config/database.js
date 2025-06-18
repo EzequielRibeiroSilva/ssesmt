@@ -1,12 +1,13 @@
 const { sequelize, User, Company } = require('../models');
 const bcrypt = require('bcrypt');
+const logger = require('../utils/logger');
 
 // Initialize database SAFELY (preserves existing data)
 const initializeDatabase = async () => {
   try {
     // Sync all models with database WITHOUT destroying existing data
     await sequelize.sync({ alter: true });
-    console.log('Database synchronized successfully (existing data preserved)');
+    logger.info('Database synchronized successfully (existing data preserved)');
 
     // Check if admin user already exists
     const existingAdmin = await User.findOne({
@@ -14,12 +15,12 @@ const initializeDatabase = async () => {
     });
 
     if (!existingAdmin) {
-      console.log('Creating initial admin user...');
+      logger.info('Creating initial admin user...');
 
       // Create admin user only if it doesn't exist
       const adminUser = await User.create({
-        email: 'admin@ssesmt.com',
-        password: '123456', // Will be hashed by model hook
+        email: process.env.ADMIN_EMAIL || 'admin@ssesmt.com',
+        password: process.env.ADMIN_PASSWORD || '123456', // Will be hashed by model hook
         type: 'master',
         status: 'ativo'
       });
@@ -32,25 +33,25 @@ const initializeDatabase = async () => {
         UserId: adminUser.id
       });
 
-      console.log('Initial admin user created successfully');
+      logger.info('Initial admin user created successfully');
     } else {
-      console.log('Admin user already exists, skipping creation');
+      logger.info('Admin user already exists, skipping creation');
     }
 
-    console.log('Database initialization completed safely');
+    logger.info('Database initialization completed safely');
   } catch (error) {
-    console.error('Error initializing database:', error);
+    logger.error('Error initializing database', error);
   }
 };
 
 // DANGEROUS: Only use for complete reset (development only)
 const resetDatabase = async () => {
   try {
-    console.log('⚠️  WARNING: This will DELETE ALL DATA!');
+    logger.warn('⚠️  WARNING: This will DELETE ALL DATA!');
     await sequelize.sync({ force: true });
-    console.log('Database reset completed');
+    logger.info('Database reset completed');
   } catch (error) {
-    console.error('Error resetting database:', error);
+    logger.error('Error resetting database', error);
   }
 };
 

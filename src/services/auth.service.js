@@ -1,18 +1,18 @@
 import api from './api';
+import secureStorage from '../utils/secureStorage';
 
 export const login = async (email, password) => {
   try {
     const response = await api.post('/auth/login', { email, password });
-    
+
     if (response.data.success) {
-      // Store tokens and user data
-      localStorage.setItem('token', response.data.accessToken);
-      localStorage.setItem('refreshToken', response.data.refreshToken);
-      localStorage.setItem('user', JSON.stringify(response.data.user));
-      
+      // Armazenar tokens e dados do usuário de forma segura
+      secureStorage.setTokens(response.data.accessToken, response.data.refreshToken);
+      secureStorage.setUser(response.data.user);
+
       return response.data;
     }
-    
+
     throw new Error(response.data.message || 'Login failed');
   } catch (error) {
     throw error.response?.data?.message || error.message || 'Login failed';
@@ -25,22 +25,13 @@ export const logout = async () => {
   } catch (error) {
     console.error('Logout error:', error);
   } finally {
-    // Clear local storage regardless of API response
-    localStorage.removeItem('token');
-    localStorage.removeItem('refreshToken');
-    localStorage.removeItem('user');
+    // Limpar dados armazenados de forma segura
+    secureStorage.clearAuth();
   }
 };
 
 export const getCurrentUser = () => {
-  const userStr = localStorage.getItem('user');
-  if (!userStr) return null;
-  
-  try {
-    return JSON.parse(userStr);
-  } catch (error) {
-    return null;
-  }
+  return secureStorage.getUser();
 };
 
 export const isAuthenticated = () => {

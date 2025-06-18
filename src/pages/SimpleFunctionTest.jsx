@@ -28,11 +28,17 @@ const SimpleFunctionTest = () => {
       }
 
       const result = await response.json();
-      console.log('🔍 Resultado da API:', result);
+      // Log apenas em desenvolvimento
+      if (process.env.NODE_ENV === 'development') {
+        console.log('🔍 Resultado da API:', result);
+      }
       setData(result);
-      
+
     } catch (error) {
-      console.error('❌ Erro:', error);
+      // Log de erro apenas em desenvolvimento com detalhes
+      if (process.env.NODE_ENV === 'development') {
+        console.error('❌ Erro:', error);
+      }
       alert(`Erro: ${error.message}`);
     } finally {
       setLoading(false);

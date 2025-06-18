@@ -4,6 +4,7 @@ const backupService = require('../services/backup.service');
 const recoveryService = require('../services/recovery.service');
 const autoBackupService = require('../services/autoBackup.service');
 const { authenticateToken, requireMasterUser } = require('../middleware/auth');
+const { backupLimiter, suspiciousActivityDetector } = require('../middleware/rateLimiting');
 
 // Middleware para verificar se é usuário master
 router.use(authenticateToken);
@@ -63,8 +64,8 @@ router.get('/list', async (req, res) => {
   }
 });
 
-// POST /api/backup/create - Criar backup manual
-router.post('/create', async (req, res) => {
+// POST /api/backup/create - Criar backup manual com rate limiting rigoroso
+router.post('/create', suspiciousActivityDetector, backupLimiter, async (req, res) => {
   try {
     const { reason = 'manual' } = req.body;
     
@@ -111,8 +112,8 @@ router.post('/verify/:backupId', async (req, res) => {
   }
 });
 
-// POST /api/backup/recover/:backupId - Recuperar sistema de um backup
-router.post('/recover/:backupId', async (req, res) => {
+// POST /api/backup/recover/:backupId - Recuperar sistema de um backup com rate limiting rigoroso
+router.post('/recover/:backupId', suspiciousActivityDetector, backupLimiter, async (req, res) => {
   try {
     const { backupId } = req.params;
     const { 

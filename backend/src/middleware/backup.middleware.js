@@ -1,4 +1,5 @@
 const autoBackupService = require('../services/autoBackup.service');
+const logger = require('../utils/logger');
 
 // Middleware para backup antes de operações críticas
 const backupBeforeCriticalOperation = (operation) => {
@@ -13,7 +14,7 @@ const backupBeforeCriticalOperation = (operation) => {
       ];
 
       if (criticalOperations.includes(operation)) {
-        console.log(`🔒 Operação crítica detectada: ${operation} - criando backup...`);
+        logger.security(`Operação crítica detectada: ${operation} - criando backup...`);
         
         const context = {
           userId: req.user?.id,
@@ -59,10 +60,10 @@ const logOperation = (operation) => {
       const success = res.statusCode >= 200 && res.statusCode < 300;
       
       if (success) {
-        console.log(`📝 Operação concluída: ${operation} por ${req.user?.email || 'usuário desconhecido'}`);
+        logger.audit(`Operação concluída: ${operation}`, { userEmail: req.user?.email });
         autoBackupService.log(`Operação ${operation} concluída com sucesso por ${req.user?.email || 'usuário desconhecido'}`);
       } else {
-        console.log(`❌ Operação falhou: ${operation} por ${req.user?.email || 'usuário desconhecido'} - Status: ${res.statusCode}`);
+        logger.error(`Operação falhou: ${operation}`, { userEmail: req.user?.email, status: res.statusCode });
         autoBackupService.log(`Operação ${operation} falhou para ${req.user?.email || 'usuário desconhecido'} - Status: ${res.statusCode}`, 'ERROR');
       }
       

@@ -16,8 +16,9 @@ exports.getAuditLogs = async (req, res, next) => {
       search
     } = req.query;
 
-    // Debug: Log dos filtros recebidos
-    console.log('🔍 Filtros de auditoria recebidos:', {
+    // Debug: Log dos filtros recebidos (apenas em desenvolvimento)
+    const logger = require('../utils/logger');
+    logger.debug('Filtros de auditoria recebidos', {
       page, limit, startDate, endDate, action, resourceType, userId, search
     });
 

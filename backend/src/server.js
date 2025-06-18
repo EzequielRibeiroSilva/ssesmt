@@ -4,12 +4,24 @@ const helmet = require('helmet');
 const morgan = require('morgan');
 const dotenv = require('dotenv');
 const passport = require('passport');
+const cookieParser = require('cookie-parser');
 
 // Import rate limiting middleware
 const { apiLimiter } = require('./middleware/rateLimiting');
 
+// Import security middleware
+const {
+  createSecurityMiddleware,
+  additionalSecurityHeaders,
+  cspReportHandler
+} = require('./middleware/security.middleware');
+
 // Load environment variables
 dotenv.config();
+
+// Initialize monitoring service (deve ser uma das primeiras coisas)
+const monitoringService = require('./services/monitoring.service');
+monitoringService.initialize();
 
 // Import routes
 const authRoutes = require('./routes/auth.routes');
@@ -48,10 +60,13 @@ require('./config/passport');
 const app = express();
 const PORT = process.env.PORT || 5002;
 
-// Middleware
-app.use(helmet({
-  crossOriginResourcePolicy: { policy: "cross-origin" }
-}));
+// Middleware de monitoramento (deve vir antes de outros middlewares)
+app.use(monitoringService.getRequestHandler());
+
+// Middleware de segurança avançado
+app.use(createSecurityMiddleware());
+app.use(additionalSecurityHeaders);
+app.use(cspReportHandler);
 // Configuração CORS segura baseada no ambiente
 const corsOptions = {
   origin: function (origin, callback) {
@@ -94,6 +109,9 @@ const { suspiciousActivityDetector } = require('./middleware/rateLimiting');
 
 app.use(cors(corsOptions));
 app.use(morgan('dev'));
+
+// Configurar cookie parser para cookies seguros
+app.use(cookieParser());
 
 // Configurar express para confiar em proxies (para obter IP real)
 app.set('trust proxy', 1);
@@ -168,8 +186,17 @@ app.use('/api/analytics', analyticsRoutes);
 app.use('/api/user-settings', require('./routes/userSettings.routes'));
 app.use('/api/auxiliares', auxiliarRoutes);
 
+// Middleware de erro do Sentry (deve vir antes do error handler customizado)
+app.use(monitoringService.getErrorHandler());
+
 // Error handling middleware
 app.use((err, req, res, next) => {
+  // Capturar erro no monitoramento
+  monitoringService.captureError(err, {
+    request: req,
+    user: req.user
+  });
+
   console.error('🚨 Erro capturado:', {
     message: err.message,
     stack: process.env.NODE_ENV === 'development' ? err.stack : undefined,

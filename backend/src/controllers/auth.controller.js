@@ -72,7 +72,27 @@ exports.login = async (req, res, next) => {
     // Log login bem-sucedido
     await AuditService.logLogin(user, req, true);
 
-    // Return user data and tokens
+    // Configurar cookies seguros
+    const isProduction = process.env.NODE_ENV === 'production';
+    const cookieOptions = {
+      httpOnly: true,
+      secure: isProduction, // HTTPS apenas em produção
+      sameSite: 'strict',
+      maxAge: 24 * 60 * 60 * 1000 // 24 horas
+    };
+
+    const refreshCookieOptions = {
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: 'strict',
+      maxAge: 7 * 24 * 60 * 60 * 1000 // 7 dias
+    };
+
+    // Definir cookies seguros
+    res.cookie('accessToken', accessToken, cookieOptions);
+    res.cookie('refreshToken', refreshToken, refreshCookieOptions);
+
+    // Return user data (sem tokens no JSON)
     return res.status(200).json({
       success: true,
       user: {
@@ -92,6 +112,7 @@ exports.login = async (req, res, next) => {
           cnpj: user.Company.cnpj
         } : null
       },
+      // Manter tokens no JSON temporariamente para compatibilidade
       accessToken,
       refreshToken
     });
@@ -103,7 +124,8 @@ exports.login = async (req, res, next) => {
 // Refresh token controller
 exports.refreshToken = async (req, res, next) => {
   try {
-    const { refreshToken } = req.body;
+    // Tentar obter refresh token do cookie primeiro, depois do body
+    const refreshToken = req.cookies.refreshToken || req.body.refreshToken;
 
     if (!refreshToken) {
       return res.status(400).json({
@@ -128,6 +150,26 @@ exports.refreshToken = async (req, res, next) => {
     // Generate new tokens
     const tokens = generateTokens(user);
 
+    // Configurar cookies seguros para novos tokens
+    const isProduction = process.env.NODE_ENV === 'production';
+    const cookieOptions = {
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: 'strict',
+      maxAge: 24 * 60 * 60 * 1000 // 24 horas
+    };
+
+    const refreshCookieOptions = {
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: 'strict',
+      maxAge: 7 * 24 * 60 * 60 * 1000 // 7 dias
+    };
+
+    // Definir novos cookies seguros
+    res.cookie('accessToken', tokens.accessToken, cookieOptions);
+    res.cookie('refreshToken', tokens.refreshToken, refreshCookieOptions);
+
     return res.status(200).json({
       success: true,
       user: {
@@ -142,6 +184,7 @@ exports.refreshToken = async (req, res, next) => {
         address: user.address,
         avatar: user.avatar
       },
+      // Manter tokens no JSON temporariamente para compatibilidade
       accessToken: tokens.accessToken,
       refreshToken: tokens.refreshToken
     });
@@ -164,7 +207,19 @@ exports.logout = async (req, res) => {
       await AuditService.logLogout(req.user, req);
     }
 
-    // Client-side should remove tokens
+    // Limpar cookies seguros
+    res.clearCookie('accessToken', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict'
+    });
+
+    res.clearCookie('refreshToken', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict'
+    });
+
     return res.status(200).json({
       success: true,
       message: 'Logged out successfully'

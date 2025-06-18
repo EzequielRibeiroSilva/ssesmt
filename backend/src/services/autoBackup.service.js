@@ -1,6 +1,7 @@
 const cron = require('node-cron');
 const backupService = require('./backup.service');
 const recoveryService = require('./recovery.service');
+const cloudBackupService = require('./cloudBackup.service');
 const fs = require('fs');
 const path = require('path');
 
@@ -98,6 +99,24 @@ class AutoBackupService {
       
       // Verificar integridade do backup criado
       await this.verifyLastBackup(result.backupId);
+
+      // Executar backup em cloud
+      try {
+        console.log('☁️ Iniciando backup em cloud...');
+        const cloudResult = await cloudBackupService.performFullBackup();
+
+        if (cloudResult.errors.length === 0) {
+          this.log('Backup em cloud concluído com sucesso');
+          console.log('✅ Backup em cloud concluído com sucesso');
+        } else {
+          this.log(`Backup em cloud com erros: ${cloudResult.errors.join(', ')}`, 'WARN');
+          console.warn('⚠️ Backup em cloud concluído com erros:', cloudResult.errors);
+        }
+      } catch (cloudError) {
+        this.log(`Erro no backup em cloud: ${cloudError.message}`, 'ERROR');
+        console.error('❌ Erro no backup em cloud:', cloudError);
+        // Não falhar o backup local por causa do cloud
+      }
       
     } catch (error) {
       this.lastBackup = {

@@ -1,11 +1,11 @@
 const rateLimit = require('express-rate-limit');
 
 /**
- * Rate limiting para login - mais restritivo
+ * Rate limiting para login - MUITO MAIS RESTRITIVO para produção
  */
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutos
-  max: 5, // Máximo 5 tentativas por IP
+  max: process.env.NODE_ENV === 'production' ? 3 : 5, // PRODUÇÃO: 3 tentativas, DEV: 5
   message: {
     success: false,
     message: 'Muitas tentativas de login. Tente novamente em 15 minutos.',
@@ -18,21 +18,36 @@ const loginLimiter = rateLimit({
   keyGenerator: (req) => {
     return req.ip || req.connection.remoteAddress || req.socket.remoteAddress;
   },
-  // Pular rate limiting para IPs locais em desenvolvimento
+  // Pular rate limiting apenas em desenvolvimento
   skip: (req) => {
-    if (process.env.NODE_ENV === 'development') {
-      return true; // Desabilitar completamente em desenvolvimento
-    }
-    return false;
+    return process.env.NODE_ENV === 'development';
+  },
+  // Handler customizado para tentativas excessivas
+  handler: (req, res) => {
+    const monitoringService = require('../services/monitoring.service');
+
+    // Capturar evento de segurança
+    monitoringService.captureSecurityEvent('excessive_login_attempts', {
+      ip: req.ip,
+      userAgent: req.get('User-Agent'),
+      email: req.body?.email,
+      timestamp: new Date().toISOString()
+    });
+
+    res.status(429).json({
+      success: false,
+      message: 'Muitas tentativas de login. Tente novamente em 15 minutos.',
+      retryAfter: 15 * 60
+    });
   }
 });
 
 /**
- * Rate limiting para APIs gerais
+ * Rate limiting para APIs gerais - MAIS RIGOROSO para produção
  */
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutos
-  max: 100, // Máximo 100 requests por IP
+  max: process.env.NODE_ENV === 'production' ? 50 : 100, // PRODUÇÃO: 50 req, DEV: 100
   message: {
     success: false,
     message: 'Muitas requisições. Tente novamente em 15 minutos.',
@@ -44,10 +59,25 @@ const apiLimiter = rateLimit({
     return req.ip || req.connection.remoteAddress || req.socket.remoteAddress;
   },
   skip: (req) => {
-    if (process.env.NODE_ENV === 'development') {
-      return true; // Desabilitar completamente em desenvolvimento
-    }
-    return false;
+    return process.env.NODE_ENV === 'development';
+  },
+  // Handler customizado para monitoramento
+  handler: (req, res) => {
+    const monitoringService = require('../services/monitoring.service');
+
+    monitoringService.captureSecurityEvent('api_rate_limit_exceeded', {
+      ip: req.ip,
+      userAgent: req.get('User-Agent'),
+      endpoint: req.path,
+      method: req.method,
+      timestamp: new Date().toISOString()
+    });
+
+    res.status(429).json({
+      success: false,
+      message: 'Muitas requisições. Tente novamente em 15 minutos.',
+      retryAfter: 15 * 60
+    });
   }
 });
 
@@ -217,6 +247,92 @@ const suspiciousActivityDetector = (req, res, next) => {
   next();
 };
 
+/**
+ * Rate limiting EXTREMAMENTE RIGOROSO para recuperação de senha
+ */
+const passwordRecoveryLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 HORA
+  max: process.env.NODE_ENV === 'production' ? 2 : 5, // PRODUÇÃO: 2 tentativas/hora, DEV: 5
+  message: {
+    success: false,
+    message: 'Muitas tentativas de recuperação de senha. Tente novamente em 1 hora.',
+    retryAfter: 60 * 60
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => {
+    // Combinar IP + email para maior segurança
+    const ip = req.ip || req.connection.remoteAddress || req.socket.remoteAddress;
+    const email = req.body?.email || 'unknown';
+    return `${ip}:${email}`;
+  },
+  skip: (req) => {
+    return process.env.NODE_ENV === 'development';
+  },
+  handler: (req, res) => {
+    const monitoringService = require('../services/monitoring.service');
+
+    monitoringService.captureSecurityEvent('excessive_password_recovery_attempts', {
+      ip: req.ip,
+      userAgent: req.get('User-Agent'),
+      email: req.body?.email,
+      timestamp: new Date().toISOString()
+    });
+
+    res.status(429).json({
+      success: false,
+      message: 'Muitas tentativas de recuperação de senha. Tente novamente em 1 hora.',
+      retryAfter: 60 * 60
+    });
+  }
+});
+
+/**
+ * Rate limiting para endpoints de registro/cadastro
+ */
+const registrationLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hora
+  max: process.env.NODE_ENV === 'production' ? 3 : 10, // PRODUÇÃO: 3 registros/hora, DEV: 10
+  message: {
+    success: false,
+    message: 'Muitas tentativas de registro. Tente novamente em 1 hora.',
+    retryAfter: 60 * 60
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => {
+    return req.ip || req.connection.remoteAddress || req.socket.remoteAddress;
+  },
+  skip: (req) => {
+    return process.env.NODE_ENV === 'development';
+  }
+});
+
+/**
+ * Rate limiting para operações de backup (CRÍTICO)
+ */
+const backupLimiter = rateLimit({
+  windowMs: 30 * 60 * 1000, // 30 minutos
+  max: process.env.NODE_ENV === 'production' ? 2 : 10, // PRODUÇÃO: 2 backups/30min, DEV: 10
+  message: {
+    success: false,
+    message: 'Muitas operações de backup. Tente novamente em 30 minutos.',
+    retryAfter: 30 * 60
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => {
+    // Para operações de backup, usar ID do usuário se autenticado
+    if (req.user && req.user.id) {
+      return `backup:user:${req.user.id}`;
+    }
+    return `backup:ip:${req.ip || req.connection.remoteAddress}`;
+  },
+  skip: (req) => {
+    return process.env.NODE_ENV === 'development';
+  }
+});
+
 module.exports = {
   loginLimiter,
   apiLimiter,
@@ -225,5 +341,8 @@ module.exports = {
   reportLimiter,
   userTypeLimiter,
   createUserBasedLimiter,
-  suspiciousActivityDetector
+  suspiciousActivityDetector,
+  passwordRecoveryLimiter,
+  registrationLimiter,
+  backupLimiter
 };

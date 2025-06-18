@@ -88,7 +88,8 @@ class AuditService {
       return auditLog;
     } catch (error) {
       // Se falhar ao criar log de auditoria, registrar no console mas não quebrar a aplicação
-      console.error('Erro ao criar log de auditoria:', error);
+      const logger = require('../utils/logger');
+      logger.error('Erro ao criar log de auditoria', error);
       return null;
     }
   }

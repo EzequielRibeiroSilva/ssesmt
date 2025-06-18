@@ -3,17 +3,21 @@ const dotenv = require('dotenv');
 
 dotenv.config();
 
+// Importar logger seguro
+const logger = require('../utils/logger');
+
 // Validar variáveis de ambiente obrigatórias
 const requiredEnvVars = ['DB_NAME', 'DB_USER', 'DB_HOST'];
 requiredEnvVars.forEach(envVar => {
   if (!process.env[envVar]) {
-    console.error(`❌ Variável de ambiente obrigatória não encontrada: ${envVar}`);
+    logger.error(`Variável de ambiente obrigatória não encontrada: ${envVar}`);
     process.exit(1);
   }
 });
 
 // DB_PASSWORD pode ser vazio para conexões locais sem senha
 
+// Configuração PostgreSQL original
 const sequelize = new Sequelize(
   process.env.DB_NAME,
   process.env.DB_USER,
@@ -22,7 +26,7 @@ const sequelize = new Sequelize(
     host: process.env.DB_HOST,
     port: process.env.DB_PORT || 5432,
     dialect: 'postgres',
-    logging: process.env.NODE_ENV === 'development' ? console.log : false,
+    logging: process.env.NODE_ENV === 'development' ? (msg) => logger.debug('SQL Query', { query: msg }) : false,
     pool: {
       max: 20,
       min: 5,
