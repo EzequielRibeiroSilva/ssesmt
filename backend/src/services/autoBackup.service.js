@@ -139,14 +139,13 @@ class AutoBackupService {
     }
   }
 
-  // Verificar backups recentes
+  // Verificar backups recentes (sem criar automaticamente)
   async checkRecentBackups() {
     try {
       const backups = await recoveryService.listAvailableBackups();
-      
+
       if (backups.length === 0) {
-        console.log('⚠️ Nenhum backup encontrado - criando backup inicial...');
-        await backupService.createFullBackup('initial-setup');
+        console.log('⚠️ Nenhum backup encontrado - backup será criado no próximo agendamento');
         return;
       }
 
@@ -154,9 +153,8 @@ class AutoBackupService {
       const backupAge = Date.now() - new Date(latestBackup.timestamp).getTime();
       const hoursOld = backupAge / (1000 * 60 * 60);
 
-      if (hoursOld > 24) {
-        console.log(`⚠️ Último backup tem ${Math.round(hoursOld)} horas - criando backup atualizado...`);
-        await backupService.createFullBackup('catch-up');
+      if (hoursOld > 48) {
+        console.log(`⚠️ Último backup tem ${Math.round(hoursOld)} horas - backup será atualizado no próximo agendamento`);
       } else {
         console.log(`✅ Backup recente encontrado (${Math.round(hoursOld)} horas atrás)`);
       }

@@ -1,0 +1,13 @@
+{
+  "watch": ["src/**/*"],
+  "ignore": [
+    "backups/**/*",
+    "uploads/**/*",
+    "logs/**/*",
+    "*.log",
+    "node_modules/**/*",
+    ".git/**/*"
+  ],
+  "ext": "js,json",
+  "delay": 2000
+}
