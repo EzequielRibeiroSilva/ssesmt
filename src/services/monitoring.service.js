@@ -1,4 +1,5 @@
 import * as Sentry from '@sentry/react';
+import React from 'react';
 
 /**
  * Serviço de monitoramento para o frontend
@@ -26,32 +27,17 @@ class FrontendMonitoringService {
         environment: import.meta.env.MODE || 'development',
         
         // Performance monitoring
-        tracesSampleRate: this.isProduction ? 0.1 : 1.0,
+        tracesSampleRate: 1.0,
         
         // Session replay (opcional)
-        replaysSessionSampleRate: this.isProduction ? 0.01 : 0.1,
+        replaysSessionSampleRate: 0.1,
         replaysOnErrorSampleRate: 1.0,
 
         // Release tracking
         release: import.meta.env.VITE_APP_VERSION || '1.0.0',
 
-        // Integrations
-        integrations: [
-          new Sentry.BrowserTracing({
-            // Configurar roteamento
-            routingInstrumentation: Sentry.reactRouterV6Instrumentation(
-              React.useEffect,
-              useLocation,
-              useNavigationType,
-              createRoutesFromChildren,
-              matchRoutes
-            ),
-          }),
-          new Sentry.Replay({
-            maskAllText: true,
-            blockAllMedia: true,
-          }),
-        ],
+        // Integrations básicas
+        integrations: [],
 
         // Configurações de privacidade
         beforeSend(event) {
@@ -247,19 +233,23 @@ class FrontendMonitoringService {
     if (!this.isInitialized) return Component;
 
     return Sentry.withErrorBoundary(Component, {
-      fallback: ({ error, resetError }) => (
-        <div className="error-boundary">
+      fallback: ({ error, resetError }) => {
+        // Criar elemento sem JSX para evitar problemas de parsing
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'error-boundary';
+        errorDiv.innerHTML = `
           <h2>Algo deu errado</h2>
           <p>Ocorreu um erro inesperado. Nossa equipe foi notificada.</p>
-          <button onClick={resetError}>Tentar novamente</button>
-          {this.isDevelopment && (
+          <button onclick="window.location.reload()">Tentar novamente</button>
+          ${this.isDevelopment ? `
             <details>
               <summary>Detalhes do erro (desenvolvimento)</summary>
-              <pre>{error.toString()}</pre>
+              <pre>${error.toString()}</pre>
             </details>
-          )}
-        </div>
-      ),
+          ` : ''}
+        `;
+        return errorDiv;
+      },
       ...options
     });
   }

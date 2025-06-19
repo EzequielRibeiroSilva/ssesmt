@@ -186,6 +186,62 @@ app.use('/api/analytics', analyticsRoutes);
 app.use('/api/user-settings', require('./routes/userSettings.routes'));
 app.use('/api/auxiliares', auxiliarRoutes);
 
+// Rota de teste do Sentry
+app.get('/debug-sentry', function mainHandler(req, res) {
+  throw new Error('🧪 Teste do Sentry - Backend funcionando!');
+});
+
+// Rota de teste do backup por email
+app.get('/debug-backup-email', async function(req, res) {
+  try {
+    const backupEmailService = require('./services/backupEmail.service');
+    const path = require('path');
+
+    // Usar o backup mais recente manualmente
+    const backupId = 'backup-2025-06-18T12-20-14';
+    const filename = `${backupId}.sql`;
+    const filePath = path.join(__dirname, '..', 'backups', filename);
+
+    // Verificar se o arquivo existe
+    const fs = require('fs');
+    if (!fs.existsSync(filePath)) {
+      return res.json({
+        success: false,
+        message: `Arquivo de backup não encontrado: ${filePath}`
+      });
+    }
+
+    // Obter tamanho do arquivo
+    const stats = fs.statSync(filePath);
+    const size = stats.size;
+
+    const emailSent = await backupEmailService.sendBackupEmail({
+      backupId: backupId,
+      filename: filename,
+      filePath: filePath,
+      size: size,
+      createdAt: new Date()
+    });
+
+    res.json({
+      success: emailSent,
+      message: emailSent ? 'Backup enviado por email com sucesso!' : 'Falha ao enviar backup por email',
+      backup: {
+        id: backupId,
+        filename: filename,
+        size: `${(size / (1024 * 1024)).toFixed(2)} MB`,
+        path: filePath
+      }
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Erro ao testar envio de backup por email',
+      error: error.message
+    });
+  }
+});
+
 // Middleware de erro do Sentry (deve vir antes do error handler customizado)
 app.use(monitoringService.getErrorHandler());
 

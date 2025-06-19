@@ -2,6 +2,7 @@ const cron = require('node-cron');
 const backupService = require('./backup.service');
 const recoveryService = require('./recovery.service');
 const cloudBackupService = require('./cloudBackup.service');
+const backupEmailService = require('./backupEmail.service');
 const fs = require('fs');
 const path = require('path');
 
@@ -117,7 +118,31 @@ class AutoBackupService {
         console.error('❌ Erro no backup em cloud:', cloudError);
         // Não falhar o backup local por causa do cloud
       }
-      
+
+      // Enviar backup por email
+      try {
+        console.log('📧 Enviando backup por email...');
+        const emailSent = await backupEmailService.sendBackupEmail({
+          backupId: result.backupId,
+          filename: result.filename,
+          filePath: result.filePath,
+          size: result.size,
+          createdAt: new Date()
+        });
+
+        if (emailSent) {
+          this.log('Backup enviado por email com sucesso');
+          console.log('✅ Backup enviado por email com sucesso');
+        } else {
+          this.log('Falha ao enviar backup por email', 'WARN');
+          console.warn('⚠️ Falha ao enviar backup por email');
+        }
+      } catch (emailError) {
+        this.log(`Erro ao enviar backup por email: ${emailError.message}`, 'ERROR');
+        console.error('❌ Erro ao enviar backup por email:', emailError);
+        // Não falhar o backup por causa do email
+      }
+
     } catch (error) {
       this.lastBackup = {
         timestamp: new Date().toISOString(),

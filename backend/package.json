@@ -18,7 +18,9 @@
     "backup:service:start": "node scripts/backup-manager.js service start",
     "backup:service:stop": "node scripts/backup-manager.js service stop",
     "backup:service:status": "node scripts/backup-manager.js service status",
-    "backup:logs": "node scripts/backup-manager.js logs"
+    "backup:logs": "node scripts/backup-manager.js logs",
+    "backup:sendemail": "node scripts/send-backup-email.js",
+    "backup:full": "npm run backup:create && npm run backup:sendemail"
   },
   "dependencies": {
     "@google-cloud/storage": "^7.16.0",

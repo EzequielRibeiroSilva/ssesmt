@@ -1,5 +1,4 @@
 const Sentry = require('@sentry/node');
-const { ProfilingIntegration } = require('@sentry/profiling-node');
 const logger = require('../utils/logger');
 
 /**
@@ -29,13 +28,10 @@ class MonitoringService {
         environment: process.env.NODE_ENV || 'development',
         
         // Performance monitoring
-        tracesSampleRate: this.isProduction ? 0.1 : 1.0, // 10% em produção, 100% em dev
+        tracesSampleRate: 1.0, // 100% para monitoramento completo
         
-        // Profiling
-        profilesSampleRate: this.isProduction ? 0.1 : 1.0,
-        integrations: [
-          new ProfilingIntegration(),
-        ],
+        // Profiling desabilitado temporariamente
+        // profilesSampleRate: 1.0,
 
         // Release tracking
         release: process.env.APP_VERSION || '1.0.0',
@@ -226,7 +222,7 @@ class MonitoringService {
    * Middleware para Express
    */
   getRequestHandler() {
-    if (this.isInitialized) {
+    if (this.isInitialized && Sentry.Handlers) {
       return Sentry.Handlers.requestHandler();
     }
     return (req, res, next) => next();
@@ -236,7 +232,7 @@ class MonitoringService {
    * Middleware de erro para Express
    */
   getErrorHandler() {
-    if (this.isInitialized) {
+    if (this.isInitialized && Sentry.Handlers) {
       return Sentry.Handlers.errorHandler();
     }
     return (error, req, res, next) => next(error);

@@ -34,6 +34,59 @@ import AnalyticsAdvanced from "./pages/analytics/AnalyticsAdvanced";
 import EmailSettings from "./pages/EmailSettings";
 import ManageAuxiliares from "./pages/ManageAuxiliares";
 import { Toaster } from "sonner";
+import frontendMonitoring from "./services/monitoring.service";
+
+// Componente de teste do Sentry
+const SentryTest = () => {
+  const testError = () => {
+    throw new Error('🧪 Teste do Sentry - Frontend funcionando!');
+  };
+
+  const testCapture = () => {
+    frontendMonitoring.captureEvent('Teste manual do Sentry', 'info', {
+      tags: { source: 'manual-test' },
+      extra: { timestamp: new Date().toISOString() }
+    });
+    alert('Evento enviado para o Sentry!');
+  };
+
+  return (
+    <div style={{ padding: '20px', textAlign: 'center' }}>
+      <h2>🧪 Teste do Sentry Frontend</h2>
+      <div style={{ marginTop: '20px' }}>
+        <button
+          onClick={testError}
+          style={{
+            padding: '10px 20px',
+            margin: '10px',
+            backgroundColor: '#dc3545',
+            color: 'white',
+            border: 'none',
+            borderRadius: '5px',
+            cursor: 'pointer'
+          }}
+        >
+          Testar Erro
+        </button>
+        <button
+          onClick={testCapture}
+          style={{
+            padding: '10px 20px',
+            margin: '10px',
+            backgroundColor: '#28a745',
+            color: 'white',
+            border: 'none',
+            borderRadius: '5px',
+            cursor: 'pointer'
+          }}
+        >
+          Testar Evento
+        </button>
+      </div>
+      <p>Status: {frontendMonitoring.getStatus().initialized ? '✅ Sentry Ativo' : '❌ Sentry Inativo'}</p>
+    </div>
+  );
+};
 
 const App = () => {
   return (
@@ -82,6 +135,7 @@ const App = () => {
                 <Route path="/backup-management" element={<BackupManagement />} />
                 <Route path="/audit" element={<AuditPage />} />
                 <Route path="/settings" element={<UserSettings />} />
+                <Route path="/test-sentry" element={<SentryTest />} />
               </Route>
             </Route>
 
