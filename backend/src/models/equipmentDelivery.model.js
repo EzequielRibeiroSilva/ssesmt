@@ -24,11 +24,6 @@ module.exports = (sequelize) => {
       type: DataTypes.DATE,
       allowNull: true
     },
-    expirationDate: {
-      type: DataTypes.DATE,
-      allowNull: true,
-      comment: 'Data de validade do EPI'
-    },
     signature: {
       type: DataTypes.TEXT,
       allowNull: true,

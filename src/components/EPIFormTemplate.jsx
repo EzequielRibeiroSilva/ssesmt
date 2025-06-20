@@ -55,7 +55,6 @@ const EPIFormTemplate = ({
               <th className="border border-gray-300 px-2 py-2 text-center font-semibold">Qtd</th>
               <th className="border border-gray-300 px-2 py-2 text-center font-semibold">Data Entrega</th>
               <th className="border border-gray-300 px-2 py-2 text-center font-semibold">Data Devolução</th>
-              <th className="border border-gray-300 px-2 py-2 text-center font-semibold">Validade</th>
               <th className="border border-gray-300 px-2 py-2 text-center font-semibold">Próxima Reposição</th>
               <th className="border border-gray-300 px-2 py-2 text-center font-semibold">Confirmação de Recebimento</th>
             </tr>
@@ -80,9 +79,6 @@ const EPIFormTemplate = ({
                 </td>
                 <td className="border border-gray-300 px-2 py-2 text-center">
                   {formatDate(delivery.returnDate)}
-                </td>
-                <td className="border border-gray-300 px-2 py-2 text-center">
-                  {formatDate(delivery.expiryDate)}
                 </td>
                 <td className="border border-gray-300 px-2 py-2 text-center">
                   {formatDate(delivery.nextReplacement)}

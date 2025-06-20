@@ -352,7 +352,6 @@ class EPIPdfService {
             <th style="border: 1px solid #d1d5db; padding: 0.5rem; text-align: center; font-weight: 600;">Qtd</th>
             <th style="border: 1px solid #d1d5db; padding: 0.5rem; text-align: center; font-weight: 600;">Data Entrega</th>
             <th style="border: 1px solid #d1d5db; padding: 0.5rem; text-align: center; font-weight: 600;">Data Devolução</th>
-            <th style="border: 1px solid #d1d5db; padding: 0.5rem; text-align: center; font-weight: 600;">Validade</th>
             <th style="border: 1px solid #d1d5db; padding: 0.5rem; text-align: center; font-weight: 600;">Próxima Reposição</th>
             <th style="border: 1px solid #d1d5db; padding: 0.5rem; text-align: center; font-weight: 600;">Confirmação de Recebimento</th>
           </tr>
@@ -366,7 +365,6 @@ class EPIPdfService {
               <td style="border: 1px solid #d1d5db; padding: 0.5rem; text-align: center;">${delivery.quantity || '-'}</td>
               <td style="border: 1px solid #d1d5db; padding: 0.5rem; text-align: center;">${formatDate(delivery.deliveryDate)}</td>
               <td style="border: 1px solid #d1d5db; padding: 0.5rem; text-align: center;">${formatDate(delivery.returnDate)}</td>
-              <td style="border: 1px solid #d1d5db; padding: 0.5rem; text-align: center;">${formatDate(delivery.expiryDate)}</td>
               <td style="border: 1px solid #d1d5db; padding: 0.5rem; text-align: center;">${formatDate(delivery.nextReplacement)}</td>
               <td style="border: 1px solid #d1d5db; padding: 0.5rem; text-align: center;">${renderConfirmation(delivery)}</td>
             </tr>

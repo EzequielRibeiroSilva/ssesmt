@@ -244,16 +244,15 @@ class SimplePDFService {
     // Usar toda a largura disponível para a tabela (alinhada com outros elementos)
     const totalColWidth = contentWidth; // Usar toda a largura disponível
 
-    // Definir larguras das colunas proporcionais à largura total
+    // Definir larguras das colunas proporcionais à largura total (SEM coluna Validade)
     const colWidths = {
-      description: Math.floor(totalColWidth * 0.20),  // 20% - Descrição do EPI
-      ca: Math.floor(totalColWidth * 0.07),          // 7% - C.A.
-      protection: Math.floor(totalColWidth * 0.16),   // 16% - Tipo de Proteção
-      qty: Math.floor(totalColWidth * 0.06),         // 6% - Qtd
-      delivery: Math.floor(totalColWidth * 0.10),    // 10% - Data Entrega
-      return: Math.floor(totalColWidth * 0.10),      // 10% - Data Devolução
-      validity: Math.floor(totalColWidth * 0.10),    // 10% - Validade
-      confirmation: Math.floor(totalColWidth * 0.21) // 21% - Confirmação de Recebimento (aumentado)
+      description: Math.floor(totalColWidth * 0.22),  // 22% - Descrição do EPI (aumentado)
+      ca: Math.floor(totalColWidth * 0.08),          // 8% - C.A. (aumentado)
+      protection: Math.floor(totalColWidth * 0.18),   // 18% - Tipo de Proteção (aumentado)
+      qty: Math.floor(totalColWidth * 0.07),         // 7% - Qtd (aumentado)
+      delivery: Math.floor(totalColWidth * 0.12),    // 12% - Data Entrega (aumentado)
+      return: Math.floor(totalColWidth * 0.12),      // 12% - Data Devolução (aumentado)
+      confirmation: Math.floor(totalColWidth * 0.21) // 21% - Confirmação de Recebimento
     };
 
     // Ajustar a última coluna para usar exatamente toda a largura
@@ -303,9 +302,6 @@ class SimplePDFService {
 
     doc.text('Data Devolução', headerX + 2, headerY, { width: colWidths.return - 4, align: 'center' });
     headerX += colWidths.return;
-
-    doc.text('Validade', headerX + 2, headerY, { width: colWidths.validity - 4, align: 'center' });
-    headerX += colWidths.validity;
 
     doc.text('Confirmação de Recebimento', headerX + 2, headerY, { width: colWidths.confirmation - 4, align: 'center' });
 
@@ -385,14 +381,6 @@ class SimplePDFService {
         align: 'center'
       });
       dataX += colWidths.return;
-
-      // Validade
-      const validityDate = this.formatDate(delivery.expirationDate);
-      doc.text(validityDate, dataX + 2, dataY, {
-        width: colWidths.validity - 4,
-        align: 'center'
-      });
-      dataX += colWidths.validity;
 
       // Confirmação de Recebimento
       let confirmationText = 'Aguardando Confirmação';

@@ -273,7 +273,6 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
             deliveryType: formData.tipoMovimentacao,
             nextReplacement,
             returnDate,
-            expirationDate: null,
             signature: null, // Campo será preenchido apenas após confirmação digital
             registeredBy: registeredBy || null,
             status: formData.tipoMovimentacao === "entrega" ? "pendente" : "resolvido",

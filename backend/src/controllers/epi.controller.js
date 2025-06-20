@@ -692,7 +692,6 @@ exports.generateEmployeeEPIFormPDF = async (req, res, next) => {
         quantity: delivery.quantity,
         deliveryDate: delivery.deliveryDate,
         returnDate: delivery.returnDate,
-        expirationDate: delivery.expirationDate,
         nextReplacement: delivery.nextReplacement,
         signature: delivery.signature, // Campo correto para código de confirmação
         deliveryType: delivery.deliveryType,
@@ -862,7 +861,6 @@ exports.generateEmployeeEPIFormPDFSimple = async (req, res, next) => {
         quantity: delivery.quantity,
         deliveryDate: delivery.deliveryDate,
         returnDate: delivery.returnDate,
-        expirationDate: delivery.expirationDate,
         nextReplacement: delivery.nextReplacement,
         signature: delivery.signature, // Campo correto para código de confirmação
         deliveryType: delivery.deliveryType,
