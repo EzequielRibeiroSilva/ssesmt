@@ -61,6 +61,8 @@ const DigitalConfirmation = require('./digitalConfirmation.model')(sequelize);
 const UserSettings = require('./userSettings.model')(sequelize);
 // MODELO PARA SISTEMA DE AUXILIARES
 const AuxiliarUnitAccess = require('./auxiliarUnitAccess.model')(sequelize);
+// MODELO PARA GESTÃO DE CHAVES DE SEGURANÇA
+const KeyRotation = require('./keyRotation.model')(sequelize);
 
 // Define associations
 User.hasOne(Company);
@@ -241,6 +243,10 @@ AuxiliarUnitAccess.belongsTo(User, { foreignKey: 'createdBy', as: 'creator' });
 User.hasMany(User, { foreignKey: 'createdBy', as: 'createdAuxiliares' });
 User.belongsTo(User, { foreignKey: 'createdBy', as: 'creator' });
 
+// RELACIONAMENTOS PARA GESTÃO DE CHAVES DE SEGURANÇA
+User.hasMany(KeyRotation, { foreignKey: 'executedBy', as: 'keyRotations' });
+KeyRotation.belongsTo(User, { foreignKey: 'executedBy', as: 'executor' });
+
 // Export models and sequelize instance
 module.exports = {
   sequelize,
@@ -269,5 +275,7 @@ module.exports = {
   // MODELO DE CONFIGURAÇÕES DE USUÁRIO
   UserSettings,
   // MODELO PARA SISTEMA DE AUXILIARES
-  AuxiliarUnitAccess
+  AuxiliarUnitAccess,
+  // MODELO PARA GESTÃO DE CHAVES DE SEGURANÇA
+  KeyRotation
 };

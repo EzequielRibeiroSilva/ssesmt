@@ -13,8 +13,8 @@ class RecoveryService {
     this.backupDir = path.join(__dirname, '../../backups');
   }
 
-  // Listar backups disponíveis
-  async listAvailableBackups() {
+  // Listar backups disponíveis com paginação
+  async listAvailableBackups(page = 1, limit = 10) {
     try {
       const manifestFiles = fs.readdirSync(this.backupDir)
         .filter(file => file.endsWith('-manifest.json'))
@@ -22,17 +22,31 @@ class RecoveryService {
           const manifestPath = path.join(this.backupDir, file);
           const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
           const stats = fs.statSync(manifestPath);
-          
+
           return {
             ...manifest,
             manifestFile: file,
             createdAt: stats.birthtime,
-            size: this.formatBytes(manifest.totalSize || 0)
+            size: this.formatBytes(manifest.totalSize || 0),
+            status: 'success' // Assumir sucesso se o manifesto existe
           };
         })
         .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
 
-      return manifestFiles;
+      // Aplicar paginação
+      const total = manifestFiles.length;
+      const offset = (page - 1) * limit;
+      const paginatedFiles = manifestFiles.slice(offset, offset + limit);
+
+      return {
+        backups: paginatedFiles,
+        pagination: {
+          page,
+          limit,
+          total,
+          pages: Math.ceil(total / limit)
+        }
+      };
     } catch (error) {
       console.error('❌ Erro ao listar backups:', error);
       throw error;

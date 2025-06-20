@@ -294,12 +294,6 @@ const Sidebar = ({ open, setOpen }) => {
             icon: BarChart3,
             current: location.pathname === '/master-dashboard'
           },
-          {
-            name: 'Sistema de Backup',
-            href: '/backup-management',
-            icon: Database,
-            current: location.pathname === '/backup-management'
-          },
           ...administrativeItems
         ]
         // Usuários master não têm seção operacional

@@ -13,12 +13,20 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 // Icons
-import { Building2, Plus, Edit, Key, Users, AlertCircle, CheckCircle } from "lucide-react";
+import { Building2, Plus, Edit, Key, Users, AlertCircle, CheckCircle, Shield, Database } from "lucide-react";
+
+// Admin Pages
+import SecurityKeysManagement from "./admin/SecurityKeysManagement";
+import BackupManagement from "./admin/BackupManagement";
 
 const MasterDashboard = () => {
-  // Teste simples para verificar se o componente renderiza
+  // Estado para controlar as abas
+  const [activeTab, setActiveTab] = useState("companies");
+
+  // Estados para gerenciamento de empresas
   const [showModal, setShowModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
@@ -226,38 +234,65 @@ const MasterDashboard = () => {
       <div className="flex items-center justify-between">
         <div className="space-y-1">
           <div className="flex items-center space-x-2">
-            <Building2 className="h-5 w-5 text-muted-foreground" />
+            <Shield className="h-5 w-5 text-muted-foreground" />
             <h1 className="text-2xl font-semibold tracking-tight">
               Painel Master
             </h1>
           </div>
           <p className="text-sm text-muted-foreground">
-            Gerencie todas as empresas do sistema
+            Administração completa do sistema SSESMT
           </p>
         </div>
-
-        <Button onClick={() => setShowModal(true)} className="flex items-center space-x-2">
-          <Plus className="h-4 w-4" />
-          <span>Cadastrar Nova Empresa</span>
-        </Button>
       </div>
 
-      {/* Alerts */}
-      {successMessage && (
-        <Alert>
-          <CheckCircle className="h-4 w-4" />
-          <AlertDescription>{successMessage}</AlertDescription>
-        </Alert>
-      )}
+      {/* Tabs Navigation */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="companies" className="flex items-center gap-2">
+            <Building2 className="h-4 w-4" />
+            Empresas
+          </TabsTrigger>
+          <TabsTrigger value="security" className="flex items-center gap-2">
+            <Shield className="h-4 w-4" />
+            Chaves de Segurança
+          </TabsTrigger>
+          <TabsTrigger value="backup" className="flex items-center gap-2">
+            <Database className="h-4 w-4" />
+            Backup
+          </TabsTrigger>
+        </TabsList>
 
-      {errorMessage && (
-        <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>{errorMessage}</AlertDescription>
-        </Alert>
-      )}
+        {/* Tab Content - Empresas */}
+        <TabsContent value="companies" className="space-y-6">
+          <div className="flex items-center justify-between">
+            <div className="space-y-1">
+              <h2 className="text-xl font-semibold">Gerenciamento de Empresas</h2>
+              <p className="text-sm text-muted-foreground">
+                Gerencie todas as empresas cadastradas no sistema
+              </p>
+            </div>
+            <Button onClick={() => setShowModal(true)} className="flex items-center space-x-2">
+              <Plus className="h-4 w-4" />
+              <span>Cadastrar Nova Empresa</span>
+            </Button>
+          </div>
 
-      {/* Tabela de Empresas */}
+          {/* Alerts */}
+          {successMessage && (
+            <Alert>
+              <CheckCircle className="h-4 w-4" />
+              <AlertDescription>{successMessage}</AlertDescription>
+            </Alert>
+          )}
+
+          {errorMessage && (
+            <Alert variant="destructive">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>{errorMessage}</AlertDescription>
+            </Alert>
+          )}
+
+          {/* Tabela de Empresas */}
       <Card>
         <CardContent className="p-0">
           {companies.length === 0 ? (
@@ -346,6 +381,18 @@ const MasterDashboard = () => {
           )}
         </CardContent>
       </Card>
+        </TabsContent>
+
+        {/* Tab Content - Chaves de Segurança */}
+        <TabsContent value="security">
+          <SecurityKeysManagement />
+        </TabsContent>
+
+        {/* Tab Content - Backup */}
+        <TabsContent value="backup">
+          <BackupManagement />
+        </TabsContent>
+      </Tabs>
 
       {/* Modal de Criação */}
       <Dialog open={showModal} onOpenChange={setShowModal}>
