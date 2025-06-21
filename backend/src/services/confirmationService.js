@@ -699,6 +699,7 @@ class ConfirmationService {
             deliveryDate: delivery.deliveryDate,
             returnDate: delivery.returnDate,
             expirationDate: delivery.expirationDate,
+            deliveryType: delivery.deliveryType, // ENTREGA ou DEVOLUÇÃO
             source: 'equipment_delivery'
           }
         };
@@ -732,6 +733,8 @@ class ConfirmationService {
           confirmedAt: confirmation.confirmedAt,
           expiresAt: confirmation.expiresAt,
           employee: confirmation.Employee,
+          equipment: relatedData?.Equipment || null, // Incluir informações do EPI
+          deliveryType: relatedData?.deliveryType || null, // Incluir tipo de operação
           relatedData,
           metadata: confirmation.metadata,
           source: 'digital_confirmation'

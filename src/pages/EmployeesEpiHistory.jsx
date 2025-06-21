@@ -14,6 +14,7 @@ import api from "../services/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 
 // Components
 import RegisterEpiDeliveryForm from "../components/RegisterEpiDeliveryForm";
@@ -23,7 +24,7 @@ import EPIFormTemplate from "../components/EPIFormTemplate";
 import EPIFormPreview from "../components/EPIFormPreview";
 
 // Icons
-import { FileText, Edit, Download, Plus, Eye, User, TrendingUp, TrendingDown } from "lucide-react";
+import { FileText, Edit, Download, Plus, Eye, User, TrendingUp, TrendingDown, X } from "lucide-react";
 
 
 const EmployeesEpiHistory = () => {
@@ -32,6 +33,8 @@ const EmployeesEpiHistory = () => {
   const [loading, setLoading] = useState(true); // Controle de carregamento
   const [isRegisterFormOpen, setIsRegisterFormOpen] = useState(false); // Modal de registro
   const [deliveryHistory, setDeliveryHistory] = useState([]); // Histórico de entregas
+  const [filteredDeliveryHistory, setFilteredDeliveryHistory] = useState([]); // Histórico filtrado
+  const [searchTerm, setSearchTerm] = useState(''); // Termo de busca
   const [employeeEvents, setEmployeeEvents] = useState([]); // Eventos do colaborador
   const { user } = useAuth(); // Usuário logado
   const { selectedUnit } = useUnit(); // Unidade selecionada
@@ -283,6 +286,7 @@ const EmployeesEpiHistory = () => {
 
       // Atualiza o estado com os dados formatados
       setDeliveryHistory(deliveries);
+      setFilteredDeliveryHistory(deliveries); // Inicializa o filtro com todos os dados
 
       console.log("Histórico de entregas e devoluções (ordenado por createdAt):", deliveries);
       console.log("Ordem dos registros (mais recente primeiro):",
@@ -364,12 +368,36 @@ const EmployeesEpiHistory = () => {
     console.log("Histórico atualizado após salvar novo registro");
   };
 
+  // Função para filtrar histórico de entregas por EPI
+  const handleSearchChange = (value) => {
+    setSearchTerm(value);
+  };
+
+  // Função para limpar busca
+  const clearSearch = () => {
+    setSearchTerm('');
+  };
+
+  // useEffect para filtrar o histórico quando o termo de busca mudar
+  useEffect(() => {
+    if (!searchTerm.trim()) {
+      setFilteredDeliveryHistory(deliveryHistory);
+    } else {
+      const filtered = deliveryHistory.filter(item =>
+        item.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.equipmentCA.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.protectionType.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+      setFilteredDeliveryHistory(filtered);
+    }
+  }, [searchTerm, deliveryHistory]);
+
   // Função para combinar eventos e entregas para exibição na tabela
   const getCombinedHistoryForTable = () => {
     const combined = [];
 
-    // Adicionar entregas/devoluções
-    deliveryHistory.forEach(item => {
+    // Usar histórico filtrado em vez do histórico completo
+    filteredDeliveryHistory.forEach(item => {
       combined.push({
         type: 'delivery',
         date: new Date(item.createdAt),
@@ -377,7 +405,7 @@ const EmployeesEpiHistory = () => {
       });
     });
 
-    // Adicionar eventos
+    // Adicionar eventos (não filtrados, pois a busca é específica para EPIs)
     employeeEvents.forEach(event => {
       combined.push({
         type: 'event',
@@ -439,6 +467,54 @@ const EmployeesEpiHistory = () => {
         )}
       </div>
 
+      {/* CAMPO DE BUSCA - Design Minimalista */}
+      <Card className="border-0 shadow-sm">
+        <CardContent className="p-6">
+          <div className="space-y-4">
+            <div>
+              <h3 className="text-lg font-semibold text-foreground">Buscar EPIs</h3>
+              <p className="text-sm text-muted-foreground">
+                Pesquise por nome do EPI, C.A. ou tipo de proteção
+              </p>
+            </div>
+
+            <div className="relative max-w-md">
+              <Input
+                type="text"
+                placeholder="Capacete"
+                value={searchTerm}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                className="pr-10"
+              />
+              {searchTerm && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={clearSearch}
+                  className="absolute right-1 top-1/2 transform -translate-y-1/2 h-8 w-8 p-0 hover:bg-muted"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
+
+            {searchTerm && (
+              <div className="text-sm text-muted-foreground">
+                {filteredDeliveryHistory.length === 0 ? (
+                  <span className="text-orange-600">
+                    Nenhum EPI encontrado para "{searchTerm}"
+                  </span>
+                ) : (
+                  <span className="text-green-600">
+                    {filteredDeliveryHistory.length} registro(s) encontrado(s) para "{searchTerm}"
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
       {/* CARDS DE ESTATÍSTICAS - Design Minimalista */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
         <Card className="border-0 shadow-sm">
@@ -448,10 +524,17 @@ const EmployeesEpiHistory = () => {
                 <TrendingUp className="h-6 w-6 text-primary" />
               </div>
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Total de Entregas</p>
-                <p className="text-3xl font-bold tracking-tight text-foreground">
-                  {deliveryHistory.filter(item => item.deliveryType === "entrega").length}
+                <p className="text-sm font-medium text-muted-foreground">
+                  {searchTerm ? 'Entregas Filtradas' : 'Total de Entregas'}
                 </p>
+                <p className="text-3xl font-bold tracking-tight text-foreground">
+                  {filteredDeliveryHistory.filter(item => item.deliveryType === "entrega").length}
+                </p>
+                {searchTerm && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    de {deliveryHistory.filter(item => item.deliveryType === "entrega").length} total
+                  </p>
+                )}
               </div>
             </div>
           </CardContent>
@@ -463,10 +546,17 @@ const EmployeesEpiHistory = () => {
                 <TrendingDown className="h-6 w-6 text-primary" />
               </div>
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Total de Devoluções</p>
-                <p className="text-3xl font-bold tracking-tight text-foreground">
-                  {deliveryHistory.filter(item => item.deliveryType === "devolucao").length}
+                <p className="text-sm font-medium text-muted-foreground">
+                  {searchTerm ? 'Devoluções Filtradas' : 'Total de Devoluções'}
                 </p>
+                <p className="text-3xl font-bold tracking-tight text-foreground">
+                  {filteredDeliveryHistory.filter(item => item.deliveryType === "devolucao").length}
+                </p>
+                {searchTerm && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    de {deliveryHistory.filter(item => item.deliveryType === "devolucao").length} total
+                  </p>
+                )}
               </div>
             </div>
           </CardContent>
@@ -535,7 +625,7 @@ const EmployeesEpiHistory = () => {
                 employee={employee}
                 unit={employee?.unit}
                 company={employee?.Company}
-                deliveries={deliveryHistory}
+                deliveries={filteredDeliveryHistory}
                 employeeEvents={employeeEvents}
                 isForPDF={false}
               />
@@ -582,7 +672,7 @@ const EmployeesEpiHistory = () => {
         employee={employee}
         unit={employee?.unit}
         company={employee?.Company}
-        deliveries={deliveryHistory}
+        deliveries={filteredDeliveryHistory}
         employeeEvents={employeeEvents}
         onGeneratePDF={() => {
           setShowPreview(false);

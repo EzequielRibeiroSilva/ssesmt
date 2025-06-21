@@ -417,14 +417,26 @@ const DigitalConfirmations = () => {
               </div>
 
               {searchResult.equipment && (
-                <div className="mt-3 text-sm bg-background/50 p-3 rounded-lg">
-                  <span className="font-medium text-muted-foreground">EPI: </span>
-                  <span className="text-foreground">{searchResult.equipment.description}</span>
-                  {searchResult.equipment.ca && (
-                    <>
-                      <span className="text-muted-foreground"> | C.A.: </span>
-                      <span className="text-foreground">{searchResult.equipment.ca}</span>
-                    </>
+                <div className="mt-3 space-y-2">
+                  <div className="text-sm bg-background/50 p-3 rounded-lg">
+                    <span className="font-medium text-muted-foreground">EPI: </span>
+                    <span className="text-foreground">{searchResult.equipment.description}</span>
+                    {searchResult.equipment.ca && (
+                      <>
+                        <span className="text-muted-foreground"> | C.A.: </span>
+                        <span className="text-foreground">{searchResult.equipment.ca}</span>
+                      </>
+                    )}
+                  </div>
+                  {searchResult.deliveryType && (
+                    <div className="text-sm bg-primary/5 p-3 rounded-lg">
+                      <span className="font-medium text-muted-foreground">Tipo de Operação: </span>
+                      <span className={`font-semibold ${
+                        searchResult.deliveryType === 'entrega' ? 'text-green-600' : 'text-orange-600'
+                      }`}>
+                        {searchResult.deliveryType === 'entrega' ? 'ENTREGA' : 'DEVOLUÇÃO'}
+                      </span>
+                    </div>
                   )}
                 </div>
               )}
