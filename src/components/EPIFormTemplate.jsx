@@ -5,12 +5,13 @@ import React from 'react';
  * Este componente é usado tanto para exibição no frontend quanto para geração de PDF
  * IMPORTANTE: Qualquer alteração aqui deve ser refletida no backend
  */
-const EPIFormTemplate = ({ 
-  employee, 
-  unit, 
-  company, 
-  deliveries = [], 
-  isForPDF = false 
+const EPIFormTemplate = ({
+  employee,
+  unit,
+  company,
+  deliveries = [],
+  employeeEvents = [],
+  isForPDF = false
 }) => {
   
   // Função para formatar data (melhorada para evitar Invalid Date)
@@ -32,6 +33,61 @@ const EPIFormTemplate = ({
     } catch (error) {
       return '-';
     }
+  };
+
+  // Função para renderizar eventos do colaborador
+  const renderEmployeeEventsTable = () => {
+    if (!employeeEvents || employeeEvents.length === 0) {
+      return (
+        <div className="bg-gray-50 p-4 rounded-lg text-center">
+          <p className="text-gray-500 text-sm">Nenhum evento registrado.</p>
+        </div>
+      );
+    }
+
+    return (
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse border border-gray-300 text-xs">
+          <thead>
+            <tr className="bg-gray-100">
+              <th className="border border-gray-300 px-2 py-2 text-left font-semibold">Data</th>
+              <th className="border border-gray-300 px-2 py-2 text-left font-semibold">Tipo de Evento</th>
+              <th className="border border-gray-300 px-2 py-2 text-left font-semibold">Valor Anterior</th>
+              <th className="border border-gray-300 px-2 py-2 text-left font-semibold">Novo Valor</th>
+              <th className="border border-gray-300 px-2 py-2 text-left font-semibold">Motivo</th>
+              <th className="border border-gray-300 px-2 py-2 text-left font-semibold">Registrado por</th>
+            </tr>
+          </thead>
+          <tbody>
+            {employeeEvents.map((event, index) => (
+              <tr key={`event-${event.id || index}`} className="hover:bg-gray-50">
+                <td className="border border-gray-300 px-2 py-2">
+                  {formatDate(event.eventDate)}
+                </td>
+                <td className="border border-gray-300 px-2 py-2">
+                  {event.eventType === 'status_change' ? 'Mudança de Status' :
+                   event.eventType === 'sector_change' ? 'Mudança de Setor' :
+                   event.eventType === 'function_change' ? 'Mudança de Função' :
+                   event.eventType || 'Evento'}
+                </td>
+                <td className="border border-gray-300 px-2 py-2">
+                  {event.previousValue || '-'}
+                </td>
+                <td className="border border-gray-300 px-2 py-2">
+                  {event.newValue || '-'}
+                </td>
+                <td className="border border-gray-300 px-2 py-2">
+                  {event.reason || '-'}
+                </td>
+                <td className="border border-gray-300 px-2 py-2">
+                  {event.creator?.name || 'Sistema'}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
   };
 
   // Função para renderizar tabela de EPIs (formato horizontal otimizado)
@@ -204,6 +260,16 @@ const EPIFormTemplate = ({
           </div>
         </div>
       </div>
+
+      {/* HISTÓRICO DE EVENTOS DO COLABORADOR */}
+      {employeeEvents && employeeEvents.length > 0 && (
+        <div className="mb-6">
+          <h3 className="text-lg font-bold mb-4 text-gray-800 border-b-2 border-gray-300 pb-1">
+            HISTÓRICO DE ALTERAÇÕES DO COLABORADOR
+          </h3>
+          {renderEmployeeEventsTable()}
+        </div>
+      )}
 
       {/* HISTÓRICO DE EPIs - TABELA OTIMIZADA */}
       <div className="mb-6">

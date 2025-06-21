@@ -3,6 +3,14 @@ import secureStorage from '../utils/secureStorage';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
 
+// Contador para detectar loops infinitos de refresh token
+let refreshAttempts = 0;
+const MAX_REFRESH_ATTEMPTS = 3;
+const REFRESH_RESET_TIMEOUT = 60000; // 1 minuto
+
+// Timer para resetar contador automaticamente
+let resetTimer = null;
+
 const api = axios.create({
   baseURL: API_URL,
   headers: {
@@ -14,10 +22,17 @@ const api = axios.create({
 // Add a request interceptor to include the auth token in requests
 api.interceptors.request.use(
   (config) => {
+    // SEMPRE obter o token mais recente do storage
     const token = secureStorage.getAccessToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+
+    // Log para debug em desenvolvimento
+    if (process.env.NODE_ENV === 'development' && config.headers.Authorization) {
+      console.log(`🔐 Requisição para ${config.url} com token:`, config.headers.Authorization.substring(0, 30) + "...");
+    }
+
     return config;
   },
   (error) => Promise.reject(error)
@@ -33,9 +48,25 @@ api.interceptors.response.use(
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
 
+      // CRÍTICO: Detectar loop infinito de refresh token
+      refreshAttempts++;
+
+      // Configurar timer para resetar contador
+      if (resetTimer) clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => {
+        refreshAttempts = 0;
+      }, REFRESH_RESET_TIMEOUT);
+
+      if (refreshAttempts > MAX_REFRESH_ATTEMPTS) {
+        console.error("🚨 LOOP INFINITO DETECTADO! Forçando logout...");
+        secureStorage.clearAuth();
+        window.location.href = '/';
+        return Promise.reject(new Error('Loop infinito de refresh token detectado'));
+      }
+
       // Log apenas em desenvolvimento
       if (process.env.NODE_ENV === 'development') {
-        console.log("🔄 Token expirado, tentando refresh...");
+        console.log(`🔄 Token expirado, tentando refresh... (tentativa ${refreshAttempts}/${MAX_REFRESH_ATTEMPTS})`);
       }
 
       try {
@@ -66,14 +97,24 @@ api.interceptors.response.use(
           secureStorage.setUser(user);
         }
 
+        // CRÍTICO: Resetar contador de tentativas após sucesso
+        refreshAttempts = 0;
+
         // Log apenas em desenvolvimento
         if (process.env.NODE_ENV === 'development') {
           console.log("✅ Token renovado com sucesso");
+          console.log("🔄 Tentando novamente a requisição original:", originalRequest.url);
+          console.log("🔑 Novo token:", accessToken.substring(0, 20) + "...");
         }
 
-        // Retry the original request with the new token
+        // CRÍTICO: Garantir que o header seja atualizado com o novo token
         originalRequest.headers.Authorization = `Bearer ${accessToken}`;
-        return axios(originalRequest);
+
+        // Remover flag de retry para evitar loops infinitos
+        delete originalRequest._retry;
+
+        // CRÍTICO: Usar 'api' em vez de 'axios' para garantir que passe pelos interceptadores
+        return api(originalRequest);
       } catch (refreshError) {
         // Log de erro apenas em desenvolvimento com detalhes
         if (process.env.NODE_ENV === 'development') {

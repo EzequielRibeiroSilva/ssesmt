@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const fs = require('fs').promises;
 const path = require('path');
-const { KeyRotation } = require('../models');
+const { KeyRotation, User } = require('../models');
 const logger = require('../utils/logger');
 
 class KeyManagementService {
@@ -95,11 +95,11 @@ class KeyManagementService {
         const testData = 'test-encryption-data';
         const key = crypto.scryptSync(encryptionKey, 'salt', 32);
         const iv = crypto.randomBytes(16);
-        const cipher = crypto.createCipher('aes-256-cbc', key);
+        const cipher = crypto.createCipheriv('aes-256-cbc', key, iv);
         let encrypted = cipher.update(testData, 'utf8', 'hex');
         encrypted += cipher.final('hex');
         
-        const decipher = crypto.createDecipher('aes-256-cbc', key);
+        const decipher = crypto.createDecipheriv('aes-256-cbc', key, iv);
         let decrypted = decipher.update(encrypted, 'hex', 'utf8');
         decrypted += decipher.final('utf8');
         
@@ -156,10 +156,13 @@ class KeyManagementService {
         throw new Error(`Validação falhou: ${validations.errors.join(', ')}`);
       }
 
-      // Atualizar arquivo .env
+      // Atualizar arquivo .env com transição suave
       let newEnvContent = currentEnvContent;
 
       if (newJWTKey) {
+        // Preservar chave atual como anterior
+        const currentJWTKey = process.env.JWT_SECRET;
+        newEnvContent = this.updateKeyInEnvContent(newEnvContent, 'JWT_SECRET_PREVIOUS', currentJWTKey);
         newEnvContent = this.updateKeyInEnvContent(newEnvContent, 'JWT_SECRET', newJWTKey);
       }
 
@@ -171,12 +174,17 @@ class KeyManagementService {
 
       // Atualizar variáveis de ambiente em runtime
       if (newJWTKey) {
+        process.env.JWT_SECRET_PREVIOUS = process.env.JWT_SECRET;
         process.env.JWT_SECRET = newJWTKey;
       }
 
       if (newEncryptionKey) {
         process.env.ENCRYPTION_KEY = newEncryptionKey;
       }
+
+      // CRÍTICO: Forçar recarga da configuração do Passport com novas chaves
+      await this.reloadPassportConfiguration();
+      logger.info('🔄 Configuração do Passport recarregada com novas chaves');
 
       // Registrar no histórico
       const executionTime = Date.now() - startTime;
@@ -243,7 +251,7 @@ class KeyManagementService {
       const { rows: rotations, count: total } = await KeyRotation.findAndCountAll({
         include: [
           {
-            model: require('../models').User,
+            model: User,
             as: 'executor',
             attributes: ['id', 'email', 'name']
           }
@@ -294,6 +302,28 @@ class KeyManagementService {
       };
     } catch (error) {
       logger.error('Erro ao obter status das chaves:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Recarregar configuração do Passport com novas chaves JWT
+   * CRÍTICO: Este método força o Passport a usar as novas chaves sem reiniciar o servidor
+   */
+  async reloadPassportConfiguration() {
+    try {
+      logger.info('🔄 Iniciando recarga da configuração do Passport...');
+
+      // Limpar cache do módulo passport
+      const passportConfigPath = require.resolve('../config/passport');
+      delete require.cache[passportConfigPath];
+
+      // Recarregar configuração do passport
+      require('../config/passport');
+
+      logger.info('✅ Configuração do Passport recarregada com sucesso');
+    } catch (error) {
+      logger.error('❌ Erro ao recarregar configuração do Passport:', error);
       throw error;
     }
   }

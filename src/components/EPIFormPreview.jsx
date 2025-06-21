@@ -9,15 +9,16 @@ import EPIFormTemplate from './EPIFormTemplate';
  * Componente de Preview da Ficha de EPI
  * Permite visualizar a ficha antes de gerar o PDF
  */
-const EPIFormPreview = ({ 
-  open, 
-  onOpenChange, 
-  employee, 
-  unit, 
-  company, 
-  deliveries, 
+const EPIFormPreview = ({
+  open,
+  onOpenChange,
+  employee,
+  unit,
+  company,
+  deliveries,
+  employeeEvents = [],
   onGeneratePDF,
-  isGeneratingPDF = false 
+  isGeneratingPDF = false
 }) => {
   const [showValidation, setShowValidation] = useState(false);
 
@@ -132,11 +133,12 @@ const EPIFormPreview = ({
         {/* Preview da Ficha */}
         <div className="flex-1 overflow-auto border rounded-lg bg-gray-50 p-4">
           <div className="bg-white rounded-lg shadow-sm">
-            <EPIFormTemplate 
+            <EPIFormTemplate
               employee={employee}
               unit={unit}
               company={company}
               deliveries={deliveries}
+              employeeEvents={employeeEvents}
               isForPDF={true}
             />
           </div>

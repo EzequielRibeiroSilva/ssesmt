@@ -2,6 +2,27 @@ const jwt = require('jsonwebtoken');
 const { User, Company } = require('../models');
 const AuditService = require('../services/auditService');
 
+// Função para verificar token com múltiplas chaves (transição suave)
+const verifyTokenWithMultipleKeys = (token) => {
+  const keys = [
+    process.env.JWT_SECRET,
+    process.env.JWT_SECRET_PREVIOUS
+  ].filter(Boolean); // Remove valores undefined/null
+
+  for (const key of keys) {
+    try {
+      const decoded = jwt.verify(token, key);
+      return decoded;
+    } catch (error) {
+      // Continua tentando com a próxima chave
+      continue;
+    }
+  }
+
+  // Se chegou aqui, nenhuma chave funcionou
+  throw new Error('Token inválido com todas as chaves disponíveis');
+};
+
 // Generate tokens
 const generateTokens = (user) => {
   const accessToken = jwt.sign(
@@ -134,12 +155,21 @@ exports.refreshToken = async (req, res, next) => {
       });
     }
 
-    // Verify refresh token
-    const decoded = jwt.verify(refreshToken, process.env.JWT_SECRET);
-    
+    // Verify refresh token com múltiplas chaves
+    let decoded;
+    try {
+      decoded = verifyTokenWithMultipleKeys(refreshToken);
+    } catch (error) {
+      console.log('🔑 Refresh token inválido com todas as chaves disponíveis:', error.message);
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid or expired refresh token - key rotation detected'
+      });
+    }
+
     // Find user
     const user = await User.findByPk(decoded.id);
-    
+
     if (!user || user.status !== 'ativo') {
       return res.status(401).json({
         success: false,

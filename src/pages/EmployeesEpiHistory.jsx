@@ -536,6 +536,7 @@ const EmployeesEpiHistory = () => {
                 unit={employee?.unit}
                 company={employee?.Company}
                 deliveries={deliveryHistory}
+                employeeEvents={employeeEvents}
                 isForPDF={false}
               />
             </section>
@@ -582,6 +583,7 @@ const EmployeesEpiHistory = () => {
         unit={employee?.unit}
         company={employee?.Company}
         deliveries={deliveryHistory}
+        employeeEvents={employeeEvents}
         onGeneratePDF={() => {
           setShowPreview(false);
           generateEPIFormPDF();
