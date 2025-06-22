@@ -14,6 +14,18 @@ export const UnitProvider = ({ children }) => {
   // Carregar unidades quando o usuário fizer login
   useEffect(() => {
     if (user && (user.type === 'common' || user.type === 'auxiliar')) {
+      // CORREÇÃO CRÍTICA: Limpar estado anterior antes de carregar novas unidades
+      setUnits([]);
+      setSelectedUnit(null);
+      localStorage.removeItem('selectedUnit');
+
+      console.log('🔄 Carregando unidades para usuário:', {
+        userId: user.id,
+        userEmail: user.email,
+        userType: user.type,
+        timestamp: new Date().toISOString()
+      });
+
       loadUnits();
     } else {
       // Para usuários master, não carregamos unidades mas definimos loading como false
@@ -38,6 +50,13 @@ export const UnitProvider = ({ children }) => {
         unitsData = await getAllUnits();
       }
 
+      console.log('✅ Unidades carregadas:', {
+        count: unitsData.length,
+        units: unitsData.map(u => ({ id: u.id, name: u.name, isMainUnit: u.isMainUnit })),
+        userType: user?.type,
+        timestamp: new Date().toISOString()
+      });
+
       setUnits(unitsData);
 
       // Verificar se a unidade selecionada no localStorage ainda é válida
@@ -50,11 +69,14 @@ export const UnitProvider = ({ children }) => {
           const unitExists = unitsData.some(unit => unit.id === storedUnit.id);
           if (unitExists) {
             validSelectedUnit = storedUnit;
+            console.log('✅ Unidade do localStorage ainda válida:', storedUnit.name);
           } else {
             // Unidade não existe mais ou não pertence ao usuário, limpar localStorage
+            console.log('⚠️ Unidade do localStorage não é mais válida, limpando...');
             localStorage.removeItem('selectedUnit');
           }
         } catch (error) {
+          console.log('❌ Erro ao parsear unidade do localStorage, limpando...');
           localStorage.removeItem('selectedUnit');
         }
       }
@@ -62,12 +84,14 @@ export const UnitProvider = ({ children }) => {
       // Se não há unidade selecionada válida, selecionar a primeira (ou matriz)
       if (!validSelectedUnit && unitsData.length > 0) {
         const mainUnit = unitsData.find(unit => unit.isMainUnit) || unitsData[0];
+        console.log('🎯 Selecionando unidade padrão:', mainUnit.name);
         selectUnit(mainUnit);
       } else if (validSelectedUnit) {
+        console.log('🎯 Mantendo unidade selecionada:', validSelectedUnit.name);
         setSelectedUnit(validSelectedUnit);
       }
     } catch (error) {
-      console.error('Erro ao carregar unidades:', error);
+      console.error('❌ Erro ao carregar unidades:', error);
       setUnits([]);
       localStorage.removeItem('selectedUnit');
     } finally {

@@ -28,6 +28,19 @@ api.interceptors.request.use(
       config.headers.Authorization = `Bearer ${token}`;
     }
 
+    // CORREÇÃO CRÍTICA: Headers anti-cache apenas para requisições GET de dados
+    if (config.method === 'get' && !config.url.includes('/auth/')) {
+      config.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate';
+      config.headers['Pragma'] = 'no-cache';
+      config.headers['Expires'] = '0';
+
+      // Adicionar timestamp para forçar requisições únicas
+      config.params = {
+        ...config.params,
+        _t: Date.now()
+      };
+    }
+
     // Log para debug em desenvolvimento
     if (process.env.NODE_ENV === 'development' && config.headers.Authorization) {
       console.log(`🔐 Requisição para ${config.url} com token:`, config.headers.Authorization.substring(0, 30) + "...");

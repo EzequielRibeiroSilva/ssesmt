@@ -307,6 +307,38 @@ exports.createEmployee = async (req, res, next) => {
       }
     }
 
+    // VALIDAÇÃO CRÍTICA: Verificar duplicação de matrícula na mesma unidade
+    const existingEmployeeByMatricula = await Employee.findOne({
+      where: {
+        matricula: matricula.trim(),
+        UnitId: validatedUnitId,
+        CompanyId: company.id
+      }
+    });
+
+    if (existingEmployeeByMatricula) {
+      return res.status(400).json({
+        success: false,
+        message: 'Já existe um colaborador com esta matrícula nesta unidade'
+      });
+    }
+
+    // VALIDAÇÃO CRÍTICA: Verificar duplicação de nome na mesma unidade
+    const existingEmployeeByName = await Employee.findOne({
+      where: {
+        name: name.trim(),
+        UnitId: validatedUnitId,
+        CompanyId: company.id
+      }
+    });
+
+    if (existingEmployeeByName) {
+      return res.status(400).json({
+        success: false,
+        message: 'Já existe um colaborador com este nome nesta unidade'
+      });
+    }
+
     // Se sectorId foi fornecido, buscar o nome do setor para preencher o campo setor
     let finalSetor = setor;
     if (sectorId && sectorId !== 'none') {
@@ -402,6 +434,44 @@ exports.updateEmployee = async (req, res, next) => {
         success: false,
         message: 'You are not authorized to update this employee'
       });
+    }
+
+    // VALIDAÇÃO CRÍTICA: Verificar duplicação de matrícula na mesma unidade (excluindo o próprio funcionário)
+    if (matricula) {
+      const existingEmployeeByMatricula = await Employee.findOne({
+        where: {
+          matricula: matricula.trim(),
+          UnitId: employee.UnitId,
+          CompanyId: company.id,
+          id: { [Op.ne]: employeeId } // Excluir o próprio funcionário
+        }
+      });
+
+      if (existingEmployeeByMatricula) {
+        return res.status(400).json({
+          success: false,
+          message: 'Já existe outro colaborador com esta matrícula nesta unidade'
+        });
+      }
+    }
+
+    // VALIDAÇÃO CRÍTICA: Verificar duplicação de nome na mesma unidade (excluindo o próprio funcionário)
+    if (name) {
+      const existingEmployeeByName = await Employee.findOne({
+        where: {
+          name: name.trim(),
+          UnitId: employee.UnitId,
+          CompanyId: company.id,
+          id: { [Op.ne]: employeeId } // Excluir o próprio funcionário
+        }
+      });
+
+      if (existingEmployeeByName) {
+        return res.status(400).json({
+          success: false,
+          message: 'Já existe outro colaborador com este nome nesta unidade'
+        });
+      }
     }
 
     // Se sectorId foi fornecido, buscar o nome do setor para preencher o campo setor

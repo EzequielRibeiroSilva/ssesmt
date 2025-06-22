@@ -96,6 +96,8 @@ const corsOptions = {
     'Content-Type',
     'Authorization',
     'Cache-Control',
+    'Pragma',
+    'Expires',
     'X-Requested-With',
     'Accept',
     'Origin'

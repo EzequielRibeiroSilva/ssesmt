@@ -156,8 +156,21 @@ const Employees = () => {
   const fetchCollaborators = async () => {
     try {
       setLoading(true);
+
+      // CORREÇÃO CRÍTICA: Limpar estado anterior para evitar dados inconsistentes
+      setCollaborators([]);
+      setFilteredCollaborators([]);
+
       // Usar a unidade selecionada para filtrar colaboradores
       const unitId = selectedUnit?.id || null;
+
+      // Log para debug - identificar qual unidade está sendo consultada
+      console.log('🔍 Buscando colaboradores para unidade:', {
+        unitId,
+        unitName: selectedUnit?.name,
+        timestamp: new Date().toISOString()
+      });
+
       const collaboratorsList = await getAllEmployees(unitId);
 
       // Convert date strings to Date objects for display
@@ -166,10 +179,19 @@ const Employees = () => {
         admissao: new Date(collaborator.admissao)
       }));
 
+      console.log('✅ Colaboradores carregados:', {
+        count: processedList.length,
+        names: processedList.map(c => c.name),
+        timestamp: new Date().toISOString()
+      });
+
       setCollaborators(processedList);
       setFilteredCollaborators(processedList); // Inicializa com todos os colaboradores
     } catch (error) {
-      console.error("Erro ao buscar colaboradores:", error);
+      console.error("❌ Erro ao buscar colaboradores:", error);
+      // Em caso de erro, garantir que o estado seja limpo
+      setCollaborators([]);
+      setFilteredCollaborators([]);
     } finally {
       setLoading(false);
     }
