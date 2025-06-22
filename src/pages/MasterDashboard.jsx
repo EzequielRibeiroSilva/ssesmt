@@ -304,7 +304,7 @@ const MasterDashboard = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Empresa</TableHead>
+                  <TableHead>Nome</TableHead>
                   <TableHead>CNPJ</TableHead>
                   <TableHead>Email</TableHead>
                   <TableHead>Status</TableHead>

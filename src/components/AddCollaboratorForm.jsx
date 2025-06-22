@@ -17,7 +17,7 @@ const AddCollaboratorForm = ({
   setFormData,
   clearForm,
 }) => {
-  const { units, isMultiUnit } = useUnit();
+  const { units, isMultiUnit, selectedUnit } = useUnit();
   const [functions, setFunctions] = useState([]);
   const [loadingFunctions, setLoadingFunctions] = useState(false);
   const [sectors, setSectors] = useState([]);
@@ -128,8 +128,8 @@ const AddCollaboratorForm = ({
             />
           </div>
 
-          {/* Campo de Seleção de Unidade - apenas para usuários multi-unidade */}
-          {isMultiUnit && units.length > 1 && (
+          {/* Campo de Seleção de Unidade */}
+          {isMultiUnit && units.length > 1 ? (
             <div className="space-y-2">
               <Label htmlFor="unitId">Unidade</Label>
               <Select value={formData.unitId || ""} onValueChange={(value) => handleSelectChange("unitId", value)}>
@@ -149,6 +149,17 @@ const AddCollaboratorForm = ({
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+          ) : selectedUnit && (
+            <div className="space-y-2">
+              <Label htmlFor="unitId">Unidade</Label>
+              <div className="flex items-center space-x-2 p-3 bg-muted rounded-md">
+                <span className="font-medium">{selectedUnit.name}</span>
+                {selectedUnit.isMainUnit && (
+                  <span className="text-xs text-muted-foreground bg-secondary px-2 py-1 rounded">(Matriz)</span>
+                )}
+                <span className="text-xs text-muted-foreground ml-auto">Pré-selecionada</span>
+              </div>
             </div>
           )}
 

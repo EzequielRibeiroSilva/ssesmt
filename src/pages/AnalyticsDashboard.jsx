@@ -325,20 +325,6 @@ const AnalyticsDashboard = () => {
           </Button>
 
           <Button
-            onClick={() => handleExport('pdf')}
-            variant="outline"
-            size="sm"
-            disabled={exporting === 'pdf'}
-          >
-            {exporting === 'pdf' ? (
-              <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <Download className="mr-2 h-4 w-4" />
-            )}
-            PDF
-          </Button>
-
-          <Button
             onClick={() => loadAnalytics(true)}
             variant="outline"
             size="sm"

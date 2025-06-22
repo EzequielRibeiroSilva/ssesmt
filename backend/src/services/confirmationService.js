@@ -425,10 +425,63 @@ class ConfirmationService {
   }
 
   /**
+   * Listar confirmações com filtros
+   */
+  async getConfirmations(companyId, filters = {}) {
+    try {
+      if (!companyId) {
+        throw new Error('CompanyId é obrigatório para buscar confirmações');
+      }
+
+      const { unitId, type, status, page = 1, limit = 50 } = filters;
+
+      const whereClause = {
+        CompanyId: companyId
+      };
+
+      if (unitId) {
+        whereClause.UnitId = unitId;
+      }
+
+      if (type) {
+        whereClause.type = type;
+      }
+
+      if (status) {
+        whereClause.status = status;
+      }
+
+      const offset = (page - 1) * limit;
+
+      const result = await DigitalConfirmation.findAndCountAll({
+        where: whereClause,
+        include: [
+          {
+            model: Employee,
+            attributes: ['id', 'name', 'matricula', 'email']
+          }
+        ],
+        order: [['createdAt', 'DESC']],
+        limit: parseInt(limit),
+        offset: parseInt(offset)
+      });
+
+      return result;
+    } catch (error) {
+      console.error('❌ Erro ao buscar confirmações:', error);
+      throw error;
+    }
+  }
+
+  /**
    * Listar confirmações pendentes
    */
   async getPendingConfirmations(companyId, unitId = null) {
     try {
+      if (!companyId) {
+        throw new Error('CompanyId é obrigatório para buscar confirmações pendentes');
+      }
+
       const whereClause = {
         CompanyId: companyId,
         status: 'pending',

@@ -51,6 +51,13 @@ const Employees = () => {
 
   // Função para abrir o formulário
   const openForm = () => {
+    // Preencher automaticamente o unitId com a unidade selecionada
+    if (selectedUnit?.id) {
+      setFormData(prev => ({
+        ...prev,
+        unitId: selectedUnit.id
+      }));
+    }
     setIsFormOpen(true);
   };
 

@@ -256,14 +256,65 @@ exports.createTrainingConfirmation = async (req, res, next) => {
 };
 
 /**
+ * Listar confirmações com filtros (rota privada)
+ */
+exports.getConfirmations = async (req, res, next) => {
+  try {
+    const { unitId, type, status, page = 1, limit = 50 } = req.query;
+
+    // Encontrar a empresa do usuário
+    const { Company } = require('../models');
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Empresa não encontrada para este usuário'
+      });
+    }
+
+    const result = await confirmationService.getConfirmations(
+      company.id,
+      { unitId, type, status, page: parseInt(page), limit: parseInt(limit) }
+    );
+
+    return res.status(200).json({
+      success: true,
+      count: result.count,
+      totalPages: Math.ceil(result.count / limit),
+      currentPage: parseInt(page),
+      data: result.rows
+    });
+  } catch (error) {
+    console.error('❌ Erro ao buscar confirmações:', error);
+    next(error);
+  }
+};
+
+/**
  * Listar confirmações pendentes (rota privada)
  */
 exports.getPendingConfirmations = async (req, res, next) => {
   try {
     const { unitId } = req.query;
-    
+
+    // Encontrar a empresa do usuário
+    const { Company } = require('../models');
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Empresa não encontrada para este usuário'
+      });
+    }
+
     const confirmations = await confirmationService.getPendingConfirmations(
-      req.user.companyId,
+      company.id,
       unitId || null
     );
 

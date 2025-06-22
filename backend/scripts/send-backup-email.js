@@ -14,10 +14,16 @@ async function sendBackupEmail() {
   try {
     console.log('🚀 Iniciando envio de backup por email...');
 
+    // Garantir que o serviço de email está inicializado
+    await backupEmailService.initialize();
+
     // Verificar se há backups disponíveis
-    const backups = await recoveryService.listAvailableBackups();
-    
-    if (backups.length === 0) {
+    const backupList = await backupService.listBackupsForAPI(1, 10);
+    const backups = backupList.data;
+
+    console.log(`📋 Encontrados ${backups ? backups.length : 0} backups`);
+
+    if (!backups || backups.length === 0) {
       console.log('📦 Nenhum backup encontrado. Criando novo backup...');
       
       // Criar novo backup
@@ -43,13 +49,34 @@ async function sendBackupEmail() {
     } else {
       // Usar o backup mais recente
       const latestBackup = backups[0];
+
+      if (!latestBackup || !latestBackup.backupId) {
+        console.error('❌ Backup mais recente não tem backupId válido:', latestBackup);
+        process.exit(1);
+      }
+
       console.log(`📧 Enviando backup mais recente: ${latestBackup.backupId}`);
-      
+
+      // Construir dados do backup para email
+      const path = require('path');
+      const fs = require('fs');
+      const backupDir = path.join(__dirname, '..', 'backups');
+      const sqlFile = path.join(backupDir, latestBackup.backupId + '.sql');
+
+      let fileSize = 0;
+      if (fs.existsSync(sqlFile)) {
+        const stats = fs.statSync(sqlFile);
+        fileSize = stats.size;
+        console.log(`📁 Arquivo encontrado: ${sqlFile} (${fileSize} bytes)`);
+      } else {
+        console.log(`⚠️ Arquivo SQL não encontrado: ${sqlFile}`);
+      }
+
       const emailSent = await backupEmailService.sendBackupEmail({
         backupId: latestBackup.backupId,
-        filename: latestBackup.filename,
-        filePath: latestBackup.filePath,
-        size: latestBackup.size,
+        filename: latestBackup.backupId + '.sql',
+        filePath: sqlFile,
+        size: fileSize,
         createdAt: new Date(latestBackup.timestamp)
       });
 

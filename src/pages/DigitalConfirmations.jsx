@@ -44,18 +44,26 @@ const DigitalConfirmations = () => {
     try {
       setLoading(true);
       const params = {};
-      
+
       if (selectedUnit?.id) {
         params.unitId = selectedUnit.id;
       }
 
-      const response = await api.get('/confirmations/pending', { params });
+      if (typeFilter) {
+        params.type = typeFilter;
+      }
+
+      if (statusFilter) {
+        params.status = statusFilter;
+      }
+
+      const response = await api.get('/confirmations', { params });
       setConfirmations(response.data.data || []);
     } catch (error) {
       console.error('Erro ao carregar confirmações:', error);
       toast({
         title: "Erro",
-        description: "Erro ao carregar confirmações pendentes",
+        description: "Erro ao carregar confirmações",
         variant: "destructive",
       });
     } finally {
@@ -180,7 +188,7 @@ const DigitalConfirmations = () => {
   useEffect(() => {
     loadConfirmations();
     loadStats();
-  }, [selectedUnit]);
+  }, [selectedUnit, typeFilter, statusFilter]);
 
   // Função para formatar data
   const formatDate = (dateString) => {

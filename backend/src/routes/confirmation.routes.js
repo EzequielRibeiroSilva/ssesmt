@@ -84,6 +84,29 @@ const confirmationValidation = {
       .optional()
       .isUUID()
       .withMessage('unitId deve ser um UUID válido')
+  ],
+
+  getConfirmations: [
+    query('unitId')
+      .optional()
+      .isUUID()
+      .withMessage('unitId deve ser um UUID válido'),
+    query('type')
+      .optional()
+      .isIn(['EPI', 'TRAINING', 'ALERT', 'AUDIT'])
+      .withMessage('Tipo deve ser: EPI, TRAINING, ALERT ou AUDIT'),
+    query('status')
+      .optional()
+      .isIn(['pending', 'confirmed', 'expired', 'failed'])
+      .withMessage('Status deve ser: pending, confirmed, expired ou failed'),
+    query('page')
+      .optional()
+      .isInt({ min: 1 })
+      .withMessage('Página deve ser um número inteiro positivo'),
+    query('limit')
+      .optional()
+      .isInt({ min: 1, max: 100 })
+      .withMessage('Limite deve ser entre 1 e 100')
   ]
 };
 
@@ -163,6 +186,20 @@ router.post(
   confirmationValidation.createTrainingConfirmation,
   handleValidationErrors,
   confirmationController.createTrainingConfirmation
+);
+
+/**
+ * Listar confirmações com filtros
+ * GET /api/confirmations
+ */
+router.get(
+  '/',
+  authenticate,
+  apiLimiter,
+  sanitizeInput,
+  confirmationValidation.getConfirmations,
+  handleValidationErrors,
+  confirmationController.getConfirmations
 );
 
 /**
