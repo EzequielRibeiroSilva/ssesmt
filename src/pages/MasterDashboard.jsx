@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { getAllUsers, createUser, updateUser, resetUserPassword } from "../services/user.service";
 import { toast } from "sonner";
+import { useAuth } from "../context/AuthContext";
 
 // ShadCN UI Components
 import { Button } from "@/components/ui/button";
@@ -21,8 +22,12 @@ import { Building2, Plus, Edit, Key, Users, AlertCircle, CheckCircle, Shield, Da
 // Admin Pages
 import SecurityKeysManagement from "./admin/SecurityKeysManagement";
 import BackupManagement from "./admin/BackupManagement";
+import AdminManagement from "./admin/AdminManagement";
 
 const MasterDashboard = () => {
+  // Contexto de autenticação
+  const { user } = useAuth();
+
   // Estado para controlar as abas
   const [activeTab, setActiveTab] = useState("companies");
 
@@ -247,11 +252,17 @@ const MasterDashboard = () => {
 
       {/* Tabs Navigation */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className={`grid w-full ${user?.isSuperAdmin ? 'grid-cols-4' : 'grid-cols-3'}`}>
           <TabsTrigger value="companies" className="flex items-center gap-2">
             <Building2 className="h-4 w-4" />
             Empresas
           </TabsTrigger>
+          {user?.isSuperAdmin && (
+            <TabsTrigger value="admins" className="flex items-center gap-2">
+              <Users className="h-4 w-4" />
+              Administradores
+            </TabsTrigger>
+          )}
           <TabsTrigger value="security" className="flex items-center gap-2">
             <Shield className="h-4 w-4" />
             Chaves de Segurança
@@ -382,6 +393,13 @@ const MasterDashboard = () => {
         </CardContent>
       </Card>
         </TabsContent>
+
+        {/* Tab Content - Gestão de Administradores (apenas Super Admins) */}
+        {user?.isSuperAdmin && (
+          <TabsContent value="admins">
+            <AdminManagement />
+          </TabsContent>
+        )}
 
         {/* Tab Content - Chaves de Segurança */}
         <TabsContent value="security">

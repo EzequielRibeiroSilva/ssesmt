@@ -188,6 +188,7 @@ app.use('/api/analytics', analyticsRoutes);
 app.use('/api/user-settings', require('./routes/userSettings.routes'));
 app.use('/api/auxiliares', auxiliarRoutes);
 app.use('/api/key-management', require('./routes/keyManagement.routes'));
+app.use('/api/super-admin', require('./routes/superAdmin.routes'));
 
 // Rota de teste do Sentry
 app.get('/debug-sentry', function mainHandler(req, res) {

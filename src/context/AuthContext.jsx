@@ -1,6 +1,18 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { getCurrentUser, logout } from "../services/auth.service";
 
+// Lista dos emails de Super Admin
+const SUPER_ADMIN_EMAILS = [
+  'eumandoadmin@ssesmt.com',
+  'admincentral@ssesmt.com',
+  'gestao.admin@ssesmt.com'
+];
+
+// Função utilitária para verificar se é Super Admin
+const isSuperAdmin = (email) => {
+  return SUPER_ADMIN_EMAILS.includes(email);
+};
+
 // Criação do contexto
 export const AuthContext = createContext();
 
@@ -14,7 +26,12 @@ export const AuthProvider = ({ children }) => {
     try {
       const currentUser = getCurrentUser();
       if (currentUser) {
-        setUser(currentUser);
+        // Adicionar flag de Super Admin ao usuário atual
+        const userWithSuperAdminFlag = {
+          ...currentUser,
+          isSuperAdmin: isSuperAdmin(currentUser.email)
+        };
+        setUser(userWithSuperAdminFlag);
       }
     } catch (error) {
       console.error("Error getting current user:", error);
@@ -68,7 +85,12 @@ export const AuthProvider = ({ children }) => {
   };
 
   const login = (userData) => {
-    setUser(userData);
+    // Adicionar flag de Super Admin ao userData
+    const userWithSuperAdminFlag = {
+      ...userData,
+      isSuperAdmin: isSuperAdmin(userData.email)
+    };
+    setUser(userWithSuperAdminFlag);
     setLastActiveTime(Date.now());
   };
 
@@ -79,7 +101,14 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout: handleLogout, updateUserData }}>
+    <AuthContext.Provider value={{
+      user,
+      loading,
+      login,
+      logout: handleLogout,
+      updateUserData,
+      isSuperAdmin: user ? isSuperAdmin(user.email) : false
+    }}>
       {children}
     </AuthContext.Provider>
   );
