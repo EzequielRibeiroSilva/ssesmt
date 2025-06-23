@@ -204,7 +204,7 @@ check_prerequisites() {
     log_info "Verificando pré-requisitos..."
     
     # Verificar se estamos no diretório correto
-    if [[ ! -f "$PROJECT_ROOT/package.json" ]] || [[ ! -d "$PROJECT_ROOT/backend" ]]; then
+    if [[ ! -f "$PROJECT_ROOT/frontend/package.json" ]] || [[ ! -d "$PROJECT_ROOT/backend" ]]; then
         log_error "Diretório do projeto inválido. Execute este script a partir da raiz do projeto SSESMT."
         exit 1
     fi
@@ -222,9 +222,9 @@ check_prerequisites() {
     fi
     
     # Verificar dependências
-    if [[ ! -d "$PROJECT_ROOT/node_modules" ]]; then
+    if [[ ! -d "$PROJECT_ROOT/frontend/node_modules" ]]; then
         log_warning "Dependências do frontend não encontradas. Instalando..."
-        cd "$PROJECT_ROOT" && npm install
+        cd "$PROJECT_ROOT/frontend" && npm install
     fi
     
     if [[ ! -d "$PROJECT_ROOT/backend/node_modules" ]]; then
@@ -330,7 +330,7 @@ start_frontend() {
     fi
     
     # Iniciar frontend
-    cd "$PROJECT_ROOT"
+    cd "$PROJECT_ROOT/frontend"
     nohup npm run dev > "$FRONTEND_LOG" 2>&1 &
     local frontend_pid=$!
     

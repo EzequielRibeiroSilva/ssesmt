@@ -4,7 +4,7 @@ echo "🚀 INICIANDO APLICAÇÃO SSESMT COMPLETA"
 echo "======================================"
 
 # Verificar se estamos no diretório correto
-if [ ! -f "package.json" ] || [ ! -d "backend" ]; then
+if [ ! -f "frontend/package.json" ] || [ ! -d "backend" ]; then
     echo "❌ Erro: Estrutura do projeto não encontrada"
     echo "📂 Certifique-se de estar no diretório raiz do projeto SSESMT"
     exit 1
@@ -35,16 +35,16 @@ fi
 
 # Verificar dependências do frontend
 echo "📦 Verificando dependências do frontend..."
-if [ ! -d "node_modules" ]; then
+if [ ! -d "frontend/node_modules" ]; then
     echo "📦 Instalando dependências do frontend..."
-    npm install
+    cd frontend && npm install && cd ..
 fi
 
 # Limpar cache
 echo "🧹 Limpando cache..."
-rm -rf .vite
-rm -rf dist
-rm -rf node_modules/.vite
+rm -rf frontend/.vite
+rm -rf frontend/dist
+rm -rf frontend/node_modules/.vite
 
 echo ""
 echo "🚀 INICIANDO SERVIÇOS..."
@@ -75,8 +75,10 @@ done
 
 # Iniciar frontend em background
 echo "🌐 Iniciando frontend na porta 5173..."
-npm run dev > frontend.log 2>&1 &
+cd frontend
+npm run dev > ../frontend.log 2>&1 &
 FRONTEND_PID=$!
+cd ..
 
 # Aguardar frontend inicializar
 echo "⏳ Aguardando frontend inicializar..."

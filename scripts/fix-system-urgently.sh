@@ -58,10 +58,12 @@ log_info "3. Limpando cache e dependências..."
 npm cache clean --force 2>/dev/null || true
 
 # Limpar node_modules se necessário
-if [ -d "node_modules" ]; then
+if [ -d "frontend/node_modules" ]; then
     log_warning "Reinstalando dependências do frontend..."
+    cd frontend
     rm -rf node_modules package-lock.json 2>/dev/null || true
     npm install
+    cd ..
 fi
 
 if [ -d "backend/node_modules" ]; then
@@ -131,8 +133,10 @@ fi
 
 # 7. INICIAR FRONTEND
 log_info "7. Iniciando frontend na porta 5173..."
-nohup npm run dev > frontend.log 2>&1 &
+cd frontend
+nohup npm run dev > ../frontend.log 2>&1 &
 FRONTEND_PID=$!
+cd ..
 
 # Aguardar frontend inicializar
 sleep 8

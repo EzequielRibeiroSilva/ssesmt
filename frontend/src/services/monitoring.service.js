@@ -202,9 +202,11 @@ class FrontendMonitoringService {
    */
   startTransaction(name, operation = 'navigation') {
     if (this.isInitialized) {
-      return Sentry.startTransaction({
+      return Sentry.startSpan({
         name,
         op: operation
+      }, () => {
+        // Retorna um span ativo
       });
     }
     return null;

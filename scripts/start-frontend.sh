@@ -3,6 +3,9 @@
 echo "🚀 INICIANDO FRONTEND SSESMT"
 echo "============================"
 
+# Navegar para o diretório do frontend
+cd frontend
+
 # Verificar se estamos no diretório correto
 if [ ! -f "package.json" ]; then
     echo "❌ Erro: Não foi possível encontrar package.json do frontend"
