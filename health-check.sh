@@ -89,7 +89,7 @@ else
 fi
 
 # Teste de DNS (se domínio configurado)
-DOMAIN="ssesmt.com.br"
+DOMAIN="app.ssesmt.com.br"
 if dig +short $DOMAIN &>/dev/null; then
     log_success "DNS: Resolvendo"
 else

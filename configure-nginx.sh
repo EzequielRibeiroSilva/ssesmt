@@ -20,7 +20,7 @@ log_warning() { echo -e "${YELLOW}⚠️  $1${NC}"; }
 log_error() { echo -e "${RED}❌ $1${NC}"; }
 
 # Configurações
-DOMAIN="ssesmt.com.br"  # AJUSTAR CONFORME SEU DOMÍNIO
+DOMAIN="app.ssesmt.com.br"  # Subdomínio da aplicação
 PROJECT_DIR="/var/www/ssesmt"
 NGINX_AVAILABLE="/etc/nginx/sites-available"
 NGINX_ENABLED="/etc/nginx/sites-enabled"
@@ -62,7 +62,7 @@ upstream backend {
 # Servidor principal
 server {
     listen 80;
-    server_name $DOMAIN www.$DOMAIN;
+    server_name $DOMAIN;
     
     # Logs
     access_log /var/log/nginx/ssesmt_access.log;
@@ -164,12 +164,13 @@ server {
     }
 }
 
-# Redirecionamento para www (opcional)
-server {
-    listen 80;
-    server_name www.$DOMAIN;
-    return 301 http://$DOMAIN\$request_uri;
-}
+# COMENTADO: Redirecionamento removido para não interferir com site institucional futuro
+# Descomente apenas se quiser redirecionar temporariamente
+# server {
+#     listen 80;
+#     server_name ssesmt.com.br www.ssesmt.com.br;
+#     return 301 http://$DOMAIN\$request_uri;
+# }
 EOF
 
 log_success "Configuração SSESMT criada"

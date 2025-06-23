@@ -31,7 +31,7 @@ fi
 
 # Variáveis de configuração
 PROJECT_DIR="/var/www/ssesmt"
-DOMAIN="ssesmt.com.br"  # Ajustar conforme necessário
+DOMAIN="app.ssesmt.com.br"  # Subdomínio da aplicação
 EMAIL="admin@ssesmt.com.br"  # Para SSL
 DB_NAME="ssesmt_db"
 DB_USER="ssesmt_user"

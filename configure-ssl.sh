@@ -20,7 +20,7 @@ log_warning() { echo -e "${YELLOW}⚠️  $1${NC}"; }
 log_error() { echo -e "${RED}❌ $1${NC}"; }
 
 # Configurações
-DOMAIN="ssesmt.com.br"  # AJUSTAR CONFORME SEU DOMÍNIO
+DOMAIN="app.ssesmt.com.br"  # Subdomínio da aplicação
 EMAIL="admin@ssesmt.com.br"  # AJUSTAR CONFORME SEU EMAIL
 
 echo "🔒 CONFIGURANDO SSL PARA SSESMT"
@@ -78,7 +78,7 @@ log_info "ETAPA 3: Obtendo certificado SSL..."
 log_info "Obtendo certificado para $DOMAIN..."
 
 # Tentar com nginx plugin primeiro
-if sudo certbot --nginx -d $DOMAIN -d www.$DOMAIN --email $EMAIL --agree-tos --non-interactive --redirect; then
+if sudo certbot --nginx -d $DOMAIN --email $EMAIL --agree-tos --non-interactive --redirect; then
     log_success "Certificado SSL obtido com sucesso!"
 else
     log_warning "Falha com plugin nginx, tentando método standalone..."
@@ -87,7 +87,7 @@ else
     sudo systemctl stop nginx
     
     # Tentar standalone
-    if sudo certbot certonly --standalone -d $DOMAIN -d www.$DOMAIN --email $EMAIL --agree-tos --non-interactive; then
+    if sudo certbot certonly --standalone -d $DOMAIN --email $EMAIL --agree-tos --non-interactive; then
         log_success "Certificado SSL obtido com método standalone!"
         
         # Reconfigurar nginx para SSL
@@ -111,18 +111,26 @@ upstream backend {
 # Redirecionamento HTTP para HTTPS
 server {
     listen 80;
-    server_name ssesmt.com.br www.ssesmt.com.br;
+    server_name app.ssesmt.com.br;
     return 301 https://$server_name$request_uri;
 }
+
+# COMENTADO: Redirecionamento removido para não interferir com site institucional futuro
+# Descomente apenas se quiser redirecionar temporariamente
+# server {
+#     listen 80;
+#     server_name ssesmt.com.br www.ssesmt.com.br;
+#     return 301 https://app.ssesmt.com.br$request_uri;
+# }
 
 # Servidor HTTPS principal
 server {
     listen 443 ssl http2;
-    server_name ssesmt.com.br www.ssesmt.com.br;
+    server_name app.ssesmt.com.br;
     
     # Certificados SSL
-    ssl_certificate /etc/letsencrypt/live/ssesmt.com.br/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/ssesmt.com.br/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/app.ssesmt.com.br/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/app.ssesmt.com.br/privkey.pem;
     
     # Configurações SSL
     ssl_protocols TLSv1.2 TLSv1.3;

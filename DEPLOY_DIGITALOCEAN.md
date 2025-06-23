@@ -16,7 +16,7 @@ Este guia contém todos os passos para fazer o deploy completo do Sistema SSESMT
 
 ### Informações necessárias:
 - IP do seu Droplet
-- Domínio (se tiver): `ssesmt.com.br`
+- Domínio da aplicação: `app.ssesmt.com.br`
 - Email para SSL: `admin@ssesmt.com.br`
 - Senha do banco de dados
 
@@ -60,10 +60,10 @@ nano .env
 DB_PASSWORD=SUA_SENHA_SEGURA_AQUI
 
 # CORS - Ajustar para seu domínio
-CORS_ORIGIN=https://ssesmt.com.br,https://www.ssesmt.com.br
+CORS_ORIGIN=https://app.ssesmt.com.br,https://ssesmt.com.br
 
 # Frontend URL
-FRONTEND_URL=https://ssesmt.com.br
+FRONTEND_URL=https://app.ssesmt.com.br
 
 # JWT Secrets (manter os existentes)
 JWT_SECRET=Xoyfp3U29SqnVQ4Mi4oqLWwJHGZwwP9J8+Xzl55MjO1GIFHsP+ctSTavX6Mwp4sfmIREkFqqw5uFQqrHyQWDBA==
@@ -76,10 +76,10 @@ JWT_SECRET=Xoyfp3U29SqnVQ4Mi4oqLWwJHGZwwP9J8+Xzl55MjO1GIFHsP+ctSTavX6Mwp4sfmIREk
 
 ### **PASSO 6: Configurar SSL (se tiver domínio)**
 ```bash
-# Editar o script com seu domínio
+# Editar o script com seu domínio (já configurado para app.ssesmt.com.br)
 nano configure-ssl.sh
-# Alterar: DOMAIN="ssesmt.com.br"
-# Alterar: EMAIL="admin@ssesmt.com.br"
+# Verificar: DOMAIN="app.ssesmt.com.br"
+# Verificar: EMAIL="admin@ssesmt.com.br"
 
 # Executar configuração SSL
 ./configure-ssl.sh
@@ -153,8 +153,13 @@ sudo journalctl -f
 - Backend API: `http://SEU_IP/api`
 
 ### **Com domínio e SSL:**
-- Frontend: `https://ssesmt.com.br`
-- Backend API: `https://ssesmt.com.br/api`
+- Frontend: `https://app.ssesmt.com.br`
+- Backend API: `https://app.ssesmt.com.br/api`
+
+### **Domínios configurados:**
+- `app.ssesmt.com.br` - Aplicação SSESMT (configurado automaticamente)
+- `ssesmt.com.br` - Livre para site institucional futuro
+- Não há redirecionamentos automáticos entre os domínios
 
 ---
 
