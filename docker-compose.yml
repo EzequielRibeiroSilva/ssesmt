@@ -1,0 +1,99 @@
+version: '3.8'
+
+services:
+  # Backend Node.js
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      target: production
+    container_name: ssesmt-backend
+    restart: unless-stopped
+    ports:
+      - "5002:5002"
+    environment:
+      - NODE_ENV=production
+      - PORT=5002
+      - DB_TYPE=sqlite
+      - DB_PATH=/app/database.sqlite
+      - JWT_SECRET=${JWT_SECRET:-your-super-secret-jwt-key-change-this-in-production}
+      - CORS_ORIGIN=http://localhost:3000,http://localhost:5173
+      # Configurações de email (opcional)
+      - EMAIL_HOST=${EMAIL_HOST:-}
+      - EMAIL_PORT=${EMAIL_PORT:-587}
+      - EMAIL_USER=${EMAIL_USER:-}
+      - EMAIL_PASS=${EMAIL_PASS:-}
+      - EMAIL_FROM=${EMAIL_FROM:-}
+      # Configurações de backup (opcional)
+      - BACKUP_EMAIL=${BACKUP_EMAIL:-}
+      # Configurações do Sentry (opcional)
+      - SENTRY_DSN=${SENTRY_DSN:-}
+    volumes:
+      - backend_data:/app/database
+      - backend_uploads:/app/uploads
+      - backend_backups:/app/backups
+      - backend_logs:/app/logs
+      - backend_temp:/app/temp
+    networks:
+      - ssesmt-network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:5002/api/auth/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Frontend React/Vite
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: ssesmt-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - ssesmt-network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:80 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Redis para cache (opcional, mas recomendado)
+  redis:
+    image: redis:7-alpine
+    container_name: ssesmt-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - ssesmt-network
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  backend_data:
+    driver: local
+  backend_uploads:
+    driver: local
+  backend_backups:
+    driver: local
+  backend_logs:
+    driver: local
+  backend_temp:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  ssesmt-network:
+    driver: bridge

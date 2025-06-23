@@ -1,0 +1,110 @@
+version: '3.8'
+
+services:
+  # Backend Node.js para desenvolvimento
+  backend-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+      target: development
+    container_name: ssesmt-backend-dev
+    restart: unless-stopped
+    ports:
+      - "5002:5002"
+    environment:
+      - NODE_ENV=development
+      - PORT=5002
+      - DB_TYPE=sqlite
+      - DB_PATH=/app/database.sqlite
+      - JWT_SECRET=${JWT_SECRET:-your-super-secret-jwt-key-change-this-in-development}
+      - CORS_ORIGIN=http://localhost:3000,http://localhost:5173
+      # Configurações de email (opcional)
+      - EMAIL_HOST=${EMAIL_HOST:-}
+      - EMAIL_PORT=${EMAIL_PORT:-587}
+      - EMAIL_USER=${EMAIL_USER:-}
+      - EMAIL_PASS=${EMAIL_PASS:-}
+      - EMAIL_FROM=${EMAIL_FROM:-}
+      # Configurações de backup (opcional)
+      - BACKUP_EMAIL=${BACKUP_EMAIL:-}
+      # Configurações do Sentry (opcional)
+      - SENTRY_DSN=${SENTRY_DSN:-}
+    volumes:
+      # Mount do código fonte para hot reload
+      - ./backend:/app
+      - /app/node_modules
+      - backend_data_dev:/app/database
+      - backend_uploads_dev:/app/uploads
+      - backend_backups_dev:/app/backups
+      - backend_logs_dev:/app/logs
+      - backend_temp_dev:/app/temp
+    networks:
+      - ssesmt-network-dev
+    command: npm run dev
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:5002/api/auth/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Frontend React/Vite para desenvolvimento
+  frontend-dev:
+    image: node:18-alpine
+    container_name: ssesmt-frontend-dev
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+    working_dir: /app
+    environment:
+      - NODE_ENV=development
+      - VITE_API_URL=http://localhost:5002
+    volumes:
+      # Mount do código fonte para hot reload
+      - ./frontend:/app
+      - /app/node_modules
+    networks:
+      - ssesmt-network-dev
+    command: sh -c "npm install && npm run dev"
+    depends_on:
+      - backend-dev
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:5173 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Redis para desenvolvimento
+  redis-dev:
+    image: redis:7-alpine
+    container_name: ssesmt-redis-dev
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data_dev:/data
+    networks:
+      - ssesmt-network-dev
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  backend_data_dev:
+    driver: local
+  backend_uploads_dev:
+    driver: local
+  backend_backups_dev:
+    driver: local
+  backend_logs_dev:
+    driver: local
+  backend_temp_dev:
+    driver: local
+  redis_data_dev:
+    driver: local
+
+networks:
+  ssesmt-network-dev:
+    driver: bridge

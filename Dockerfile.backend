@@ -1,0 +1,68 @@
+# Dockerfile para o Backend Node.js
+FROM node:18-alpine as base
+
+# Instalar dependências do sistema necessárias para Puppeteer e outras bibliotecas
+RUN apk add --no-cache \
+    chromium \
+    nss \
+    freetype \
+    freetype-dev \
+    harfbuzz \
+    ca-certificates \
+    ttf-freefont \
+    python3 \
+    make \
+    g++ \
+    sqlite \
+    wget
+
+# Configurar Puppeteer para usar o Chromium instalado
+ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
+    PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
+
+# Criar diretório de trabalho
+WORKDIR /app
+
+# Copiar arquivos de dependências
+COPY backend/package*.json ./
+
+# Estágio de desenvolvimento
+FROM base as development
+
+# Instalar todas as dependências (incluindo dev)
+RUN npm ci
+
+# Criar diretórios necessários
+RUN mkdir -p uploads backups logs temp
+
+# Configurar permissões
+RUN chown -R node:node /app
+USER node
+
+# Expor porta
+EXPOSE 5002
+
+# Comando de desenvolvimento (será sobrescrito no docker-compose)
+CMD ["npm", "run", "dev"]
+
+# Estágio de produção
+FROM base as production
+
+# Instalar apenas dependências de produção
+RUN npm ci --only=production
+
+# Copiar código fonte
+COPY backend/ .
+
+# Criar diretórios necessários
+RUN mkdir -p uploads backups logs temp
+
+# Configurar permissões
+RUN chown -R node:node /app
+USER node
+
+# Expor porta
+EXPOSE 5002
+
+# Comando de inicialização
+CMD ["npm", "start"]
