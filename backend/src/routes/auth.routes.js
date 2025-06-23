@@ -33,9 +33,16 @@ router.post(
   authController.logout
 );
 
+// Health check route para Docker
+router.get('/health', (req, res) => {
+  res.status(200).json({
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+    service: 'ssesmt-backend'
+  });
+});
+
 // TODO: Implementar rotas de recuperação de senha e registro
 // com rate limiting rigoroso quando os controllers estiverem prontos
-
-
 
 module.exports = router;
