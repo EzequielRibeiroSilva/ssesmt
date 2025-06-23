@@ -43,7 +43,7 @@ api.interceptors.request.use(
 
     // Log para debug em desenvolvimento
     if (process.env.NODE_ENV === 'development' && config.headers.Authorization) {
-      console.log(`🔐 Requisição para ${config.url} com token:`, config.headers.Authorization.substring(0, 30) + "...");
+      // Log removido para produção
     }
 
     return config;
@@ -79,7 +79,7 @@ api.interceptors.response.use(
 
       // Log apenas em desenvolvimento
       if (process.env.NODE_ENV === 'development') {
-        console.log(`🔄 Token expirado, tentando refresh... (tentativa ${refreshAttempts}/${MAX_REFRESH_ATTEMPTS})`);
+        // Log removido para produção
       }
 
       try {
@@ -115,9 +115,7 @@ api.interceptors.response.use(
 
         // Log apenas em desenvolvimento
         if (process.env.NODE_ENV === 'development') {
-          console.log("✅ Token renovado com sucesso");
-          console.log("🔄 Tentando novamente a requisição original:", originalRequest.url);
-          console.log("🔑 Novo token:", accessToken.substring(0, 20) + "...");
+          // Logs removidos para produção
         }
 
         // CRÍTICO: Garantir que o header seja atualizado com o novo token

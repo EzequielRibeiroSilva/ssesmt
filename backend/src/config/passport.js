@@ -72,28 +72,23 @@ passport.use(
           process.env.JWT_SECRET_PREVIOUS
         ].filter(Boolean);
 
-        console.log('🔑 CRÍTICO: TENTANDO VERIFICAR TOKEN COM', keys.length, 'CHAVES DISPONÍVEIS');
-        console.log('🔑 Token recebido (primeiros 50 chars):', token.substring(0, 50) + '...');
+        // Logs de debug removidos para produção
 
         let tokenValid = false;
         for (let i = 0; i < keys.length; i++) {
           try {
-            console.log(`🔑 CRÍTICO: Tentando chave ${i + 1}/${keys.length}...`);
-            console.log(`🔑 Chave ${i + 1} (primeiros 20 chars):`, keys[i].substring(0, 20) + '...');
+            // Logs de debug removidos para produção
             decodedPayload = jwt.verify(token, keys[i]);
-            console.log(`✅ CRÍTICO: SUCESSO! Token verificado com chave ${i + 1} para usuário:`, decodedPayload.email);
             tokenValid = true;
             break;
           } catch (error) {
-            console.log(`❌ CRÍTICO: Falha com chave ${i + 1}:`, error.message);
+            // Log de debug removido para produção
             continue;
           }
         }
 
         if (!tokenValid) {
-          console.error('🚨 ERRO CRÍTICO: Token inválido com TODAS as chaves disponíveis!');
-          console.error('🔑 Token recebido:', token.substring(0, 50) + '...');
-          console.error('🔑 Chaves disponíveis:', keys.length);
+          // Logs de erro de debug removidos para produção
           return done(null, false);
         }
 
