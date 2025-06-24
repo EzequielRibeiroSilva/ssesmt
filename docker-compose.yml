@@ -16,6 +16,10 @@ services:
       - PORT=5002
       - DB_TYPE=sqlite
       - DB_PATH=/app/database.sqlite
+      - DB_NAME=ssesmt
+      - DB_USER=ssesmt_user
+      - DB_HOST=localhost
+      - DB_PASSWORD=
       - JWT_SECRET=${JWT_SECRET:-your-super-secret-jwt-key-change-this-in-production}
       - CORS_ORIGIN=http://localhost:3000,http://localhost:5173
       # Configurações de email (opcional)

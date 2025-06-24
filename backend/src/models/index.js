@@ -6,35 +6,56 @@ dotenv.config();
 // Importar logger seguro
 const logger = require('../utils/logger');
 
-// Validar variáveis de ambiente obrigatórias
-const requiredEnvVars = ['DB_NAME', 'DB_USER', 'DB_HOST'];
-requiredEnvVars.forEach(envVar => {
-  if (!process.env[envVar]) {
-    logger.error(`Variável de ambiente obrigatória não encontrada: ${envVar}`);
-    process.exit(1);
-  }
-});
+// Configurar Sequelize baseado no tipo de banco
+let sequelize;
 
-// DB_PASSWORD pode ser vazio para conexões locais sem senha
+if (process.env.DB_TYPE === 'sqlite') {
+  // Configuração SQLite
+  const dbPath = process.env.DB_PATH || './database.sqlite';
+  logger.info(`Configurando SQLite: ${dbPath}`);
 
-// Configuração PostgreSQL original
-const sequelize = new Sequelize(
-  process.env.DB_NAME,
-  process.env.DB_USER,
-  process.env.DB_PASSWORD,
-  {
-    host: process.env.DB_HOST,
-    port: process.env.DB_PORT || 5432,
-    dialect: 'postgres',
+  sequelize = new Sequelize({
+    dialect: 'sqlite',
+    storage: dbPath,
     logging: process.env.NODE_ENV === 'development' ? (msg) => logger.debug('SQL Query', { query: msg }) : false,
     pool: {
-      max: 20,
-      min: 5,
+      max: 5,
+      min: 0,
       acquire: 30000,
       idle: 10000
     }
-  }
-);
+  });
+} else {
+  // Configuração PostgreSQL (padrão)
+  // Validar variáveis de ambiente obrigatórias para PostgreSQL
+  const requiredEnvVars = ['DB_NAME', 'DB_USER', 'DB_HOST'];
+  requiredEnvVars.forEach(envVar => {
+    if (!process.env[envVar]) {
+      logger.error(`Variável de ambiente obrigatória não encontrada: ${envVar}`);
+      process.exit(1);
+    }
+  });
+
+  logger.info(`Configurando PostgreSQL: ${process.env.DB_HOST}:${process.env.DB_PORT || 5432}/${process.env.DB_NAME}`);
+
+  sequelize = new Sequelize(
+    process.env.DB_NAME,
+    process.env.DB_USER,
+    process.env.DB_PASSWORD,
+    {
+      host: process.env.DB_HOST,
+      port: process.env.DB_PORT || 5432,
+      dialect: 'postgres',
+      logging: process.env.NODE_ENV === 'development' ? (msg) => logger.debug('SQL Query', { query: msg }) : false,
+      pool: {
+        max: 20,
+        min: 5,
+        acquire: 30000,
+        idle: 10000
+      }
+    }
+  );
+}
 
 // Import models
 const User = require('./user.model')(sequelize);
