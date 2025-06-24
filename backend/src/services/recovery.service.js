@@ -175,7 +175,7 @@ class RecoveryService {
         password: process.env.DB_PASSWORD
       };
 
-      // Comando para restaurar o banco
+      // Comando para restaurar o banco - usando comando global do PATH
       const restoreCommand = `PGPASSWORD="${dbConfig.password}" psql -h ${dbConfig.host} -p ${dbConfig.port} -U ${dbConfig.username} -d ${dbConfig.database} -f "${sqlBackup.file}"`;
       
       await execAsync(restoreCommand);

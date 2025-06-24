@@ -79,8 +79,8 @@ class BackupService {
         password: process.env.DB_PASSWORD
       };
 
-      // Comando pg_dump com compressão - usando versão correta do PostgreSQL 15
-      const pgDumpPath = '/usr/local/opt/postgresql@15/bin/pg_dump';
+      // Comando pg_dump - usando caminho padrão do Alpine Linux
+      const pgDumpPath = 'pg_dump'; // Usar comando global do PATH
       const dumpCommand = `PGPASSWORD="${dbConfig.password}" ${pgDumpPath} -h ${dbConfig.host} -p ${dbConfig.port} -U ${dbConfig.username} -d ${dbConfig.database} --no-owner --no-privileges --clean --if-exists > "${sqlFile}"`;
       
       await execAsync(dumpCommand);
