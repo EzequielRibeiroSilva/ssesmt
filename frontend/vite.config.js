@@ -28,12 +28,25 @@ export default defineConfig({
   },
   optimizeDeps: {
     include: ['react', 'react-dom', 'react-router-dom'],
-    force: false // ✅ Não forçar re-otimização
+    force: false, // ✅ Não forçar re-otimização
+    esbuildOptions: {
+      target: 'es2015'
+    }
   },
   build: {
+    // Otimizações para acelerar o build
+    target: 'es2015',
+    minify: 'esbuild',
+    sourcemap: false,
+    cssCodeSplit: false,
+    reportCompressedSize: false,
+    chunkSizeWarningLimit: 1000,
     rollupOptions: {
       output: {
-        manualChunks: undefined
+        manualChunks: {
+          vendor: ['react', 'react-dom'],
+          router: ['react-router-dom']
+        }
       }
     }
   },

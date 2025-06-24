@@ -52,7 +52,7 @@ services:
   frontend:
     build:
       context: .
-      dockerfile: Dockerfile.frontend
+      dockerfile: Dockerfile.frontend.fast
     container_name: ssesmt-frontend
     restart: unless-stopped
     ports:
