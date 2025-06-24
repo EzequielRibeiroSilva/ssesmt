@@ -14,12 +14,12 @@ services:
     environment:
       - NODE_ENV=development
       - PORT=5002
-      - DB_TYPE=sqlite
-      - DB_PATH=/app/database.sqlite
+      - DB_TYPE=postgres
+      - DB_HOST=postgres-dev
+      - DB_PORT=5432
       - DB_NAME=ssesmt
       - DB_USER=ssesmt_user
-      - DB_HOST=localhost
-      - DB_PASSWORD=
+      - DB_PASSWORD=ssesmt_password
       - JWT_SECRET=${JWT_SECRET:-your-super-secret-jwt-key-change-this-in-development}
       - JWT_EXPIRES_IN=${JWT_EXPIRES_IN:-1h}
       - JWT_REFRESH_EXPIRES_IN=${JWT_REFRESH_EXPIRES_IN:-7d}
@@ -38,16 +38,17 @@ services:
       # Mount do código fonte para hot reload
       - ./backend:/app
       - /app/node_modules
-      - backend_data_dev:/app/database
       - backend_uploads_dev:/app/uploads
       - backend_backups_dev:/app/backups
       - backend_logs_dev:/app/logs
       - backend_temp_dev:/app/temp
     networks:
       - ssesmt-network-dev
+    depends_on:
+      - postgres-dev
     command: npm run dev
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:5002/api/auth/health || exit 1"]
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:5002/api/auth/health"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -81,6 +82,28 @@ services:
       timeout: 10s
       retries: 3
 
+  # PostgreSQL para desenvolvimento
+  postgres-dev:
+    image: postgres:15-alpine
+    container_name: ssesmt-postgres-dev
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=ssesmt
+      - POSTGRES_USER=ssesmt_user
+      - POSTGRES_PASSWORD=ssesmt_password
+      - POSTGRES_INITDB_ARGS=--encoding=UTF-8 --lc-collate=C --lc-ctype=C
+    volumes:
+      - postgres_data_dev:/var/lib/postgresql/data
+    networks:
+      - ssesmt-network-dev
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ssesmt_user -d ssesmt"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
   # Redis para desenvolvimento
   redis-dev:
     image: redis:7-alpine
@@ -100,7 +123,7 @@ services:
       retries: 3
 
 volumes:
-  backend_data_dev:
+  postgres_data_dev:
     driver: local
   backend_uploads_dev:
     driver: local
