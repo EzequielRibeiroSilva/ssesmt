@@ -18,14 +18,12 @@ function Write-ColorOutput {
 }
 
 function Show-Help {
-    Write-ColorOutput "=== SSESMT Docker Manager ===" $Blue
+    Write-ColorOutput "=== SSESMT Docker Manager - Desenvolvimento ===" $Blue
     Write-ColorOutput ""
     Write-ColorOutput "Comandos disponíveis:" $Yellow
-    Write-ColorOutput "  start       - Iniciar todos os serviços (produção)"
+    Write-ColorOutput "  start       - Iniciar todos os serviços de desenvolvimento"
     Write-ColorOutput "  stop        - Parar todos os serviços"
     Write-ColorOutput "  restart     - Reiniciar todos os serviços"
-    Write-ColorOutput "  dev         - Iniciar em modo desenvolvimento (hot reload)"
-    Write-ColorOutput "  dev-stop    - Parar serviços de desenvolvimento"
     Write-ColorOutput "  build       - Fazer build das imagens"
     Write-ColorOutput "  rebuild     - Rebuild completo (sem cache)"
     Write-ColorOutput "  logs        - Mostrar logs dos serviços"
@@ -36,8 +34,7 @@ function Show-Help {
     Write-ColorOutput "  help        - Mostrar esta ajuda"
     Write-ColorOutput ""
     Write-ColorOutput "Exemplos:" $Yellow
-    Write-ColorOutput "  .\docker-manager.ps1 start          # Produção"
-    Write-ColorOutput "  .\docker-manager.ps1 dev            # Desenvolvimento"
+    Write-ColorOutput "  .\docker-manager.ps1 start          # Desenvolvimento"
     Write-ColorOutput "  .\docker-manager.ps1 logs backend   # Ver logs"
     Write-ColorOutput "  .\docker-manager.ps1 rebuild        # Rebuild completo"
 }
@@ -68,12 +65,13 @@ function Test-EnvFile {
 }
 
 function Start-Services {
-    Write-ColorOutput "🚀 Iniciando serviços SSESMT..." $Blue
-    docker-compose up -d
+    Write-ColorOutput "🚀 Iniciando serviços SSESMT em modo desenvolvimento..." $Blue
+    docker-compose -f docker-compose.dev.yml up -d
     if ($LASTEXITCODE -eq 0) {
         Write-ColorOutput "✅ Serviços iniciados com sucesso!" $Green
-        Write-ColorOutput "Frontend: http://localhost:3000" $Yellow
-        Write-ColorOutput "Backend API: http://localhost:5002" $Yellow
+        Write-ColorOutput "Frontend (dev): http://localhost:5173" $Yellow
+        Write-ColorOutput "Backend API (dev): http://localhost:5002" $Yellow
+        Write-ColorOutput "Hot reload ativo - suas mudanças serão refletidas automaticamente!" $Green
         Show-Status
     } else {
         Write-ColorOutput "❌ Erro ao iniciar serviços!" $Red
@@ -82,7 +80,7 @@ function Start-Services {
 
 function Stop-Services {
     Write-ColorOutput "🛑 Parando serviços SSESMT..." $Blue
-    docker-compose down
+    docker-compose -f docker-compose.dev.yml down
     if ($LASTEXITCODE -eq 0) {
         Write-ColorOutput "✅ Serviços parados com sucesso!" $Green
     } else {
@@ -92,7 +90,7 @@ function Stop-Services {
 
 function Restart-Services {
     Write-ColorOutput "🔄 Reiniciando serviços SSESMT..." $Blue
-    docker-compose restart
+    docker-compose -f docker-compose.dev.yml restart
     if ($LASTEXITCODE -eq 0) {
         Write-ColorOutput "✅ Serviços reiniciados com sucesso!" $Green
         Show-Status
@@ -101,39 +99,11 @@ function Restart-Services {
     }
 }
 
-function Start-Development {
-    Write-ColorOutput "🚀 Iniciando serviços em modo desenvolvimento..." $Blue
-    Write-ColorOutput "Isso inclui hot reload para frontend e backend." $Yellow
-    docker-compose -f docker-compose.dev.yml up -d
-    if ($LASTEXITCODE -eq 0) {
-        Write-ColorOutput "✅ Serviços de desenvolvimento iniciados!" $Green
-        Write-ColorOutput "Frontend (dev): http://localhost:5173" $Yellow
-        Write-ColorOutput "Backend API (dev): http://localhost:5002" $Yellow
-        Write-ColorOutput "Hot reload ativo - suas mudanças serão refletidas automaticamente!" $Green
-        Show-Development-Status
-    } else {
-        Write-ColorOutput "❌ Erro ao iniciar serviços de desenvolvimento!" $Red
-    }
-}
 
-function Stop-Development {
-    Write-ColorOutput "🛑 Parando serviços de desenvolvimento..." $Blue
-    docker-compose -f docker-compose.dev.yml down
-    if ($LASTEXITCODE -eq 0) {
-        Write-ColorOutput "✅ Serviços de desenvolvimento parados!" $Green
-    } else {
-        Write-ColorOutput "❌ Erro ao parar serviços de desenvolvimento!" $Red
-    }
-}
-
-function Show-Development-Status {
-    Write-ColorOutput "📊 Status dos containers de desenvolvimento:" $Blue
-    docker-compose -f docker-compose.dev.yml ps
-}
 
 function Build-Images {
     Write-ColorOutput "🔨 Fazendo build das imagens..." $Blue
-    docker-compose build
+    docker-compose -f docker-compose.dev.yml build
     if ($LASTEXITCODE -eq 0) {
         Write-ColorOutput "✅ Build concluído com sucesso!" $Green
     } else {
@@ -143,7 +113,7 @@ function Build-Images {
 
 function Rebuild-Images {
     Write-ColorOutput "🔨 Fazendo rebuild completo (sem cache)..." $Blue
-    docker-compose build --no-cache
+    docker-compose -f docker-compose.dev.yml build --no-cache
     if ($LASTEXITCODE -eq 0) {
         Write-ColorOutput "✅ Rebuild concluído com sucesso!" $Green
     } else {
@@ -153,28 +123,28 @@ function Rebuild-Images {
 
 function Show-Logs {
     param([string]$Service = "")
-    
+
     if ($Service) {
         Write-ColorOutput "📋 Mostrando logs do serviço: $Service" $Blue
-        docker-compose logs -f $Service
+        docker-compose -f docker-compose.dev.yml logs -f $Service
     } else {
         Write-ColorOutput "📋 Mostrando logs de todos os serviços..." $Blue
-        docker-compose logs -f
+        docker-compose -f docker-compose.dev.yml logs -f
     }
 }
 
 function Show-Status {
     Write-ColorOutput "📊 Status dos containers:" $Blue
-    docker-compose ps
+    docker-compose -f docker-compose.dev.yml ps
 }
 
 function Clean-Environment {
     Write-ColorOutput "🧹 Limpando ambiente Docker..." $Yellow
     Write-ColorOutput "Isso irá remover containers, volumes e imagens não utilizadas." $Red
     $confirmation = Read-Host "Tem certeza? (s/N)"
-    
+
     if ($confirmation -eq "s" -or $confirmation -eq "S") {
-        docker-compose down -v --remove-orphans
+        docker-compose -f docker-compose.dev.yml down -v --remove-orphans
         docker system prune -f
         Write-ColorOutput "✅ Ambiente limpo!" $Green
     } else {
@@ -184,14 +154,14 @@ function Clean-Environment {
 
 function Setup-Environment {
     Write-ColorOutput "⚙️  Configuração inicial do ambiente..." $Blue
-    
+
     if (-not (Test-EnvFile)) {
         return
     }
-    
+
     Write-ColorOutput "Fazendo build das imagens..." $Blue
     Build-Images
-    
+
     if ($LASTEXITCODE -eq 0) {
         Write-ColorOutput "✅ Setup concluído! Use 'start' para iniciar os serviços." $Green
     } else {
@@ -202,9 +172,8 @@ function Setup-Environment {
 function Backup-Database {
     Write-ColorOutput "💾 Fazendo backup do banco de dados..." $Blue
     $timestamp = Get-Date -Format "yyyy-MM-dd_HH-mm-ss"
-    $backupFile = "backup_$timestamp.sql"
-    
-    docker-compose exec backend npm run backup:create
+
+    docker-compose -f docker-compose.dev.yml exec backend-dev npm run backup:create
     if ($LASTEXITCODE -eq 0) {
         Write-ColorOutput "✅ Backup criado com sucesso!" $Green
     } else {
@@ -224,10 +193,6 @@ switch ($Command.ToLower()) {
     }
     "stop" { Stop-Services }
     "restart" { Restart-Services }
-    "dev" {
-        if (Test-EnvFile) { Start-Development }
-    }
-    "dev-stop" { Stop-Development }
     "build" { Build-Images }
     "rebuild" { Rebuild-Images }
     "logs" {

@@ -1,8 +1,8 @@
-# Script de inicializacao rapida para SSESMT Docker
+# Script de inicializacao rapida para SSESMT Docker - Desenvolvimento
 # Este script verifica e configura tudo automaticamente
 
-Write-Host "Docker SSESMT - Inicializacao" -ForegroundColor Blue
-Write-Host "==============================" -ForegroundColor Blue
+Write-Host "Docker SSESMT - Desenvolvimento" -ForegroundColor Blue
+Write-Host "===============================" -ForegroundColor Blue
 Write-Host ""
 
 # Verificar se Docker esta rodando
@@ -31,58 +31,24 @@ if (-not (Test-Path ".env")) {
     }
 }
 
-# Perguntar modo de execucao
-Write-Host "Escolha o modo de execucao:" -ForegroundColor Yellow
-Write-Host "1. Desenvolvimento (hot reload)" -ForegroundColor Cyan
-Write-Host "2. Producao (otimizado)" -ForegroundColor Green
 Write-Host ""
-$mode = Read-Host "Digite sua escolha (1 ou 2)"
+Write-Host "Iniciando em modo DESENVOLVIMENTO..." -ForegroundColor Blue
+Write-Host "Aguarde, pode levar alguns minutos..." -ForegroundColor Yellow
+Write-Host ""
 
-switch ($mode) {
-    "1" {
-        Write-Host ""
-        Write-Host "Iniciando em modo DESENVOLVIMENTO..." -ForegroundColor Blue
-        Write-Host "Aguarde, pode levar alguns minutos..." -ForegroundColor Yellow
-        Write-Host ""
-        
-        docker-compose -f docker-compose.dev.yml up -d
-        
-        if ($LASTEXITCODE -eq 0) {
-            Write-Host ""
-            Write-Host "SSESMT iniciado com sucesso!" -ForegroundColor Green
-            Write-Host ""
-            Write-Host "Acesse:" -ForegroundColor Yellow
-            Write-Host "   Frontend: http://localhost:5173" -ForegroundColor Cyan
-            Write-Host "   Backend:  http://localhost:5002" -ForegroundColor Cyan
-            Write-Host ""
-            Write-Host "Hot reload ativo!" -ForegroundColor Green
-        } else {
-            Write-Host "Erro ao iniciar!" -ForegroundColor Red
-        }
-    }
-    "2" {
-        Write-Host ""
-        Write-Host "Iniciando em modo PRODUCAO..." -ForegroundColor Blue
-        Write-Host "Fazendo build das imagens..." -ForegroundColor Yellow
-        Write-Host ""
-        
-        docker-compose build
-        docker-compose up -d
-        
-        if ($LASTEXITCODE -eq 0) {
-            Write-Host ""
-            Write-Host "SSESMT iniciado com sucesso!" -ForegroundColor Green
-            Write-Host ""
-            Write-Host "Acesse:" -ForegroundColor Yellow
-            Write-Host "   Frontend: http://localhost:3000" -ForegroundColor Cyan
-            Write-Host "   Backend:  http://localhost:5002" -ForegroundColor Cyan
-        } else {
-            Write-Host "Erro ao iniciar!" -ForegroundColor Red
-        }
-    }
-    default {
-        Write-Host "Opcao invalida!" -ForegroundColor Red
-    }
+docker-compose -f docker-compose.dev.yml up -d
+
+if ($LASTEXITCODE -eq 0) {
+    Write-Host ""
+    Write-Host "SSESMT iniciado com sucesso!" -ForegroundColor Green
+    Write-Host ""
+    Write-Host "Acesse:" -ForegroundColor Yellow
+    Write-Host "   Frontend: http://localhost:5173" -ForegroundColor Cyan
+    Write-Host "   Backend:  http://localhost:5002" -ForegroundColor Cyan
+    Write-Host ""
+    Write-Host "Hot reload ativo!" -ForegroundColor Green
+} else {
+    Write-Host "Erro ao iniciar!" -ForegroundColor Red
 }
 
 Write-Host ""
