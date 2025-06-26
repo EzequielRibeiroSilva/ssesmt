@@ -1,6 +1,11 @@
-# Acesso ao SSESMT v2.0
-root@143.198.231.202
-}w]WA]J';6LP'mx
+# Contabo
+ribeirosilvaquiel@gmail.com 
+oeL5RI19erkX
+
+# SSH
+147.93.146.61
+7Wyr1Tb6wAa
+
 
 📋 Login credentials:
  **Email:** admin@ssesmt.com
