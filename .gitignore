@@ -50,3 +50,14 @@ uploads/
 # Backups automáticos
 backend/backups/
 backups/
+
+# Site institucional (área de trabalho temporária)
+site/
+
+# Arquivos temporários de processo
+*.pid
+pids/
+temp/
+
+# Arquivos temporários de scripts
+temp-*.js

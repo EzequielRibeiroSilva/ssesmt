@@ -1,7 +1,7 @@
 import axios from 'axios';
 import secureStorage from '../utils/secureStorage';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5002/api';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
 
 // Contador para detectar loops infinitos de refresh token
 let refreshAttempts = 0;
