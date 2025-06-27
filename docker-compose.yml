@@ -1,29 +1,29 @@
 version: '3.8'
 
 services:
-  # Backend Node.js para desenvolvimento
-  backend-dev:
+  # Backend Node.js - Unificado para dev e prod
+  backend:
     build:
       context: .
       dockerfile: Dockerfile.backend
-      target: development
-    container_name: ssesmt-backend-dev
+      target: ${NODE_ENV:-development}
+    container_name: ssesmt-backend-${NODE_ENV:-dev}
     restart: unless-stopped
     ports:
-      - "5002:5002"
+      - "${BACKEND_PORT:-5002}:5002"
     environment:
-      - NODE_ENV=development
+      - NODE_ENV=${NODE_ENV:-development}
       - PORT=5002
-      - DB_TYPE=postgres
-      - DB_HOST=postgres-dev
-      - DB_PORT=5432
-      - DB_NAME=ssesmt
-      - DB_USER=ssesmt_user
-      - DB_PASSWORD=ssesmt_password
+      - DB_TYPE=${DB_TYPE:-postgres}
+      - DB_HOST=${DB_HOST:-postgres}
+      - DB_PORT=${DB_PORT:-5432}
+      - DB_NAME=${DB_NAME:-ssesmt}
+      - DB_USER=${DB_USER:-ssesmt_user}
+      - DB_PASSWORD=${DB_PASSWORD:-ssesmt_password}
       - JWT_SECRET=${JWT_SECRET:-your-super-secret-jwt-key-change-this-in-development}
       - JWT_EXPIRES_IN=${JWT_EXPIRES_IN:-1h}
       - JWT_REFRESH_EXPIRES_IN=${JWT_REFRESH_EXPIRES_IN:-7d}
-      - CORS_ORIGIN=http://localhost:3000,http://localhost:5173
+      - CORS_ORIGIN=${CORS_ORIGIN:-http://localhost:3000,http://localhost:5173}
       # Configurações de email (opcional)
       - EMAIL_HOST=${EMAIL_HOST:-}
       - EMAIL_PORT=${EMAIL_PORT:-587}
@@ -34,18 +34,21 @@ services:
       - BACKUP_EMAIL=${BACKUP_EMAIL:-}
       # Configurações do Sentry (opcional)
       - SENTRY_DSN=${SENTRY_DSN:-}
+      # Configurações do Redis
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379}
     volumes:
-      # Mount do código fonte para hot reload
+      # Mount condicional para desenvolvimento (hot reload)
       - ./backend:/app
       - /app/node_modules
-      - backend_uploads_dev:/app/uploads
-      - backend_backups_dev:/app/backups
-      - backend_logs_dev:/app/logs
-      - backend_temp_dev:/app/temp
+      - backend_uploads:/app/uploads
+      - backend_backups:/app/backups
+      - backend_logs:/app/logs
+      - backend_temp:/app/temp
     networks:
-      - ssesmt-network-dev
+      - ssesmt-network
     depends_on:
-      - postgres-dev
+      - postgres
+      - redis
     command: npm run dev
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:5002/api/auth/health"]
@@ -54,67 +57,67 @@ services:
       retries: 3
       start_period: 40s
 
-  # Frontend React/Vite para desenvolvimento
-  frontend-dev:
+  # Frontend React/Vite - Unificado para dev e prod
+  frontend:
     image: node:18-alpine
-    container_name: ssesmt-frontend-dev
+    container_name: ssesmt-frontend-${NODE_ENV:-dev}
     restart: unless-stopped
     ports:
-      - "5173:5173"
-      - "5175:5175"  # Porta para HMR WebSocket do Vite
+      - "${FRONTEND_PORT:-5173}:5173"
+      - "5175:5175"  # Porta para HMR WebSocket do Vite (apenas dev)
     working_dir: /app
     environment:
-      - NODE_ENV=development
-      - VITE_API_URL=http://localhost:5002/api  # Corrigido para incluir /api
+      - NODE_ENV=${NODE_ENV:-development}
+      - VITE_API_URL=${VITE_API_URL:-http://localhost:5002/api}
       - VITE_HMR_PORT=5175
     volumes:
-      # Mount do código fonte para hot reload
+      # Mount condicional para desenvolvimento (hot reload)
       - ./frontend:/app
       - /app/node_modules
     networks:
-      - ssesmt-network-dev
+      - ssesmt-network
     command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 5173"
     depends_on:
-      - backend-dev
+      - backend
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:5173 || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 3
 
-  # PostgreSQL para desenvolvimento
-  postgres-dev:
+  # PostgreSQL - Unificado para dev e prod
+  postgres:
     image: postgres:15-alpine
-    container_name: ssesmt-postgres-dev
+    container_name: ssesmt-postgres-${NODE_ENV:-dev}
     restart: unless-stopped
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5432}:5432"
     environment:
-      - POSTGRES_DB=ssesmt
-      - POSTGRES_USER=ssesmt_user
-      - POSTGRES_PASSWORD=ssesmt_password
+      - POSTGRES_DB=${DB_NAME:-ssesmt}
+      - POSTGRES_USER=${DB_USER:-ssesmt_user}
+      - POSTGRES_PASSWORD=${DB_PASSWORD:-ssesmt_password}
       - POSTGRES_INITDB_ARGS=--encoding=UTF-8 --lc-collate=C --lc-ctype=C
     volumes:
-      - postgres_data_dev:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
     networks:
-      - ssesmt-network-dev
+      - ssesmt-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ssesmt_user -d ssesmt"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-ssesmt_user} -d ${DB_NAME:-ssesmt}"]
       interval: 30s
       timeout: 10s
       retries: 3
 
-  # Redis para desenvolvimento
-  redis-dev:
+  # Redis - Unificado para dev e prod
+  redis:
     image: redis:7-alpine
-    container_name: ssesmt-redis-dev
+    container_name: ssesmt-redis-${NODE_ENV:-dev}
     restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "${REDIS_PORT:-6379}:6379"
     volumes:
-      - redis_data_dev:/data
+      - redis_data:/data
     networks:
-      - ssesmt-network-dev
+      - ssesmt-network
     command: redis-server --appendonly yes
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -123,19 +126,19 @@ services:
       retries: 3
 
 volumes:
-  postgres_data_dev:
+  postgres_data:
     driver: local
-  backend_uploads_dev:
+  backend_uploads:
     driver: local
-  backend_backups_dev:
+  backend_backups:
     driver: local
-  backend_logs_dev:
+  backend_logs:
     driver: local
-  backend_temp_dev:
+  backend_temp:
     driver: local
-  redis_data_dev:
+  redis_data:
     driver: local
 
 networks:
-  ssesmt-network-dev:
+  ssesmt-network:
     driver: bridge

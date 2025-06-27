@@ -32,11 +32,11 @@ if (-not (Test-Path ".env")) {
 }
 
 Write-Host ""
-Write-Host "Iniciando em modo DESENVOLVIMENTO..." -ForegroundColor Blue
+Write-Host "Iniciando SSESMT..." -ForegroundColor Blue
 Write-Host "Aguarde, pode levar alguns minutos..." -ForegroundColor Yellow
 Write-Host ""
 
-docker-compose -f docker-compose.dev.yml up -d
+docker-compose up -d
 
 if ($LASTEXITCODE -eq 0) {
     Write-Host ""

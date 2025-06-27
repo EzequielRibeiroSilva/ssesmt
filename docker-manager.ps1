@@ -66,7 +66,7 @@ function Test-EnvFile {
 
 function Start-Services {
     Write-ColorOutput "🚀 Iniciando serviços SSESMT em modo desenvolvimento..." $Blue
-    docker-compose -f docker-compose.dev.yml up -d
+    docker-compose up -d
     if ($LASTEXITCODE -eq 0) {
         Write-ColorOutput "✅ Serviços iniciados com sucesso!" $Green
         Write-ColorOutput "Frontend (dev): http://localhost:5173" $Yellow
@@ -80,7 +80,7 @@ function Start-Services {
 
 function Stop-Services {
     Write-ColorOutput "🛑 Parando serviços SSESMT..." $Blue
-    docker-compose -f docker-compose.dev.yml down
+    docker-compose down
     if ($LASTEXITCODE -eq 0) {
         Write-ColorOutput "✅ Serviços parados com sucesso!" $Green
     } else {
@@ -90,7 +90,7 @@ function Stop-Services {
 
 function Restart-Services {
     Write-ColorOutput "🔄 Reiniciando serviços SSESMT..." $Blue
-    docker-compose -f docker-compose.dev.yml restart
+    docker-compose restart
     if ($LASTEXITCODE -eq 0) {
         Write-ColorOutput "✅ Serviços reiniciados com sucesso!" $Green
         Show-Status
@@ -103,7 +103,7 @@ function Restart-Services {
 
 function Build-Images {
     Write-ColorOutput "🔨 Fazendo build das imagens..." $Blue
-    docker-compose -f docker-compose.dev.yml build
+    docker-compose build
     if ($LASTEXITCODE -eq 0) {
         Write-ColorOutput "✅ Build concluído com sucesso!" $Green
     } else {
@@ -113,7 +113,7 @@ function Build-Images {
 
 function Rebuild-Images {
     Write-ColorOutput "🔨 Fazendo rebuild completo (sem cache)..." $Blue
-    docker-compose -f docker-compose.dev.yml build --no-cache
+    docker-compose build --no-cache
     if ($LASTEXITCODE -eq 0) {
         Write-ColorOutput "✅ Rebuild concluído com sucesso!" $Green
     } else {
@@ -126,16 +126,16 @@ function Show-Logs {
 
     if ($Service) {
         Write-ColorOutput "📋 Mostrando logs do serviço: $Service" $Blue
-        docker-compose -f docker-compose.dev.yml logs -f $Service
+        docker-compose logs -f $Service
     } else {
         Write-ColorOutput "📋 Mostrando logs de todos os serviços..." $Blue
-        docker-compose -f docker-compose.dev.yml logs -f
+        docker-compose logs -f
     }
 }
 
 function Show-Status {
     Write-ColorOutput "📊 Status dos containers:" $Blue
-    docker-compose -f docker-compose.dev.yml ps
+    docker-compose ps
 }
 
 function Clean-Environment {
@@ -144,7 +144,7 @@ function Clean-Environment {
     $confirmation = Read-Host "Tem certeza? (s/N)"
 
     if ($confirmation -eq "s" -or $confirmation -eq "S") {
-        docker-compose -f docker-compose.dev.yml down -v --remove-orphans
+        docker-compose down -v --remove-orphans
         docker system prune -f
         Write-ColorOutput "✅ Ambiente limpo!" $Green
     } else {
@@ -173,7 +173,7 @@ function Backup-Database {
     Write-ColorOutput "💾 Fazendo backup do banco de dados..." $Blue
     $timestamp = Get-Date -Format "yyyy-MM-dd_HH-mm-ss"
 
-    docker-compose -f docker-compose.dev.yml exec backend-dev npm run backup:create
+    docker-compose exec backend npm run backup:create
     if ($LASTEXITCODE -eq 0) {
         Write-ColorOutput "✅ Backup criado com sucesso!" $Green
     } else {

@@ -1,5 +1,5 @@
-# Dockerfile para o Backend Node.js - Desenvolvimento
-FROM node:18-alpine
+# Multi-stage Dockerfile para o Backend Node.js
+FROM node:18-alpine AS base
 
 # Instalar dependências do sistema necessárias para Puppeteer e outras bibliotecas
 RUN apk add --no-cache \
@@ -27,6 +27,8 @@ WORKDIR /app
 # Copiar arquivos de dependências
 COPY backend/package*.json ./
 
+# Stage para desenvolvimento
+FROM base AS development
 # Instalar todas as dependências (incluindo dev)
 RUN npm ci
 
@@ -40,5 +42,34 @@ USER node
 # Expor porta
 EXPOSE 5002
 
-# Comando de desenvolvimento (será sobrescrito no docker-compose)
-CMD ["npm", "run", "dev"]
+# Script de inicialização que verifica NODE_ENV
+COPY backend/start.sh /start.sh
+RUN chmod +x /start.sh
+
+# Comando que verifica NODE_ENV
+CMD ["/start.sh"]
+
+# Stage para produção
+FROM base AS production
+# Instalar apenas dependências de produção
+RUN npm ci --only=production && npm cache clean --force
+
+# Copiar código fonte
+COPY backend/ ./
+
+# Criar diretórios necessários
+RUN mkdir -p uploads backups logs temp
+
+# Configurar permissões
+RUN chown -R node:node /app
+USER node
+
+# Expor porta
+EXPOSE 5002
+
+# Script de inicialização que verifica NODE_ENV
+COPY backend/start.sh /start.sh
+RUN chmod +x /start.sh
+
+# Comando que verifica NODE_ENV
+CMD ["/start.sh"]
