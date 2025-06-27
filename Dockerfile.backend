@@ -1,5 +1,5 @@
 # Multi-stage Dockerfile para o Backend Node.js
-FROM node:18-alpine AS base
+FROM node:20-alpine AS base
 
 # Instalar dependências do sistema necessárias para Puppeteer e outras bibliotecas
 RUN apk add --no-cache \
