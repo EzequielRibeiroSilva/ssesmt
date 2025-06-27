@@ -14,7 +14,6 @@ dist-ssr
 
 # Environment variables - NUNCA versionar arquivos com dados sensíveis
 .env
-.env.*
 !.env.example
 .env.local
 .env.development.local
