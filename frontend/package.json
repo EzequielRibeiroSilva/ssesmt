@@ -5,16 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "npx vite --host 0.0.0.0 --port 5173",
-    "dev:local": "npx vite --mode development --host 0.0.0.0 --port 5173",
-    "dev:server": "npx vite --mode production --host 0.0.0.0 --port 5173",
     "build": "npx vite build",
-    "build:dev": "npx vite build --mode development",
-    "build:prod": "npx vite build --mode production",
     "lint": "eslint .",
     "preview": "npx vite preview",
-    "start": "npx vite --host 0.0.0.0 --port 5173",
-    "start:local": "npx vite --mode development --host 0.0.0.0 --port 5173",
-    "start:server": "npx vite --mode production --host 0.0.0.0 --port 5173",
+    "start": "serve -s dist -l 5173",
     "setup": "chmod +x *.sh && echo '✅ Scripts configurados com sucesso!'"
   },
   "dependencies": {
