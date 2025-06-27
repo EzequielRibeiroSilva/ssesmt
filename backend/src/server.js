@@ -311,8 +311,18 @@ app.use((err, req, res, next) => {
 
 // Database connection and server start
 sequelize.authenticate()
-  .then(() => {
+  .then(async () => {
     console.log('Database connection established successfully.');
+
+    // Verificar e inicializar banco de dados se necessário
+    try {
+      const autoInitDb = require('../scripts/auto-init-db');
+      await autoInitDb();
+    } catch (initError) {
+      console.error('❌ Erro na inicialização automática do banco:', initError.message);
+      console.log('⚠️  Sistema continuará sem inicialização automática...');
+      console.log('💡 Execute manualmente: npm run db:init');
+    }
 
     // Iniciar serviço de backup automático
     console.log('🔒 Iniciando serviço de backup automático...');
