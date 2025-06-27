@@ -1,36 +1,28 @@
-
-# Multi-stage Dockerfile para o Frontend React/Vite
-
-# Stage 1: Build
-FROM node:20-alpine AS build
-
+# Base stage
+FROM node:20-alpine AS base
 WORKDIR /app
-
-# Copiar arquivos de dependências
 COPY package*.json ./
 
-# Instalar dependências
+# Development stage
+# Instala todas as dependências e copia o código fonte
+FROM base AS development
 RUN npm ci
-
-# Copiar código fonte
 COPY . .
+EXPOSE 5173
+CMD ["npm", "run", "dev"]
 
-# Construir a aplicação para produção
+# Build stage
+# Cria a versão de produção otimizada
+FROM base AS build
+RUN npm ci
+COPY . .
 RUN npm run build
 
-# Stage 2: Production
-FROM node:20-alpine
-
+# Production stage
+# Usa um servidor leve (serve) para entregar os arquivos de produção
+FROM node:20-alpine AS production
 WORKDIR /app
-
-# Instalar o 'serve' para servir os arquivos estáticos
 RUN npm install -g serve
-
-# Copiar os arquivos construídos do stage de build
 COPY --from=build /app/dist ./dist
-
-# Expor a porta que o 'serve' usará
 EXPOSE 5173
-
-# Comando para servir a aplicação
 CMD ["serve", "-s", "dist", "-l", "5173"]
