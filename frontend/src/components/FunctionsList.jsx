@@ -21,6 +21,13 @@ const FunctionsList = ({
     }
   };
 
+  const getRiskLevelText = (riskLevel) => {
+    if (!riskLevel || riskLevel === 'nao_especificado') {
+      return 'Não especificado';
+    }
+    return riskLevel;
+  };
+
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3" key={`functions-list-${refreshKey}`}>
       {functions.map((func) => (
@@ -34,7 +41,7 @@ const FunctionsList = ({
                 </CardDescription>
               </div>
               <Badge variant={getRiskBadgeVariant(func.riskLevel)}>
-                {func.riskLevel}
+                {getRiskLevelText(func.riskLevel)}
               </Badge>
             </div>
           </CardHeader>

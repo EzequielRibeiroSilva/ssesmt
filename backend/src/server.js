@@ -47,6 +47,7 @@ const emailRoutes = require('./routes/email.routes');
 const notificationRoutes = require('./routes/notification.routes');
 const analyticsRoutes = require('./routes/analytics.routes');
 const auxiliarRoutes = require('./routes/auxiliar.routes');
+const caepiRoutes = require('./routes/caepi.routes');
 
 // Import database connection
 const { sequelize } = require('./models');
@@ -189,6 +190,7 @@ app.use('/api/user-settings', require('./routes/userSettings.routes'));
 app.use('/api/auxiliares', auxiliarRoutes);
 app.use('/api/key-management', require('./routes/keyManagement.routes'));
 app.use('/api/super-admin', require('./routes/superAdmin.routes'));
+app.use('/api/caepi', caepiRoutes);
 
 // Rota de teste do Sentry
 app.get('/debug-sentry', function mainHandler(req, res) {
@@ -337,6 +339,11 @@ sequelize.authenticate()
     console.log('📧 Iniciando job de notificações...');
     const notificationJob = require('./jobs/notificationJob');
     notificationJob.start();
+
+    // Inicializar job de atualização CAEPI
+    console.log('🔄 Iniciando job de atualização CAEPI...');
+    const caepiUpdateJob = require('./jobs/caepiUpdateJob');
+    caepiUpdateJob.start();
 
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`Server running on port ${PORT}`);

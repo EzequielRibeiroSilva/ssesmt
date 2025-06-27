@@ -84,6 +84,8 @@ const UserSettings = require('./userSettings.model')(sequelize);
 const AuxiliarUnitAccess = require('./auxiliarUnitAccess.model')(sequelize);
 // MODELO PARA GESTÃO DE CHAVES DE SEGURANÇA
 const KeyRotation = require('./keyRotation.model')(sequelize);
+// MODELO PARA CERTIFICADOS CAEPI
+const CaepiCertificado = require('./caepiCertificado.model')(sequelize);
 
 // Define associations
 User.hasOne(Company);
@@ -298,5 +300,7 @@ module.exports = {
   // MODELO PARA SISTEMA DE AUXILIARES
   AuxiliarUnitAccess,
   // MODELO PARA GESTÃO DE CHAVES DE SEGURANÇA
-  KeyRotation
+  KeyRotation,
+  // MODELO PARA CERTIFICADOS CAEPI
+  CaepiCertificado
 };

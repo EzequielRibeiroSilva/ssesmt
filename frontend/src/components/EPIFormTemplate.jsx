@@ -1,4 +1,5 @@
 import React from 'react';
+import { limitDescription } from '@/utils/textUtils';
 
 /**
  * Template unificado da Ficha de EPI
@@ -119,7 +120,7 @@ const EPIFormTemplate = ({
             {deliveries.map((delivery, index) => (
               <tr key={`delivery-${delivery.id || index}`} className="hover:bg-gray-50">
                 <td className="border border-gray-300 px-2 py-2">
-                  {delivery.description || 'EPI não informado'}
+                  {limitDescription(delivery.description) || 'EPI não informado'}
                 </td>
                 <td className="border border-gray-300 px-2 py-2 text-center font-mono">
                   {delivery.equipmentCA || '-'}

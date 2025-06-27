@@ -35,15 +35,15 @@ module.exports = (sequelize) => {
     },
     riskLevel: {
       type: DataTypes.ENUM('baixo', 'médio', 'alto'),
-      allowNull: false,
-      defaultValue: 'médio',
+      allowNull: true,
+      defaultValue: null,
       validate: {
         isIn: {
           args: [['baixo', 'médio', 'alto']],
           msg: 'Nível de risco deve ser: baixo, médio ou alto'
         }
       },
-      comment: 'Nível de risco da função'
+      comment: 'Nível de risco da função (opcional)'
     },
     isActive: {
       type: DataTypes.BOOLEAN,

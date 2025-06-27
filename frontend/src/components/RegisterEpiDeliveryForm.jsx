@@ -98,6 +98,19 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
           // Se não tem função ou não há EPIs filtrados, mostrar aviso
           if (!summary?.hasFunction || equipments?.length === 0) {
             console.log("Colaborador sem função ou sem EPIs específicos");
+
+            // Se não tem função, carregar todos os EPIs como fallback
+            if (!summary?.hasFunction) {
+              try {
+                const equipment = await getAllEquipment();
+                setEquipmentList(equipment);
+                setFilteredEquipments(equipment);
+                setShowAllEquipments(true);
+                console.log("Colaborador sem função: carregando todos os EPIs");
+              } catch (fallbackError) {
+                console.error("Erro ao carregar todos os EPIs:", fallbackError);
+              }
+            }
           }
         } else {
           console.warn("Estrutura de resposta inesperada:", response.data);

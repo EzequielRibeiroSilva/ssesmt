@@ -2,6 +2,26 @@ import React, { useState, useEffect } from "react";
 import { updateEquipment } from "../services/equipmentService";
 import { toast } from "sonner";
 
+// ShadCN UI Components
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
 const EditEquipmentForm = ({ isOpen, onClose, onSave, formData, setFormData }) => {
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
@@ -22,16 +42,20 @@ const EditEquipmentForm = ({ isOpen, onClose, onSave, formData, setFormData }) =
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    updateField(name, value);
+  };
+
+  const updateField = (field, value) => {
     setFormData(prev => ({
       ...prev,
-      [name]: value
+      [field]: value
     }));
-    
+
     // Limpa erro do campo quando usuário digita
-    if (errors[name]) {
+    if (errors[field]) {
       setErrors(prev => ({
         ...prev,
-        [name]: ""
+        [field]: ""
       }));
     }
   };
@@ -80,106 +104,106 @@ const EditEquipmentForm = ({ isOpen, onClose, onSave, formData, setFormData }) =
     }
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg p-6 w-full max-w-md mx-4">
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl font-semibold text-gray-900">Editar EPI</h2>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600"
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[500px]">
+        <DialogHeader>
+          <DialogTitle>Editar EPI</DialogTitle>
+          <DialogDescription>
+            Atualize as informações do equipamento de proteção individual
+          </DialogDescription>
+        </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* C.A. */}
-          <div>
-            <label htmlFor="ca" className="block text-sm font-medium text-gray-700 mb-1">
-              C.A. (Certificado de Aprovação) *
-            </label>
-            <input
-              type="text"
-              id="ca"
-              name="ca"
-              value={formData.ca || ""}
-              onChange={handleChange}
-              className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                errors.ca ? 'border-red-500' : 'border-gray-300'
-              }`}
-              placeholder="Ex: 12345"
-            />
-            {errors.ca && <p className="text-red-500 text-xs mt-1">{errors.ca}</p>}
+          <div className="grid gap-4 py-4">
+            {/* C.A. */}
+            <div className="grid gap-2">
+              <Label htmlFor="ca">
+                C.A. (Certificado de Aprovação) <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="ca"
+                name="ca"
+                value={formData.ca || ""}
+                onChange={handleChange}
+                className={errors.ca ? 'border-destructive' : ''}
+                placeholder="Ex: 12345"
+              />
+              {errors.ca && (
+                <p className="text-sm text-destructive">{errors.ca}</p>
+              )}
+            </div>
+
+            {/* Descrição */}
+            <div className="grid gap-2">
+              <Label htmlFor="description">
+                Descrição do EPI <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="description"
+                name="description"
+                value={formData.description || ""}
+                onChange={handleChange}
+                className={errors.description ? 'border-destructive' : ''}
+                placeholder="Ex: Capacete de Segurança Branco"
+              />
+              {errors.description && (
+                <p className="text-sm text-destructive">{errors.description}</p>
+              )}
+            </div>
+
+            {/* Tipo de Proteção */}
+            <div className="grid gap-2">
+              <Label htmlFor="protectionType">
+                Tipo de Proteção <span className="text-destructive">*</span>
+              </Label>
+              <Select
+                value={formData.protectionType || ""}
+                onValueChange={(value) => updateField('protectionType', value)}
+              >
+                <SelectTrigger className={errors.protectionType ? 'border-destructive' : ''}>
+                  <SelectValue placeholder="Selecione o tipo de proteção" />
+                </SelectTrigger>
+                <SelectContent>
+                  {protectionTypes.map((type) => (
+                    <SelectItem key={type} value={type}>
+                      {type}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {errors.protectionType && (
+                <p className="text-sm text-destructive">{errors.protectionType}</p>
+              )}
+            </div>
           </div>
 
-          {/* Descrição */}
-          <div>
-            <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1">
-              Descrição do EPI *
-            </label>
-            <input
-              type="text"
-              id="description"
-              name="description"
-              value={formData.description || ""}
-              onChange={handleChange}
-              className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                errors.description ? 'border-red-500' : 'border-gray-300'
-              }`}
-              placeholder="Ex: Capacete de Segurança Branco"
-            />
-            {errors.description && <p className="text-red-500 text-xs mt-1">{errors.description}</p>}
-          </div>
-
-          {/* Tipo de Proteção */}
-          <div>
-            <label htmlFor="protectionType" className="block text-sm font-medium text-gray-700 mb-1">
-              Tipo de Proteção *
-            </label>
-            <select
-              id="protectionType"
-              name="protectionType"
-              value={formData.protectionType || ""}
-              onChange={handleChange}
-              className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                errors.protectionType ? 'border-red-500' : 'border-gray-300'
-              }`}
-            >
-              <option value="">Selecione o tipo de proteção</option>
-              {protectionTypes.map((type) => (
-                <option key={type} value={type}>
-                  {type}
-                </option>
-              ))}
-            </select>
-            {errors.protectionType && <p className="text-red-500 text-xs mt-1">{errors.protectionType}</p>}
-          </div>
-
-          {/* Botões */}
-          <div className="flex justify-end space-x-3 pt-4">
-            <button
+          <DialogFooter>
+            <Button
               type="button"
+              variant="outline"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 border border-gray-300 rounded-md hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-gray-500"
+              disabled={loading}
             >
               Cancelar
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
               disabled={loading}
-              className="px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? "Salvando..." : "Salvar Alterações"}
-            </button>
-          </div>
+              {loading ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                  Salvando...
+                </>
+              ) : (
+                "Salvar Alterações"
+              )}
+            </Button>
+          </DialogFooter>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 };
 

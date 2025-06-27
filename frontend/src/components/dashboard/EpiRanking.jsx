@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { HardHat, TrendingUp, ExternalLink, Award } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { limitDescription } from '@/utils/textUtils';
 
 const EpiRanking = ({ data }) => {
   const navigate = useNavigate();
@@ -112,7 +113,7 @@ const EpiRanking = ({ data }) => {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center space-x-2 mb-1">
                       <span className="font-semibold text-sm text-foreground truncate">
-                        {item.description || 'EPI não especificado'}
+                        {limitDescription(item.description) || 'EPI não especificado'}
                       </span>
                       {position <= 3 && (
                         <Badge variant="secondary" className="text-xs font-medium">

@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Building2, Users, AlertTriangle, CheckCircle } from 'lucide-react';
+import { limitDescription } from '@/utils/textUtils';
 
 const SectorAnalysis = ({ data }) => {
   // Dados padrão caso não haja dados
@@ -143,7 +144,7 @@ const SectorAnalysis = ({ data }) => {
                       <div className="flex flex-wrap gap-1">
                         {sector.topEpis.slice(0, 3).map((epi, epiIndex) => (
                           <Badge key={epiIndex} variant="outline" className="text-xs">
-                            {epi.description}
+                            {limitDescription(epi.description)}
                           </Badge>
                         ))}
                         {sector.topEpis.length > 3 && (

@@ -25,7 +25,7 @@ const FunctionDialog = ({ open, onOpenChange, functionData, onSaved }) => {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
-    riskLevel: 'médio',
+    riskLevel: 'nao_especificado',
     sectorId: ''
   });
   const [loading, setLoading] = useState(false);
@@ -58,14 +58,14 @@ const FunctionDialog = ({ open, onOpenChange, functionData, onSaved }) => {
         setFormData({
           name: functionData.name || '',
           description: functionData.description || '',
-          riskLevel: functionData.riskLevel || 'médio',
+          riskLevel: functionData.riskLevel || 'nao_especificado',
           sectorId: functionData.sectorId || 'none'
         });
       } else {
         setFormData({
           name: '',
           description: '',
-          riskLevel: 'médio',
+          riskLevel: 'nao_especificado',
           sectorId: 'none'
         });
       }
@@ -89,7 +89,7 @@ const FunctionDialog = ({ open, onOpenChange, functionData, onSaved }) => {
       newErrors.description = 'Descrição deve ter no máximo 1000 caracteres';
     }
 
-    if (!['baixo', 'médio', 'alto'].includes(formData.riskLevel)) {
+    if (formData.riskLevel && !['baixo', 'médio', 'alto'].includes(formData.riskLevel)) {
       newErrors.riskLevel = 'Nível de risco inválido';
     }
 
@@ -109,7 +109,7 @@ const FunctionDialog = ({ open, onOpenChange, functionData, onSaved }) => {
       const payload = {
         name: formData.name.trim(),
         description: formData.description.trim() || null,
-        riskLevel: formData.riskLevel,
+        riskLevel: formData.riskLevel && formData.riskLevel !== 'nao_especificado' ? formData.riskLevel : null,
         sectorId: formData.sectorId && formData.sectorId !== 'none' ? formData.sectorId : null
       };
 
@@ -258,7 +258,7 @@ const FunctionDialog = ({ open, onOpenChange, functionData, onSaved }) => {
           {/* Nível de Risco */}
           <div className="grid gap-2">
             <Label htmlFor="riskLevel">
-              Nível de Risco <span className="text-destructive">*</span>
+              Nível de Risco
             </Label>
             <Select
               value={formData.riskLevel}
@@ -268,6 +268,12 @@ const FunctionDialog = ({ open, onOpenChange, functionData, onSaved }) => {
                 <SelectValue placeholder="Selecione o nível de risco" />
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value="nao_especificado">
+                  <div className="flex items-center">
+                    <div className="w-2 h-2 rounded-full bg-gray-400 mr-2"></div>
+                    Não especificado
+                  </div>
+                </SelectItem>
                 <SelectItem value="baixo">
                   <div className="flex items-center">
                     <div className="w-2 h-2 rounded-full bg-green-500 mr-2"></div>

@@ -16,6 +16,7 @@ import AddEquipmentDialog from './AddEquipmentDialog';
 import EditEquipmentConfigDialog from './EditEquipmentConfigDialog';
 import DeleteConfirmDialog from '@/components/ui/DeleteConfirmDialog';
 import api from '@/services/api';
+import { limitDescription } from '@/utils/textUtils';
 
 const FunctionEquipmentsDialog = ({ open, onOpenChange, functionData, onUpdated }) => {
   const [functionEquipments, setFunctionEquipments] = useState([]);
@@ -145,7 +146,7 @@ const FunctionEquipmentsDialog = ({ open, onOpenChange, functionData, onUpdated 
               >
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-medium">{item.equipment.description}</span>
+                    <span className="font-medium">{limitDescription(item.equipment.description)}</span>
                     <Badge variant="outline" className="text-xs">
                       CA {item.equipment.ca}
                     </Badge>

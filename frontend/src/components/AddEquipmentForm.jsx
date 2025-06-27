@@ -6,8 +6,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { X, Search, CheckCircle, AlertTriangle, Clock, Loader2 } from "lucide-react";
 import api from "@/services/api";
+import caepiService from "@/services/caepi.service";
 
 const AddEquipmentForm = ({ isOpen, onClose, onSave }) => {
   const [formData, setFormData] = useState({
@@ -20,6 +23,12 @@ const AddEquipmentForm = ({ isOpen, onClose, onSave }) => {
   const [errors, setErrors] = useState({});
   const [functions, setFunctions] = useState([]);
   const [loadingFunctions, setLoadingFunctions] = useState(false);
+
+  // Estados para busca manual do CAEPI
+  const [caSearching, setCaSearching] = useState(false);
+  const [caValidation, setCaValidation] = useState(null);
+  const [originalDescription, setOriginalDescription] = useState("");
+  const [isDescriptionFromCaepi, setIsDescriptionFromCaepi] = useState(false);
 
   // Opções de tipos de proteção
   const protectionTypes = [
@@ -49,6 +58,67 @@ const AddEquipmentForm = ({ isOpen, onClose, onSave }) => {
     }
   };
 
+  // Buscar dados do CAEPI por C.A.
+  const searchCaepiData = async (caNumber) => {
+    if (!caNumber || caNumber.length < 3) {
+      setCaValidation(null);
+      return;
+    }
+
+    setCaSearching(true);
+    try {
+      const response = await caepiService.searchCertificate(caNumber);
+
+      if (response.success && response.data.certificate) {
+        const certificate = response.data.certificate;
+        const validation = response.data.validation;
+
+        setCaValidation({
+          found: true,
+          valid: validation.valid,
+          status: validation.status,
+          message: validation.message,
+          certificate: certificate
+        });
+
+        // Auto-preencher descrição se não foi editada manualmente
+        if (!originalDescription || isDescriptionFromCaepi) {
+          const description = certificate.descricao || "";
+          // Limitar a descrição às primeiras 5 palavras
+          const words = description.trim().split(/\s+/);
+          const shortDescription = words.length > 5
+            ? words.slice(0, 5).join(' ')
+            : description;
+
+          setFormData(prev => ({
+            ...prev,
+            description: shortDescription
+          }));
+          setIsDescriptionFromCaepi(true);
+        }
+      } else {
+        setCaValidation({
+          found: false,
+          valid: false,
+          status: 'NOT_FOUND',
+          message: 'C.A. não encontrado na base oficial do Ministério do Trabalho',
+          certificate: null
+        });
+      }
+    } catch (error) {
+      console.error('Erro ao buscar dados do CAEPI:', error);
+      setCaValidation({
+        found: false,
+        valid: false,
+        status: 'ERROR',
+        message: 'Erro ao consultar base de dados oficial',
+        certificate: null
+      });
+    } finally {
+      setCaSearching(false);
+    }
+  };
+
   // Carregar funções quando o dialog abrir
   useEffect(() => {
     if (isOpen) {
@@ -61,15 +131,46 @@ const AddEquipmentForm = ({ isOpen, onClose, onSave }) => {
         functionIds: [],
       });
       setErrors({});
+      setCaValidation(null);
+      setCaSearching(false);
+      setOriginalDescription("");
+      setIsDescriptionFromCaepi(false);
     }
   }, [isOpen]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
+
+    // Tratamento especial para o campo C.A.
+    if (name === 'ca') {
+      setFormData(prev => ({
+        ...prev,
+        [name]: value
+      }));
+
+      // Limpar validação anterior quando usuário digita
+      setCaValidation(null);
+    }
+    // Tratamento especial para o campo descrição
+    else if (name === 'description') {
+      setFormData(prev => ({
+        ...prev,
+        [name]: value
+      }));
+
+      // Marcar que a descrição foi editada manualmente
+      if (!originalDescription) {
+        setOriginalDescription(value);
+      }
+      setIsDescriptionFromCaepi(false);
+    }
+    // Outros campos
+    else {
+      setFormData(prev => ({
+        ...prev,
+        [name]: value
+      }));
+    }
 
     // Limpa erro do campo quando usuário digita
     if (errors[name]) {
@@ -78,6 +179,23 @@ const AddEquipmentForm = ({ isOpen, onClose, onSave }) => {
         [name]: ""
       }));
     }
+  };
+
+  // Função para buscar dados do CAEPI manualmente
+  const handleSearchCaepi = () => {
+    const caNumber = formData.ca.trim();
+
+    if (!caNumber) {
+      toast.error("Digite um número de C.A. para buscar");
+      return;
+    }
+
+    if (caNumber.length < 3) {
+      toast.error("C.A. deve ter pelo menos 3 caracteres");
+      return;
+    }
+
+    searchCaepiData(caNumber);
   };
 
   const handleSelectChange = (name, value) => {
@@ -95,11 +213,86 @@ const AddEquipmentForm = ({ isOpen, onClose, onSave }) => {
     }
   };
 
+  // Renderizar status de validação do C.A.
+  const renderCaValidationStatus = () => {
+    if (caSearching) {
+      return (
+        <div className="flex items-center space-x-2 mt-2">
+          <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
+          <span className="text-sm text-blue-600">Consultando base oficial...</span>
+        </div>
+      );
+    }
+
+    if (!caValidation) return null;
+
+    const getStatusConfig = () => {
+      switch (caValidation.status) {
+        case 'VALID':
+          return {
+            icon: CheckCircle,
+            color: 'text-green-600',
+            bgColor: 'bg-green-50',
+            borderColor: 'border-green-200',
+            badgeVariant: 'default'
+          };
+        case 'EXPIRED':
+          return {
+            icon: Clock,
+            color: 'text-orange-600',
+            bgColor: 'bg-orange-50',
+            borderColor: 'border-orange-200',
+            badgeVariant: 'secondary'
+          };
+        case 'INACTIVE':
+        case 'NOT_FOUND':
+        case 'ERROR':
+          return {
+            icon: AlertTriangle,
+            color: 'text-red-600',
+            bgColor: 'bg-red-50',
+            borderColor: 'border-red-200',
+            badgeVariant: 'destructive'
+          };
+        default:
+          return {
+            icon: AlertTriangle,
+            color: 'text-gray-600',
+            bgColor: 'bg-gray-50',
+            borderColor: 'border-gray-200',
+            badgeVariant: 'secondary'
+          };
+      }
+    };
+
+    const config = getStatusConfig();
+    const Icon = config.icon;
+
+    return (
+      <Alert className={`mt-2 ${config.bgColor} ${config.borderColor}`}>
+        <Icon className={`h-4 w-4 ${config.color}`} />
+        <AlertDescription className="flex items-center justify-between">
+          <span className={config.color}>{caValidation.message}</span>
+          {caValidation.certificate && (
+            <Badge variant={config.badgeVariant} className="ml-2">
+              {caValidation.valid ? 'Válido' : 'Atenção'}
+            </Badge>
+          )}
+        </AlertDescription>
+      </Alert>
+    );
+  };
+
   const validateForm = () => {
     const newErrors = {};
 
     if (!formData.ca.trim()) {
       newErrors.ca = "C.A. é obrigatório";
+    } else if (caValidation && !caValidation.found) {
+      newErrors.ca = "C.A. não encontrado na base oficial do Ministério do Trabalho";
+    } else if (caValidation && caValidation.found && !caValidation.valid) {
+      // Permitir cadastro mesmo com C.A. vencido/inativo, mas mostrar aviso
+      console.warn("C.A. com status:", caValidation.status, "-", caValidation.message);
     }
 
     if (!formData.description.trim()) {
@@ -121,6 +314,19 @@ const AddEquipmentForm = ({ isOpen, onClose, onSave }) => {
       return;
     }
 
+    // Mostrar aviso se C.A. estiver vencido/inativo mas permitir cadastro
+    if (caValidation && caValidation.found && !caValidation.valid) {
+      const shouldContinue = window.confirm(
+        `⚠️ ATENÇÃO: ${caValidation.message}\n\n` +
+        `Deseja continuar com o cadastro mesmo assim?\n\n` +
+        `Recomendamos verificar a situação do certificado junto ao fabricante.`
+      );
+
+      if (!shouldContinue) {
+        return;
+      }
+    }
+
     setLoading(true);
     try {
       // Criar o EPI primeiro
@@ -129,8 +335,6 @@ const AddEquipmentForm = ({ isOpen, onClose, onSave }) => {
         description: formData.description,
         protectionType: formData.protectionType
       });
-
-      console.log("EPI cadastrado com sucesso:", newEquipment);
 
       // Se há funções selecionadas, vincular o EPI a elas
       if (formData.functionIds.length > 0) {
@@ -150,12 +354,25 @@ const AddEquipmentForm = ({ isOpen, onClose, onSave }) => {
           }
         }
 
-        toast.success(`EPI cadastrado e vinculado a ${formData.functionIds.length} função(ões) com sucesso!`);
+        const baseMessage = `EPI cadastrado e vinculado a ${formData.functionIds.length} função(ões) com sucesso!`;
+        const statusMessage = caValidation && caValidation.valid
+          ? " ✅ C.A. validado oficialmente."
+          : caValidation && !caValidation.valid
+            ? " ⚠️ Verifique status do C.A."
+            : "";
+        toast.success(baseMessage + statusMessage);
       } else {
-        toast.success("EPI cadastrado com sucesso!");
+        const baseMessage = "EPI cadastrado com sucesso!";
+        const statusMessage = caValidation && caValidation.valid
+          ? " ✅ C.A. validado oficialmente."
+          : caValidation && !caValidation.valid
+            ? " ⚠️ Verifique status do C.A."
+            : "";
+        toast.success(baseMessage + statusMessage);
       }
 
-      onSave(newEquipment);
+      // Passar dados do EPI e validação para o componente pai
+      onSave(newEquipment, caValidation);
     } catch (error) {
       console.error("Erro ao cadastrar EPI:", error);
 
@@ -184,20 +401,45 @@ const AddEquipmentForm = ({ isOpen, onClose, onSave }) => {
           {/* C.A. */}
           <div className="space-y-2">
             <Label htmlFor="ca">C.A. (Certificado de Aprovação) *</Label>
-            <Input
-              id="ca"
-              name="ca"
-              value={formData.ca}
-              onChange={handleChange}
-              placeholder="Ex: 12345"
-              className={errors.ca ? 'border-red-500' : ''}
-            />
+            <div className="flex space-x-2">
+              <Input
+                id="ca"
+                name="ca"
+                value={formData.ca}
+                onChange={handleChange}
+                placeholder="Ex: 12345"
+                className={`flex-1 ${errors.ca ? 'border-red-500' : ''}`}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="default"
+                onClick={handleSearchCaepi}
+                disabled={caSearching || !formData.ca.trim()}
+                className="px-4"
+              >
+                {caSearching ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Search className="h-4 w-4" />
+                )}
+                <span className="ml-2">Confirmar</span>
+              </Button>
+            </div>
             {errors.ca && <p className="text-red-500 text-xs mt-1">{errors.ca}</p>}
+            {renderCaValidationStatus()}
           </div>
 
           {/* Descrição */}
           <div className="space-y-2">
-            <Label htmlFor="description">Descrição do EPI *</Label>
+            <Label htmlFor="description">
+              Descrição do EPI *
+              {isDescriptionFromCaepi && (
+                <Badge variant="secondary" className="ml-2 text-xs">
+                  Auto-preenchido
+                </Badge>
+              )}
+            </Label>
             <Input
               id="description"
               name="description"
@@ -207,6 +449,11 @@ const AddEquipmentForm = ({ isOpen, onClose, onSave }) => {
               className={errors.description ? 'border-red-500' : ''}
             />
             {errors.description && <p className="text-red-500 text-xs mt-1">{errors.description}</p>}
+            {isDescriptionFromCaepi && (
+              <p className="text-xs text-muted-foreground mt-1">
+                Descrição obtida da base oficial do Ministério do Trabalho
+              </p>
+            )}
           </div>
 
           {/* Tipo de Proteção */}

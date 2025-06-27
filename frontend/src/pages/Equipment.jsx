@@ -1,29 +1,36 @@
-import React, { useState, useEffect, useContext } from "react";
-import { AuthContext } from "../context/AuthContext";
+import React, { useState, useEffect } from "react";
 import { toast } from "sonner";
 
 // ShadCN UI Components
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 
 // Custom components
 import SearchBar from "../components/SearchBar";
 import AddEquipmentForm from "../components/AddEquipmentForm";
 import EditEquipmentForm from "../components/EditEquipmentForm";
+import CASearchCard from "../components/CASearchCard";
+import CAValidationStatus from "../components/CAValidationStatus";
 
 // Services
 import { getEquipments, deleteEquipment } from "../services/equipmentService";
 
+// Hooks
+import useCAValidation from "../hooks/useCAValidation";
+
 // Icons
-import { HardHat, Plus, Edit, Trash2, Shield, ChevronLeft, ChevronRight } from "lucide-react";
+import { HardHat, Plus, Edit, Trash2, Shield, ChevronLeft, ChevronRight, AlertTriangle, AlertCircle, HelpCircle, XCircle, CheckCircle } from "lucide-react";
+
+// Utils
+import { limitDescription } from "@/utils/textUtils";
 
 const Equipment = () => {
-  const { user } = useContext(AuthContext);
   const [equipments, setEquipments] = useState([]);
   const [filteredEquipments, setFilteredEquipments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -36,12 +43,17 @@ const Equipment = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10); // 10 itens por página
 
+  // Hook de validação de C.A.
+  const {
+    validateCompanyEquipments,
+    getValidationForEquipment
+  } = useCAValidation(equipments);
+
   // Buscar EPIs da empresa
   const fetchEquipments = async () => {
     try {
       setLoading(true);
       const data = await getEquipments();
-      console.log("EPIs carregados:", data);
       setEquipments(data);
       setFilteredEquipments(data);
     } catch (error) {
@@ -66,15 +78,48 @@ const Equipment = () => {
     if (!searchTerm.trim()) {
       setFilteredEquipments(equipments);
     } else {
-      const filtered = equipments.filter((equipment) =>
-        equipment.ca.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        equipment.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        equipment.protectionType.toLowerCase().includes(searchTerm.toLowerCase())
-      );
+      const filtered = equipments.filter((equipment) => {
+        const searchLower = searchTerm.toLowerCase();
+
+        // Busca nos campos básicos
+        const basicMatch =
+          equipment.ca.toLowerCase().includes(searchLower) ||
+          equipment.description.toLowerCase().includes(searchLower) ||
+          equipment.protectionType.toLowerCase().includes(searchLower);
+
+        // Busca no status do C.A.
+        const validation = getValidationForEquipment(equipment.id);
+        let statusMatch = false;
+
+        if (validation) {
+          const statusText = getStatusText(validation.validation.status).toLowerCase();
+          statusMatch = statusText.includes(searchLower);
+        }
+
+        return basicMatch || statusMatch;
+      });
       setFilteredEquipments(filtered);
     }
     // Reset para primeira página quando buscar
     setCurrentPage(1);
+  };
+
+  // Função auxiliar para obter texto do status
+  const getStatusText = (status) => {
+    switch (status) {
+      case 'VALID':
+        return 'válido';
+      case 'EXPIRED':
+        return 'vencido';
+      case 'INACTIVE':
+        return 'inativo';
+      case 'NOT_FOUND':
+        return 'não encontrado';
+      case 'ERROR':
+        return 'erro';
+      default:
+        return 'desconhecido';
+    }
   };
 
   // Funções de paginação
@@ -99,9 +144,14 @@ const Equipment = () => {
     setIsAddFormOpen(false);
   };
 
-  const handleSaveAddForm = async (formData) => {
-    console.log("Novo EPI cadastrado:", formData);
+  const handleSaveAddForm = async (formData, caValidation) => {
     await fetchEquipments(); // Recarrega a lista
+
+    // Forçar revalidação dos C.A.s após cadastro para garantir status correto
+    setTimeout(() => {
+      validateCompanyEquipments();
+    }, 500); // Pequeno delay para garantir que a lista foi atualizada
+
     setIsAddFormOpen(false);
   };
 
@@ -122,8 +172,13 @@ const Equipment = () => {
   };
 
   const handleSaveEditForm = async (formData) => {
-    console.log("EPI editado:", formData);
     await fetchEquipments(); // Recarrega a lista
+
+    // Forçar revalidação dos C.A.s após edição
+    setTimeout(() => {
+      validateCompanyEquipments();
+    }, 500); // Pequeno delay para garantir que a lista foi atualizada
+
     setIsEditFormOpen(false);
     setEditFormData({});
   };
@@ -198,10 +253,10 @@ const Equipment = () => {
   return (
     <div className="space-y-6">
       {/* Header - Design Minimalista */}
-      <div className="space-y-6">
+      <div className="space-y-4">
         {/* Title and Actions */}
         <div className="flex flex-col space-y-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-2">
+          <div className="space-y-1">
             <div className="flex items-center space-x-3">
               <div className="p-2 rounded-lg bg-primary/10">
                 <HardHat className="h-6 w-6 text-primary" />
@@ -271,6 +326,9 @@ const Equipment = () => {
         </div>
       </div>
 
+      {/* Área de Pesquisa de C.A. */}
+      <CASearchCard />
+
       {/* Desktop Table - Hidden on Mobile */}
       <Card className="hidden lg:block border-0 shadow-sm">
         <CardContent className="p-0">
@@ -286,6 +344,7 @@ const Equipment = () => {
                 <TableHead className="font-semibold text-foreground">C.A.</TableHead>
                 <TableHead className="font-semibold text-foreground">Descrição do EPI</TableHead>
                 <TableHead className="font-semibold text-foreground">Tipo de Proteção</TableHead>
+                <TableHead className="font-semibold text-foreground">Status C.A.</TableHead>
                 <TableHead className="w-[150px] font-semibold text-foreground">Ações</TableHead>
               </TableRow>
             </TableHeader>
@@ -300,15 +359,126 @@ const Equipment = () => {
                       />
                     </TableCell>
                     <TableCell className="font-mono text-sm font-medium">
-                      {equipment.ca}
+                      <div className="flex items-center space-x-2">
+                        <span>{equipment.ca}</span>
+                        {(() => {
+                          const validation = getValidationForEquipment(equipment.id);
+                          if (validation) {
+                            const getIconWithHoverCard = () => {
+                              const getStatusConfig = () => {
+                                switch (validation.validation.status) {
+                                  case 'VALID':
+                                    return {
+                                      icon: CheckCircle,
+                                      color: 'text-green-500',
+                                      title: 'Certificado Válido',
+                                      description: 'Este EPI está vinculado a um C.A. válido e ativo'
+                                    };
+                                  case 'EXPIRED':
+                                    return {
+                                      icon: AlertTriangle,
+                                      color: 'text-red-500',
+                                      title: 'Certificado Vencido',
+                                      description: 'Este EPI está vinculado a um C.A. vencido'
+                                    };
+                                  case 'INACTIVE':
+                                    return {
+                                      icon: AlertCircle,
+                                      color: 'text-orange-500',
+                                      title: 'Certificado Inativo',
+                                      description: 'Este EPI está vinculado a um C.A. inativo'
+                                    };
+                                  case 'NOT_FOUND':
+                                    return {
+                                      icon: HelpCircle,
+                                      color: 'text-gray-500',
+                                      title: 'C.A. Não Encontrado',
+                                      description: 'C.A. não encontrado na base oficial do Ministério do Trabalho'
+                                    };
+                                  case 'ERROR':
+                                    return {
+                                      icon: XCircle,
+                                      color: 'text-red-500',
+                                      title: 'Erro na Validação',
+                                      description: 'Erro na validação do C.A.'
+                                    };
+                                  default:
+                                    return null;
+                                }
+                              };
+
+                              const config = getStatusConfig();
+                              if (!config) return null;
+
+                              const Icon = config.icon;
+                              const certificate = validation.validation.certificate;
+
+                              return (
+                                <HoverCard>
+                                  <HoverCardTrigger asChild>
+                                    <Icon className={`h-4 w-4 ${config.color} cursor-help`} />
+                                  </HoverCardTrigger>
+                                  <HoverCardContent className="w-80">
+                                    <div className="space-y-2">
+                                      <h4 className="text-sm font-semibold">{config.title}</h4>
+                                      <p className="text-sm text-muted-foreground">
+                                        {config.description}
+                                      </p>
+                                      {certificate && (
+                                        <div className="pt-2 border-t">
+                                          <p className="text-xs text-muted-foreground mb-1">Detalhes do Certificado:</p>
+                                          <div className="space-y-1 text-xs">
+                                            <div><span className="font-medium">C.A.:</span> {certificate.numero_ca}</div>
+                                            {certificate.descricao && (
+                                              <div><span className="font-medium">Descrição:</span> {certificate.descricao}</div>
+                                            )}
+                                            {certificate.fabricante && (
+                                              <div><span className="font-medium">Fabricante:</span> {certificate.fabricante}</div>
+                                            )}
+                                            {certificate.validade && (
+                                              <div><span className="font-medium">Validade:</span> {new Date(certificate.validade).toLocaleDateString('pt-BR')}</div>
+                                            )}
+                                            {certificate.norma && (
+                                              <div><span className="font-medium">Norma:</span> {certificate.norma}</div>
+                                            )}
+                                          </div>
+                                        </div>
+                                      )}
+                                    </div>
+                                  </HoverCardContent>
+                                </HoverCard>
+                              );
+                            };
+                            return getIconWithHoverCard();
+                          }
+                          return null;
+                        })()}
+                      </div>
                     </TableCell>
                     <TableCell className="font-medium">
-                      {equipment.description}
+                      {limitDescription(equipment.description)}
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline">
                         {equipment.protectionType || 'Não especificado'}
                       </Badge>
+                    </TableCell>
+                    <TableCell>
+                      {(() => {
+                        const validation = getValidationForEquipment(equipment.id);
+                        return validation ? (
+                          <CAValidationStatus
+                            validation={validation.validation}
+                            certificate={validation.validation.certificate}
+                            showText={true}
+                            showTooltip={false}
+                          />
+                        ) : (
+                          <Badge variant="outline" className="text-xs">
+                            Não validado
+                          </Badge>
+                        );
+                      })()}
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center space-x-2">
@@ -350,7 +520,7 @@ const Equipment = () => {
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center py-12">
+                  <TableCell colSpan={6} className="text-center py-12">
                     <div className="flex flex-col items-center space-y-3">
                       <div className="p-4 rounded-full bg-primary/10 w-fit">
                         <Shield className="h-12 w-12 text-primary/60" />
@@ -392,16 +562,34 @@ const Equipment = () => {
                       />
                       <div className="flex-1 min-w-0">
                         <h3 className="font-semibold text-base truncate">
-                          {equipment.description}
+                          {limitDescription(equipment.description)}
                         </h3>
                         <p className="text-sm text-muted-foreground font-mono">
                           C.A.: {equipment.ca}
                         </p>
                       </div>
                     </div>
-                    <Badge variant="outline" className="ml-2 text-xs">
-                      {equipment.protectionType || 'Não especificado'}
-                    </Badge>
+                    <div className="flex flex-col space-y-1 ml-2">
+                      <Badge variant="outline" className="text-xs">
+                        {equipment.protectionType || 'Não especificado'}
+                      </Badge>
+                      {(() => {
+                        const validation = getValidationForEquipment(equipment.id);
+                        return validation ? (
+                          <CAValidationStatus
+                            validation={validation.validation}
+                            certificate={validation.validation.certificate}
+                            showText={true}
+                            showTooltip={false}
+                            size="sm"
+                          />
+                        ) : (
+                          <Badge variant="outline" className="text-xs">
+                            Não validado
+                          </Badge>
+                        );
+                      })()}
+                    </div>
                   </div>
 
                   {/* Actions */}

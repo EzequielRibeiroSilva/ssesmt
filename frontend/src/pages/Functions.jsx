@@ -174,6 +174,14 @@ const Functions = () => {
     }
   };
 
+  // Obter texto do nível de risco
+  const getRiskLevelText = (riskLevel) => {
+    if (!riskLevel || riskLevel === 'nao_especificado') {
+      return 'Não especificado';
+    }
+    return riskLevel;
+  };
+
   if (loading) {
     return (
       <div className="container mx-auto p-6">
@@ -292,7 +300,7 @@ const Functions = () => {
                     </CardDescription>
                   </div>
                   <Badge variant={getRiskBadgeVariant(func.riskLevel)} className="font-medium">
-                    {func.riskLevel}
+                    {getRiskLevelText(func.riskLevel)}
                   </Badge>
                 </div>
               </CardHeader>

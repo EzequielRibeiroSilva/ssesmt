@@ -194,6 +194,14 @@ const SectorsAndFunctions = () => {
     }
   };
 
+  // Obter texto do nível de risco
+  const getRiskLevelText = (riskLevel) => {
+    if (!riskLevel || riskLevel === 'nao_especificado') {
+      return 'Não especificado';
+    }
+    return riskLevel;
+  };
+
   return (
     <div className="container mx-auto p-6 max-w-7xl">
       {/* Header */}
