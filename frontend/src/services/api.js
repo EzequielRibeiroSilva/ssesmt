@@ -1,7 +1,8 @@
 import axios from 'axios';
 import secureStorage from '../utils/secureStorage';
+import { config } from '../../env-config.js';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
+const API_URL = config.API_URL;
 
 // Contador para detectar loops infinitos de refresh token
 let refreshAttempts = 0;
@@ -42,7 +43,7 @@ api.interceptors.request.use(
     }
 
     // Log para debug em desenvolvimento
-    if (process.env.NODE_ENV === 'development' && config.headers.Authorization) {
+    if (config.DEBUG && config.headers.Authorization) {
       // Log removido para produção
     }
 
@@ -78,7 +79,7 @@ api.interceptors.response.use(
       }
 
       // Log apenas em desenvolvimento
-      if (process.env.NODE_ENV === 'development') {
+      if (config.DEBUG) {
         // Log removido para produção
       }
 
@@ -86,7 +87,7 @@ api.interceptors.response.use(
         // Try to refresh the token
         const refreshToken = secureStorage.getRefreshToken();
         if (!refreshToken) {
-          if (process.env.NODE_ENV === 'development') {
+          if (config.DEBUG) {
             console.warn("⚠️ Sem refresh token disponível");
           }
           // No refresh token, mas não força logout imediatamente
@@ -114,7 +115,7 @@ api.interceptors.response.use(
         refreshAttempts = 0;
 
         // Log apenas em desenvolvimento
-        if (process.env.NODE_ENV === 'development') {
+        if (config.DEBUG) {
           // Logs removidos para produção
         }
 
@@ -128,7 +129,7 @@ api.interceptors.response.use(
         return api(originalRequest);
       } catch (refreshError) {
         // Log de erro apenas em desenvolvimento com detalhes
-        if (process.env.NODE_ENV === 'development') {
+        if (config.DEBUG) {
           console.error("❌ Falha ao renovar token:", refreshError);
         } else {
           console.error("❌ Falha ao renovar token");

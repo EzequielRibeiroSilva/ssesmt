@@ -5,10 +5,16 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5173",
+    "dev:local": "vite --mode development --host 0.0.0.0 --port 5173",
+    "dev:server": "vite --mode production --host 0.0.0.0 --port 5173",
     "build": "vite build",
+    "build:dev": "vite build --mode development",
+    "build:prod": "vite build --mode production",
     "lint": "eslint .",
     "preview": "vite preview",
     "start": "vite --host 0.0.0.0 --port 5173",
+    "start:local": "vite --mode development --host 0.0.0.0 --port 5173",
+    "start:server": "vite --mode production --host 0.0.0.0 --port 5173",
     "setup": "chmod +x *.sh && echo '✅ Scripts configurados com sucesso!'"
   },
   "dependencies": {

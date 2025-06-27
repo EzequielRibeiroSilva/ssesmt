@@ -35,6 +35,7 @@ import EmailSettings from "./pages/EmailSettings";
 import ManageAuxiliares from "./pages/ManageAuxiliares";
 import { Toaster } from "sonner";
 import frontendMonitoring from "./services/monitoring.service";
+import EnvironmentDebug from "./components/EnvironmentDebug";
 
 // Componente de teste do Sentry
 const SentryTest = () => {
@@ -148,6 +149,7 @@ const App = () => {
             closeButton
             duration={4000}
           />
+          <EnvironmentDebug />
         </Router>
       </UnitProvider>
     </AuthProvider>

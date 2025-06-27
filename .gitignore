@@ -16,10 +16,16 @@ dist-ssr
 .env
 .env.*
 !.env.example
+!frontend/.env
+!frontend/.env.development
+!frontend/.env.production
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
+
+# Frontend environment backups
+frontend/.env.backup.*
 
 # Security and configuration files
 backend/config/config.json
