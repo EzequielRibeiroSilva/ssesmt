@@ -5,7 +5,7 @@ import path from 'path'
 // https://vite.dev/config/
 export default defineConfig(({ command, mode }) => {
   // Carregar variáveis de ambiente baseadas no modo
-  const env = loadEnv(mode, process.cwd(), '')
+  const env = loadEnv(mode, '../', '')
 
   return {
   plugins: [react()],
