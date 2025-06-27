@@ -7,7 +7,7 @@
 
 import axios from 'axios';
 
-const BACKEND_URL = 'http://localhost:5001/api';
+const BACKEND_URL = 'http://localhost:5002/api';
 const FRONTEND_URL = 'http://localhost:5173';
 
 // Cores para output
@@ -169,7 +169,7 @@ async function runTests() {
   if (allPassed) {
     log('\n🎉 TODOS OS TESTES PASSARAM! Sistema está funcionando corretamente.', 'green');
     log('✅ As correções de porta foram aplicadas com sucesso.', 'green');
-    log('✅ Frontend (5173) e Backend (5001) estão se comunicando.', 'green');
+    log('✅ Frontend (5173) e Backend (5002) estão se comunicando.', 'green');
   } else {
     log('\n⚠️  ALGUNS TESTES FALHARAM. Verifique os problemas acima.', 'yellow');
   }

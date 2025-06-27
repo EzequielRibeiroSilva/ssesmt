@@ -6,18 +6,18 @@ Este documento explica como configurar e usar os diferentes ambientes no fronten
 
 ### `.env` (Padrão)
 Arquivo de configuração padrão usado como fallback.
-- **API URL**: `http://localhost:5001/api`
+- **API URL**: `http://localhost:5002/api`
 - **Ambiente**: Development
 
 ### `.env.development` (Desenvolvimento)
 Configuração para desenvolvimento local.
-- **API URL**: `http://localhost:5001/api`
+- **API URL**: `http://localhost:5002/api`
 - **Debug**: Habilitado
 - **Cache**: Desabilitado
 
 ### `.env.production` (Produção)
 Configuração para servidor de produção.
-- **API URL**: `http://147.93.146.61:5001/api`
+- **API URL**: `http://147.93.146.61:5002/api`
 - **Debug**: Desabilitado
 - **Cache**: Habilitado
 
@@ -66,10 +66,10 @@ NODE_ENV=production npm run dev
 Edite o arquivo `.env` e altere a variável `VITE_API_URL`:
 ```env
 # Para localhost
-VITE_API_URL=http://localhost:5001/api
+VITE_API_URL=http://localhost:5002/api
 
 # Para servidor
-VITE_API_URL=http://147.93.146.61:5001/api
+VITE_API_URL=http://147.93.146.61:5002/api
 ```
 
 ## Configuração Avançada

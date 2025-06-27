@@ -32,7 +32,7 @@
 
 #### 1. **CONFLITO DE PORTAS**
 ```
-Error: listen EADDRINUSE: address already in use 0.0.0.0:5001
+Error: listen EADDRINUSE: address already in use 0.0.0.0:5002
 ```
 - **Causa:** Processo anterior não foi finalizado corretamente
 - **Impacto:** Impossibilita inicialização do servidor
@@ -40,7 +40,7 @@ Error: listen EADDRINUSE: address already in use 0.0.0.0:5001
 
 #### 2. **CONFIGURAÇÃO INCONSISTENTE**
 - **Arquivo .env:** Configurado para PostgreSQL (porta 5432)
-- **Arquivo server.js:** Porta padrão 5002, mas logs mostram tentativa na 5001
+- **Arquivo server.js:** Porta padrão 5002, mas logs mostram tentativa na 5002
 - **database.sqlite:** Arquivo vazio de 0 bytes (não utilizado)
 
 #### 3. **DADOS DO BANCO**
@@ -102,7 +102,7 @@ ENCRYPTION_KEY=E4s79QVh2f/Hh2HK25xYATAmS9Yd3BQgzuizZIHs5kQ=
 ### **Processos Node.js Ativos**
 - **VS Code Extensions:** 9 processos (normais)
 - **Aplicação:** Nenhum processo da aplicação rodando atualmente
-- **Portas:** 5001, 5174, 5002 disponíveis
+- **Portas:** 5002, 5174, 5002 disponíveis
 
 ### **Configuração de Ambiente**
 - **NODE_ENV:** development
@@ -183,12 +183,12 @@ ENCRYPTION_KEY=E4s79QVh2f/Hh2HK25xYATAmS9Yd3BQgzuizZIHs5kQ=
 **2. Quantas portas estão sendo utilizadas?**
 🔍 **RESPOSTA:**
 - Porta 5432: PostgreSQL (ativa)
-- Porta 5001: Conflito detectado (processo órfão)
+- Porta 5002: Conflito detectado (processo órfão)
 - Porta 5002: Configurada no .env mas não em uso
 - Porta 5173: Frontend Vite (disponível)
 
 **3. Há processos órfãos executando?**
-⚠️ **SIM** - Processo anterior na porta 5001 não foi finalizado corretamente.
+⚠️ **SIM** - Processo anterior na porta 5002 não foi finalizado corretamente.
 
 **4. O servidor está lidando com erros corretamente?**
 ✅ **SIM** - Middleware de erro global implementado com logs estruturados.
@@ -254,10 +254,10 @@ ENCRYPTION_KEY=E4s79QVh2f/Hh2HK25xYATAmS9Yd3BQgzuizZIHs5kQ=
 ### **🖥️ Terminal, Processos e Ambiente**
 
 **23. Existem múltiplos processos conflitantes?**
-⚠️ **SIM** - Processo órfão na porta 5001 causando conflito.
+⚠️ **SIM** - Processo órfão na porta 5002 causando conflito.
 
 **24. Alguma porta está em uso indevido?**
-⚠️ **SIM** - Porta 5001 ocupada por processo não finalizado.
+⚠️ **SIM** - Porta 5002 ocupada por processo não finalizado.
 
 **25. O terminal apresenta logs repetitivos?**
 ✅ **NÃO** - Logs normais de funcionamento, reinicializações por conflito de porta.

@@ -102,7 +102,7 @@ O Sistema de Treinamentos do SSESMT é uma solução completa para gestão de tr
   defaultValidityMonths: Integer, // Validade padrão
   requiresCertificate: Boolean,   // Exige certificado
   requiresSignature: Boolean,     // Exige assinatura
-  normativeReference: String,     // Ex: NR-35, ISO 45001
+  normativeReference: String,     // Ex: NR-35, ISO 45002
   isActive: Boolean,      // Ativo/Inativo
   CompanyId: UUID         // Empresa proprietária
 }

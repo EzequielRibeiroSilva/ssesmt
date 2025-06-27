@@ -1,7 +1,7 @@
 const axios = require('axios');
 const { performance } = require('perf_hooks');
 
-const BASE_URL = 'http://localhost:5001/api';
+const BASE_URL = 'http://localhost:5002/api';
 const TEST_USER = {
   email: 'behringer@example.com',
   password: '123456'
@@ -123,7 +123,7 @@ async function networkConnectivityTest() {
   console.log('\n🌐 TESTANDO CONECTIVIDADE DE REDE...');
   
   const testUrls = [
-    'http://localhost:5001/api/auth/login',
+    'http://localhost:5002/api/auth/login',
     'http://localhost:5173',
     'https://www.google.com',
     'https://nominatim.openstreetmap.org'

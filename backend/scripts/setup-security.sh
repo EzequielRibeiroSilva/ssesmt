@@ -16,7 +16,7 @@ DB_PASSWORD=$(openssl rand -base64 16 | tr -d "=+/" | cut -c1-16)
 # Criar arquivo .env com configurações seguras
 cat > .env << EOF
 # Server Configuration
-PORT=5001
+PORT=5002
 NODE_ENV=development
 
 # CORS Configuration (para produção, especificar domínios permitidos)

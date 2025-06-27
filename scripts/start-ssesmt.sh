@@ -154,7 +154,7 @@ check_configurations() {
         log "WARNING" "Arquivo .env do frontend não encontrado"
         log "INFO" "Criando .env padrão..."
         cat > .env << 'EOF'
-VITE_API_URL=http://localhost:5001
+VITE_API_URL=http://localhost:5002
 VITE_FRONTEND_URL=http://localhost:5173
 EOF
         log "SUCCESS" "Arquivo .env criado"
@@ -166,7 +166,7 @@ EOF
         log "INFO" "Criando .env padrão do backend..."
         cat > backend/.env << 'EOF'
 NODE_ENV=development
-PORT=5001
+PORT=5002
 CORS_ORIGIN=http://localhost:5173
 
 # Database
@@ -237,7 +237,7 @@ show_help() {
     echo
     echo "PORTAS UTILIZADAS:"
     echo "  🔌 Frontend: http://localhost:5173"
-    echo "  🔌 Backend:  http://localhost:5001"
+    echo "  🔌 Backend:  http://localhost:5002"
     echo
     echo "COMANDOS ÚTEIS:"
     echo "  ./scripts/process-manager.sh status    # Verificar status"
@@ -301,7 +301,7 @@ start_system() {
     echo
     echo "🌐 URLs de Acesso:"
     echo "   Frontend: ${CYAN}http://localhost:5173${NC}"
-    echo "   Backend:  ${CYAN}http://localhost:5001${NC}"
+    echo "   Backend:  ${CYAN}http://localhost:5002${NC}"
     echo
     echo "📊 Comandos Úteis:"
     echo "   Status:    ${YELLOW}./scripts/process-manager.sh status${NC}"

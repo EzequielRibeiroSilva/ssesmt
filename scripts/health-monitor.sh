@@ -255,7 +255,7 @@ check_resource_usage() {
 
 # Função para verificar tempo de resposta
 check_response_times() {
-    local backend_url="http://localhost:5001"
+    local backend_url="http://localhost:5002"
     local frontend_url="http://localhost:5173"
     
     # Testar backend

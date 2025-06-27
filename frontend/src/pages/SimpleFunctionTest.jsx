@@ -16,7 +16,7 @@ const SimpleFunctionTest = () => {
       }
 
       // Fazer requisição direta
-      const response = await fetch('http://localhost:5001/api/functions', {
+      const response = await fetch('http://localhost:5002/api/functions', {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'

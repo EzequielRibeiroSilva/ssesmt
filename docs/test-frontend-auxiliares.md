@@ -117,7 +117,7 @@ npm run dev
 
 ### **URLs de Teste**
 - **Frontend:** http://localhost:5175
-- **Backend:** http://localhost:5001
+- **Backend:** http://localhost:5002
 - **Login:** behringer@example.com / 123456
 
 ### **Dados de Teste**

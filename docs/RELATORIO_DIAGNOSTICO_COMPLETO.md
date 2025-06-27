@@ -49,7 +49,7 @@ O diagnóstico completo do sistema SSESMT identificou e corrigiu **problemas cr�
 
 **✅ SOLUÇÃO IMPLEMENTADA:**
 - Script `start-backend-optimized.sh` criado
-- Limpeza automática de processos na porta 5001
+- Limpeza automática de processos na porta 5002
 - Verificações de pré-requisitos (PostgreSQL, dependências)
 - Modo produção estável sem nodemon
 
@@ -91,7 +91,7 @@ Taxa de Sucesso: 66.67% (4/6 testes)
 - **CPU:** Uso normal, sem picos excessivos
 - **Memória:** Consumo estável
 - **Processos Node.js:** Apenas instâncias necessárias em execução
-- **Portas:** 5001 (Backend), 5173 (Frontend), 5432 (PostgreSQL) - todas funcionais
+- **Portas:** 5002 (Backend), 5173 (Frontend), 5432 (PostgreSQL) - todas funcionais
 
 ### Tempos de Resposta:
 - **Login:** ~134ms ✅

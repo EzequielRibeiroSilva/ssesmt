@@ -94,16 +94,16 @@ POST /api/backup/stop
 ```bash
 # Verificar status
 curl -H "Authorization: Bearer TOKEN" \
-     http://localhost:5001/api/backup/status
+     http://localhost:5002/api/backup/status
 
 # Criar backup manual
 curl -X POST \
      -H "Authorization: Bearer TOKEN" \
-     http://localhost:5001/api/backup/create
+     http://localhost:5002/api/backup/create
 
 # Listar backups disponíveis
 curl -H "Authorization: Bearer TOKEN" \
-     http://localhost:5001/api/backup/list
+     http://localhost:5002/api/backup/list
 ```
 
 ### **3. Ferramentas CLI**
@@ -231,7 +231,7 @@ tail -f backend/logs/backup.log
 
 # Reiniciar serviço
 curl -X POST -H "Authorization: Bearer TOKEN" \
-     http://localhost:5001/api/backup/start
+     http://localhost:5002/api/backup/start
 ```
 
 ### **Backup Falhando**

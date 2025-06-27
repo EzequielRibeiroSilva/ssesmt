@@ -9,7 +9,7 @@ async function testExport() {
     // Usar um token JWT válido (você pode pegar do localStorage do navegador)
     const token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6ImQ0NTcwYzk4LTkxZWQtNDU5My04ZGY0LWQ2ZjkyMDg5ODRkNSIsImVtYWlsIjoiZXplcXVpZWxAZ21haWwuY29tIiwidHlwZSI6ImNvbW1vbiIsImlhdCI6MTc0OTY2MzE5MSwiZXhwIjoxNzQ5NzQ5NTkxfQ.Ej8Ej8Ej8Ej8Ej8Ej8Ej8Ej8Ej8Ej8Ej8Ej8Ej8Ej8';
 
-    const exportResponse = await axios.get('http://localhost:5001/api/analytics/export/excel', {
+    const exportResponse = await axios.get('http://localhost:5002/api/analytics/export/excel', {
       headers: {
         'Authorization': `Bearer ${token}`
       },

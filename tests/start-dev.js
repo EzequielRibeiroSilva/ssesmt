@@ -64,7 +64,7 @@ async function startFrontend() {
 
     console.log('🚀 Iniciando Vite...');
     console.log('📱 Frontend será acessível em: http://localhost:5173');
-    console.log('🔗 Backend configurado para: http://localhost:5001/api');
+    console.log('🔗 Backend configurado para: http://localhost:5002/api');
     
     // Iniciar Vite
     await runCommand('npx', ['vite', '--host', '0.0.0.0', '--port', '5173']);

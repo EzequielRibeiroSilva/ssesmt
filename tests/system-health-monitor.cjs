@@ -17,7 +17,7 @@ class SystemHealthMonitor {
   constructor() {
     this.config = {
       backend: {
-        url: 'http://localhost:5001',
+        url: 'http://localhost:5002',
         healthEndpoint: '/api/backup/health',
         timeout: 5000
       },
@@ -204,7 +204,7 @@ class SystemHealthMonitor {
 
   async checkPortsStatus() {
     try {
-      const ports = [5001, 5173, 5432];
+      const ports = [5002, 5173, 5432];
       const portStatus = {};
 
       for (const port of ports) {

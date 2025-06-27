@@ -11,7 +11,7 @@ const path = require('path');
 
 class CriticalEndpointTester {
   constructor() {
-    this.baseURL = 'http://localhost:5001/api';
+    this.baseURL = 'http://localhost:5002/api';
     this.timeout = 10000;
     this.testResults = [];
     this.authToken = null;

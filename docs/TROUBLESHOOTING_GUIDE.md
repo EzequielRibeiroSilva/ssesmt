@@ -15,9 +15,9 @@
 
 ## 🔌 PROBLEMAS DE PORTA
 
-### ❌ Erro: "EADDRINUSE: address already in use :::5001"
+### ❌ Erro: "EADDRINUSE: address already in use :::5002"
 
-**Causa:** Processo anterior ainda está usando a porta 5001
+**Causa:** Processo anterior ainda está usando a porta 5002
 
 **Solução Imediata:**
 ```bash
@@ -26,7 +26,7 @@
 ./scripts/process-manager.sh start
 
 # Solução 2: Manual
-lsof -ti :5001 | xargs kill -9
+lsof -ti :5002 | xargs kill -9
 ./scripts/process-manager.sh start
 ```
 
@@ -55,7 +55,7 @@ pkill -f "vite"
 **Diagnóstico:**
 ```bash
 # Verificar se backend está rodando
-curl http://localhost:5001
+curl http://localhost:5002
 
 # Verificar configuração CORS
 grep -r "5174" . --exclude-dir=node_modules
@@ -158,10 +158,10 @@ source ~/.bashrc
 **Diagnóstico Completo:**
 ```bash
 # 1. Verificar se backend está respondendo
-curl -v http://localhost:5001
+curl -v http://localhost:5002
 
 # 2. Verificar CORS
-curl -H "Origin: http://localhost:5173" -v http://localhost:5001/api/units
+curl -H "Origin: http://localhost:5173" -v http://localhost:5002/api/units
 
 # 3. Verificar configurações
 cat .env | grep VITE_
@@ -417,7 +417,7 @@ sudo pkill -f "nodemon"
 sudo pkill -f "vite"
 
 # Liberar portas forçadamente
-sudo lsof -ti :5001 :5173 | xargs sudo kill -9
+sudo lsof -ti :5002 :5173 | xargs sudo kill -9
 
 # Limpar arquivos temporários
 rm -rf logs/*.log pids/*.pid
@@ -456,7 +456,7 @@ echo "=== PROCESSOS ==="
 ps aux | grep -E "node|vite|postgres"
 echo
 echo "=== PORTAS ==="
-lsof -i :5001 :5173 :5432
+lsof -i :5002 :5173 :5432
 echo
 echo "=== RECURSOS ==="
 free -h

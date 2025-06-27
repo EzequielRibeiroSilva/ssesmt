@@ -2,7 +2,7 @@ const axios = require('axios');
 const fs = require('fs');
 const path = require('path');
 
-const BASE_URL = 'http://localhost:5001/api';
+const BASE_URL = 'http://localhost:5002/api';
 const TEST_USER = {
   email: 'eumandoadmin@ssesmt.com',
   password: 'Qw{3}c4nQuiel8bB'

@@ -25,7 +25,7 @@ readonly LOG_DIR="$PROJECT_ROOT/logs"
 readonly PID_DIR="$PROJECT_ROOT/pids"
 
 # Portas do sistema
-readonly BACKEND_PORT=5001
+readonly BACKEND_PORT=5002
 readonly FRONTEND_PORT=5173
 
 # Arquivos de PID

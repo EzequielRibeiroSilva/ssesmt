@@ -64,7 +64,7 @@ O Sistema de Treinamentos do SSESMT permite o controle completo dos treinamentos
 
 3. Informações opcionais:
    - **Descrição**: Detalhes sobre o conteúdo do treinamento
-   - **Referência Normativa**: Ex: "NR-6", "NR-35", "ISO 45001"
+   - **Referência Normativa**: Ex: "NR-6", "NR-35", "ISO 45002"
    - **Requer Certificado**: Marque se é obrigatório anexar certificado
    - **Requer Assinatura**: Marque se o funcionário deve assinar digitalmente
 

@@ -226,7 +226,7 @@ const TrainingDialog = ({ isOpen, onClose, onSave, training }) => {
               id="normative"
               value={formData.normativeReference}
               onChange={(e) => handleInputChange('normativeReference', e.target.value)}
-              placeholder="Ex: NR-6, NR-35, ISO 45001"
+              placeholder="Ex: NR-6, NR-35, ISO 45002"
               className={errors.normativeReference ? 'border-destructive' : ''}
             />
             {errors.normativeReference && (

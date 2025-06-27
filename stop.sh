@@ -56,13 +56,13 @@ if [[ -f "pids/frontend.pid" ]]; then
 fi
 
 # Parar processos por porta (backup)
-log "INFO" "Verificando processos nas portas 5001 e 5173..."
+log "INFO" "Verificando processos nas portas 5002 e 5173..."
 
-# Parar processo na porta 5001 (backend)
-BACKEND_PORT_PID=$(lsof -ti:5001 2>/dev/null || true)
+# Parar processo na porta 5002 (backend)
+BACKEND_PORT_PID=$(lsof -ti:5002 2>/dev/null || true)
 if [[ -n "$BACKEND_PORT_PID" ]]; then
     kill $BACKEND_PORT_PID 2>/dev/null || true
-    log "SUCCESS" "Processo na porta 5001 parado"
+    log "SUCCESS" "Processo na porta 5002 parado"
 fi
 
 # Parar processo na porta 5173 (frontend)

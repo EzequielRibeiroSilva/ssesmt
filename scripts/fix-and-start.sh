@@ -61,7 +61,7 @@ fi
 if curl -s http://localhost:5173 > /dev/null 2>&1; then
     echo "✅ FRONTEND INICIADO COM SUCESSO!"
     echo "🌐 Acesse: http://localhost:5173"
-    echo "🔗 Backend: http://localhost:5001"
+    echo "🔗 Backend: http://localhost:5002"
 else
     echo "❌ FALHA AO INICIAR FRONTEND"
     echo "🔍 Verificando logs..."

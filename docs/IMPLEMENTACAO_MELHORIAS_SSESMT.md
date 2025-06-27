@@ -540,7 +540,7 @@ DB_PASSWORD=$(openssl rand -base64 16)
 # 4. Criar arquivo .env seguro
 cat > .env << EOF
 NODE_ENV=production
-PORT=5001
+PORT=5002
 
 # Database
 DB_HOST=localhost

@@ -82,7 +82,7 @@ fi
 # Criar diretórios necessários
 mkdir -p logs pids backups
 
-log "INFO" "Iniciando backend na porta 5001..."
+log "INFO" "Iniciando backend na porta 5002..."
 cd backend
 npm run dev > ../logs/backend.log 2>&1 &
 BACKEND_PID=$!
@@ -108,7 +108,7 @@ echo "════════════════════════�
 echo
 echo "🌐 URLs de Acesso:"
 echo -e "   Frontend: ${GREEN}http://localhost:5173${NC}"
-echo -e "   Backend:  ${GREEN}http://localhost:5001${NC}"
+echo -e "   Backend:  ${GREEN}http://localhost:5002${NC}"
 echo
 echo "📊 Comandos Úteis:"
 echo -e "   Parar sistema: ${YELLOW}./stop.sh${NC}"

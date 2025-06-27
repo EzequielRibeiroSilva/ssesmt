@@ -6,7 +6,7 @@ Esta solução **GARANTE 100%** que os problemas de conflito de porta, processos
 
 ### ✅ PROBLEMAS RESOLVIDOS DEFINITIVAMENTE
 
-- ❌ **Conflitos de porta 5001/5173** → ✅ **Detecção e limpeza automática**
+- ❌ **Conflitos de porta 5002/5173** → ✅ **Detecção e limpeza automática**
 - ❌ **Processos órfãos em background** → ✅ **Eliminação completa garantida**
 - ❌ **Instabilidade de inicialização** → ✅ **Verificações rigorosas implementadas**
 - ❌ **Falhas de conectividade CORS** → ✅ **Configuração automática corrigida**
@@ -151,7 +151,7 @@ ssesmt/
 ### ✅ VERIFICAÇÕES IMPLEMENTADAS
 
 1. **Verificação de Porta:**
-   - Detecta processos usando portas 5001/5173
+   - Detecta processos usando portas 5002/5173
    - Mata processos órfãos automaticamente
    - Aguarda liberação completa antes de iniciar
 
@@ -334,7 +334,7 @@ chmod +x start-ssesmt.sh scripts/*.sh
 
 # 4. Acessar o sistema
 # Frontend: http://localhost:5173
-# Backend:  http://localhost:5001
+# Backend:  http://localhost:5002
 ```
 
 **🎉 PRONTO! Seu sistema SSESMT agora é 100% robusto e confiável!**
