@@ -42,12 +42,8 @@ USER node
 # Expor porta
 EXPOSE 5002
 
-# Script de inicialização que verifica NODE_ENV
-COPY backend/start.sh /start.sh
-RUN chmod +x /start.sh
-
-# Comando que verifica NODE_ENV
-CMD ["/start.sh"]
+# Comando de desenvolvimento
+CMD ["npm", "run", "dev"]
 
 # Stage para produção
 FROM base AS production
@@ -67,9 +63,5 @@ USER node
 # Expor porta
 EXPOSE 5002
 
-# Script de inicialização que verifica NODE_ENV
-COPY backend/start.sh /start.sh
-RUN chmod +x /start.sh
-
-# Comando que verifica NODE_ENV
-CMD ["/start.sh"]
+# Comando de produção
+CMD ["npm", "start"]
