@@ -3,7 +3,7 @@ ribeirosilvaquiel@gmail.com
 oeL5RI19erkX
 
 # SSH
-147.93.146.61
+root@147.93.146.61
 7Wyr1Tb6wAa
 
 
