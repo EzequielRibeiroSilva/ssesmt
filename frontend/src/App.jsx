@@ -2,6 +2,7 @@ import { BrowserRouter as Router, Route, Routes, Navigate } from "react-router-d
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { UnitProvider } from "./context/UnitContext";
 import PrivateRoute from "./components/PrivateRoute";
+import ProtectedRoute from "./components/ProtectedRoute";
 import AppLayout from "./components/layout/AppLayout";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
@@ -132,7 +133,14 @@ const App = () => {
                 <Route path="/trainings" element={<Trainings />} />
                 <Route path="/training-deliveries" element={<TrainingDeliveries />} />
                 <Route path="/confirmacoes-digitais" element={<DigitalConfirmations />} />
-                <Route path="/dashboard-notificacoes" element={<NotificationDashboard />} />
+                <Route
+                  path="/dashboard-notificacoes"
+                  element={
+                    <ProtectedRoute allowedTypes={['admin', 'master']} showAccessDenied={true}>
+                      <NotificationDashboard />
+                    </ProtectedRoute>
+                  }
+                />
                 <Route path="/analytics" element={<AnalyticsDashboard />} />
                 <Route path="/analytics/sectors" element={<AnalyticsSectors />} />
                 <Route path="/analytics/confirmations" element={<AnalyticsConfirmations />} />

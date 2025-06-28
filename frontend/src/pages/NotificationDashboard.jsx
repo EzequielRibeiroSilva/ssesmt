@@ -4,11 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import { 
-  Bell, 
-  Clock, 
-  CheckCircle, 
-  AlertTriangle, 
+import {
+  Bell,
+  Clock,
+  CheckCircle,
+  AlertTriangle,
   RefreshCw,
   Play,
   BarChart3,
@@ -18,10 +18,14 @@ import {
   TrendingUp,
   Calendar,
   Users,
-  Zap
+  Zap,
+  Shield,
+  Lock
 } from "lucide-react";
 import { useToast } from '@/hooks/use-toast';
 import { useUnit } from '@/context/UnitContext';
+import { useAuth } from '@/context/AuthContext';
+import { Navigate } from 'react-router-dom';
 import api from '@/services/api';
 
 const NotificationDashboard = () => {
@@ -34,6 +38,16 @@ const NotificationDashboard = () => {
 
   const { toast } = useToast();
   const { selectedUnit } = useUnit();
+  const { user } = useAuth();
+
+  // 🔒 CONTROLE DE ACESSO ADMINISTRATIVO
+  // Verificar se usuário tem permissão para acessar esta página
+  const isAdmin = user?.type === 'admin' || user?.type === 'master';
+
+  // Redirecionar usuários não-admin para dashboard principal
+  if (!isAdmin) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
   // Carregar dados do dashboard
   const loadDashboardData = async () => {
@@ -45,21 +59,39 @@ const NotificationDashboard = () => {
         params.unitId = selectedUnit.id;
       }
 
-      // Carregar estatísticas, status do job e métricas em paralelo
-      const [statsResponse, jobResponse, metricsResponse] = await Promise.all([
-        api.get('/notifications/stats', { params }),
-        api.get('/notifications/job/status'),
-        api.get('/notifications/metrics')
-      ]);
+      // Carregar dados com tratamento individual de erros
+      const promises = [
+        api.get('/notifications/stats', { params }).catch(err => {
+          console.error('❌ Erro ao carregar stats:', err);
+          return { data: { data: null } };
+        }),
+        api.get('/notifications/job/status').catch(err => {
+          console.error('❌ Erro ao carregar job status:', err);
+          return { data: { data: null } };
+        }),
+        api.get('/notifications/metrics').catch(err => {
+          console.error('❌ Erro ao carregar metrics:', err);
+          return { data: { data: null } };
+        })
+      ];
 
-      setStats(statsResponse.data.data);
-      setJobStatus(jobResponse.data.data);
-      setMetrics(metricsResponse.data.data);
+      const [statsResponse, jobResponse, metricsResponse] = await Promise.all(promises);
+
+      // Definir dados apenas se não houver erro
+      if (statsResponse.data.data) {
+        setStats(statsResponse.data.data);
+      }
+      if (jobResponse.data.data) {
+        setJobStatus(jobResponse.data.data);
+      }
+      if (metricsResponse.data.data) {
+        setMetrics(metricsResponse.data.data);
+      }
     } catch (error) {
       console.error('Erro ao carregar dashboard:', error);
       toast({
         title: "Erro",
-        description: "Erro ao carregar dados do dashboard",
+        description: "Falha ao carregar dados do dashboard. Verifique sua conexão e permissões.",
         variant: "destructive",
       });
     } finally {
@@ -184,19 +216,20 @@ const NotificationDashboard = () => {
           <div className="space-y-2">
             <div className="flex items-center space-x-3">
               <div className="p-2 rounded-lg bg-primary/10">
-                <Bell className="h-6 w-6 text-primary" />
+                <Shield className="h-6 w-6 text-primary" />
               </div>
               <div>
                 <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-foreground">
                   Dashboard de Notificações
                 </h1>
-                <p className="text-sm font-medium text-muted-foreground">
-                  Sistema de monitoramento ativo
+                <p className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                  <Lock className="h-3 w-3" />
+                  Área Administrativa - Sistema de monitoramento ativo
                 </p>
               </div>
             </div>
             <p className="text-sm text-muted-foreground ml-11">
-              Monitoramento e controle do sistema de notificações automáticas
+              Monitoramento e controle do sistema de notificações automáticas • Acesso restrito a administradores
             </p>
           </div>
 
@@ -247,8 +280,19 @@ const NotificationDashboard = () => {
         )}
       </div>
 
+      {/* Debug: Mostrar estado dos dados */}
+      {process.env.NODE_ENV === 'development' && (
+        <Alert className="border-blue-200 bg-blue-50">
+          <Activity className="h-4 w-4 text-blue-600" />
+          <AlertDescription className="text-blue-800">
+            <strong>Debug:</strong> Loading: {loading.toString()} | Stats: {stats ? 'Carregado' : 'Null'} |
+            {stats && ` Total: ${stats.total}, Pendentes: ${stats.pending}, Confirmadas: ${stats.confirmed}, Expiradas: ${stats.expired}`}
+          </AlertDescription>
+        </Alert>
+      )}
+
       {/* Estatísticas Principais - Design Minimalista */}
-      {stats && (
+      {stats ? (
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
           <Card className="border-0 shadow-sm">
             <CardContent className="p-6">
@@ -301,6 +345,65 @@ const NotificationDashboard = () => {
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Expiradas</p>
                   <p className="text-3xl font-bold tracking-tight text-destructive">{stats.expired || 0}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      ) : (
+        /* Fallback quando stats não carregam */
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <Card className="border-0 shadow-sm">
+            <CardContent className="p-6">
+              <div className="flex items-center space-x-4">
+                <div className="p-3 rounded-xl bg-muted/50">
+                  <BarChart3 className="h-6 w-6 text-muted-foreground" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Total</p>
+                  <p className="text-3xl font-bold tracking-tight text-muted-foreground">--</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-0 shadow-sm">
+            <CardContent className="p-6">
+              <div className="flex items-center space-x-4">
+                <div className="p-3 rounded-xl bg-muted/50">
+                  <Clock className="h-6 w-6 text-muted-foreground" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Pendentes</p>
+                  <p className="text-3xl font-bold tracking-tight text-muted-foreground">--</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-0 shadow-sm">
+            <CardContent className="p-6">
+              <div className="flex items-center space-x-4">
+                <div className="p-3 rounded-xl bg-muted/50">
+                  <CheckCircle className="h-6 w-6 text-muted-foreground" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Confirmadas</p>
+                  <p className="text-3xl font-bold tracking-tight text-muted-foreground">--</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-0 shadow-sm">
+            <CardContent className="p-6">
+              <div className="flex items-center space-x-4">
+                <div className="p-3 rounded-xl bg-muted/50">
+                  <AlertTriangle className="h-6 w-6 text-muted-foreground" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Expiradas</p>
+                  <p className="text-3xl font-bold tracking-tight text-muted-foreground">--</p>
                 </div>
               </div>
             </CardContent>

@@ -219,12 +219,6 @@ const Sidebar = ({ open, setOpen }) => {
         current: location.pathname === '/confirmacoes-digitais'
       },
       {
-        name: 'Dashboard Notificações',
-        href: '/dashboard-notificacoes',
-        icon: Bell,
-        current: location.pathname === '/dashboard-notificacoes'
-      },
-      {
         name: 'Analytics',
         href: '/analytics',
         icon: BarChart3,
@@ -277,6 +271,12 @@ const Sidebar = ({ open, setOpen }) => {
 
     // Itens administrativos para usuários admin e master
     const administrativeItems = [
+      {
+        name: 'Dashboard Notificações',
+        href: '/dashboard-notificacoes',
+        icon: Bell,
+        current: location.pathname === '/dashboard-notificacoes'
+      },
       {
         name: 'Configurações Email',
         href: '/configuracoes-email',

@@ -1,19 +1,29 @@
 const notificationService = require('../services/notificationService');
 const notificationJob = require('../jobs/notificationJob');
 const AuditService = require('../services/auditService');
+const { DigitalConfirmation } = require('../models');
+const { Op } = require('sequelize');
 
 /**
  * Obter estatísticas de notificações
  */
 exports.getNotificationStats = async (req, res, next) => {
   try {
+    // Verificar se é admin
+    if (req.user.type !== 'admin' && req.user.type !== 'master') {
+      return res.status(403).json({
+        success: false,
+        message: 'Acesso negado. Apenas administradores podem ver estatísticas de notificações.'
+      });
+    }
+
     const { unitId } = req.query;
 
     // Obter company ID do usuário
     const companyId = req.user.Company?.id;
-    
+
     const stats = await notificationService.getNotificationStats(companyId, unitId);
-    
+
     return res.status(200).json({
       success: true,
       data: stats
@@ -331,61 +341,82 @@ exports.getPerformanceMetrics = async (req, res, next) => {
       });
     }
 
-    const { DigitalConfirmation } = require('../models');
-    const { Op } = require('sequelize');
-
     const now = new Date();
     const last7Days = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
     const last30Days = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
 
     const companyId = req.user.Company?.id;
 
-    // Métricas de confirmação
-    const confirmationRate7Days = await DigitalConfirmation.findAll({
-      where: {
-        CompanyId: companyId,
-        createdAt: { [Op.gte]: last7Days }
-      },
-      attributes: [
-        'status',
-        [require('sequelize').fn('COUNT', '*'), 'count']
-      ],
-      group: ['status']
-    });
+    // Inicializar métricas com valores padrão
+    let confirmationRate7Days = [];
+    let confirmationRate30Days = [];
+    let avgConfirmationTime = [{ avgSeconds: 0 }];
 
-    const confirmationRate30Days = await DigitalConfirmation.findAll({
-      where: {
-        CompanyId: companyId,
-        createdAt: { [Op.gte]: last30Days }
-      },
-      attributes: [
-        'status',
-        [require('sequelize').fn('COUNT', '*'), 'count']
-      ],
-      group: ['status']
-    });
+    try {
+      // Métricas de confirmação dos últimos 7 dias
+      confirmationRate7Days = await DigitalConfirmation.findAll({
+        where: {
+          CompanyId: companyId,
+          createdAt: { [Op.gte]: last7Days }
+        },
+        attributes: [
+          'status',
+          [require('sequelize').fn('COUNT', '*'), 'count']
+        ],
+        group: ['status'],
+        raw: true
+      });
+    } catch (error) {
+      console.error('❌ Erro ao obter métricas de 7 dias:', error);
+    }
 
-    // Tempo médio de confirmação
-    const avgConfirmationTime = await DigitalConfirmation.findAll({
-      where: {
-        CompanyId: companyId,
-        status: 'confirmed',
-        confirmedAt: { [Op.not]: null }
-      },
-      attributes: [
-        [require('sequelize').fn('AVG', 
-          require('sequelize').literal('EXTRACT(EPOCH FROM ("confirmedAt" - "createdAt"))')
-        ), 'avgSeconds']
-      ]
-    });
+    try {
+      // Métricas de confirmação dos últimos 30 dias
+      confirmationRate30Days = await DigitalConfirmation.findAll({
+        where: {
+          CompanyId: companyId,
+          createdAt: { [Op.gte]: last30Days }
+        },
+        attributes: [
+          'status',
+          [require('sequelize').fn('COUNT', '*'), 'count']
+        ],
+        group: ['status'],
+        raw: true
+      });
+    } catch (error) {
+      console.error('❌ Erro ao obter métricas de 30 dias:', error);
+    }
+
+    try {
+      // Tempo médio de confirmação (em segundos)
+      const avgResult = await DigitalConfirmation.findAll({
+        where: {
+          CompanyId: companyId,
+          status: 'confirmed',
+          confirmedAt: { [Op.not]: null }
+        },
+        attributes: [
+          [require('sequelize').fn('AVG',
+            require('sequelize').literal('EXTRACT(EPOCH FROM ("confirmedAt" - "createdAt"))')
+          ), 'avgSeconds']
+        ],
+        raw: true
+      });
+
+      if (avgResult && avgResult.length > 0) {
+        avgConfirmationTime = avgResult;
+      }
+    } catch (error) {
+      console.error('❌ Erro ao calcular tempo médio de confirmação:', error);
+    }
 
     const metrics = {
       confirmationRates: {
         last7Days: confirmationRate7Days,
         last30Days: confirmationRate30Days
       },
-      averageConfirmationTime: avgConfirmationTime[0]?.dataValues?.avgSeconds || 0,
-      jobStatus: notificationJob.getStatus()
+      averageConfirmationTime: avgConfirmationTime[0]?.avgSeconds || 0
     };
 
     return res.status(200).json({
