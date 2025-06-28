@@ -1,5 +1,5 @@
 import { BrowserRouter as Router, Route, Routes, Navigate } from "react-router-dom";
-import { AuthProvider } from "./context/AuthContext";
+import { AuthProvider, useAuth } from "./context/AuthContext";
 import { UnitProvider } from "./context/UnitContext";
 import PrivateRoute from "./components/PrivateRoute";
 import AppLayout from "./components/layout/AppLayout";
@@ -36,8 +36,20 @@ import { Toaster } from "sonner";
 import frontendMonitoring from "./services/monitoring.service";
 import EnvironmentDebug from "./components/EnvironmentDebug";
 
-// Componente de teste do Sentry
+// Componente de teste do Sentry (apenas para Super Admins)
 const SentryTest = () => {
+  const { user, isSuperAdmin } = useAuth();
+
+  // Só permitir acesso para Super Admins
+  if (!user || !isSuperAdmin) {
+    return (
+      <div style={{ padding: '20px', textAlign: 'center' }}>
+        <h2>🔒 Acesso Restrito</h2>
+        <p>Esta ferramenta está disponível apenas para administradores do sistema.</p>
+      </div>
+    );
+  }
+
   const testError = () => {
     throw new Error('🧪 Teste do Sentry - Frontend funcionando!');
   };

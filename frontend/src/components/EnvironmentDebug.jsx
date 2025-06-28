@@ -1,20 +1,21 @@
 /**
  * Componente de debug para mostrar informações do ambiente
- * Apenas visível em modo de desenvolvimento
+ * Apenas visível para usuários administradores (Super Admins)
  */
 
 import React, { useState } from 'react';
 import { useEnvironment } from '../hooks/useEnvironment';
+import { useAuth } from '../context/AuthContext';
 import { Button } from './ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Badge } from './ui/badge';
-import { 
-  Monitor, 
-  Server, 
-  Wifi, 
-  WifiOff, 
-  Settings, 
-  Eye, 
+import {
+  Monitor,
+  Server,
+  Wifi,
+  WifiOff,
+  Settings,
+  Eye,
   EyeOff,
   RefreshCw,
   CheckCircle,
@@ -22,21 +23,23 @@ import {
 } from 'lucide-react';
 
 const EnvironmentDebug = () => {
-  const { 
-    config, 
-    environmentInfo, 
-    switchToLocal, 
-    switchToRemote, 
+  const {
+    config,
+    environmentInfo,
+    switchToLocal,
+    switchToRemote,
     checkApiHealth,
-    isOnline 
+    isOnline
   } = useEnvironment();
-  
+
+  const { user, isSuperAdmin } = useAuth();
+
   const [isVisible, setIsVisible] = useState(false);
   const [apiHealthStatus, setApiHealthStatus] = useState(null);
   const [checkingHealth, setCheckingHealth] = useState(false);
 
-  // Só mostrar em desenvolvimento
-  if (!config.DEBUG) {
+  // Só mostrar para usuários Super Admin
+  if (!user || !isSuperAdmin) {
     return null;
   }
 
@@ -74,7 +77,7 @@ const EnvironmentDebug = () => {
           className="bg-black/80 text-white border-gray-600 hover:bg-black/90"
         >
           <Settings className="h-4 w-4 mr-1" />
-          ENV
+          ADMIN
         </Button>
       </div>
     );
@@ -87,7 +90,7 @@ const EnvironmentDebug = () => {
           <div className="flex items-center justify-between">
             <CardTitle className="text-sm flex items-center">
               <Settings className="h-4 w-4 mr-2" />
-              Debug - Ambiente
+              Admin - Ambiente
             </CardTitle>
             <Button
               onClick={() => setIsVisible(false)}
