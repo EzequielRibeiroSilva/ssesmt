@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Search, Edit, Trash2, GraduationCap, AlertCircle, Users, Calendar, FileText } from 'lucide-react';
+import { Plus, Search, Edit, Trash2, GraduationCap, AlertCircle, Users, Calendar, FileText, CheckCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -198,6 +198,7 @@ const Trainings = () => {
               <FileText className="mr-2 h-4 w-4" />
               Realizações
             </Button>
+
             <Button onClick={handleCreateTraining} className="w-full lg:w-auto font-medium">
               <Plus className="mr-2 h-4 w-4" />
               Novo Treinamento

@@ -271,7 +271,13 @@ const queryValidation = [
     .optional()
     .isIn(['ativo', 'vencido', 'cancelado'])
     .withMessage('Status inválido'),
-    
+
+  // Permitir parâmetro _t (timestamp) usado pelo frontend para cache busting
+  query('_t')
+    .optional()
+    .isNumeric()
+    .withMessage('Timestamp deve ser numérico'),
+
   handleValidationErrors
 ];
 

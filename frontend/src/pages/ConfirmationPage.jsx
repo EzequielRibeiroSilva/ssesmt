@@ -20,6 +20,9 @@ const ConfirmationPage = () => {
   const [success, setSuccess] = useState(false);
   const [matricula, setMatricula] = useState('');
   const [matriculaError, setMatriculaError] = useState('');
+  const [geolocation, setGeolocation] = useState(null);
+  const [geolocationError, setGeolocationError] = useState(null);
+  const [requestingLocation, setRequestingLocation] = useState(false);
 
   // Validar token ao carregar a página
   useEffect(() => {
@@ -30,6 +33,56 @@ const ConfirmationPage = () => {
       setLoading(false);
     }
   }, [token]);
+
+  /**
+   * Capturar geolocalização do usuário
+   */
+  const requestGeolocation = () => {
+    setRequestingLocation(true);
+    setGeolocationError(null);
+
+    if (!navigator.geolocation) {
+      setGeolocationError('Geolocalização não é suportada neste navegador');
+      setRequestingLocation(false);
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const locationData = {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy: position.coords.accuracy,
+          timestamp: new Date().toISOString()
+        };
+        setGeolocation(locationData);
+        setRequestingLocation(false);
+        console.log('📍 Geolocalização capturada:', locationData);
+      },
+      (error) => {
+        let errorMessage = 'Erro ao obter localização';
+        switch (error.code) {
+          case error.PERMISSION_DENIED:
+            errorMessage = 'Permissão de localização negada. Por favor, permita o acesso à localização.';
+            break;
+          case error.POSITION_UNAVAILABLE:
+            errorMessage = 'Localização indisponível. Verifique se o GPS está ativado.';
+            break;
+          case error.TIMEOUT:
+            errorMessage = 'Tempo limite para obter localização. Tente novamente.';
+            break;
+        }
+        setGeolocationError(errorMessage);
+        setRequestingLocation(false);
+        console.error('❌ Erro de geolocalização:', error);
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 300000 // 5 minutos
+      }
+    );
+  };
 
   /**
    * Validar token de confirmação
@@ -110,12 +163,22 @@ const ConfirmationPage = () => {
       return;
     }
 
+    // VALIDAÇÃO CRÍTICA: Geolocalização obrigatória para compliance legal
+    if (!geolocation) {
+      setError({
+        type: 'geolocation_required',
+        message: 'A localização é obrigatória para confirmar a participação. Clique em "Permitir Localização" acima.'
+      });
+      return;
+    }
+
     setMatriculaError('');
     setSubmitting(true);
 
     try {
       const response = await api.post(`/confirmations/confirm/${token}`, {
-        cpf: matricula.trim().toUpperCase() // Enviar matrícula limpa
+        cpf: matricula.trim().toUpperCase(), // Enviar matrícula limpa
+        geolocation: geolocation // Incluir dados de geolocalização
       });
 
       if (response.data.success) {
@@ -376,7 +439,63 @@ const ConfirmationPage = () => {
               )}
             </div>
           )}
-          
+
+          {/* Seção de Geolocalização Obrigatória */}
+          <div className="space-y-4 p-4 border border-orange-200 rounded-lg bg-orange-50">
+            <div className="flex items-center gap-2">
+              <Shield className="w-5 h-5 text-orange-600" />
+              <h3 className="font-semibold text-orange-800">Localização Obrigatória</h3>
+            </div>
+
+            <p className="text-sm text-orange-700">
+              Para garantir a autenticidade da confirmação e atender aos requisitos legais,
+              é necessário permitir o acesso à sua localização.
+            </p>
+
+            {!geolocation && !geolocationError && (
+              <Button
+                type="button"
+                onClick={requestGeolocation}
+                disabled={requestingLocation}
+                className="w-full bg-orange-600 hover:bg-orange-700"
+              >
+                {requestingLocation ? 'Obtendo localização...' : 'Permitir Localização'}
+              </Button>
+            )}
+
+            {geolocationError && (
+              <Alert className="border-red-200 bg-red-50">
+                <AlertTriangle className="h-4 w-4 text-red-600" />
+                <AlertDescription className="text-red-700">
+                  {geolocationError}
+                  <Button
+                    type="button"
+                    onClick={requestGeolocation}
+                    disabled={requestingLocation}
+                    className="ml-2 text-xs bg-red-600 hover:bg-red-700"
+                    size="sm"
+                  >
+                    Tentar Novamente
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {geolocation && (
+              <Alert className="border-green-200 bg-green-50">
+                <CheckCircle className="h-4 w-4 text-green-600" />
+                <AlertDescription className="text-green-700">
+                  ✅ Localização capturada com sucesso
+                  <div className="text-xs mt-1 font-mono">
+                    Lat: {geolocation.latitude.toFixed(6)}, Lng: {geolocation.longitude.toFixed(6)}
+                    <br />
+                    Precisão: ±{geolocation.accuracy}m
+                  </div>
+                </AlertDescription>
+              </Alert>
+            )}
+          </div>
+
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="matricula">Matrícula do Funcionário</Label>
@@ -404,9 +523,10 @@ const ConfirmationPage = () => {
             <Button
               type="submit"
               className="w-full"
-              disabled={submitting || !matricula}
+              disabled={submitting || !matricula || !geolocation}
             >
-              {submitting ? 'Processando...' : 'Confirmar'}
+              {submitting ? 'Processando...' :
+               !geolocation ? 'Aguardando localização...' : 'Confirmar'}
             </Button>
           </form>
           

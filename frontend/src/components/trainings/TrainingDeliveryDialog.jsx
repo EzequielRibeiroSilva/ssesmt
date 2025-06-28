@@ -278,6 +278,18 @@ const TrainingDeliveryDialog = ({ isOpen, onClose, onSave, delivery }) => {
     }
   };
 
+  // Auto-preencher email quando funcionário é selecionado
+  useEffect(() => {
+    if (formData.employeeId && employees.length > 0) {
+      const selectedEmployee = employees.find(emp => emp.id === formData.employeeId);
+      if (selectedEmployee && selectedEmployee.email) {
+        setEmployeeEmail(selectedEmployee.email);
+        setEmailError('');
+        console.log(`📧 Email auto-preenchido: ${selectedEmployee.email}`);
+      }
+    }
+  }, [formData.employeeId, employees]);
+
   // Manipular upload de arquivo
   const handleFileChange = (e) => {
     const file = e.target.files[0];
@@ -371,11 +383,17 @@ const TrainingDeliveryDialog = ({ isOpen, onClose, onSave, delivery }) => {
                   <SelectValue placeholder="Selecione um treinamento" />
                 </SelectTrigger>
                 <SelectContent>
-                  {trainings.filter(t => t.isActive).map((training) => (
-                    <SelectItem key={training.id} value={training.id}>
-                      {training.name} - {training.category}
+                  {trainings.filter(t => t.isActive).length > 0 ? (
+                    trainings.filter(t => t.isActive).map((training) => (
+                      <SelectItem key={training.id} value={training.id}>
+                        {training.name} - {training.category}
+                      </SelectItem>
+                    ))
+                  ) : (
+                    <SelectItem value="" disabled>
+                      Não há treinamentos registrados no sistema
                     </SelectItem>
-                  ))}
+                  )}
                 </SelectContent>
               </Select>
               {errors.trainingId && (

@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { DigitalConfirmation, Employee, Company, Unit, Equipment, Training } = require('../models');
+const { DigitalConfirmation, Employee, Company, Unit, Equipment, Training, User } = require('../models');
 const emailService = require('./emailService');
 
 class ConfirmationService {
@@ -29,11 +29,20 @@ class ConfirmationService {
    * Gerar código de verificação único para confirmação
    */
   generateVerificationCode(type, timestamp, token) {
-    // Formato: CONF-EPI-20250610112833-A7F2
+    // Formato: CONF-EPI-20250610112833-A7F2 ou CONF-TRE-20250610112833-A7F2
     const dateStr = timestamp.toISOString().replace(/[-:T.]/g, '').substring(0, 14); // YYYYMMDDHHMMSS
     const hashShort = token.substring(token.length - 4).toUpperCase(); // Últimos 4 caracteres do token
 
-    return `CONF-${type.toUpperCase()}-${dateStr}-${hashShort}`;
+    // Mapear tipos para códigos mais compactos
+    const typeMap = {
+      'EPI': 'EPI',
+      'TRAINING': 'TRE',
+      'ALERT': 'ALE',
+      'AUDIT': 'AUD'
+    };
+
+    const shortType = typeMap[type.toUpperCase()] || type.toUpperCase();
+    return `CONF-${shortType}-${dateStr}-${hashShort}`;
   }
 
   /**
@@ -692,10 +701,24 @@ class ConfirmationService {
     try {
       console.log(`🔍 Buscando confirmação pelo código: ${verificationCode}`);
 
-      // Buscar na tabela de confirmações digitais
+      // Buscar na tabela de confirmações digitais pelo código de verificação
+      // O código está armazenado em confirmationData.verificationCode
+      const { Op } = require('sequelize');
       const confirmation = await DigitalConfirmation.findOne({
         where: {
-          CompanyId: companyId
+          CompanyId: companyId,
+          [Op.or]: [
+            // Buscar pelo código no campo confirmationData
+            {
+              confirmationData: {
+                verificationCode: verificationCode
+              }
+            },
+            // Buscar pelo token (para compatibilidade com códigos antigos)
+            {
+              token: verificationCode
+            }
+          ]
         },
         include: [
           {
@@ -732,11 +755,68 @@ class ConfirmationService {
         });
 
         if (!delivery) {
+          // Se não encontrou nas entregas de EPI, buscar nas entregas de treinamento
+          const { TrainingDelivery } = require('../models');
+          const trainingDelivery = await TrainingDelivery.findOne({
+            where: {
+              employeeSignature: verificationCode
+            },
+            include: [
+              {
+                model: Employee,
+                as: 'employee',
+                attributes: ['id', 'name', 'matricula', 'email'],
+                where: { CompanyId: companyId },
+                include: [
+                  { model: Unit, as: 'unit', attributes: ['id', 'name'] }
+                ]
+              },
+              {
+                model: Training,
+                as: 'training',
+                attributes: ['id', 'name', 'category', 'normativeReference']
+              }
+            ]
+          });
+
+          if (!trainingDelivery) {
+            return {
+              success: false,
+              message: 'Confirmação não encontrada'
+            };
+          }
+
+          // Buscar dados do usuário responsável
+          const registeredByUser = await User.findByPk(trainingDelivery.registeredBy, {
+            attributes: ['id', 'name', 'email']
+          });
+
+          // Retornar dados da entrega de treinamento
           return {
-            success: false,
-            message: 'Confirmação não encontrada'
+            success: true,
+            data: {
+              id: trainingDelivery.id,
+              verificationCode: trainingDelivery.employeeSignature,
+              type: 'TRAINING',
+              status: 'confirmed',
+              confirmedAt: trainingDelivery.confirmationDate || trainingDelivery.trainingDate,
+              employee: trainingDelivery.employee,
+              training: trainingDelivery.training,
+              trainingDate: trainingDelivery.trainingDate,
+              instructorName: trainingDelivery.instructorName,
+              instructorEntity: trainingDelivery.instructorEntity,
+              expirationDate: trainingDelivery.expirationDate,
+              registeredBy: registeredByUser?.name || registeredByUser?.email || 'Sistema',
+              registeredByUser: registeredByUser,
+              source: 'training_delivery'
+            }
           };
         }
+
+        // Buscar dados do usuário responsável
+        const registeredByUser = await User.findByPk(delivery.registeredBy, {
+          attributes: ['id', 'name', 'email']
+        });
 
         // Retornar dados da entrega de EPI
         return {
@@ -753,6 +833,8 @@ class ConfirmationService {
             returnDate: delivery.returnDate,
             expirationDate: delivery.expirationDate,
             deliveryType: delivery.deliveryType, // ENTREGA ou DEVOLUÇÃO
+            registeredBy: registeredByUser?.name || registeredByUser?.email || 'Sistema',
+            registeredByUser: registeredByUser,
             source: 'equipment_delivery'
           }
         };
@@ -761,7 +843,7 @@ class ConfirmationService {
       // Buscar dados relacionados baseado no tipo
       let relatedData = null;
       if (confirmation.type === 'EPI') {
-        const { EquipmentDelivery, User } = require('../models');
+        const { EquipmentDelivery } = require('../models');
         relatedData = await EquipmentDelivery.findByPk(confirmation.documentId, {
           include: [
             { model: Equipment },
@@ -773,10 +855,10 @@ class ConfirmationService {
           ]
         });
       } else if (confirmation.type === 'TRAINING') {
-        const { TrainingDelivery, User } = require('../models');
+        const { TrainingDelivery } = require('../models');
         relatedData = await TrainingDelivery.findByPk(confirmation.documentId, {
           include: [
-            { model: Training },
+            { model: Training, as: 'training' },
             {
               model: User,
               as: 'registeredByUser',

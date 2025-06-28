@@ -1,4 +1,4 @@
-const { TrainingDelivery, Training, Employee, Company, Unit, User, TrainingAlert } = require('../models');
+const { TrainingDelivery, Training, Employee, Company, Unit, User, TrainingAlert, DigitalConfirmation } = require('../models');
 const AuditService = require('../services/auditService');
 const path = require('path');
 const fs = require('fs');
@@ -47,6 +47,8 @@ exports.getAllTrainingDeliveries = async (req, res, next) => {
       }
     ];
 
+    // Nota: Confirmações digitais serão buscadas separadamente após a consulta principal
+
     // Filtros específicos
     if (employeeId) {
       whereClause.EmployeeId = employeeId;
@@ -62,7 +64,10 @@ exports.getAllTrainingDeliveries = async (req, res, next) => {
 
     // Filtro por unidade
     if (unitId) {
-      includeClause[0].where.UnitId = unitId;
+      includeClause[0].where = {
+        ...includeClause[0].where,
+        UnitId: unitId
+      };
     }
 
     // Paginação
@@ -76,14 +81,50 @@ exports.getAllTrainingDeliveries = async (req, res, next) => {
       offset: parseInt(offset)
     });
 
+    // Buscar confirmações digitais para cada entrega
+    const deliveriesWithConfirmations = await Promise.all(
+      deliveries.map(async (delivery) => {
+        try {
+          const confirmation = await DigitalConfirmation.findOne({
+            where: {
+              documentId: delivery.id,
+              type: 'TRAINING'
+            },
+            attributes: ['id', 'token', 'status', 'confirmedAt', 'expiresAt'],
+            order: [['createdAt', 'DESC']]
+          });
+
+          const deliveryData = delivery.toJSON();
+          if (confirmation) {
+            // Se há confirmação, usar o código de verificação do employeeSignature (formato CONF-TRE-...)
+            // ou o token se ainda não foi confirmado
+            if (confirmation.status === 'confirmed' && delivery.employeeSignature) {
+              deliveryData.confirmationToken = delivery.employeeSignature; // Código no formato CONF-TRE-...
+            } else {
+              deliveryData.confirmationToken = confirmation.token; // Token longo para pendentes
+            }
+            deliveryData.confirmationStatus = confirmation.status;
+            deliveryData.confirmedAt = confirmation.confirmedAt;
+            deliveryData.confirmationExpires = confirmation.expiresAt;
+          }
+
+          return deliveryData;
+        } catch (error) {
+          console.warn(`Erro ao buscar confirmação para entrega ${delivery.id}:`, error.message);
+          return delivery.toJSON();
+        }
+      })
+    );
+
     return res.status(200).json({
       success: true,
       count,
       totalPages: Math.ceil(count / limit),
       currentPage: parseInt(page),
-      data: deliveries
+      data: deliveriesWithConfirmations
     });
   } catch (error) {
+    console.error('Erro em getAllTrainingDeliveries:', error);
     next(error);
   }
 };
