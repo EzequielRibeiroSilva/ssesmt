@@ -1,0 +1,21 @@
+{
+  "name": "ssesmt-deploy-tools",
+  "version": "1.0.0",
+  "description": "Ferramentas de deploy automático para SSESMT",
+  "main": "deploy-local.js",
+  "scripts": {
+    "deploy": "node deploy-local.js deploy",
+    "rollback": "node deploy-local.js rollback",
+    "status": "node deploy-local.js status",
+    "backup": "node deploy-local.js backup",
+    "health": "node deploy-local.js health",
+    "menu": "node deploy-local.js",
+    "setup": "node setup-deploy.js"
+  },
+  "keywords": ["deploy", "ssesmt", "automation"],
+  "author": "SSESMT Team",
+  "license": "MIT",
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}
