@@ -25,19 +25,35 @@ import { useUnit } from '@/context/UnitContext';
 import api from '@/services/api';
 
 const DigitalConfirmations = () => {
-  const [confirmations, setConfirmations] = useState([]);
   const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [typeFilter, setTypeFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState('pending');
-  const [resendingId, setResendingId] = useState(null);
   const [searchCode, setSearchCode] = useState('');
   const [searchResult, setSearchResult] = useState(null);
   const [searchingCode, setSearchingCode] = useState(false);
+  const [confirmations, setConfirmations] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [statusFilter, setStatusFilter] = useState('');
+  const [resendingId, setResendingId] = useState(null);
 
   const { toast } = useToast();
   const { selectedUnit } = useUnit();
+
+
+
+  // Carregar estatísticas
+  const loadStats = async () => {
+    try {
+      const params = {};
+
+      if (selectedUnit?.id) {
+        params.unitId = selectedUnit.id;
+      }
+
+      const response = await api.get('/confirmations/stats', { params });
+      setStats(response.data.data || {});
+    } catch (error) {
+      console.error('Erro ao carregar estatísticas:', error);
+    }
+  };
 
   // Carregar confirmações
   const loadConfirmations = async () => {
@@ -49,41 +65,13 @@ const DigitalConfirmations = () => {
         params.unitId = selectedUnit.id;
       }
 
-      if (typeFilter) {
-        params.type = typeFilter;
-      }
-
-      if (statusFilter) {
-        params.status = statusFilter;
-      }
-
       const response = await api.get('/confirmations', { params });
       setConfirmations(response.data.data || []);
     } catch (error) {
       console.error('Erro ao carregar confirmações:', error);
-      toast({
-        title: "Erro",
-        description: "Erro ao carregar confirmações",
-        variant: "destructive",
-      });
+      setConfirmations([]);
     } finally {
       setLoading(false);
-    }
-  };
-
-  // Carregar estatísticas
-  const loadStats = async () => {
-    try {
-      const params = {};
-      
-      if (selectedUnit?.id) {
-        params.unitId = selectedUnit.id;
-      }
-
-      const response = await api.get('/confirmations/stats', { params });
-      setStats(response.data.data || {});
-    } catch (error) {
-      console.error('Erro ao carregar estatísticas:', error);
     }
   };
 
@@ -172,23 +160,21 @@ const DigitalConfirmations = () => {
     setSearchResult(null);
   };
 
-  // Filtrar confirmações
-  const filteredConfirmations = confirmations.filter(confirmation => {
-    const matchesSearch = !searchTerm || 
-      confirmation.Employee?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      confirmation.email?.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    const matchesType = !typeFilter || confirmation.type === typeFilter;
-    const matchesStatus = !statusFilter || confirmation.status === statusFilter;
-    
-    return matchesSearch && matchesType && matchesStatus;
-  });
+
 
   // Carregar dados ao montar componente
   useEffect(() => {
-    loadConfirmations();
     loadStats();
-  }, [selectedUnit, typeFilter, statusFilter]);
+    loadConfirmations();
+  }, [selectedUnit]);
+
+  // Filtrar confirmações
+  const filteredConfirmations = confirmations.filter(confirmation => {
+    if (statusFilter && confirmation.status !== statusFilter) {
+      return false;
+    }
+    return true;
+  });
 
   // Função para formatar data
   const formatDate = (dateString) => {
@@ -379,10 +365,10 @@ const DigitalConfirmations = () => {
             )}
           </div>
 
-          {/* Resultado da busca por código */}
+          {/* Resultado da busca por código - Card Completo */}
           {searchResult && (
-            <div className="mt-6 p-4 border border-primary/20 rounded-lg bg-primary/5">
-              <div className="flex items-start justify-between mb-4">
+            <div className="mt-6 border border-border/50 rounded-xl p-6 space-y-4 hover:shadow-sm transition-shadow">
+              <div className="flex items-start justify-between">
                 <div className="space-y-2">
                   <div className="flex items-center gap-3">
                     <div className="p-2 rounded-lg bg-primary/10">
@@ -403,11 +389,18 @@ const DigitalConfirmations = () => {
                 </div>
               </div>
 
+              {/* Informações de Data */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm bg-background/50 p-3 rounded-lg">
                 {searchResult.createdAt && (
                   <div className="flex items-center gap-2">
                     <Calendar className="h-3 w-3 text-muted-foreground" />
                     <span className="font-medium text-foreground">Criado: {formatDate(searchResult.createdAt)}</span>
+                  </div>
+                )}
+                {searchResult.expiresAt && (
+                  <div className="flex items-center gap-2">
+                    <Clock className="h-3 w-3 text-muted-foreground" />
+                    <span className="font-medium text-foreground">Expira: {formatDate(searchResult.expiresAt)}</span>
                   </div>
                 )}
                 {searchResult.confirmedAt && (
@@ -416,18 +409,13 @@ const DigitalConfirmations = () => {
                     <span className="font-medium text-primary">Confirmado: {formatDate(searchResult.confirmedAt)}</span>
                   </div>
                 )}
-                {searchResult.verificationCode && (
-                  <div className="flex items-center gap-2">
-                    <Shield className="h-3 w-3 text-muted-foreground" />
-                    <span className="font-medium text-foreground">Código: {searchResult.verificationCode}</span>
-                  </div>
-                )}
               </div>
 
+              {/* Detalhes do EPI/Treinamento */}
               {searchResult.equipment && (
-                <div className="mt-3 space-y-2">
+                <div className="space-y-2">
                   <div className="text-sm bg-background/50 p-3 rounded-lg">
-                    <span className="font-medium text-muted-foreground">EPI: </span>
+                    <span className="font-medium text-muted-foreground">Detalhes: </span>
                     <span className="text-foreground">{searchResult.equipment.description}</span>
                     {searchResult.equipment.ca && (
                       <>
@@ -449,52 +437,60 @@ const DigitalConfirmations = () => {
                 </div>
               )}
 
+              {/* Informação do usuário responsável */}
+              {searchResult.registeredBy && (
+                <div className="text-sm bg-background/50 p-3 rounded-lg">
+                  <span className="font-medium text-muted-foreground">Registrado por: </span>
+                  <span className="text-foreground">{searchResult.registeredBy}</span>
+                </div>
+              )}
+
               {/* Dados de auditoria e rastreabilidade */}
-              {searchResult.source === 'digital_confirmation' && searchResult.metadata?.confirmationData && (
+              {searchResult.status === 'confirmed' && (
                 <div className="mt-3 space-y-3">
                   <h4 className="text-sm font-semibold text-foreground">Dados de Auditoria</h4>
 
                   {/* Informações do dispositivo */}
-                  {searchResult.metadata.confirmationData.deviceInfo && (
+                  {searchResult.confirmationData?.deviceInfo && (
                     <div className="text-sm bg-background/50 p-3 rounded-lg">
                       <span className="font-medium text-muted-foreground">Dispositivo: </span>
                       <span className="text-foreground">
-                        {searchResult.metadata.confirmationData.deviceInfo.browser} {searchResult.metadata.confirmationData.deviceInfo.browserVersion}
+                        {searchResult.confirmationData.deviceInfo.browser} {searchResult.confirmationData.deviceInfo.version || searchResult.confirmationData.deviceInfo.browserVersion}
                         {' em '}
-                        {searchResult.metadata.confirmationData.deviceInfo.os} {searchResult.metadata.confirmationData.deviceInfo.osVersion}
-                        {' ('}{searchResult.metadata.confirmationData.deviceInfo.device}{')'}
+                        {searchResult.confirmationData.deviceInfo.os} {searchResult.confirmationData.deviceInfo.osVersion}
+                        {' ('}{searchResult.confirmationData.deviceInfo.deviceType || searchResult.confirmationData.deviceInfo.device}{')'}
                       </span>
                     </div>
                   )}
 
                   {/* IP Address */}
-                  {searchResult.metadata.confirmationData.ipAddress && (
+                  {(searchResult.ipAddress || searchResult.confirmationData?.ipAddress) && (
                     <div className="text-sm bg-background/50 p-3 rounded-lg">
                       <span className="font-medium text-muted-foreground">IP: </span>
-                      <span className="text-foreground font-mono">{searchResult.metadata.confirmationData.ipAddress}</span>
+                      <span className="text-foreground font-mono">{searchResult.ipAddress || searchResult.confirmationData.ipAddress}</span>
                     </div>
                   )}
 
                   {/* Geolocalização */}
-                  {searchResult.metadata.confirmationData.geolocation && (
+                  {searchResult.confirmationData?.geolocation && (
                     <div className="text-sm bg-background/50 p-3 rounded-lg">
                       <span className="font-medium text-muted-foreground">Localização: </span>
                       <span className="text-foreground">
-                        Lat: {searchResult.metadata.confirmationData.geolocation.latitude?.toFixed(6)},
-                        Lng: {searchResult.metadata.confirmationData.geolocation.longitude?.toFixed(6)}
-                        {searchResult.metadata.confirmationData.geolocation.accuracy && (
-                          <span className="text-muted-foreground"> (±{searchResult.metadata.confirmationData.geolocation.accuracy}m)</span>
+                        Lat: {searchResult.confirmationData.geolocation.latitude?.toFixed(6)},
+                        Lng: {searchResult.confirmationData.geolocation.longitude?.toFixed(6)}
+                        {searchResult.confirmationData.geolocation.accuracy && (
+                          <span className="text-muted-foreground"> (±{searchResult.confirmationData.geolocation.accuracy}m)</span>
                         )}
                       </span>
                     </div>
                   )}
 
                   {/* Timestamp detalhado */}
-                  {searchResult.metadata.confirmationData.timestamp && (
+                  {(searchResult.confirmedAt || searchResult.confirmationData?.timestamp) && (
                     <div className="text-sm bg-background/50 p-3 rounded-lg">
                       <span className="font-medium text-muted-foreground">Timestamp: </span>
                       <span className="text-foreground font-mono">
-                        {new Date(searchResult.metadata.confirmationData.timestamp).toLocaleString('pt-BR', {
+                        {new Date(searchResult.confirmedAt || searchResult.confirmationData.timestamp).toLocaleString('pt-BR', {
                           year: 'numeric',
                           month: '2-digit',
                           day: '2-digit',
@@ -513,221 +509,7 @@ const DigitalConfirmations = () => {
         </CardContent>
       </Card>
 
-      {/* Filtros - Design Minimalista */}
-      <Card className="border-0 shadow-sm">
-        <CardHeader className="pb-4">
-          <CardTitle className="text-lg font-semibold">Filtros</CardTitle>
-        </CardHeader>
-        <CardContent className="pt-0">
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div className="flex-1 max-w-md">
-              <Input
-                placeholder="Buscar por funcionário ou email..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
 
-            <select
-              value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
-              className="px-3 py-2 border border-input bg-background rounded-md text-sm font-medium"
-            >
-              <option value="">Todos os tipos</option>
-              <option value="EPI">EPI</option>
-              <option value="TRAINING">Treinamento</option>
-            </select>
-
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-3 py-2 border border-input bg-background rounded-md text-sm font-medium"
-            >
-              <option value="">Todos os status</option>
-              <option value="pending">Pendente</option>
-              <option value="confirmed">Confirmado</option>
-              <option value="expired">Expirado</option>
-              <option value="failed">Falhou</option>
-            </select>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Lista de Confirmações - Design Minimalista */}
-      <Card className="border-0 shadow-sm">
-        <CardHeader className="pb-4">
-          <CardTitle className="text-lg font-semibold">Confirmações</CardTitle>
-          <CardDescription className="text-muted-foreground">
-            Lista de confirmações digitais {statusFilter ? `com status "${getStatusText(statusFilter)}"` : ''}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="pt-0">
-          {loading ? (
-            <div className="space-y-4">
-              {[...Array(5)].map((_, i) => (
-                <div key={i} className="flex items-center space-x-4 p-4 border border-border/50 rounded-lg">
-                  <Skeleton className="h-12 w-12 rounded-full" />
-                  <div className="space-y-2 flex-1">
-                    <Skeleton className="h-4 w-[250px]" />
-                    <Skeleton className="h-4 w-[200px]" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : filteredConfirmations.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12">
-              <div className="p-4 rounded-full bg-primary/10 w-fit mb-4">
-                <Mail className="h-12 w-12 text-primary/60" />
-              </div>
-              <div className="text-center">
-                <h3 className="text-lg font-semibold text-foreground mb-2">Nenhuma confirmação encontrada</h3>
-                <p className="text-sm text-muted-foreground">
-                  {searchTerm || typeFilter || statusFilter
-                    ? "Tente ajustar os filtros de busca"
-                    : "Não há confirmações pendentes no momento"}
-                </p>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {filteredConfirmations.map((confirmation) => (
-                <div key={confirmation.id} className="border border-border/50 rounded-xl p-6 space-y-4 hover:shadow-sm transition-shadow">
-                  <div className="flex items-start justify-between">
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 rounded-lg bg-primary/10">
-                          <User className="h-4 w-4 text-primary" />
-                        </div>
-                        <span className="font-semibold text-foreground">{confirmation.Employee?.name}</span>
-                        <Badge variant="outline" className="font-medium">
-                          {getTypeText(confirmation.type)}
-                        </Badge>
-                        <Badge variant={getStatusBadgeVariant(confirmation.status)} className="font-medium">
-                          {getStatusText(confirmation.status)}
-                        </Badge>
-                      </div>
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground ml-10">
-                        <Mail className="h-3 w-3" />
-                        <span>{confirmation.email}</span>
-                      </div>
-                    </div>
-
-                    {confirmation.status === 'pending' && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleResend(confirmation.id)}
-                        disabled={resendingId === confirmation.id}
-                        className="font-medium"
-                      >
-                        {resendingId === confirmation.id ? (
-                          <RefreshCw className="h-3 w-3 animate-spin" />
-                        ) : (
-                          <Mail className="h-3 w-3" />
-                        )}
-                        <span className="ml-1">Reenviar</span>
-                      </Button>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm bg-muted/20 p-3 rounded-lg">
-                    <div className="flex items-center gap-2">
-                      <Calendar className="h-3 w-3 text-muted-foreground" />
-                      <span className="font-medium text-foreground">Criado: {formatDate(confirmation.createdAt)}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Clock className="h-3 w-3 text-muted-foreground" />
-                      <span className="font-medium text-foreground">Expira: {formatDate(confirmation.expiresAt)}</span>
-                    </div>
-                    {confirmation.confirmedAt && (
-                      <div className="flex items-center gap-2">
-                        <CheckCircle className="h-3 w-3 text-primary" />
-                        <span className="font-medium text-primary">Confirmado: {formatDate(confirmation.confirmedAt)}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {confirmation.metadata && (
-                    <div className="space-y-3">
-                      <div className="text-sm bg-primary/5 p-3 rounded-lg">
-                        <span className="font-medium text-muted-foreground">Detalhes: </span>
-                        <span className="text-foreground">{
-                          confirmation.type === 'EPI'
-                            ? confirmation.metadata.equipmentDescription
-                            : confirmation.metadata.trainingName
-                        }</span>
-                      </div>
-
-                      {/* Dados de auditoria para confirmações já processadas */}
-                      {confirmation.status === 'confirmed' && (confirmation.confirmationData || confirmation.metadata?.confirmationData) && (
-                        <div className="text-xs bg-muted/20 p-3 rounded-lg space-y-2">
-                          <div className="font-medium text-muted-foreground mb-2">Dados de Auditoria:</div>
-
-                          {/* Usar confirmationData do nível raiz ou do metadata */}
-                          {(() => {
-                            const auditData = confirmation.confirmationData || confirmation.metadata?.confirmationData;
-                            if (!auditData) return null;
-
-                            return (
-                              <>
-                                {auditData.deviceInfo && (
-                                  <div>
-                                    <span className="font-medium">Dispositivo: </span>
-                                    <span className="text-muted-foreground">
-                                      {auditData.deviceInfo.browser} {auditData.deviceInfo.browserVersion} em {auditData.deviceInfo.os} {auditData.deviceInfo.osVersion}
-                                      {' ('}{auditData.deviceInfo.device}{')'}
-                                    </span>
-                                  </div>
-                                )}
-
-                                {(confirmation.ipAddress || auditData.ipAddress) && (
-                                  <div>
-                                    <span className="font-medium">IP: </span>
-                                    <span className="text-muted-foreground font-mono">{confirmation.ipAddress || auditData.ipAddress}</span>
-                                  </div>
-                                )}
-
-                                {auditData.geolocation && (
-                                  <div>
-                                    <span className="font-medium">Localização: </span>
-                                    <span className="text-muted-foreground">
-                                      Lat: {auditData.geolocation.latitude?.toFixed(6)}, Lng: {auditData.geolocation.longitude?.toFixed(6)}
-                                      {auditData.geolocation.accuracy && (
-                                        <span> (±{auditData.geolocation.accuracy}m)</span>
-                                      )}
-                                    </span>
-                                  </div>
-                                )}
-
-                                {auditData.timestamp && (
-                                  <div>
-                                    <span className="font-medium">Timestamp: </span>
-                                    <span className="text-muted-foreground font-mono">
-                                      {new Date(auditData.timestamp).toLocaleString('pt-BR', {
-                                        year: 'numeric',
-                                        month: '2-digit',
-                                        day: '2-digit',
-                                        hour: '2-digit',
-                                        minute: '2-digit',
-                                        second: '2-digit',
-                                        timeZoneName: 'short'
-                                      })}
-                                    </span>
-                                  </div>
-                                )}
-                              </>
-                            );
-                          })()}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
     </div>
   );
 };

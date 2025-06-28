@@ -8,9 +8,9 @@ const AuditService = require('../services/auditService');
 exports.getNotificationStats = async (req, res, next) => {
   try {
     const { unitId } = req.query;
-    
+
     // Obter company ID do usuário
-    const companyId = req.user.companyId;
+    const companyId = req.user.Company?.id;
     
     const stats = await notificationService.getNotificationStats(companyId, unitId);
     
@@ -255,7 +255,7 @@ exports.resetJobStats = async (req, res, next) => {
 exports.getNotificationHistory = async (req, res, next) => {
   try {
     const { page = 1, limit = 20, type, status, startDate, endDate } = req.query;
-    const companyId = req.user.companyId;
+    const companyId = req.user.Company?.id;
 
     const { DigitalConfirmation, Employee, Unit } = require('../models');
     const { Op } = require('sequelize');
@@ -338,7 +338,7 @@ exports.getPerformanceMetrics = async (req, res, next) => {
     const last7Days = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
     const last30Days = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
 
-    const companyId = req.user.companyId;
+    const companyId = req.user.Company?.id;
 
     // Métricas de confirmação
     const confirmationRate7Days = await DigitalConfirmation.findAll({

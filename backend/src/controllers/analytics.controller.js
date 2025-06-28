@@ -653,7 +653,7 @@ exports.exportToCSV = async (req, res, next) => {
     const { unitId, period = 30 } = req.query;
 
     // Buscar empresa do usuário
-    const company = await Company.findByPk(req.user.companyId);
+    const company = await Company.findByPk(req.user.Company?.id);
     if (!company) {
       return res.status(404).json({
         success: false,

@@ -108,6 +108,10 @@ EquipmentDelivery.belongsTo(Employee);
 Equipment.hasMany(EquipmentDelivery);
 EquipmentDelivery.belongsTo(Equipment);
 
+// User → EquipmentDelivery (1:N) - quem registrou
+User.hasMany(EquipmentDelivery, { foreignKey: 'registeredBy', as: 'registeredEquipmentDeliveries' });
+EquipmentDelivery.belongsTo(User, { foreignKey: 'registeredBy', as: 'registeredByUser' });
+
 Employee.hasMany(Alert);
 Alert.belongsTo(Employee);
 

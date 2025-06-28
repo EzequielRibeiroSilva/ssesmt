@@ -372,9 +372,19 @@ exports.resendConfirmation = async (req, res, next) => {
 exports.getConfirmationStats = async (req, res, next) => {
   try {
     const { unitId } = req.query;
-    
+
+    // Obter CompanyId do usuário
+    const companyId = req.user.Company?.id;
+
+    if (!companyId) {
+      return res.status(400).json({
+        success: false,
+        message: 'Empresa não encontrada para o usuário'
+      });
+    }
+
     const whereClause = {
-      CompanyId: req.user.companyId
+      CompanyId: companyId
     };
 
     if (unitId) {

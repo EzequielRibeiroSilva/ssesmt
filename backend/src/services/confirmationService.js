@@ -761,14 +761,28 @@ class ConfirmationService {
       // Buscar dados relacionados baseado no tipo
       let relatedData = null;
       if (confirmation.type === 'EPI') {
-        const { EquipmentDelivery } = require('../models');
+        const { EquipmentDelivery, User } = require('../models');
         relatedData = await EquipmentDelivery.findByPk(confirmation.documentId, {
-          include: [{ model: Equipment }]
+          include: [
+            { model: Equipment },
+            {
+              model: User,
+              as: 'registeredByUser',
+              attributes: ['id', 'name', 'email']
+            }
+          ]
         });
       } else if (confirmation.type === 'TRAINING') {
-        const { TrainingDelivery } = require('../models');
+        const { TrainingDelivery, User } = require('../models');
         relatedData = await TrainingDelivery.findByPk(confirmation.documentId, {
-          include: [{ model: Training }]
+          include: [
+            { model: Training },
+            {
+              model: User,
+              as: 'registeredByUser',
+              attributes: ['id', 'name', 'email']
+            }
+          ]
         });
       }
 
@@ -788,8 +802,13 @@ class ConfirmationService {
           employee: confirmation.Employee,
           equipment: relatedData?.Equipment || null, // Incluir informações do EPI
           deliveryType: relatedData?.deliveryType || null, // Incluir tipo de operação
+          registeredBy: relatedData?.registeredByUser?.name || null, // Usuário que registrou
           relatedData,
           metadata: confirmation.metadata,
+          // Dados de auditoria essenciais
+          ipAddress: confirmation.ipAddress,
+          userAgent: confirmation.userAgent,
+          confirmationData: confirmation.confirmationData,
           source: 'digital_confirmation'
         }
       };

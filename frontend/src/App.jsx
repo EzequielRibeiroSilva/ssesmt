@@ -17,7 +17,6 @@ import UserSettings from "./pages/UserSettings";
 import BackupManagement from "./pages/BackupManagement";
 import AuditPage from "./pages/AuditPage";
 import SectorsAndFunctions from "./pages/SectorsAndFunctions";
-import TestFunctions from "./pages/TestFunctions";
 import SimpleFunctionTest from "./pages/SimpleFunctionTest";
 import Trainings from "./pages/Trainings";
 import TrainingDeliveries from "./pages/TrainingDeliveries";
@@ -117,7 +116,6 @@ const App = () => {
                 <Route path="/alerts" element={<Alerts />} />
                 <Route path="/equipment" element={<Equipment />} />
                 <Route path="/functions" element={<SectorsAndFunctions />} />
-                <Route path="/test-functions" element={<TestFunctions />} />
                 <Route path="/simple-test" element={<SimpleFunctionTest />} />
                 <Route path="/trainings" element={<Trainings />} />
                 <Route path="/training-deliveries" element={<TrainingDeliveries />} />
