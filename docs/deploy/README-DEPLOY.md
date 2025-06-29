@@ -9,9 +9,9 @@ Este sistema permite fazer deploy automático do projeto SSESMT no servidor VPS 
 - **IP**: 147.93.146.61
 - **SSH**: root@147.93.146.61
 - **Diretório**: /var/www/ssesmt
-- **URLs**: 
-  - Frontend: http://147.93.146.61/
-  - API: http://147.93.146.61/api/
+- **URLs**:
+  - Frontend: https://app.ssesmt.com.br/
+  - API: https://app.ssesmt.com.br/api/
 
 ## 📁 Arquivos do Sistema de Deploy
 

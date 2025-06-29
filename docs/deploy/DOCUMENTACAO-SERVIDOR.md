@@ -10,9 +10,9 @@
 
 ## 🌐 URLs de Acesso
 
-- **Frontend**: http://147.93.146.61/
-- **API**: http://147.93.146.61/api/
-- **Backend direto**: http://147.93.146.61:5002/api/
+- **Frontend**: https://app.ssesmt.com.br/
+- **API**: https://app.ssesmt.com.br/api/
+- **Backend direto**: http://147.93.146.61:5002/api/ (acesso interno)
 
 ## 🔧 Serviços Instalados
 

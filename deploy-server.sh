@@ -213,8 +213,8 @@ deploy() {
     cleanup
     
     log "=== DEPLOY CONCLUÍDO COM SUCESSO ==="
-    log "Frontend: http://147.93.146.61/"
-    log "API: http://147.93.146.61/api/"
+    log "Frontend: https://app.ssesmt.com.br/"
+    log "API: https://app.ssesmt.com.br/api/"
 }
 
 # Função para rollback

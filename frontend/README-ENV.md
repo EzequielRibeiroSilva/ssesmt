@@ -17,7 +17,7 @@ Configuração para desenvolvimento local.
 
 ### `.env.production` (Produção)
 Configuração para servidor de produção.
-- **API URL**: `http://147.93.146.61:5002/api`
+- **API URL**: `https://app.ssesmt.com.br/api`
 - **Debug**: Desabilitado
 - **Cache**: Habilitado
 
@@ -69,7 +69,7 @@ Edite o arquivo `.env` e altere a variável `VITE_API_URL`:
 VITE_API_URL=http://localhost:5002/api
 
 # Para servidor
-VITE_API_URL=http://147.93.146.61:5002/api
+VITE_API_URL=https://app.ssesmt.com.br/api
 ```
 
 ## Configuração Avançada

@@ -133,7 +133,7 @@ JWT_REFRESH_EXPIRES_IN=7d
 NODE_ENV=production
 
 # URLs
-VITE_API_URL=http://147.93.146.61:5002/api
+VITE_API_URL=https://app.ssesmt.com.br/api
 
 # Portas
 BACKEND_PORT=5002
@@ -151,7 +151,7 @@ DB_PASSWORD=ssesmt_prod_password_2024
 REDIS_URL=redis://localhost:6379
 
 # CORS
-CORS_ORIGIN=http://localhost:3000,http://localhost:5173,http://147.93.146.61:5173,http://147.93.146.61:3000,http://147.93.146.61
+CORS_ORIGIN=http://localhost:3000,http://localhost:5173,https://app.ssesmt.com.br,http://147.93.146.61
 
 # Configuração para inicialização automática do banco
 AUTO_INIT_DB=true

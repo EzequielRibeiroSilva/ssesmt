@@ -2,7 +2,7 @@
 echo.
 echo ╔══════════════════════════════════════╗
 echo ║           SSESMT Deploy Tool         ║
-echo ║         Servidor: 147.93.146.61      ║
+echo ║      Servidor: app.ssesmt.com.br     ║
 echo ╚══════════════════════════════════════╝
 echo.
 

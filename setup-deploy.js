@@ -212,8 +212,8 @@ ${colors.yellow}Opção 4 - NPM scripts (se tiver package.json):${colors.reset}
   npm run backup
 
 ${colors.blue}URLs do sistema:${colors.reset}
-  Frontend: http://147.93.146.61/
-  API: http://147.93.146.61/api/
+  Frontend: https://app.ssesmt.com.br/
+  API: https://app.ssesmt.com.br/api/
 
 ${colors.green}✨ Tudo pronto para usar!${colors.reset}
 `);

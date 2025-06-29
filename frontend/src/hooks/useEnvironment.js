@@ -58,7 +58,7 @@ export const useEnvironment = () => {
 
   // Função para detectar se está usando servidor remoto
   const isRemoteServer = useCallback(() => {
-    return !isLocalhost() && currentConfig.API_URL.includes('147.93.146.61');
+    return !isLocalhost() && (currentConfig.API_URL.includes('app.ssesmt.com.br') || currentConfig.API_URL.includes('147.93.146.61'));
   }, [isLocalhost, currentConfig.API_URL]);
 
   // Função para obter informações do ambiente atual

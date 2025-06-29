@@ -184,8 +184,8 @@ async function deploy() {
         await executeSSH('/var/www/ssesmt/deploy-server.sh deploy');
         
         log.success('🎉 Deploy concluído com sucesso!');
-        log.info('🌐 Frontend: http://147.93.146.61/');
-        log.info('🔗 API: http://147.93.146.61/api/');
+        log.info('🌐 Frontend: https://app.ssesmt.com.br/');
+        log.info('🔗 API: https://app.ssesmt.com.br/api/');
         
     } catch (error) {
         log.error(`Erro durante o deploy: ${error.message}`);

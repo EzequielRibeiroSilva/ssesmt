@@ -10,9 +10,9 @@ const isProduction = import.meta.env.MODE === 'production' || import.meta.env.PR
 // URLs base para diferentes ambientes
 const API_URLS = {
   development: 'http://localhost:5002/api',
-  production: 'http://147.93.146.61:5002/api',
+  production: 'https://app.ssesmt.com.br/api',
   local: 'http://localhost:5002/api',
-  server: 'http://147.93.146.61:5002/api'
+  server: 'https://app.ssesmt.com.br/api'
 };
 
 // Configuração principal
