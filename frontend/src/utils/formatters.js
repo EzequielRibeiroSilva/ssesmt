@@ -9,18 +9,29 @@
  */
 export const formatCNPJ = (cnpj) => {
   if (!cnpj) return '';
-  
+
   // Remove todos os caracteres não numéricos
   const cleanCNPJ = cnpj.toString().replace(/\D/g, '');
-  
-  // Verifica se tem 14 dígitos
-  if (cleanCNPJ.length !== 14) return cnpj;
-  
-  // Aplica a máscara XX.XXX.XXX/XXXX-XX
-  return cleanCNPJ.replace(
-    /^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,
-    '$1.$2.$3/$4-$5'
-  );
+
+  // Se tem exatamente 14 dígitos, formatar normalmente
+  if (cleanCNPJ.length === 14) {
+    return cleanCNPJ.replace(
+      /^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,
+      '$1.$2.$3/$4-$5'
+    );
+  }
+
+  // Se tem mais de 14 dígitos, pegar os últimos 14 dígitos
+  if (cleanCNPJ.length > 14) {
+    const last14Digits = cleanCNPJ.slice(-14);
+    return last14Digits.replace(
+      /^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,
+      '$1.$2.$3/$4-$5'
+    );
+  }
+
+  // Se tem menos de 14 dígitos, retornar sem formatação
+  return cnpj;
 };
 
 /**
