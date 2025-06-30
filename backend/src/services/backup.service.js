@@ -472,19 +472,20 @@ class BackupService {
         'ribeirosilvaquielpublico@gmail.com'
       ];
 
-      // Preparar anexos
+      // Preparar anexos (respeitando limite de 25MB do Gmail)
       const attachments = [];
+      const maxAttachmentSize = 20 * 1024 * 1024; // 20MB para deixar margem
 
-      // Anexar arquivo SQL
-      if (manifest.backups.sqlBackup?.file) {
+      // Anexar arquivo SQL (apenas se menor que 20MB)
+      if (manifest.backups.sqlBackup?.file && manifest.backups.sqlBackup.size < maxAttachmentSize) {
         attachments.push({
           filename: `${manifest.backupId}.sql`,
           path: manifest.backups.sqlBackup.file
         });
       }
 
-      // Anexar arquivo JSON (se menor que 25MB)
-      if (manifest.backups.jsonBackup?.file && manifest.backups.jsonBackup.size < 25 * 1024 * 1024) {
+      // Anexar arquivo JSON (se menor que 20MB)
+      if (manifest.backups.jsonBackup?.file && manifest.backups.jsonBackup.size < maxAttachmentSize) {
         attachments.push({
           filename: `${manifest.backupId}.json`,
           path: manifest.backups.jsonBackup.file
@@ -586,12 +587,22 @@ class BackupService {
               </tr>
             </table>
 
-            <h3>Arquivos Incluídos:</h3>
+            <h3>Arquivos do Backup:</h3>
             <ul>
-              ${manifest.backups.sqlBackup ? `<li>📦 Backup SQL (${this.formatSize(manifest.backups.sqlBackup.size)})</li>` : ''}
-              ${manifest.backups.jsonBackup ? `<li>📄 Backup JSON (${this.formatSize(manifest.backups.jsonBackup.size)})</li>` : ''}
-              ${manifest.backups.filesBackup ? `<li>📁 Arquivos (${this.formatSize(manifest.backups.filesBackup.size)})</li>` : ''}
-              <li>📋 Manifesto do Backup</li>
+              ${manifest.backups.sqlBackup ?
+                (manifest.backups.sqlBackup.size < 20 * 1024 * 1024 ?
+                  `<li>📦 Backup SQL (${this.formatSize(manifest.backups.sqlBackup.size)}) - ✅ Anexado</li>` :
+                  `<li>📦 Backup SQL (${this.formatSize(manifest.backups.sqlBackup.size)}) - ⚠️ Muito grande para anexar</li>`
+                ) : ''
+              }
+              ${manifest.backups.jsonBackup ?
+                (manifest.backups.jsonBackup.size < 20 * 1024 * 1024 ?
+                  `<li>📄 Backup JSON (${this.formatSize(manifest.backups.jsonBackup.size)}) - ✅ Anexado</li>` :
+                  `<li>📄 Backup JSON (${this.formatSize(manifest.backups.jsonBackup.size)}) - ⚠️ Muito grande para anexar</li>`
+                ) : ''
+              }
+              ${manifest.backups.filesBackup ? `<li>📁 Arquivos (${this.formatSize(manifest.backups.filesBackup.size)}) - 📁 No servidor</li>` : ''}
+              <li>📋 Manifesto do Backup - ✅ Anexado</li>
             </ul>
 
             <div style="background: #fff3cd; border: 1px solid #ffeaa7; padding: 15px; margin: 20px 0; border-radius: 5px;">
@@ -601,6 +612,8 @@ class BackupService {
                 <li>Não compartilhe os arquivos com terceiros</li>
                 <li>Este backup contém dados sensíveis da empresa</li>
                 <li>Sistema mantém máximo de 20 backups automaticamente</li>
+                <li>Arquivos maiores que 20MB ficam disponíveis apenas no servidor</li>
+                <li>Para acessar backups completos, entre em contato com o administrador</li>
               </ul>
             </div>
           </div>
