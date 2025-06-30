@@ -87,13 +87,6 @@ class EPIPdfService {
     // Pré-processar dados para garantir formatação correta
     const cnpjValue = unit?.cnpj || company?.cnpj;
     const formattedCNPJ = formatCNPJ(cnpjValue) || 'Não informado';
-
-    console.log('🔍 DEBUG CNPJ no generateEPIFormHTML:', {
-      unitCnpj: unit?.cnpj,
-      companyCnpj: company?.cnpj,
-      finalCnpj: cnpjValue,
-      formattedCNPJ: formattedCNPJ
-    });
     
     // CSS idêntico ao frontend
     const css = `
