@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useNavigate } from "react-router-dom";
 import { login } from '../services/auth.service';
 import { useAuth } from '../context/AuthContext';
@@ -17,8 +17,35 @@ const Login = () => {
   const navigate = useNavigate();
   const { login: setAuthUser } = useAuth();
 
+  // Ref para controlar debounce
+  const debounceRef = useRef(null);
+  const lastSubmitTime = useRef(0);
+
   const handleLogin = async (event) => {
     event.preventDefault();
+
+    // Implementar debounce para evitar múltiplas submissões
+    const now = Date.now();
+    const timeSinceLastSubmit = now - lastSubmitTime.current;
+
+    // Evitar submissões muito rápidas (menos de 1 segundo)
+    if (timeSinceLastSubmit < 1000) {
+      console.warn('Submissão muito rápida, ignorando...');
+      return;
+    }
+
+    // Cancelar tentativa anterior se existir
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+    }
+
+    // Se já está carregando, ignorar nova submissão
+    if (isLoading) {
+      console.warn('Login já em andamento, ignorando nova submissão');
+      return;
+    }
+
+    lastSubmitTime.current = now;
     setIsLoading(true);
     setError('');
 
@@ -40,7 +67,12 @@ const Login = () => {
         navigate("/dashboard"); // Fallback para outros tipos
       }
     } catch (error) {
-      setError("Erro ao realizar login: " + error.message);
+      // Verificar se é erro de rate limiting
+      if (error.message && error.message.includes('429')) {
+        setError("Muitas tentativas de login. Aguarde alguns minutos antes de tentar novamente.");
+      } else {
+        setError("Erro ao realizar login: " + error.message);
+      }
     } finally {
       setIsLoading(false);
     }

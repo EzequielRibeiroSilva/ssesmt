@@ -6,11 +6,14 @@ const API_URL = config.API_URL;
 
 // Contador para detectar loops infinitos de refresh token
 let refreshAttempts = 0;
-const MAX_REFRESH_ATTEMPTS = 3;
-const REFRESH_RESET_TIMEOUT = 60000; // 1 minuto
+const MAX_REFRESH_ATTEMPTS = 2; // Reduzido de 3 para 2
+const REFRESH_RESET_TIMEOUT = 30000; // Reduzido para 30 segundos
 
 // Timer para resetar contador automaticamente
 let resetTimer = null;
+
+// Flag para detectar se estamos em processo de logout
+let isLoggingOut = false;
 
 const api = axios.create({
   baseURL: API_URL,
@@ -52,11 +55,26 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+// Função para marcar início de logout
+export const setLoggingOut = (status) => {
+  isLoggingOut = status;
+};
+
 // Add a response interceptor to handle token expiration
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
+
+    // Se estamos fazendo logout, não tentar renovar tokens
+    if (isLoggingOut) {
+      return Promise.reject(error);
+    }
+
+    // Se é uma requisição de logout, não tentar renovar
+    if (originalRequest.url?.includes('/auth/logout')) {
+      return Promise.reject(error);
+    }
 
     // If the error is 401 and we haven't retried yet
     if (error.response?.status === 401 && !originalRequest._retry) {
@@ -73,6 +91,7 @@ api.interceptors.response.use(
 
       if (refreshAttempts > MAX_REFRESH_ATTEMPTS) {
         console.error("🚨 LOOP INFINITO DETECTADO! Forçando logout...");
+        isLoggingOut = true; // Marcar que estamos fazendo logout
         secureStorage.clearAuth();
         window.location.href = '/';
         return Promise.reject(new Error('Loop infinito de refresh token detectado'));

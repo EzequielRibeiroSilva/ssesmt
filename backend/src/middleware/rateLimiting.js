@@ -1,19 +1,20 @@
 const rateLimit = require('express-rate-limit');
 
 /**
- * Rate limiting para login - MUITO MAIS RESTRITIVO para produção
+ * Rate limiting para login - AJUSTADO para ser menos restritivo
  */
 const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutos
-  max: process.env.NODE_ENV === 'production' ? 3 : 5, // PRODUÇÃO: 3 tentativas, DEV: 5
+  windowMs: 10 * 60 * 1000, // 10 minutos (reduzido de 15)
+  max: process.env.NODE_ENV === 'production' ? 8 : 10, // PRODUÇÃO: 8 tentativas, DEV: 10 (aumentado de 3)
   message: {
     success: false,
-    message: 'Muitas tentativas de login. Tente novamente em 15 minutos.',
-    retryAfter: 15 * 60
+    message: 'Muitas tentativas de login. Tente novamente em 10 minutos.',
+    retryAfter: 10 * 60
   },
   standardHeaders: true,
   legacyHeaders: false,
   skipSuccessfulRequests: true, // Não contar logins bem-sucedidos
+  skipFailedRequests: false, // Contar tentativas falhadas
   // Usar IP real considerando proxies
   keyGenerator: (req) => {
     return req.ip || req.connection.remoteAddress || req.socket.remoteAddress;
@@ -26,18 +27,24 @@ const loginLimiter = rateLimit({
   handler: (req, res) => {
     const monitoringService = require('../services/monitoring.service');
 
-    // Capturar evento de segurança
-    monitoringService.captureSecurityEvent('excessive_login_attempts', {
-      ip: req.ip,
-      userAgent: req.get('User-Agent'),
-      email: req.body?.email,
-      timestamp: new Date().toISOString()
-    });
+    // Capturar evento de segurança apenas se não for desenvolvimento
+    if (process.env.NODE_ENV === 'production') {
+      monitoringService.captureSecurityEvent('excessive_login_attempts', {
+        ip: req.ip,
+        userAgent: req.get('User-Agent'),
+        email: req.body?.email,
+        timestamp: new Date().toISOString()
+      });
+    }
+
+    // Log para desenvolvimento
+    console.warn(`🚨 Rate limit atingido para IP: ${req.ip}, Email: ${req.body?.email}`);
 
     res.status(429).json({
       success: false,
-      message: 'Muitas tentativas de login. Tente novamente em 15 minutos.',
-      retryAfter: 15 * 60
+      message: 'Muitas tentativas de login. Tente novamente em 10 minutos.',
+      retryAfter: 10 * 60,
+      remainingTime: '10 minutos'
     });
   }
 });

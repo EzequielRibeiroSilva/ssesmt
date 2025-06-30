@@ -70,17 +70,33 @@ export const AuthProvider = ({ children }) => {
     };
   }, []);
 
+  // Flag para evitar múltiplas chamadas de logout
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
   const handleLogout = async () => {
+    // Evitar múltiplas chamadas simultâneas
+    if (isLoggingOut) {
+      console.warn('Logout já em andamento no contexto');
+      return;
+    }
+
+    setIsLoggingOut(true);
+
     try {
+      // Limpar estado do usuário IMEDIATAMENTE
+      setUser(null);
+      localStorage.removeItem('selectedUnit');
+
+      // Tentar fazer logout no servidor (sem bloquear a interface)
       await logout();
-      setUser(null);
-      // Limpar dados específicos do usuário do localStorage
-      localStorage.removeItem('selectedUnit');
+
     } catch (error) {
-      console.error("Logout error:", error);
+      console.error("Erro durante logout:", error);
+      // Garantir que o estado seja limpo mesmo em caso de erro
       setUser(null);
-      // Limpar dados específicos do usuário do localStorage mesmo em caso de erro
       localStorage.removeItem('selectedUnit');
+    } finally {
+      setIsLoggingOut(false);
     }
   };
 

@@ -1,4 +1,4 @@
-import api from './api';
+import api, { setLoggingOut } from './api';
 import secureStorage from '../utils/secureStorage';
 
 export const login = async (email, password) => {
@@ -19,14 +19,49 @@ export const login = async (email, password) => {
   }
 };
 
+// Flag para evitar múltiplas chamadas simultâneas de logout
+let isLoggingOut = false;
+
 export const logout = async () => {
+  // Evitar múltiplas chamadas simultâneas
+  if (isLoggingOut) {
+    console.warn('Logout já em andamento, ignorando chamada duplicada');
+    return;
+  }
+
+  isLoggingOut = true;
+
   try {
-    await api.post('/auth/logout');
-  } catch (error) {
-    console.error('Logout error:', error);
-  } finally {
-    // Limpar dados armazenados de forma segura
+    // Marcar no interceptor que estamos fazendo logout
+    setLoggingOut(true);
+
+    // Limpar dados locais ANTES de fazer a requisição
+    // Isso evita que interceptors tentem renovar tokens durante o logout
     secureStorage.clearAuth();
+
+    // Tentar notificar o servidor sobre o logout
+    // Usar timeout curto para não travar a interface
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 3000); // 3 segundos timeout
+
+    try {
+      await api.post('/auth/logout', {}, {
+        signal: controller.signal,
+        timeout: 3000
+      });
+      clearTimeout(timeoutId);
+    } catch (logoutError) {
+      // Ignorar erros de logout do servidor - dados já foram limpos localmente
+      console.warn('Erro ao notificar servidor sobre logout (ignorado):', logoutError.message);
+    }
+
+  } catch (error) {
+    console.error('Erro durante logout:', error);
+    // Garantir que dados sejam limpos mesmo em caso de erro
+    secureStorage.clearAuth();
+  } finally {
+    isLoggingOut = false;
+    setLoggingOut(false); // Resetar flag no interceptor
   }
 };
 
