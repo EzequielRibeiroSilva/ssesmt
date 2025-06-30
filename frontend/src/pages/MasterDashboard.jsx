@@ -19,6 +19,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 // Icons
 import { Building2, Plus, Edit, Key, Users, AlertCircle, CheckCircle, Shield, Database } from "lucide-react";
 
+// Utils
+import { formatCNPJ, unformatCNPJ } from '@/utils/formatters';
+
 // Admin Pages
 import SecurityKeysManagement from "./admin/SecurityKeysManagement";
 import BackupManagement from "./admin/BackupManagement";
@@ -180,7 +183,7 @@ const MasterDashboard = () => {
         accountType: editFormData.accountType,
         unitLimit: parseInt(editFormData.unitLimit),
         companyName: editFormData.companyName,
-        cnpj: editFormData.cnpj.replace(/[^\d]/g, ''), // Remove formatação do CNPJ
+        cnpj: unformatCNPJ(editFormData.cnpj), // Remove formatação do CNPJ
       };
 
       await updateUser(editingUser.id, updateData);
@@ -332,7 +335,7 @@ const MasterDashboard = () => {
                       {company.Company?.name || company.companyName || company.empresa}
                     </TableCell>
                     <TableCell className="font-mono text-sm">
-                      {company.Company?.cnpj || company.cnpj}
+                      {formatCNPJ(company.Company?.cnpj || company.cnpj)}
                     </TableCell>
                     <TableCell>{company.email}</TableCell>
                     <TableCell>

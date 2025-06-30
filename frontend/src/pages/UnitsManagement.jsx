@@ -18,6 +18,9 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 // Icons
 import { Building2, Plus, Edit, Trash2, MapPin, Phone, Mail, Users, AlertCircle } from "lucide-react";
 
+// Utils
+import { formatCNPJ, unformatCNPJ } from '@/utils/formatters';
+
 
 const UnitsManagement = () => {
   const { user } = useAuth();
@@ -56,11 +59,17 @@ const UnitsManagement = () => {
     setErrorMessage('');
 
     try {
+      // Preparar dados com CNPJ sem formatação
+      const unitData = {
+        ...formData,
+        cnpj: unformatCNPJ(formData.cnpj)
+      };
+
       if (editingUnit) {
-        await updateUnit(editingUnit.id, formData);
+        await updateUnit(editingUnit.id, unitData);
         setSuccessMessage('Unidade atualizada com sucesso!');
       } else {
-        await createUnit(formData);
+        await createUnit(unitData);
         setSuccessMessage('Unidade criada com sucesso!');
       }
 
@@ -226,8 +235,8 @@ const UnitsManagement = () => {
                       </div>
                     </div>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                    {unit.cnpj}
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-mono">
+                    {formatCNPJ(unit.cnpj)}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     {unit.isMainUnit && (

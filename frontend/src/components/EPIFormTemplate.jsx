@@ -1,5 +1,6 @@
 import React from 'react';
 import { limitDescription } from '@/utils/textUtils';
+import { formatCNPJ } from '@/utils/formatters';
 
 /**
  * Template unificado da Ficha de EPI
@@ -206,7 +207,7 @@ const EPIFormTemplate = ({
           </div>
           <div className="flex">
             <span className="font-semibold text-gray-700 w-20">CNPJ:</span>
-            <span className="text-gray-800">{unit?.cnpj || company?.cnpj || 'Não informado'}</span>
+            <span className="text-gray-800">{formatCNPJ(unit?.cnpj || company?.cnpj) || 'Não informado'}</span>
           </div>
           <div className="flex">
             <span className="font-semibold text-gray-700 w-20">UNIDADE:</span>

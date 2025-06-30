@@ -4,6 +4,7 @@ import { useUnit } from "../context/UnitContext";
 import { useNavigate, Link } from "react-router-dom";
 import { getPendingAlerts } from "../services/alert.service";
 import UnitSelector from "./UnitSelector";
+import { formatCNPJ } from "@/utils/formatters";
 import "../styles/animations.css";
 
 const Header = () => {
@@ -94,7 +95,7 @@ const checkPendingAlerts = useCallback(async () => {
     try {
       if (user?.company) {
         // CNPJ should be available in user data from the backend
-        setCnpj(user.company.cnpj || "CNPJ não disponível");
+        setCnpj(formatCNPJ(user.company.cnpj) || "CNPJ não disponível");
       }
     } catch (error) {
       console.error("Erro ao buscar CNPJ:", error);

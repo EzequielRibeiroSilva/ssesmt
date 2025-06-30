@@ -1,5 +1,22 @@
 const puppeteer = require('puppeteer');
 const path = require('path');
+
+// Função para formatar CNPJ
+const formatCNPJ = (cnpj) => {
+  if (!cnpj) return '';
+
+  // Remove todos os caracteres não numéricos
+  const cleanCNPJ = cnpj.toString().replace(/\D/g, '');
+
+  // Verifica se tem 14 dígitos
+  if (cleanCNPJ.length !== 14) return cnpj;
+
+  // Aplica a máscara XX.XXX.XXX/XXXX-XX
+  return cleanCNPJ.replace(
+    /^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,
+    '$1.$2.$3/$4-$5'
+  );
+};
 const fs = require('fs').promises;
 
 class EPIPdfService {
@@ -200,7 +217,7 @@ class EPIPdfService {
                 </div>
                 <div>
                   <p class="text-sm font-semibold text-gray-700">CNPJ:</p>
-                  <p class="text-base font-mono">${unit.cnpj || company.cnpj || 'Não informado'}</p>
+                  <p class="text-base font-mono">${formatCNPJ(unit.cnpj || company.cnpj) || 'Não informado'}</p>
                 </div>
               </div>
               
