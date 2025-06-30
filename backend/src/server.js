@@ -342,6 +342,16 @@ sequelize.authenticate()
           // Tentar iniciar novamente
           console.log('🔄 Tentando iniciar novamente...');
           autoBackupService.start();
+
+          // Verificação final
+          setTimeout(() => {
+            const finalStatus = autoBackupService.getStatus();
+            if (finalStatus.isRunning) {
+              console.log('✅ Serviço de backup automático iniciado na segunda tentativa');
+            } else {
+              console.log('❌ FALHA CRÍTICA: Serviço de backup automático não conseguiu inicializar');
+            }
+          }, 1000);
         }
       }, 2000);
 
@@ -368,6 +378,29 @@ sequelize.authenticate()
       console.log(`Server running on port ${PORT}`);
       console.log(`Local: http://localhost:${PORT}`);
       console.log(`Network: http://192.168.1.94:${PORT}`);
+
+      // Garantir que o serviço de backup automático está funcionando após inicialização completa
+      setTimeout(() => {
+        console.log('🔍 Verificação final do serviço de backup automático...');
+        const status = autoBackupService.getStatus();
+        if (!status.isRunning) {
+          console.log('⚠️ Serviço de backup automático não está ativo - forçando inicialização...');
+          autoBackupService.start();
+
+          setTimeout(() => {
+            const finalStatus = autoBackupService.getStatus();
+            if (finalStatus.isRunning) {
+              console.log('✅ Serviço de backup automático forçado com sucesso!');
+              console.log(`📅 Próximo backup: ${new Date(finalStatus.nextScheduledRun).toLocaleString('pt-BR')}`);
+            } else {
+              console.log('❌ FALHA CRÍTICA: Não foi possível inicializar o serviço de backup automático');
+            }
+          }, 1000);
+        } else {
+          console.log('✅ Serviço de backup automático já está ativo!');
+          console.log(`📅 Próximo backup: ${new Date(status.nextScheduledRun).toLocaleString('pt-BR')}`);
+        }
+      }, 5000); // Aguardar 5 segundos após inicialização completa
     });
   })
   .catch(err => {
