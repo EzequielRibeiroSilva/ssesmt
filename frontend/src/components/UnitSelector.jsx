@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUnit } from '../context/UnitContext';
 import { useAuth } from '../context/AuthContext';
-import { formatCNPJ } from '@/utils/formatters';
+import { formatCNPJ } from '../utils/formatters';
 
 const UnitSelector = () => {
   const { user } = useAuth();

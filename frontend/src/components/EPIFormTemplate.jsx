@@ -1,6 +1,6 @@
 import React from 'react';
 import { limitDescription } from '@/utils/textUtils';
-import { formatCNPJ } from '@/utils/formatters';
+import { formatCNPJ } from '../utils/formatters';
 
 /**
  * Template unificado da Ficha de EPI

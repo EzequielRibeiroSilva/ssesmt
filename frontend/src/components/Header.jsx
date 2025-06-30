@@ -4,7 +4,7 @@ import { useUnit } from "../context/UnitContext";
 import { useNavigate, Link } from "react-router-dom";
 import { getPendingAlerts } from "../services/alert.service";
 import UnitSelector from "./UnitSelector";
-import { formatCNPJ } from "@/utils/formatters";
+import { formatCNPJ } from "../utils/formatters";
 import "../styles/animations.css";
 
 const Header = () => {
