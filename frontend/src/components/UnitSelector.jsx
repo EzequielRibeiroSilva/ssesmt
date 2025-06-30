@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUnit } from '../context/UnitContext';
 import { useAuth } from '../context/AuthContext';
+import { formatCNPJ } from '@/utils/formatters';
 
 const UnitSelector = () => {
   const { user } = useAuth();
@@ -104,7 +105,7 @@ const UnitSelector = () => {
                   <div>
                     <div className="font-medium">{unit.name}</div>
                     <div className="text-xs text-gray-500">
-                      CNPJ: {unit.cnpj}
+                      CNPJ: {formatCNPJ(unit.cnpj)}
                     </div>
                   </div>
                 </div>
