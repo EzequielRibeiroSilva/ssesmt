@@ -228,7 +228,16 @@ class EPIPdfService {
                 </div>
                 <div>
                   <p class="text-sm font-semibold text-gray-700">CNPJ:</p>
-                  <p class="text-base font-mono">${formatCNPJ(unit.cnpj || company.cnpj) || 'Não informado'}</p>
+                  <p class="text-base font-mono">${(() => {
+                    const cnpjValue = unit.cnpj || company.cnpj;
+                    console.log('DEBUG PDF CNPJ:', {
+                      unitCnpj: unit.cnpj,
+                      companyCnpj: company.cnpj,
+                      finalValue: cnpjValue,
+                      formatted: formatCNPJ(cnpjValue)
+                    });
+                    return formatCNPJ(cnpjValue) || 'Não informado';
+                  })()}</p>
                 </div>
               </div>
               
