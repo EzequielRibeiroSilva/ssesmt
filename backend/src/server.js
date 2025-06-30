@@ -328,7 +328,26 @@ sequelize.authenticate()
 
     // Iniciar serviço de backup automático
     console.log('🔒 Iniciando serviço de backup automático...');
-    autoBackupService.start();
+    try {
+      autoBackupService.start();
+
+      // Verificar se o serviço foi iniciado corretamente
+      setTimeout(() => {
+        const status = autoBackupService.getStatus();
+        if (status.isRunning) {
+          console.log('✅ Serviço de backup automático iniciado com sucesso');
+          console.log(`📅 Próximo backup: ${status.nextScheduledRun}`);
+        } else {
+          console.log('❌ ERRO: Serviço de backup automático não foi iniciado');
+          // Tentar iniciar novamente
+          console.log('🔄 Tentando iniciar novamente...');
+          autoBackupService.start();
+        }
+      }, 2000);
+
+    } catch (error) {
+      console.error('❌ ERRO ao iniciar serviço de backup automático:', error.message);
+    }
 
     // Inicializar job de alertas de treinamento
     console.log('🔔 Iniciando job de alertas de treinamento...');
