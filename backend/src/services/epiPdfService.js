@@ -84,14 +84,15 @@ class EPIPdfService {
   generateEPIFormHTML(formData) {
     const { employee, unit, company, deliveries } = formData;
 
-    // Debug: verificar dados de CNPJ
+    // Pré-processar dados para garantir formatação correta
+    const cnpjValue = unit?.cnpj || company?.cnpj;
+    const formattedCNPJ = formatCNPJ(cnpjValue) || 'Não informado';
+
     console.log('🔍 DEBUG CNPJ no generateEPIFormHTML:', {
       unitCnpj: unit?.cnpj,
       companyCnpj: company?.cnpj,
-      unitCnpjFormatted: formatCNPJ(unit?.cnpj),
-      companyCnpjFormatted: formatCNPJ(company?.cnpj),
-      finalCnpj: unit?.cnpj || company?.cnpj,
-      finalCnpjFormatted: formatCNPJ(unit?.cnpj || company?.cnpj)
+      finalCnpj: cnpjValue,
+      formattedCNPJ: formattedCNPJ
     });
     
     // CSS idêntico ao frontend
@@ -238,7 +239,7 @@ class EPIPdfService {
                 </div>
                 <div>
                   <p class="text-sm font-semibold text-gray-700">CNPJ:</p>
-                  <p class="text-base font-mono">${formatCNPJ(unit.cnpj || company.cnpj) || 'Não informado'}</p>
+                  <p class="text-base font-mono">${formattedCNPJ}</p>
                 </div>
               </div>
               
