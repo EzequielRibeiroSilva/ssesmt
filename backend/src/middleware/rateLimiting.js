@@ -50,11 +50,11 @@ const loginLimiter = rateLimit({
 });
 
 /**
- * Rate limiting para APIs gerais - MAIS RIGOROSO para produção
+ * Rate limiting para APIs gerais - AJUSTADO para uso normal
  */
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutos
-  max: process.env.NODE_ENV === 'production' ? 50 : 100, // PRODUÇÃO: 50 req, DEV: 100
+  max: process.env.NODE_ENV === 'production' ? 500 : 1000, // PRODUÇÃO: 500 req, DEV: 1000 (aumentado significativamente)
   message: {
     success: false,
     message: 'Muitas requisições. Tente novamente em 15 minutos.',
@@ -63,6 +63,10 @@ const apiLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => {
+    // Se usuário autenticado, usar ID do usuário para limite individual
+    if (req.user && req.user.id) {
+      return `user:${req.user.id}`;
+    }
     return req.ip || req.connection.remoteAddress || req.socket.remoteAddress;
   },
   skip: (req) => {
@@ -193,9 +197,9 @@ const userTypeLimiter = (req, res, next) => {
   }
 
   const limits = {
-    master: { windowMs: 15 * 60 * 1000, max: 1000 }, // Master: 1000 req/15min
-    admin: { windowMs: 15 * 60 * 1000, max: 500 },   // Admin: 500 req/15min
-    common: { windowMs: 15 * 60 * 1000, max: 200 }   // Common: 200 req/15min
+    master: { windowMs: 15 * 60 * 1000, max: 2000 }, // Master: 2000 req/15min (aumentado)
+    admin: { windowMs: 15 * 60 * 1000, max: 1500 },  // Admin: 1500 req/15min (aumentado)
+    common: { windowMs: 15 * 60 * 1000, max: 1000 }  // Common: 1000 req/15min (aumentado significativamente)
   };
 
   const userLimit = limits[req.user.type] || limits.common;
@@ -340,9 +344,44 @@ const backupLimiter = rateLimit({
   }
 });
 
+/**
+ * Rate limiting mais generoso para uso geral - SOLUÇÃO TEMPORÁRIA
+ * Aplicar limites muito mais altos para evitar bloqueios durante uso normal
+ */
+const relaxedApiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutos
+  max: process.env.NODE_ENV === 'production' ? 1000 : 2000, // PRODUÇÃO: 1000 req, DEV: 2000 (muito mais generoso)
+  message: {
+    success: false,
+    message: 'Muitas requisições. Tente novamente em 15 minutos.',
+    retryAfter: 15 * 60
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => {
+    // Usar IP como chave principal
+    return req.ip || req.connection.remoteAddress || req.socket.remoteAddress;
+  },
+  skip: (req) => {
+    return process.env.NODE_ENV === 'development';
+  },
+  // Handler customizado para logging
+  handler: (req, res) => {
+    console.warn(`🚨 Rate limit geral atingido para IP: ${req.ip}, URL: ${req.url}`);
+
+    res.status(429).json({
+      success: false,
+      message: 'Muitas requisições. Tente novamente em 15 minutos.',
+      retryAfter: 15 * 60,
+      remainingTime: '15 minutos'
+    });
+  }
+});
+
 module.exports = {
   loginLimiter,
   apiLimiter,
+  relaxedApiLimiter,
   criticalLimiter,
   uploadLimiter,
   reportLimiter,

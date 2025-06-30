@@ -7,8 +7,7 @@ const { apiLimiter } = require('../middleware/rateLimiting');
 // Aplicar middleware de autenticação em todas as rotas
 router.use(authenticate);
 
-// Aplicar rate limiting
-router.use(apiLimiter);
+// Rate limiting já aplicado globalmente no server.js
 
 /**
  * @route GET /api/caepi/search/:ca

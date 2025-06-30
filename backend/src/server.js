@@ -7,7 +7,7 @@ const passport = require('passport');
 const cookieParser = require('cookie-parser');
 
 // Import rate limiting middleware
-const { apiLimiter } = require('./middleware/rateLimiting');
+const { relaxedApiLimiter } = require('./middleware/rateLimiting');
 
 // Import security middleware
 const {
@@ -149,8 +149,8 @@ app.use(passport.initialize());
 // Sanitização global de entrada
 app.use(sanitizeInput);
 
-// Aplicar rate limiting geral para todas as rotas da API
-app.use('/api/', apiLimiter);
+// Aplicar rate limiting relaxado para todas as rotas da API
+app.use('/api/', relaxedApiLimiter);
 
 // Servir arquivos estáticos (uploads) com headers CORS corretos
 app.use('/uploads', (req, res, next) => {
