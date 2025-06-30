@@ -448,7 +448,7 @@ class BackupService {
   async sendBackupByEmail(manifest) {
     try {
       // Verificar se o email está configurado
-      if (!process.env.EMAIL_USER || !process.env.EMAIL_PASSWORD) {
+      if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
         console.log('📧 Email não configurado, pulando envio...');
         return false;
       }
@@ -460,7 +460,7 @@ class BackupService {
         service: 'gmail',
         auth: {
           user: process.env.EMAIL_USER,
-          pass: process.env.EMAIL_PASSWORD
+          pass: process.env.EMAIL_PASS
         }
       });
 

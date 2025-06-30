@@ -81,7 +81,7 @@ exports.updateEmailConfig = async (req, res, next) => {
     process.env.SMTP_PORT = port.toString();
     process.env.SMTP_SECURE = secure ? 'true' : 'false';
     process.env.EMAIL_USER = user;
-    process.env.EMAIL_PASSWORD = password;
+    process.env.EMAIL_PASS = password;
 
     // Reinicializar o serviço de email
     await emailService.initialize();

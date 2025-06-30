@@ -8,12 +8,12 @@ class EmailService {
     this.isConfigured = false;
     this.config = {
       service: process.env.EMAIL_SERVICE || 'gmail',
-      host: process.env.SMTP_HOST || 'smtp.gmail.com',
-      port: parseInt(process.env.SMTP_PORT) || 587,
+      host: process.env.EMAIL_HOST || 'smtp.gmail.com',
+      port: parseInt(process.env.EMAIL_PORT) || 587,
       secure: process.env.SMTP_SECURE === 'true' || false,
       auth: {
         user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASSWORD
+        pass: process.env.EMAIL_PASS
       }
     };
     

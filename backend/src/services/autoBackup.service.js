@@ -186,7 +186,8 @@ class AutoBackupService {
   // Verificar backups recentes (sem criar automaticamente)
   async checkRecentBackups() {
     try {
-      const backups = await recoveryService.listAvailableBackups();
+      const backupResult = await recoveryService.listAvailableBackups();
+      const backups = backupResult.backups || [];
 
       if (backups.length === 0) {
         console.log('⚠️ Nenhum backup encontrado - backup será criado no próximo agendamento');
