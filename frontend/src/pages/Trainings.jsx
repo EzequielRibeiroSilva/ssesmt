@@ -208,11 +208,12 @@ const Trainings = () => {
 
         {/* Filtros */}
         <div className="flex flex-col sm:flex-row gap-4">
-          <div className="flex-1 max-w-md">
+          <div className="w-full max-w-md">
             <Input
               placeholder="Buscar treinamentos..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full lg:w-[320px]"
             />
           </div>
           <select
