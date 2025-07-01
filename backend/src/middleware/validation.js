@@ -182,6 +182,13 @@ const employeeValidation = {
       .isUUID()
       .withMessage('ID da unidade deve ser um UUID válido'),
 
+    body('cpf')
+      .optional({ checkFalsy: true })
+      .isLength({ min: 11, max: 14 })
+      .withMessage('CPF deve ter entre 11 e 14 caracteres')
+      .matches(/^[0-9.-]+$/)
+      .withMessage('CPF deve conter apenas números, pontos e hífens'),
+
     body('email')
       .notEmpty()
       .withMessage('Email é obrigatório')
@@ -230,6 +237,13 @@ const employeeValidation = {
       .optional()
       .isIn(['ativo', 'afastado', 'desligado'])
       .withMessage('Status deve ser: ativo, afastado ou desligado'),
+
+    body('cpf')
+      .optional({ checkFalsy: true })
+      .isLength({ min: 11, max: 14 })
+      .withMessage('CPF deve ter entre 11 e 14 caracteres')
+      .matches(/^[0-9.-]+$/)
+      .withMessage('CPF deve conter apenas números, pontos e hífens'),
 
     body('email')
       .optional()

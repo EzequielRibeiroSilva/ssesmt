@@ -263,6 +263,22 @@ exports.createEmployee = async (req, res, next) => {
   try {
     const { name, matricula, cpf, setor, funcao, admissao, status, unitId, functionId, sectorId, email, isPcd } = req.body;
 
+    // DEBUG: Log dos dados recebidos
+    console.log('📝 Dados recebidos para criação de funcionário:', {
+      name,
+      matricula,
+      cpf,
+      email,
+      setor,
+      funcao,
+      admissao,
+      status,
+      unitId,
+      functionId,
+      sectorId,
+      isPcd
+    });
+
     // Find the company associated with the current user
     const company = await Company.findOne({
       where: { UserId: req.user.id }
