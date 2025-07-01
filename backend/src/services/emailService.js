@@ -343,6 +343,105 @@ class EmailService {
   }
 
   /**
+   * Enviar email de confirmação de criação de ficha de EPI
+   */
+  async sendFichaConfirmationEmail({
+    employeeEmail,
+    employeeName,
+    employeeMatricula,
+    confirmationToken,
+    companyName,
+    unitName = null
+  }) {
+    const confirmationUrl = `${process.env.FRONTEND_URL || 'https://app.ssesmt.com.br'}/confirmacao/${confirmationToken}`;
+
+    const subject = `📋 Confirmação da criação da sua Ficha de EPI - ${companyName}`;
+
+    const html = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="UTF-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+          .header { background: #1F4842; color: white; padding: 20px; text-align: center; border-radius: 5px 5px 0 0; }
+          .content { background: #f9f9f9; padding: 20px; border-radius: 0 0 5px 5px; }
+          .button {
+            background: #1F4842;
+            color: white;
+            padding: 12px 24px;
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: bold;
+            margin: 20px 0;
+          }
+          .footer { padding: 20px; text-align: center; font-size: 12px; color: #666; }
+          .warning { background: #fff3cd; border: 1px solid #ffeaa7; padding: 15px; border-radius: 5px; margin: 15px 0; }
+          .responsibility { background: #e8f5e8; border: 1px solid #4caf50; padding: 15px; border-radius: 5px; margin: 15px 0; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1>📋 SSESMT</h1>
+            <h2>Confirmação da criação da sua Ficha de EPI</h2>
+          </div>
+
+          <div class="content">
+            <p><strong>Prezado(a) ${employeeName},</strong></p>
+
+            <p>Informamos que sua <strong>Ficha de Equipamentos de Proteção Individual (EPI)</strong> foi criada em conformidade com a <strong>NR-6 do Ministério do Trabalho</strong>.</p>
+
+            <div style="background: white; padding: 15px; border-radius: 5px; margin: 15px 0;">
+              <strong>👤 Colaborador:</strong> ${employeeName}<br>
+              <strong>🆔 Matrícula:</strong> ${employeeMatricula}<br>
+              <strong>🏢 Empresa:</strong> ${companyName}<br>
+              ${unitName ? `<strong>🏭 Unidade:</strong> ${unitName}<br>` : ''}
+            </div>
+
+            <div class="responsibility">
+              <h3>📋 Suas Responsabilidades:</h3>
+              <ul>
+                <li>A ficha reunirá todos os registros de EPIs entregues a você ao longo do seu vínculo com a empresa</li>
+                <li>Você é responsável por <strong>conservar os EPIs recebidos</strong></li>
+                <li>Em caso de extravio, perda ou dano por mau uso, a empresa poderá tomar as providências legais cabíveis</li>
+                <li>O uso correto dos EPIs é obrigatório conforme orientações de segurança</li>
+              </ul>
+            </div>
+
+            <div class="warning">
+              <strong>⚠️ Importante:</strong> Esta confirmação é obrigatória para validar a criação da sua ficha de EPI e registrar sua ciência das responsabilidades.
+            </div>
+
+            <p>Acesse o link abaixo para receber as orientações necessárias e confirmar:</p>
+
+            <div style="text-align: center;">
+              <a href="${confirmationUrl}" class="button">
+                ✅ Acessar orientações e confirmar
+              </a>
+            </div>
+
+            <p><strong>Em caso de dúvidas, procure o Setor de Segurança do Trabalho.</strong></p>
+          </div>
+
+          <div class="footer">
+            <p>Este email foi enviado automaticamente pelo sistema SSESMT.</p>
+            <p>Não responda este email. Em caso de dúvidas, entre em contato com o setor responsável.</p>
+          </div>
+        </div>
+      </body>
+      </html>
+    `;
+
+    return await this.sendEmail({
+      to: employeeEmail,
+      subject,
+      html
+    });
+  }
+
+  /**
    * Testar configuração de email
    */
   async testConfiguration(testEmail) {

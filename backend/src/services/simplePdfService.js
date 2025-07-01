@@ -11,7 +11,7 @@ class SimplePDFService {
     try {
       console.log('📄 Gerando PDF simples da ficha de EPI...');
       
-      const { employee, unit, company, deliveries } = formData;
+      const { employee, unit, company, deliveries, fichaConfirmation } = formData;
       
       // Criar novo documento PDF com configurações A4 otimizadas
       const doc = new PDFDocument({
@@ -142,7 +142,64 @@ class SimplePDFService {
       doc.text(`STATUS: ${statusText}`, rightCol, currentY);
 
       doc.y = currentY + 20;
-      
+
+      // STATUS DE CONFIRMAÇÃO DA FICHA
+      doc.fontSize(11)
+         .font('Helvetica-Bold')
+         .text('STATUS DE CONFIRMAÇÃO DA FICHA', margin, doc.y, {
+           width: contentWidth,
+           align: 'left'
+         });
+
+      // Linha horizontal abaixo do título
+      const titleY3 = doc.y;
+      doc.moveTo(margin, titleY3 + 2)
+         .lineTo(pageWidth - margin, titleY3 + 2)
+         .stroke();
+
+      doc.moveDown(0.5);
+
+      doc.fontSize(9)
+         .font('Helvetica');
+
+      // Exibir status de confirmação
+      if (fichaConfirmation && fichaConfirmation.found) {
+        const confirmation = fichaConfirmation.confirmation;
+
+        if (confirmation.status === 'confirmed') {
+          doc.font('Helvetica-Bold')
+             .text('● FICHA AUTORIZADA', margin, doc.y);
+
+          if (confirmation.confirmationCode) {
+            doc.font('Helvetica')
+               .text(`Código de Confirmação: ${confirmation.confirmationCode}`, margin, doc.y + 12);
+          }
+
+          if (confirmation.confirmedAt) {
+            const confirmedDate = new Date(confirmation.confirmedAt).toLocaleDateString('pt-BR');
+            const confirmedTime = new Date(confirmation.confirmedAt).toLocaleTimeString('pt-BR');
+            doc.text(`Confirmado em: ${confirmedDate} às ${confirmedTime}`, margin, doc.y + 12);
+          }
+        } else if (confirmation.status === 'pending') {
+          doc.font('Helvetica-Bold')
+             .text('● FICHA AUTORIZADA: Aguardando confirmação', margin, doc.y);
+
+          if (confirmation.expiresAt) {
+            const expiresDate = new Date(confirmation.expiresAt).toLocaleDateString('pt-BR');
+            doc.font('Helvetica')
+               .text(`Expira em: ${expiresDate}`, margin, doc.y + 12);
+          }
+        } else {
+          doc.font('Helvetica-Bold')
+             .text('● FICHA NÃO AUTORIZADA', margin, doc.y);
+        }
+      } else {
+        doc.font('Helvetica-Bold')
+           .text('● FICHA AUTORIZADA: Aguardando confirmação', margin, doc.y);
+      }
+
+      doc.y += 20;
+
       // HISTÓRICO DE EPIs - TABELA PROFISSIONAL
       doc.fontSize(12)
          .font('Helvetica-Bold')

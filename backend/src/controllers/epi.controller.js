@@ -826,6 +826,16 @@ exports.generateEmployeeEPIFormPDFSimple = async (req, res, next) => {
       order: [['createdAt', 'DESC'], ['deliveryDate', 'DESC']]
     });
 
+    // Buscar confirmação de ficha
+    let fichaConfirmation = null;
+    try {
+      const confirmationService = require('../services/confirmationService');
+      fichaConfirmation = await confirmationService.getFichaConfirmationByEmployee(employeeId);
+      console.log('📋 Status de confirmação da ficha:', fichaConfirmation?.found ? 'Encontrada' : 'Não encontrada');
+    } catch (error) {
+      console.warn('⚠️ Erro ao buscar confirmação da ficha:', error.message);
+    }
+
     // Prepare form data
     const formData = {
       employee: {
@@ -865,7 +875,8 @@ exports.generateEmployeeEPIFormPDFSimple = async (req, res, next) => {
         signature: delivery.signature, // Campo correto para código de confirmação
         deliveryType: delivery.deliveryType,
         status: delivery.status
-      }))
+      })),
+      fichaConfirmation
     };
 
     // Generate PDF using PDFKit

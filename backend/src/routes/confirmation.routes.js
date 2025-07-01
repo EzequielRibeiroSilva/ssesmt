@@ -72,7 +72,25 @@ const confirmationValidation = {
       .isUUID()
       .withMessage('unitId deve ser um UUID válido')
   ],
-  
+
+  createFichaConfirmation: [
+    body('employeeId')
+      .isUUID()
+      .withMessage('employeeId deve ser um UUID válido'),
+    body('email')
+      .isEmail()
+      .withMessage('Email deve ter formato válido')
+      .normalizeEmail(),
+    body('expirationDays')
+      .optional()
+      .isInt({ min: 1, max: 30 })
+      .withMessage('expirationDays deve ser entre 1 e 30 dias'),
+    body('unitId')
+      .optional()
+      .isUUID()
+      .withMessage('unitId deve ser um UUID válido')
+  ],
+
   resendConfirmation: [
     param('id')
       .isUUID()
@@ -186,6 +204,20 @@ router.post(
   confirmationValidation.createTrainingConfirmation,
   handleValidationErrors,
   confirmationController.createTrainingConfirmation
+);
+
+/**
+ * Criar confirmação de ficha de EPI
+ * POST /api/confirmations/ficha
+ */
+router.post(
+  '/ficha',
+  authenticate,
+  criticalLimiter,
+  sanitizeInput,
+  confirmationValidation.createFichaConfirmation,
+  handleValidationErrors,
+  confirmationController.createFichaConfirmation
 );
 
 /**

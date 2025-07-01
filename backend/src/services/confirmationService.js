@@ -38,7 +38,8 @@ class ConfirmationService {
       'EPI': 'EPI',
       'TRAINING': 'TRE',
       'ALERT': 'ALE',
-      'AUDIT': 'AUD'
+      'AUDIT': 'AUD',
+      'FICHA': 'FICHA'
     };
 
     const shortType = typeMap[type.toUpperCase()] || type.toUpperCase();
@@ -238,6 +239,96 @@ class ConfirmationService {
       };
     } catch (error) {
       console.error('❌ Erro ao criar confirmação de treinamento:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Criar confirmação digital para ficha de EPI
+   */
+  async createFichaConfirmation({
+    employeeId,
+    email,
+    companyId,
+    unitId = null,
+    expirationDays = this.defaultExpirationDays
+  }) {
+    try {
+      console.log(`📧 Criando confirmação digital de ficha de EPI para funcionário: ${employeeId}`);
+
+      // Buscar dados do funcionário
+      const employee = await Employee.findByPk(employeeId, {
+        include: [
+          { model: Company },
+          { model: Unit, as: 'unit' }
+        ]
+      });
+
+      if (!employee) {
+        throw new Error('Funcionário não encontrado');
+      }
+
+      // Obter CompanyId do funcionário se não fornecido
+      const finalCompanyId = companyId || employee.CompanyId;
+
+      if (!finalCompanyId) {
+        throw new Error('CompanyId não encontrado');
+      }
+
+      // Gerar token único
+      const token = this.generateToken();
+      const expiresAt = this.calculateExpirationDate(expirationDays);
+
+      // Usar matrícula do funcionário para confirmação
+      const employeeMatricula = employee.matricula || '';
+
+      if (!employeeMatricula) {
+        throw new Error('Funcionário não possui matrícula cadastrada');
+      }
+
+      // Criar registro de confirmação
+      const confirmation = await DigitalConfirmation.create({
+        token,
+        type: 'FICHA',
+        employeeId,
+        documentId: employeeId, // Para ficha, usar o próprio ID do funcionário
+        email,
+        cpf: employeeMatricula, // Usar matrícula para confirmação
+        status: 'pending',
+        expiresAt,
+        CompanyId: finalCompanyId,
+        UnitId: unitId || employee.UnitId,
+        metadata: {
+          employeeName: employee.name,
+          employeeMatricula: employee.matricula,
+          createdBy: 'system',
+          fichaCreationDate: new Date()
+        }
+      });
+
+      console.log(`✅ Confirmação de ficha criada com ID: ${confirmation.id}`);
+
+      // Enviar email de confirmação
+      const emailResult = await emailService.sendFichaConfirmationEmail({
+        employeeEmail: email,
+        employeeName: employee.name,
+        employeeMatricula: employee.matricula,
+        confirmationToken: token,
+        companyName: employee.Company?.name || 'Empresa',
+        unitName: employee.unit?.name || null
+      });
+
+      return {
+        success: true,
+        confirmationId: confirmation.id,
+        token,
+        expiresAt,
+        emailSent: emailResult.success,
+        emailError: emailResult.error
+      };
+
+    } catch (error) {
+      console.error('❌ Erro ao criar confirmação de ficha:', error);
       throw error;
     }
   }
@@ -571,6 +662,15 @@ class ConfirmationService {
           unitName: confirmation.Employee.unit?.name || null,
           trainingDate: confirmation.metadata?.trainingDate || new Date()
         });
+      } else if (confirmation.type === 'FICHA') {
+        emailResult = await emailService.sendFichaConfirmationEmail({
+          employeeEmail: confirmation.email,
+          employeeName: confirmation.Employee.name,
+          employeeMatricula: confirmation.metadata?.employeeMatricula || 'N/A',
+          confirmationToken: confirmation.token,
+          companyName: confirmation.Employee.Company?.name || 'Empresa',
+          unitName: confirmation.Employee.unit?.name || null
+        });
       }
 
       console.log('✅ Email de confirmação reenviado:', confirmation.id);
@@ -897,6 +997,65 @@ class ConfirmationService {
 
     } catch (error) {
       console.error('❌ Erro ao buscar confirmação por código:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Buscar confirmação de ficha de um colaborador
+   */
+  async getFichaConfirmationByEmployee(employeeId) {
+    try {
+      const confirmation = await DigitalConfirmation.findOne({
+        where: {
+          employeeId,
+          type: 'FICHA'
+        },
+        include: [
+          {
+            model: Employee,
+            include: [
+              { model: Company },
+              { model: Unit, as: 'unit' }
+            ]
+          }
+        ],
+        order: [['createdAt', 'DESC']] // Pegar a mais recente
+      });
+
+      if (!confirmation) {
+        return {
+          found: false,
+          confirmation: null
+        };
+      }
+
+      // Gerar código de confirmação se confirmado
+      let confirmationCode = null;
+      if (confirmation.status === 'confirmed' && confirmation.confirmedAt) {
+        confirmationCode = this.generateVerificationCode(
+          confirmation.type,
+          confirmation.confirmedAt,
+          confirmation.token
+        );
+      }
+
+      return {
+        found: true,
+        confirmation: {
+          id: confirmation.id,
+          status: confirmation.status,
+          createdAt: confirmation.createdAt,
+          confirmedAt: confirmation.confirmedAt,
+          expiresAt: confirmation.expiresAt,
+          confirmationCode,
+          metadata: confirmation.metadata,
+          confirmationData: confirmation.confirmationData
+        }
+      };
+
+    } catch (error) {
+      console.error('❌ Erro ao buscar confirmação de ficha:', error);
       throw error;
     }
   }

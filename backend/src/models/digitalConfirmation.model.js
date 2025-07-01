@@ -14,9 +14,9 @@ module.exports = (sequelize) => {
       comment: 'Token único para confirmação'
     },
     type: {
-      type: DataTypes.ENUM('EPI', 'TRAINING', 'ALERT', 'AUDIT'),
+      type: DataTypes.ENUM('EPI', 'TRAINING', 'ALERT', 'AUDIT', 'FICHA'),
       allowNull: false,
-      comment: 'Tipo de confirmação (EPI/Treinamento/Alerta/Auditoria)'
+      comment: 'Tipo de confirmação (EPI/Treinamento/Alerta/Auditoria/Ficha)'
     },
     employeeId: {
       type: DataTypes.UUID,

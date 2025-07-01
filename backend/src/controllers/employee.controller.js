@@ -395,7 +395,49 @@ exports.createEmployee = async (req, res, next) => {
     // Log auditoria - criação de funcionário
     await AuditService.logEmployeeCreate(req.user, employeeWithUnit, req);
 
+    // Enviar email de confirmação de ficha de EPI automaticamente
+    if (email && email.trim() !== '') {
+      try {
+        const confirmationService = require('../services/confirmationService');
 
+        const fichaConfirmationResult = await confirmationService.createFichaConfirmation({
+          employeeId: newEmployee.id,
+          email: email.trim(),
+          companyId: company.id,
+          unitId: validatedUnitId,
+          expirationDays: 7
+        });
+
+        console.log(`📧 Email de confirmação de ficha enviado para: ${email}`, {
+          success: fichaConfirmationResult.success,
+          confirmationId: fichaConfirmationResult.confirmationId
+        });
+
+        // Log de auditoria para envio de email de ficha
+        await AuditService.log({
+          user: req.user,
+          action: 'SEND_FICHA_CONFIRMATION_EMAIL',
+          resourceType: 'EMAIL',
+          resourceId: fichaConfirmationResult.confirmationId,
+          resourceName: `Email Ficha EPI - ${newEmployee.name}`,
+          description: `Email de confirmação de ficha de EPI enviado automaticamente para ${email}`,
+          newValues: {
+            employeeId: newEmployee.id,
+            employeeName: newEmployee.name,
+            email: email,
+            confirmationId: fichaConfirmationResult.confirmationId
+          },
+          req
+        });
+
+      } catch (emailError) {
+        console.error('⚠️ Erro ao enviar email de confirmação de ficha:', emailError);
+        // Não falhar a criação do colaborador por erro no email
+        // Apenas logar o erro para investigação posterior
+      }
+    } else {
+      console.warn('⚠️ Colaborador criado sem email - não foi possível enviar confirmação de ficha');
+    }
 
     return res.status(201).json({
       success: true,

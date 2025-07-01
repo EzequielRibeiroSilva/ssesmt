@@ -36,6 +36,7 @@ const EmployeesEpiHistory = () => {
   const [filteredDeliveryHistory, setFilteredDeliveryHistory] = useState([]); // Histórico filtrado
   const [searchTerm, setSearchTerm] = useState(''); // Termo de busca
   const [employeeEvents, setEmployeeEvents] = useState([]); // Eventos do colaborador
+  const [fichaConfirmation, setFichaConfirmation] = useState(null); // Status de confirmação da ficha
   const { user } = useAuth(); // Usuário logado
   const { selectedUnit } = useUnit(); // Unidade selecionada
 
@@ -316,6 +317,19 @@ const EmployeesEpiHistory = () => {
     }
   };
 
+  // Função para buscar confirmação de ficha
+  const fetchFichaConfirmation = async () => {
+    try {
+      const response = await api.get(`/confirmations/ficha/employee/${id}`);
+      setFichaConfirmation(response.data);
+      console.log("Status de confirmação da ficha carregado:", response.data);
+    } catch (error) {
+      console.error("Erro ao buscar confirmação da ficha:", error);
+      // Se não encontrar confirmação, define como null (aguardando confirmação)
+      setFichaConfirmation(null);
+    }
+  };
+
 
 
 
@@ -335,6 +349,7 @@ const EmployeesEpiHistory = () => {
         await fetchEmployeeData();
         await fetchDeliveryHistory();
         await fetchEmployeeEvents();
+        await fetchFichaConfirmation();
       } catch (error) {
         console.error("Erro ao carregar os dados:", error);
       } finally {
@@ -628,6 +643,7 @@ const EmployeesEpiHistory = () => {
                 company={employee?.Company}
                 deliveries={filteredDeliveryHistory}
                 employeeEvents={employeeEvents}
+                fichaConfirmation={fichaConfirmation}
                 isForPDF={false}
               />
             </section>
@@ -675,6 +691,7 @@ const EmployeesEpiHistory = () => {
         company={employee?.Company}
         deliveries={filteredDeliveryHistory}
         employeeEvents={employeeEvents}
+        fichaConfirmation={fichaConfirmation}
         onGeneratePDF={() => {
           setShowPreview(false);
           generateEPIFormPDF();

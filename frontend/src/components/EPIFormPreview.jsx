@@ -17,6 +17,7 @@ const EPIFormPreview = ({
   company,
   deliveries,
   employeeEvents = [],
+  fichaConfirmation = null,
   onGeneratePDF,
   isGeneratingPDF = false
 }) => {
@@ -139,6 +140,7 @@ const EPIFormPreview = ({
               company={company}
               deliveries={deliveries}
               employeeEvents={employeeEvents}
+              fichaConfirmation={fichaConfirmation}
               isForPDF={true}
             />
           </div>

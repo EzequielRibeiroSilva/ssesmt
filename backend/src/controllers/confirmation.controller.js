@@ -256,6 +256,76 @@ exports.createTrainingConfirmation = async (req, res, next) => {
 };
 
 /**
+ * Criar confirmação de ficha de EPI (rota privada)
+ */
+exports.createFichaConfirmation = async (req, res, next) => {
+  try {
+    const {
+      employeeId,
+      email,
+      expirationDays
+    } = req.body;
+
+    if (!employeeId || !email) {
+      return res.status(400).json({
+        success: false,
+        message: 'employeeId e email são obrigatórios'
+      });
+    }
+
+    // Validar email
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email inválido'
+      });
+    }
+
+    // Obter companyId do usuário
+    const { Company } = require('../models');
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Empresa não encontrada para este usuário'
+      });
+    }
+
+    const result = await confirmationService.createFichaConfirmation({
+      employeeId,
+      email,
+      companyId: company.id,
+      unitId: req.body.unitId || null,
+      expirationDays: expirationDays || 7
+    });
+
+    // Log de auditoria
+    await AuditService.log({
+      user: req.user,
+      action: 'CREATE_FICHA_CONFIRMATION',
+      resourceType: 'CONFIRMATION',
+      resourceId: result.confirmationId,
+      description: `Confirmação digital de ficha de EPI criada para funcionário ${employeeId}`,
+      newValues: { employeeId, email },
+      req,
+      success: result.success
+    });
+
+    return res.status(201).json({
+      success: true,
+      data: result
+    });
+  } catch (error) {
+    console.error('❌ Erro ao criar confirmação de ficha:', error);
+    next(error);
+  }
+};
+
+/**
  * Listar confirmações com filtros (rota privada)
  */
 exports.getConfirmations = async (req, res, next) => {

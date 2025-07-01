@@ -13,6 +13,7 @@ const EPIFormTemplate = ({
   company,
   deliveries = [],
   employeeEvents = [],
+  fichaConfirmation = null,
   isForPDF = false
 }) => {
   
@@ -264,6 +265,59 @@ const EPIFormTemplate = ({
               {employee?.status?.toUpperCase() || 'NÃO INFORMADO'}
             </span>
           </div>
+        </div>
+      </div>
+
+      {/* STATUS DE CONFIRMAÇÃO DA FICHA */}
+      <div className="mb-6">
+        <h3 className="text-lg font-bold mb-3 text-gray-800 border-b-2 border-gray-300 pb-1">
+          STATUS DE CONFIRMAÇÃO DA FICHA
+        </h3>
+
+        <div className="bg-gray-50 p-4 rounded-lg">
+          {fichaConfirmation && fichaConfirmation.found ? (
+            <div className="space-y-2">
+              {fichaConfirmation.confirmation.status === 'confirmed' ? (
+                <div className="flex items-center space-x-2">
+                  <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                  <span className="font-semibold text-green-700">FICHA AUTORIZADA</span>
+                </div>
+              ) : fichaConfirmation.confirmation.status === 'pending' ? (
+                <div className="flex items-center space-x-2">
+                  <div className="w-3 h-3 bg-yellow-500 rounded-full animate-pulse"></div>
+                  <span className="font-semibold text-yellow-700">FICHA AUTORIZADA: Aguardando confirmação</span>
+                </div>
+              ) : (
+                <div className="flex items-center space-x-2">
+                  <div className="w-3 h-3 bg-red-500 rounded-full"></div>
+                  <span className="font-semibold text-red-700">FICHA NÃO AUTORIZADA</span>
+                </div>
+              )}
+
+              {fichaConfirmation.confirmation.confirmationCode && (
+                <div className="text-sm text-gray-600">
+                  <span className="font-semibold">Código de Confirmação:</span> {fichaConfirmation.confirmation.confirmationCode}
+                </div>
+              )}
+
+              {fichaConfirmation.confirmation.confirmedAt && (
+                <div className="text-sm text-gray-600">
+                  <span className="font-semibold">Confirmado em:</span> {formatDate(fichaConfirmation.confirmation.confirmedAt)}
+                </div>
+              )}
+
+              {fichaConfirmation.confirmation.status === 'pending' && fichaConfirmation.confirmation.expiresAt && (
+                <div className="text-sm text-gray-600">
+                  <span className="font-semibold">Expira em:</span> {formatDate(fichaConfirmation.confirmation.expiresAt)}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="flex items-center space-x-2">
+              <div className="w-3 h-3 bg-yellow-500 rounded-full animate-pulse"></div>
+              <span className="font-semibold text-yellow-700">FICHA AUTORIZADA: Aguardando confirmação</span>
+            </div>
+          )}
         </div>
       </div>
 
