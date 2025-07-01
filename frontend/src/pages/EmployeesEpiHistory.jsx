@@ -74,6 +74,7 @@ const EmployeesEpiHistory = () => {
       const updateData = {
         name: editFormData.name,
         matricula: editFormData.matricula,
+        cpf: editFormData.cpf,
         status: editFormData.status,
         setor: editFormData.setor,
         sectorId: editFormData.sectorId,

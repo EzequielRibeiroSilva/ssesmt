@@ -261,7 +261,7 @@ exports.getEmployeeById = async (req, res, next) => {
 // Create a new employee
 exports.createEmployee = async (req, res, next) => {
   try {
-    const { name, matricula, setor, funcao, admissao, status, unitId, functionId, sectorId, email, isPcd } = req.body;
+    const { name, matricula, cpf, setor, funcao, admissao, status, unitId, functionId, sectorId, email, isPcd } = req.body;
 
     // Find the company associated with the current user
     const company = await Company.findOne({
@@ -356,6 +356,7 @@ exports.createEmployee = async (req, res, next) => {
     const newEmployee = await Employee.create({
       name,
       matricula,
+      cpf: cpf || null, // Campo CPF do colaborador
       setor: finalSetor || '', // Usar nome do setor ou string vazia
       funcao: funcao || '', // Permitir string vazia para compatibilidade
       admissao,
@@ -408,7 +409,7 @@ exports.createEmployee = async (req, res, next) => {
 // Update employee
 exports.updateEmployee = async (req, res, next) => {
   try {
-    const { name, matricula, setor, funcao, admissao, status, functionId, sectorId, email, isPcd } = req.body;
+    const { name, matricula, cpf, setor, funcao, admissao, status, functionId, sectorId, email, isPcd } = req.body;
     const employeeId = req.params.id;
 
     // Find the employee
@@ -491,6 +492,7 @@ exports.updateEmployee = async (req, res, next) => {
     const updateData = {};
     if (name) updateData.name = name;
     if (matricula) updateData.matricula = matricula;
+    if (cpf !== undefined) updateData.cpf = cpf; // Campo CPF do colaborador
     if (setor || finalSetor) updateData.setor = finalSetor || setor;
     if (funcao !== undefined) updateData.funcao = funcao; // Permitir string vazia
     if (admissao) updateData.admissao = admissao;

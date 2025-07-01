@@ -238,6 +238,10 @@ const EPIFormTemplate = ({
             <span className="text-gray-800">{employee?.matricula || 'Não informado'}</span>
           </div>
           <div className="flex">
+            <span className="font-semibold text-gray-700 w-24">CPF:</span>
+            <span className="text-gray-800">{employee?.cpf || 'Não informado'}</span>
+          </div>
+          <div className="flex">
             <span className="font-semibold text-gray-700 w-24">SETOR:</span>
             <span className="text-gray-800">{employee?.setor || 'Não informado'}</span>
           </div>

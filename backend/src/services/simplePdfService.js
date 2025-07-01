@@ -125,8 +125,11 @@ class SimplePDFService {
       doc.text(`MATRÍCULA: ${employee.matricula || 'Não informado'}`, rightCol, currentY);
       currentY += 12;
 
-      doc.text(`SETOR: ${employee.setor || 'Não informado'}`, leftCol, currentY);
-      doc.text(`FUNÇÃO: ${employee.function?.name || employee.funcao || 'Não informado'}`, rightCol, currentY);
+      doc.text(`CPF: ${employee.cpf || 'Não informado'}`, leftCol, currentY);
+      doc.text(`SETOR: ${employee.setor || 'Não informado'}`, rightCol, currentY);
+      currentY += 12;
+
+      doc.text(`FUNÇÃO: ${employee.function?.name || employee.funcao || 'Não informado'}`, leftCol, currentY);
       currentY += 12;
 
       if (employee.admissao) {

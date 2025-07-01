@@ -30,6 +30,7 @@ const Employees = () => {
   const [formData, setFormData] = useState({
     name: "",
     matricula: "",
+    cpf: "", // Campo CPF do colaborador
     status: "ativo",
     setor: "",
     funcao: "",
@@ -72,6 +73,7 @@ const Employees = () => {
     setFormData({
       name: "",
       matricula: "",
+      cpf: "", // Limpar CPF
       status: "ativo",
       setor: "",
       funcao: "",
@@ -101,6 +103,7 @@ const Employees = () => {
     if (
       !formData.name ||
       !formData.matricula ||
+      !formData.cpf ||
       !formData.email ||
       !formData.admissao
     ) {
@@ -347,6 +350,7 @@ const Employees = () => {
                 <TableRow className="border-b border-border/50">
                   <TableHead className="font-semibold text-foreground">Colaborador</TableHead>
                   <TableHead className="font-semibold text-foreground">Matrícula</TableHead>
+                  <TableHead className="font-semibold text-foreground">CPF</TableHead>
                   <TableHead className="font-semibold text-foreground">Status</TableHead>
                   <TableHead className="font-semibold text-foreground">Setor</TableHead>
                   <TableHead className="w-[100px] font-semibold text-foreground text-center">Ações</TableHead>
@@ -428,6 +432,9 @@ const Employees = () => {
                       <TableCell className="font-mono text-sm font-medium">
                         {colaborador.matricula}
                       </TableCell>
+                      <TableCell className="font-mono text-sm font-medium">
+                        {colaborador.cpf || 'Não informado'}
+                      </TableCell>
                       <TableCell>
                         <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
                           colaborador.status === 'ativo' ? 'bg-primary/10 text-primary' :
@@ -467,7 +474,7 @@ const Employees = () => {
                 ) : (
                   <TableRow>
                     <TableCell
-                      colSpan={5}
+                      colSpan={6}
                       className="text-center py-12 text-muted-foreground"
                     >
                       <div className="flex flex-col items-center space-y-3">
@@ -507,7 +514,7 @@ const Employees = () => {
                           {colaborador.name}
                         </h3>
                         <p className="text-sm text-muted-foreground font-mono mt-1">
-                          Mat: {colaborador.matricula}
+                          Mat: {colaborador.matricula} | CPF: {colaborador.cpf || 'Não informado'}
                         </p>
                       </div>
                       <div className="flex items-center space-x-2 ml-3">

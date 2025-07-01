@@ -274,6 +274,22 @@ const AddCollaboratorForm = ({
 
 
           <div className="space-y-2">
+            <Label htmlFor="cpf">CPF *</Label>
+            <Input
+              id="cpf"
+              name="cpf"
+              type="text"
+              value={formData.cpf}
+              onChange={handleInputChange}
+              placeholder="000.000.000-00"
+              required
+            />
+            <p className="text-xs text-muted-foreground">
+              CPF do colaborador para identificação legal
+            </p>
+          </div>
+
+          <div className="space-y-2">
             <Label htmlFor="email">Email Pessoal *</Label>
             <Input
               id="email"

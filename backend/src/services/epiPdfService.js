@@ -264,8 +264,12 @@ class EPIPdfService {
                   <p class="text-base font-mono">${employee.matricula || 'Não informado'}</p>
                 </div>
               </div>
-              
+
               <div class="grid grid-cols-3 gap-4 mt-4">
+                <div>
+                  <p class="text-sm font-semibold text-gray-700">CPF:</p>
+                  <p class="text-base font-mono">${employee.cpf || 'Não informado'}</p>
+                </div>
                 <div>
                   <p class="text-sm font-semibold text-gray-700">SETOR:</p>
                   <p class="text-base capitalize">${employee.setor || 'Não informado'}</p>
@@ -274,9 +278,16 @@ class EPIPdfService {
                   <p class="text-sm font-semibold text-gray-700">FUNÇÃO:</p>
                   <p class="text-base capitalize">${employee.function?.name || employee.funcao || 'Não informado'}</p>
                 </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-4 mt-4">
                 <div>
                   <p class="text-sm font-semibold text-gray-700">ADMISSÃO:</p>
                   <p class="text-base">${employee.admissao ? new Date(employee.admissao).toLocaleDateString('pt-BR') : 'Não informado'}</p>
+                </div>
+                <div>
+                  <p class="text-sm font-semibold text-gray-700">STATUS:</p>
+                  <p class="text-base uppercase">${employee.status || 'Não informado'}</p>
                 </div>
               </div>
             </div>
