@@ -117,6 +117,7 @@ const AddCollaboratorForm = ({
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={onSave} className="space-y-4">
+          {/* 1. Nome - Identificação principal do colaborador */}
           <div className="space-y-2">
             <Label htmlFor="name">Nome</Label>
             <Input
@@ -128,7 +129,51 @@ const AddCollaboratorForm = ({
             />
           </div>
 
-          {/* Campo de Seleção de Unidade */}
+          {/* 2. CPF - Documento fundamental para identificação legal */}
+          <div className="space-y-2">
+            <Label htmlFor="cpf">CPF *</Label>
+            <Input
+              id="cpf"
+              name="cpf"
+              type="text"
+              value={formData.cpf}
+              onChange={handleInputChange}
+              placeholder="000.000.000-00"
+              required
+            />
+            <p className="text-xs text-muted-foreground">
+              CPF do colaborador para identificação legal
+            </p>
+          </div>
+
+          {/* 3. Matrícula - Identificador interno da empresa */}
+          <div className="space-y-2">
+            <Label htmlFor="matricula">Matrícula</Label>
+            <Input
+              id="matricula"
+              name="matricula"
+              value={formData.matricula}
+              onChange={handleInputChange}
+              required
+            />
+          </div>
+
+          {/* 4. Status - Situação atual do vínculo */}
+          <div className="space-y-2">
+            <Label htmlFor="status">Status</Label>
+            <Select value={formData.status} onValueChange={(value) => handleSelectChange("status", value)}>
+              <SelectTrigger>
+                <SelectValue placeholder="Selecione o status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ativo">Ativo</SelectItem>
+                <SelectItem value="afastado">Afastado</SelectItem>
+                <SelectItem value="desligado">Desligado</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* 5. Unidade - Local onde o colaborador está alocado */}
           {isMultiUnit && units.length > 1 ? (
             <div className="space-y-2">
               <Label htmlFor="unitId">Unidade</Label>
@@ -163,31 +208,7 @@ const AddCollaboratorForm = ({
             </div>
           )}
 
-          <div className="space-y-2">
-            <Label htmlFor="matricula">Matrícula</Label>
-            <Input
-              id="matricula"
-              name="matricula"
-              value={formData.matricula}
-              onChange={handleInputChange}
-              required
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="status">Status</Label>
-            <Select value={formData.status} onValueChange={(value) => handleSelectChange("status", value)}>
-              <SelectTrigger>
-                <SelectValue placeholder="Selecione o status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ativo">Ativo</SelectItem>
-                <SelectItem value="afastado">Afastado</SelectItem>
-                <SelectItem value="desligado">Desligado</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
+          {/* 6. Setor - Agrupamento interno */}
           <div className="space-y-2">
             <Label htmlFor="sectorId">Setor</Label>
             {loadingSectors ? (
@@ -222,6 +243,7 @@ const AddCollaboratorForm = ({
             )}
           </div>
 
+          {/* 7. Função - Cargo ocupado (depende do setor) */}
           <div className="space-y-2">
             <Label htmlFor="functionId">Função</Label>
             {loadingFunctions ? (
@@ -271,40 +293,7 @@ const AddCollaboratorForm = ({
             )}
           </div>
 
-
-
-          <div className="space-y-2">
-            <Label htmlFor="cpf">CPF *</Label>
-            <Input
-              id="cpf"
-              name="cpf"
-              type="text"
-              value={formData.cpf}
-              onChange={handleInputChange}
-              placeholder="000.000.000-00"
-              required
-            />
-            <p className="text-xs text-muted-foreground">
-              CPF do colaborador para identificação legal
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="email">Email Pessoal *</Label>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              value={formData.email}
-              onChange={handleInputChange}
-              placeholder="funcionario@email.com"
-              required
-            />
-            <p className="text-xs text-muted-foreground">
-              Email pessoal do colaborador para confirmações de EPI e treinamentos
-            </p>
-          </div>
-
+          {/* 8. Pessoa com Deficiência (PCD) - Relevante para laudos e tipo de EPI */}
           <div className="space-y-2">
             <div className="flex items-center space-x-2">
               <Checkbox
@@ -321,6 +310,7 @@ const AddCollaboratorForm = ({
             </p>
           </div>
 
+          {/* 9. Admissão - Data de entrada na empresa */}
           <div className="space-y-2">
             <Label htmlFor="admissao">Admissão</Label>
             <Input
@@ -331,6 +321,23 @@ const AddCollaboratorForm = ({
               onChange={handleInputChange}
               required
             />
+          </div>
+
+          {/* 10. Email Pessoal - Para comunicações externas */}
+          <div className="space-y-2">
+            <Label htmlFor="email">Email Pessoal *</Label>
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              value={formData.email}
+              onChange={handleInputChange}
+              placeholder="funcionario@email.com"
+              required
+            />
+            <p className="text-xs text-muted-foreground">
+              Email pessoal do colaborador para confirmações de EPI e treinamentos
+            </p>
           </div>
           <div className="flex justify-end space-x-2 pt-4">
             <Button
