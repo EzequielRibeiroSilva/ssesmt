@@ -10,8 +10,17 @@ class SimplePDFService {
   async generateSimpleEPIFormPDF(formData) {
     try {
       console.log('📄 Gerando PDF simples da ficha de EPI...');
-      
+
       const { employee, unit, company, deliveries, fichaConfirmation } = formData;
+
+      // DEBUG: Log da confirmação recebida
+      console.log('🔍 DEBUG - Confirmação de ficha recebida:', {
+        fichaConfirmation,
+        hasConfirmation: !!fichaConfirmation,
+        status: fichaConfirmation?.status,
+        confirmationCode: fichaConfirmation?.confirmationCode,
+        confirmedAt: fichaConfirmation?.confirmedAt
+      });
       
       // Criar novo documento PDF com configurações A4 otimizadas
       const doc = new PDFDocument({
@@ -162,40 +171,38 @@ class SimplePDFService {
       doc.fontSize(9)
          .font('Helvetica');
 
-      // Exibir status de confirmação
-      if (fichaConfirmation && fichaConfirmation.found) {
+      // 🎯 CORREÇÃO: Exibir status de confirmação da ficha
+      if (fichaConfirmation && fichaConfirmation.found && fichaConfirmation.confirmation) {
         const confirmation = fichaConfirmation.confirmation;
 
-        if (confirmation.status === 'confirmed') {
+        if (confirmation.status === 'confirmed' && confirmation.confirmationCode) {
+          // ✅ FICHA CONFIRMADA - MOSTRAR CÓDIGO
           doc.font('Helvetica-Bold')
-             .text('● FICHA AUTORIZADA', margin, doc.y);
+             .text('FICHA AUTORIZADA', margin, doc.y);
 
-          if (confirmation.confirmationCode) {
-            doc.font('Helvetica')
-               .text(`Código de Confirmação: ${confirmation.confirmationCode}`, margin, doc.y + 12);
-          }
+          doc.font('Helvetica')
+             .text(`Código de Confirmação: ${confirmation.confirmationCode}`, margin, doc.y + 12);
 
           if (confirmation.confirmedAt) {
             const confirmedDate = new Date(confirmation.confirmedAt).toLocaleDateString('pt-BR');
             const confirmedTime = new Date(confirmation.confirmedAt).toLocaleTimeString('pt-BR');
             doc.text(`Confirmado em: ${confirmedDate} às ${confirmedTime}`, margin, doc.y + 12);
           }
-        } else if (confirmation.status === 'pending') {
+        } else {
+          // ⏳ FICHA PENDENTE
           doc.font('Helvetica-Bold')
-             .text('● FICHA AUTORIZADA: Aguardando confirmação', margin, doc.y);
+             .text('FICHA AUTORIZADA: Aguardando confirmação', margin, doc.y);
 
           if (confirmation.expiresAt) {
             const expiresDate = new Date(confirmation.expiresAt).toLocaleDateString('pt-BR');
             doc.font('Helvetica')
                .text(`Expira em: ${expiresDate}`, margin, doc.y + 12);
           }
-        } else {
-          doc.font('Helvetica-Bold')
-             .text('● FICHA NÃO AUTORIZADA', margin, doc.y);
         }
       } else {
+        // ❌ SEM CONFIRMAÇÃO
         doc.font('Helvetica-Bold')
-           .text('● FICHA AUTORIZADA: Aguardando confirmação', margin, doc.y);
+           .text('FICHA AUTORIZADA: Aguardando confirmação', margin, doc.y);
       }
 
       doc.y += 20;
@@ -249,15 +256,15 @@ class SimplePDFService {
          .fillColor('#1976D2');
 
       // Primeira linha
-      doc.text('✓ Todas as entregas e devoluções são confirmadas digitalmente através de link enviado por e-mail',
+      doc.text('• Todas as entregas e devoluções são confirmadas digitalmente através de link enviado por e-mail',
                boxX + 5, boxY + 18, { width: boxWidth - 10, align: 'left' });
 
       // Segunda linha
-      doc.text('✓ Cada confirmação gera um código único de rastreabilidade',
+      doc.text('• Cada confirmação gera um código único de rastreabilidade',
                boxX + 5, boxY + 28, { width: boxWidth - 10, align: 'left' });
 
       // Terceira linha
-      doc.text('✓ O sistema registra automaticamente data, hora e IP da confirmação',
+      doc.text('• O sistema registra automaticamente data, hora e IP da confirmação',
                boxX + 5, boxY + 38, { width: boxWidth - 10, align: 'left' });
 
       doc.y = boxY + boxHeight + 15;

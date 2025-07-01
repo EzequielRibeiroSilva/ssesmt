@@ -543,6 +543,63 @@ exports.cleanupExpired = async (req, res, next) => {
 };
 
 /**
+ * Buscar confirmação de ficha por employeeId
+ */
+exports.getFichaConfirmationByEmployee = async (req, res, next) => {
+  try {
+    const { employeeId } = req.params;
+    const user = req.user;
+
+    console.log(`🔍 Buscando confirmação de ficha para funcionário: ${employeeId}`);
+
+    // Validar employeeId
+    if (!employeeId) {
+      return res.status(400).json({
+        success: false,
+        message: 'employeeId é obrigatório'
+      });
+    }
+
+    // Buscar empresa do usuário
+    const { Company } = require('../models');
+    const company = await Company.findOne({
+      where: { UserId: user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Empresa não encontrada para este usuário'
+      });
+    }
+
+    const result = await confirmationService.getFichaConfirmationByEmployee(employeeId);
+
+    // Log de auditoria
+    await AuditService.log({
+      user: req.user,
+      action: 'GET_FICHA_CONFIRMATION',
+      resourceType: 'CONFIRMATION',
+      resourceId: employeeId,
+      description: `Busca por confirmação de ficha do funcionário ${employeeId}`,
+      newValues: { employeeId },
+      req,
+      success: result.found
+    });
+
+    return res.status(200).json({
+      success: true,
+      found: result.found,
+      confirmation: result.confirmation
+    });
+
+  } catch (error) {
+    console.error('❌ Erro ao buscar confirmação de ficha:', error);
+    next(error);
+  }
+};
+
+/**
  * Buscar confirmação por código de verificação
  */
 exports.searchByCode = async (req, res, next) => {

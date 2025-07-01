@@ -324,12 +324,28 @@ exports.createEmployee = async (req, res, next) => {
     }
 
     // VALIDAÇÃO CRÍTICA: Verificar duplicação de matrícula na mesma unidade
+    console.log('🔍 DEBUG - Verificando duplicação de matrícula:', {
+      matricula: matricula.trim(),
+      validatedUnitId,
+      companyId: company.id
+    });
+
     const existingEmployeeByMatricula = await Employee.findOne({
       where: {
         matricula: matricula.trim(),
         UnitId: validatedUnitId,
         CompanyId: company.id
       }
+    });
+
+    console.log('🔍 DEBUG - Resultado da busca por matrícula:', {
+      found: !!existingEmployeeByMatricula,
+      existingEmployee: existingEmployeeByMatricula ? {
+        id: existingEmployeeByMatricula.id,
+        name: existingEmployeeByMatricula.name,
+        matricula: existingEmployeeByMatricula.matricula,
+        UnitId: existingEmployeeByMatricula.UnitId
+      } : null
     });
 
     if (existingEmployeeByMatricula) {
@@ -411,6 +427,9 @@ exports.createEmployee = async (req, res, next) => {
     // Log auditoria - criação de funcionário
     await AuditService.logEmployeeCreate(req.user, employeeWithUnit, req);
 
+    // Variável para armazenar resultado do email
+    let emailConfirmationResult = null;
+
     // Enviar email de confirmação de ficha de EPI automaticamente
     if (email && email.trim() !== '') {
       try {
@@ -426,8 +445,18 @@ exports.createEmployee = async (req, res, next) => {
 
         console.log(`📧 Email de confirmação de ficha enviado para: ${email}`, {
           success: fichaConfirmationResult.success,
-          confirmationId: fichaConfirmationResult.confirmationId
+          confirmationId: fichaConfirmationResult.confirmationId,
+          emailSent: fichaConfirmationResult.emailSent
         });
+
+        // Armazenar resultado para incluir na resposta
+        emailConfirmationResult = {
+          sent: fichaConfirmationResult.emailSent || false,
+          confirmationId: fichaConfirmationResult.confirmationId,
+          email: email.trim(),
+          expiresAt: fichaConfirmationResult.expiresAt,
+          error: fichaConfirmationResult.emailError || null
+        };
 
         // Log de auditoria para envio de email de ficha
         await AuditService.log({
@@ -441,23 +470,35 @@ exports.createEmployee = async (req, res, next) => {
             employeeId: newEmployee.id,
             employeeName: newEmployee.name,
             email: email,
-            confirmationId: fichaConfirmationResult.confirmationId
+            confirmationId: fichaConfirmationResult.confirmationId,
+            emailSent: fichaConfirmationResult.emailSent
           },
           req
         });
 
       } catch (emailError) {
         console.error('⚠️ Erro ao enviar email de confirmação de ficha:', emailError);
-        // Não falhar a criação do colaborador por erro no email
-        // Apenas logar o erro para investigação posterior
+
+        // Armazenar erro para incluir na resposta
+        emailConfirmationResult = {
+          sent: false,
+          email: email.trim(),
+          error: emailError.message || 'Erro desconhecido ao enviar email'
+        };
       }
     } else {
       console.warn('⚠️ Colaborador criado sem email - não foi possível enviar confirmação de ficha');
+      emailConfirmationResult = {
+        sent: false,
+        email: null,
+        error: 'Email não fornecido'
+      };
     }
 
     return res.status(201).json({
       success: true,
-      data: employeeWithUnit
+      data: employeeWithUnit,
+      emailConfirmation: emailConfirmationResult // INCLUIR STATUS DO EMAIL NA RESPOSTA
     });
   } catch (error) {
     next(error);

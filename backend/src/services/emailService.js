@@ -177,13 +177,13 @@ class EmailService {
           .container { max-width: 600px; margin: 0 auto; padding: 20px; }
           .header { background: #1F4842; color: white; padding: 20px; text-align: center; }
           .content { padding: 20px; background: #f9f9f9; }
-          .button { 
-            display: inline-block; 
-            background: #BCF49E; 
-            color: #1F4842; 
-            padding: 12px 24px; 
-            text-decoration: none; 
-            border-radius: 5px; 
+          .button {
+            display: inline-block;
+            background: #1F4842;
+            color: white;
+            padding: 12px 24px;
+            text-decoration: none;
+            border-radius: 5px;
             font-weight: bold;
             margin: 20px 0;
           }
@@ -273,13 +273,13 @@ class EmailService {
           .container { max-width: 600px; margin: 0 auto; padding: 20px; }
           .header { background: #1F4842; color: white; padding: 20px; text-align: center; }
           .content { padding: 20px; background: #f9f9f9; }
-          .button { 
-            display: inline-block; 
-            background: #BCF49E; 
-            color: #1F4842; 
-            padding: 12px 24px; 
-            text-decoration: none; 
-            border-radius: 5px; 
+          .button {
+            display: inline-block;
+            background: #1F4842;
+            color: white;
+            padding: 12px 24px;
+            text-decoration: none;
+            border-radius: 5px;
             font-weight: bold;
             margin: 20px 0;
           }
@@ -418,7 +418,7 @@ class EmailService {
 
             <div style="text-align: center;">
               <a href="${confirmationUrl}" class="button">
-                ✅ Acessar orientações e confirmar
+                Acessar e Confirmar
               </a>
             </div>
 

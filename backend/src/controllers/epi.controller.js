@@ -657,6 +657,26 @@ exports.generateEmployeeEPIFormPDF = async (req, res, next) => {
       order: [['createdAt', 'DESC'], ['deliveryDate', 'DESC']]
     });
 
+    // Buscar confirmação de ficha
+    let fichaConfirmation = null;
+    try {
+      const confirmationService = require('../services/confirmationService');
+      const confirmationResult = await confirmationService.getFichaConfirmationByEmployee(employeeId);
+
+      if (confirmationResult.found) {
+        fichaConfirmation = confirmationResult.confirmation;
+        console.log('📋 Confirmação da ficha encontrada (Puppeteer):', {
+          status: fichaConfirmation.status,
+          confirmationCode: fichaConfirmation.confirmationCode,
+          confirmedAt: fichaConfirmation.confirmedAt
+        });
+      } else {
+        console.log('📋 Nenhuma confirmação de ficha encontrada (Puppeteer)');
+      }
+    } catch (error) {
+      console.warn('⚠️ Erro ao buscar confirmação da ficha (Puppeteer):', error.message);
+    }
+
     // Prepare form data
     const formData = {
       employee: {
@@ -697,7 +717,14 @@ exports.generateEmployeeEPIFormPDF = async (req, res, next) => {
         signature: delivery.signature, // Campo correto para código de confirmação
         deliveryType: delivery.deliveryType,
         status: delivery.status
-      }))
+      })),
+      fichaConfirmation: fichaConfirmation ? {
+        found: true,
+        confirmation: fichaConfirmation
+      } : {
+        found: false,
+        confirmation: null
+      }
     };
 
     // Validar dados antes da geração
@@ -831,8 +858,18 @@ exports.generateEmployeeEPIFormPDFSimple = async (req, res, next) => {
     let fichaConfirmation = null;
     try {
       const confirmationService = require('../services/confirmationService');
-      fichaConfirmation = await confirmationService.getFichaConfirmationByEmployee(employeeId);
-      console.log('📋 Status de confirmação da ficha:', fichaConfirmation?.found ? 'Encontrada' : 'Não encontrada');
+      const confirmationResult = await confirmationService.getFichaConfirmationByEmployee(employeeId);
+
+      if (confirmationResult.found) {
+        fichaConfirmation = confirmationResult.confirmation;
+        console.log('📋 Confirmação da ficha encontrada:', {
+          status: fichaConfirmation.status,
+          confirmationCode: fichaConfirmation.confirmationCode,
+          confirmedAt: fichaConfirmation.confirmedAt
+        });
+      } else {
+        console.log('📋 Nenhuma confirmação de ficha encontrada');
+      }
     } catch (error) {
       console.warn('⚠️ Erro ao buscar confirmação da ficha:', error.message);
     }
@@ -878,7 +915,13 @@ exports.generateEmployeeEPIFormPDFSimple = async (req, res, next) => {
         deliveryType: delivery.deliveryType,
         status: delivery.status
       })),
-      fichaConfirmation
+      fichaConfirmation: fichaConfirmation ? {
+        found: true,
+        confirmation: fichaConfirmation
+      } : {
+        found: false,
+        confirmation: null
+      }
     };
 
     // DEBUG: Log dos dados do funcionário para verificar CPF

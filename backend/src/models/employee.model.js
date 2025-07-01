@@ -126,6 +126,14 @@ module.exports = (sequelize) => {
       type: DataTypes.TEXT,
       allowNull: true,
       comment: 'Email do colaborador criptografado (Shadow Mode)'
+    },
+    // ========================================
+    // CONFIRMAÇÃO DIGITAL DA FICHA DE EPI
+    // ========================================
+    fichaConfirmationCode: {
+      type: DataTypes.STRING,
+      allowNull: true,
+      comment: 'Código de confirmação digital da ficha de EPI (ex: CONF-FICHA-20250701-XXXX)'
     }
   }, {
     timestamps: true,

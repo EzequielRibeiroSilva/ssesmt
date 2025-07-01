@@ -96,6 +96,12 @@ const confirmationValidation = {
       .isUUID()
       .withMessage('ID deve ser um UUID válido')
   ],
+
+  getFichaConfirmationByEmployee: [
+    param('employeeId')
+      .isUUID()
+      .withMessage('employeeId deve ser um UUID válido')
+  ],
   
   getPendingConfirmations: [
     query('unitId')
@@ -286,6 +292,20 @@ router.post(
   criticalLimiter,
   sanitizeInput,
   confirmationController.cleanupExpired
+);
+
+/**
+ * Buscar confirmação de ficha por employeeId
+ * GET /api/confirmations/ficha/employee/:employeeId
+ */
+router.get(
+  '/ficha/employee/:employeeId',
+  authenticate,
+  apiLimiter,
+  sanitizeInput,
+  confirmationValidation.getFichaConfirmationByEmployee,
+  handleValidationErrors,
+  confirmationController.getFichaConfirmationByEmployee
 );
 
 /**

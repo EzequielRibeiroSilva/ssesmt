@@ -500,6 +500,14 @@ class ConfirmationService {
           { where: { id: confirmation.documentId } }
         );
         console.log('✅ Campo employeeSignature do treinamento atualizado com código:', verificationCode);
+      } else if (confirmation.type === 'FICHA') {
+        // 🎯 CORREÇÃO CRÍTICA: Salvar código de confirmação da ficha no Employee
+        const { Employee } = require('../models');
+        await Employee.update(
+          { fichaConfirmationCode: verificationCode },
+          { where: { id: confirmation.employeeId } }
+        );
+        console.log('✅ Campo fichaConfirmationCode do funcionário atualizado com código:', verificationCode);
       }
 
       console.log('✅ Confirmação processada com sucesso:', confirmation.id);
@@ -1006,40 +1014,60 @@ class ConfirmationService {
    */
   async getFichaConfirmationByEmployee(employeeId) {
     try {
-      const confirmation = await DigitalConfirmation.findOne({
-        where: {
-          employeeId,
-          type: 'FICHA'
-        },
+      console.log(`🔍 Buscando confirmação de ficha para funcionário: ${employeeId}`);
+
+      // 🎯 CORREÇÃO: Buscar código diretamente do Employee
+      const employee = await Employee.findByPk(employeeId, {
+        attributes: ['id', 'name', 'fichaConfirmationCode'],
         include: [
-          {
-            model: Employee,
-            include: [
-              { model: Company },
-              { model: Unit, as: 'unit' }
-            ]
-          }
-        ],
-        order: [['createdAt', 'DESC']] // Pegar a mais recente
+          { model: Company },
+          { model: Unit, as: 'unit' }
+        ]
       });
 
-      if (!confirmation) {
+      if (!employee) {
         return {
           found: false,
           confirmation: null
         };
       }
 
-      // Gerar código de confirmação se confirmado
-      let confirmationCode = null;
-      if (confirmation.status === 'confirmed' && confirmation.confirmedAt) {
-        confirmationCode = this.generateVerificationCode(
-          confirmation.type,
-          confirmation.confirmedAt,
-          confirmation.token
-        );
+      // Se tem código de confirmação, significa que foi confirmado
+      if (employee.fichaConfirmationCode) {
+        console.log(`✅ Código de confirmação encontrado no Employee: ${employee.fichaConfirmationCode}`);
+        return {
+          found: true,
+          confirmation: {
+            id: `employee-${employee.id}`,
+            status: 'confirmed',
+            createdAt: null, // Não temos essa info no Employee
+            confirmedAt: null, // Não temos essa info no Employee
+            expiresAt: null,
+            confirmationCode: employee.fichaConfirmationCode,
+            metadata: null,
+            confirmationData: null
+          }
+        };
       }
 
+      // Se não tem código, buscar na tabela de confirmações para ver se há pendente
+      const confirmation = await DigitalConfirmation.findOne({
+        where: {
+          employeeId,
+          type: 'FICHA'
+        },
+        order: [['createdAt', 'DESC']] // Pegar a mais recente
+      });
+
+      if (!confirmation) {
+        console.log(`❌ Nenhuma confirmação de ficha encontrada para funcionário: ${employeeId}`);
+        return {
+          found: false,
+          confirmation: null
+        };
+      }
+
+      console.log(`📋 Confirmação pendente encontrada: ${confirmation.status}`);
       return {
         found: true,
         confirmation: {
@@ -1048,7 +1076,7 @@ class ConfirmationService {
           createdAt: confirmation.createdAt,
           confirmedAt: confirmation.confirmedAt,
           expiresAt: confirmation.expiresAt,
-          confirmationCode,
+          confirmationCode: null, // Não confirmado ainda
           metadata: confirmation.metadata,
           confirmationData: confirmation.confirmationData
         }

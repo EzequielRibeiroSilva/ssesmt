@@ -16,6 +16,7 @@ const AddCollaboratorForm = ({
   formData,
   setFormData,
   clearForm,
+  isSubmitting = false,
 }) => {
   const { units, isMultiUnit, selectedUnit } = useUnit();
   const [functions, setFunctions] = useState([]);
@@ -344,6 +345,7 @@ const AddCollaboratorForm = ({
               type="button"
               variant="outline"
               onClick={clearForm}
+              disabled={isSubmitting}
             >
               Limpar
             </Button>
@@ -351,13 +353,15 @@ const AddCollaboratorForm = ({
               type="button"
               variant="outline"
               onClick={onClose}
+              disabled={isSubmitting}
             >
               Fechar
             </Button>
             <Button
               type="submit"
+              disabled={isSubmitting}
             >
-              Salvar
+              {isSubmitting ? "Salvando..." : "Salvar"}
             </Button>
           </div>
         </form>
@@ -373,6 +377,7 @@ AddCollaboratorForm.propTypes = {
   formData: PropTypes.object.isRequired,
   setFormData: PropTypes.func.isRequired,
   clearForm: PropTypes.func.isRequired,
+  isSubmitting: PropTypes.bool,
 };
 
 export default AddCollaboratorForm;

@@ -82,7 +82,7 @@ class EPIPdfService {
    * IMPORTANTE: Este HTML deve ser IDÊNTICO ao componente EPIFormTemplate.jsx
    */
   generateEPIFormHTML(formData) {
-    const { employee, unit, company, deliveries } = formData;
+    const { employee, unit, company, deliveries, fichaConfirmation } = formData;
 
     // Pré-processar dados para garantir formatação correta
     const cnpjValue = unit?.cnpj || company?.cnpj;
@@ -153,13 +153,17 @@ class EPIPdfService {
         .bg-gray-100 { background-color: #f3f4f6; }
         .bg-orange-50 { background-color: #fff7ed; }
         .bg-green-50 { background-color: #f0fdf4; }
-        
+        .bg-green-500 { background-color: #22c55e; }
+        .bg-yellow-500 { background-color: #eab308; }
+
         .text-gray-600 { color: #4b5563; }
         .text-gray-700 { color: #374151; }
         .text-gray-800 { color: #1f2937; }
         .text-gray-500 { color: #6b7280; }
         .text-orange-600 { color: #ea580c; }
         .text-green-600 { color: #16a34a; }
+        .text-green-700 { color: #15803d; }
+        .text-yellow-700 { color: #a16207; }
         
         .rounded-lg { border-radius: 0.5rem; }
         .shadow-sm { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
@@ -176,6 +180,14 @@ class EPIPdfService {
         
         .w-full { width: 100%; }
         .h-16 { height: 4rem; }
+        .w-3 { width: 0.75rem; }
+        .h-3 { height: 0.75rem; }
+
+        .flex { display: flex; }
+        .items-center { align-items: center; }
+        .space-x-2 > * + * { margin-left: 0.5rem; }
+
+        .rounded-full { border-radius: 9999px; }
         
         .uppercase { text-transform: uppercase; }
         .capitalize { text-transform: capitalize; }
@@ -293,6 +305,34 @@ class EPIPdfService {
             </div>
           </div>
 
+          <!-- STATUS DE CONFIRMAÇÃO DA FICHA -->
+          <div class="mb-6">
+            <h3 class="text-lg font-bold mb-4 text-gray-800">STATUS DE CONFIRMAÇÃO DA FICHA</h3>
+
+            <div class="bg-gray-50 p-4 rounded-lg">
+              ${fichaConfirmation && fichaConfirmation.found ? (
+                fichaConfirmation.confirmation.status === 'confirmed' ? `
+                  <div class="mb-2">
+                    <span class="font-semibold text-green-700">FICHA AUTORIZADA</span>
+                  </div>
+                  ${fichaConfirmation.confirmation.confirmationCode ? `
+                    <div class="text-sm text-gray-600">
+                      <span class="font-semibold">Código de Confirmação:</span> ${fichaConfirmation.confirmation.confirmationCode}
+                    </div>
+                  ` : ''}
+                ` : `
+                  <div>
+                    <span class="font-semibold text-yellow-700">FICHA AUTORIZADA: Aguardando confirmação</span>
+                  </div>
+                `
+              ) : `
+                <div>
+                  <span class="font-semibold text-yellow-700">FICHA AUTORIZADA: Aguardando confirmação</span>
+                </div>
+              `}
+            </div>
+          </div>
+
           <!-- HISTÓRICO DE EPIs -->
           <div class="mb-8">
             <h3 class="text-lg font-bold mb-4 text-gray-800">HISTÓRICO DE EQUIPAMENTOS DE PROTEÇÃO INDIVIDUAL</h3>
@@ -306,9 +346,9 @@ class EPIPdfService {
           <div class="mt-6 bg-blue-50 border border-blue-200 p-4 rounded-lg">
             <h4 class="text-sm font-bold text-blue-800 mb-2">PROCESSO DE CONFIRMAÇÃO DIGITAL</h4>
             <p class="text-xs text-blue-700">
-              ✓ Todas as entregas e devoluções são confirmadas digitalmente através de link enviado por e-mail<br/>
-              ✓ Cada confirmação gera um código único de rastreabilidade<br/>
-              ✓ O sistema registra automaticamente data, hora e IP da confirmação
+              • Todas as entregas e devoluções são confirmadas digitalmente através de link enviado por e-mail<br/>
+              • Cada confirmação gera um código único de rastreabilidade<br/>
+              • O sistema registra automaticamente data, hora e IP da confirmação
             </p>
           </div>
 

@@ -26,7 +26,11 @@ export const getEmployeeById = async (id) => {
 export const createEmployee = async (employeeData) => {
   try {
     const response = await api.post('/employees', employeeData);
-    return response.data.data;
+    // Retornar resposta completa incluindo informações do email
+    return {
+      employee: response.data.data,
+      emailConfirmation: response.data.emailConfirmation
+    };
   } catch (error) {
     throw error.response?.data?.message || error.message || 'Failed to create employee';
   }

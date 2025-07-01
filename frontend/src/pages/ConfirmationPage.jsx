@@ -252,7 +252,9 @@ const ConfirmationPage = () => {
                 <div className="flex items-center gap-2">
                   <Shield className="w-4 h-4 text-green-600" />
                   <span className="text-sm">
-                    {confirmation.type === 'EPI' ? 'Entrega de EPI' : 'Participação em Treinamento'}
+                    {confirmation.type === 'EPI' ? 'Entrega de EPI' :
+                     confirmation.type === 'FICHA' ? 'Criação de Ficha de EPI' :
+                     'Participação em Treinamento'}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -412,7 +414,9 @@ const ConfirmationPage = () => {
           </div>
           <CardTitle className="text-blue-800">Confirmação Digital</CardTitle>
           <CardDescription>
-            Confirme {confirmation?.type === 'EPI' ? 'o recebimento do EPI' : 'sua participação no treinamento'}
+            {confirmation?.type === 'EPI' ? 'Confirme o recebimento do EPI' :
+             confirmation?.type === 'FICHA' ? 'Confirme a ciência da criação da sua Ficha de EPI' :
+             'Confirme sua participação no treinamento'}
           </CardDescription>
         </CardHeader>
         
@@ -431,8 +435,10 @@ const ConfirmationPage = () => {
                 <div className="flex items-center gap-2">
                   <Shield className="w-4 h-4 text-blue-600" />
                   <span className="text-sm">
-                    {confirmation.type === 'EPI' 
-                      ? confirmation.metadata.equipmentDescription 
+                    {confirmation.type === 'EPI'
+                      ? confirmation.metadata.equipmentDescription
+                      : confirmation.type === 'FICHA'
+                      ? 'Ficha de Equipamentos de Proteção Individual'
                       : confirmation.metadata.trainingName}
                   </span>
                 </div>

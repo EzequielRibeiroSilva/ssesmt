@@ -44,6 +44,7 @@ const Employees = () => {
   const [collaborators, setCollaborators] = useState([]); // Lista de colaboradores
   const [filteredCollaborators, setFilteredCollaborators] = useState([]); // Lista filtrada
   const [loading, setLoading] = useState(true); // Estado de carregamento
+  const [isSubmitting, setIsSubmitting] = useState(false); // Previne múltiplas submissões
   const navigate = useNavigate(); // Hook para redirecionamento
 
   // Estados para paginação
@@ -99,6 +100,12 @@ const Employees = () => {
   const saveCollaborator = async (e) => {
     e.preventDefault(); // Previne o comportamento padrão do formulário
 
+    // 🚨 PROTEÇÃO CRÍTICA: Previne múltiplas submissões
+    if (isSubmitting) {
+      console.log('⚠️ Submissão já em andamento, ignorando...');
+      return;
+    }
+
     // Validação para garantir que todos os campos obrigatórios estejam preenchidos
     if (
       !formData.name ||
@@ -112,6 +119,7 @@ const Employees = () => {
     }
 
     try {
+      setIsSubmitting(true); // 🔒 Bloqueia novas submissões
       // Verifica se o usuário está autenticado
       if (!user?.id) {
         throw new Error("Usuário não autenticado.");
@@ -140,7 +148,7 @@ const Employees = () => {
       };
 
       // Salva usando a API
-      const newEmployee = await createEmployee(employeeData);
+      const result = await createEmployee(employeeData);
 
       // Recarrega a lista completa da API para garantir sincronização
       await fetchCollaborators();
@@ -148,11 +156,22 @@ const Employees = () => {
       // Fecha o formulário primeiro
       closeForm();
 
-      // Mostra mensagem de sucesso
+      // Mostra mensagem de sucesso principal
       toast.success("Colaborador adicionado com sucesso!");
+
+      // Mostra mensagem separada para email de confirmação
+      if (result.emailConfirmation) {
+        if (result.emailConfirmation.sent) {
+          toast.success(`Email de confirmação de ficha EPI enviado para ${result.emailConfirmation.email}`);
+        } else if (result.emailConfirmation.error) {
+          toast.error(`Erro no email: ${result.emailConfirmation.error}`);
+        }
+      }
     } catch (error) {
       console.error("Erro ao salvar colaborador:", error);
       toast.error(`Erro ao salvar colaborador: ${error}`);
+    } finally {
+      setIsSubmitting(false); // 🔓 Desbloqueia submissões
     }
   };
 
@@ -774,6 +793,7 @@ const Employees = () => {
           formData={formData}
           setFormData={setFormData}
           clearForm={clearForm}
+          isSubmitting={isSubmitting}
         />
       </div>
     </TooltipProvider>
