@@ -584,8 +584,7 @@ const EmployeesEpiHistory = () => {
         <CardContent className="p-6">
           <div className="flex flex-col space-y-4 lg:flex-row lg:items-center lg:justify-between lg:space-y-0">
             <div>
-              <h3 className="text-lg font-semibold text-foreground">Ações Disponíveis</h3>
-              <p className="text-sm text-muted-foreground">Gerencie as informações e documentos do colaborador</p>
+              <h3 className="text-lg font-semibold text-foreground">Ações do Colaborador</h3>
             </div>
 
             {/* Action Buttons - Mobile Stack */}
@@ -596,7 +595,7 @@ const EmployeesEpiHistory = () => {
                 className="w-full lg:w-auto flex items-center justify-center space-x-2 font-medium"
               >
                 <Edit className="h-4 w-4" />
-                <span>Editar Colaborador</span>
+                <span>Editar Dados</span>
               </Button>
 
               <Button
@@ -605,7 +604,7 @@ const EmployeesEpiHistory = () => {
                 className="w-full lg:w-auto flex items-center justify-center space-x-2 font-medium"
               >
                 <Eye className="h-4 w-4" />
-                <span>Preview da Ficha</span>
+                <span>Visualizar Ficha de EPI</span>
               </Button>
 
               <Button
@@ -615,7 +614,7 @@ const EmployeesEpiHistory = () => {
                 className="w-full lg:w-auto flex items-center justify-center space-x-2 font-medium"
               >
                 <Download className="h-4 w-4" />
-                <span>{isGeneratingPDF ? 'Gerando...' : 'Gerar PDF'}</span>
+                <span>{isGeneratingPDF ? 'Gerando...' : 'Baixar Ficha de EPI'}</span>
               </Button>
 
               <Button
@@ -623,7 +622,7 @@ const EmployeesEpiHistory = () => {
                 className="w-full lg:w-auto flex items-center justify-center space-x-2 font-medium"
               >
                 <Plus className="h-4 w-4" />
-                <span>Registrar Entrega</span>
+                <span>Movimentar EPI</span>
               </Button>
             </div>
           </div>

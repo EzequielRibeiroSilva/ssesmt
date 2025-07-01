@@ -296,7 +296,7 @@ const EPIFormTemplate = ({
 
               {fichaConfirmation.confirmation.confirmationCode && (
                 <div className="text-sm text-gray-600">
-                  <span className="font-semibold">Código de Confirmação:</span> {fichaConfirmation.confirmation.confirmationCode}
+                  <span className="font-semibold">Código de Confirmação:</span> <span className="text-xs font-mono text-green-700 bg-green-50 px-2 py-1 rounded">{fichaConfirmation.confirmation.confirmationCode}</span>
                 </div>
               )}
 
