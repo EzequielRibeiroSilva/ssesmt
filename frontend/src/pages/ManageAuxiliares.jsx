@@ -96,10 +96,7 @@ const ManageAuxiliares = () => {
   const handleAuxiliarCreated = () => {
     setShowCreateModal(false);
     loadAuxiliares();
-    toast({
-      title: "Sucesso",
-      description: "Auxiliar criado com sucesso.",
-    });
+    // Toast já é mostrado no modal
   };
 
   const handleAuxiliarUpdated = () => {

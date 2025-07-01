@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, User, Mail, Phone, Building, RefreshCw } from 'lucide-react';
+import { X, User, Building } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -86,6 +86,11 @@ const CreateAuxiliarModal = ({ open, onClose, onSuccess }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    // Prevenir múltiplos envios
+    if (loading) {
+      return;
+    }
+
     if (!validateForm()) {
       return;
     }
@@ -93,6 +98,13 @@ const CreateAuxiliarModal = ({ open, onClose, onSuccess }) => {
     try {
       setLoading(true);
       await createAuxiliar(formData);
+
+      // Fechar modal e mostrar sucesso
+      toast({
+        title: "Sucesso",
+        description: "Auxiliar criado com sucesso.",
+      });
+
       onSuccess();
     } catch (error) {
       console.error('Erro ao criar auxiliar:', error);
@@ -117,37 +129,10 @@ const CreateAuxiliarModal = ({ open, onClose, onSuccess }) => {
     }
   };
 
-  const generateEmailSuggestion = (name) => {
-    if (!name) return '';
 
-    // Remover acentos e caracteres especiais
-    const cleanName = name
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-z\s]/g, '')
-      .trim();
-
-    // Pegar primeiro e último nome
-    const nameParts = cleanName.split(' ').filter(part => part.length > 0);
-    if (nameParts.length === 0) return '';
-
-    const firstName = nameParts[0];
-    const lastName = nameParts.length > 1 ? nameParts[nameParts.length - 1] : '';
-
-    // Gerar sugestão de email
-    const emailBase = lastName ? `${firstName}.${lastName}` : firstName;
-    return `${emailBase}@auxiliar.com`;
-  };
 
   const handleInputChange = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
-
-    // Auto-sugerir email baseado no nome
-    if (field === 'name' && value && !formData.email) {
-      const suggestedEmail = generateEmailSuggestion(value);
-      setFormData(prev => ({ ...prev, email: suggestedEmail }));
-    }
 
     // Clear error when user starts typing
     if (errors[field]) {
@@ -198,71 +183,39 @@ const CreateAuxiliarModal = ({ open, onClose, onSuccess }) => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="name">Nome Completo *</Label>
-                  <div className="relative">
-                    <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      id="name"
-                      placeholder="Digite o nome completo"
-                      value={formData.name}
-                      onChange={(e) => handleInputChange('name', e.target.value)}
-                      className={`pl-10 ${errors.name ? 'border-red-500' : ''}`}
-                    />
-                  </div>
+                  <Input
+                    id="name"
+                    placeholder="Digite o nome completo"
+                    value={formData.name}
+                    onChange={(e) => handleInputChange('name', e.target.value)}
+                    className={errors.name ? 'border-red-500' : ''}
+                  />
                   {errors.name && <p className="text-sm text-red-500">{errors.name}</p>}
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="phone">Telefone</Label>
-                  <div className="relative">
-                    <Phone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      id="phone"
-                      placeholder="(11) 99999-9999"
-                      value={formData.phone}
-                      onChange={(e) => handleInputChange('phone', e.target.value)}
-                      className="pl-10"
-                    />
-                  </div>
+                  <Input
+                    id="phone"
+                    placeholder="(11) 99999-9999"
+                    value={formData.phone}
+                    onChange={(e) => handleInputChange('phone', e.target.value)}
+                  />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="email">Email *</Label>
-                  <div className="flex gap-2">
-                    <div className="relative flex-1">
-                      <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="email"
-                        type="email"
-                        placeholder="auxiliar@email.com"
-                        value={formData.email}
-                        onChange={(e) => handleInputChange('email', e.target.value)}
-                        className={`pl-10 ${errors.email ? 'border-red-500' : ''}`}
-                      />
-                    </div>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        if (formData.name) {
-                          const suggestedEmail = generateEmailSuggestion(formData.name);
-                          handleInputChange('email', suggestedEmail);
-                        }
-                      }}
-                      disabled={!formData.name}
-                      title="Gerar email baseado no nome"
-                    >
-                      <RefreshCw className="h-4 w-4" />
-                    </Button>
-                  </div>
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="auxiliar@email.com"
+                    value={formData.email}
+                    onChange={(e) => handleInputChange('email', e.target.value)}
+                    className={errors.email ? 'border-red-500' : ''}
+                  />
                   {errors.email && <p className="text-sm text-red-500">{errors.email}</p>}
-                  {formData.email && formData.email.includes('@auxiliar.com') && (
-                    <p className="text-xs text-muted-foreground">
-                      💡 Email gerado automaticamente. Você pode editá-lo se necessário.
-                    </p>
-                  )}
                 </div>
 
                 <div className="space-y-2">
