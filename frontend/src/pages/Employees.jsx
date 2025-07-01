@@ -127,6 +127,7 @@ const Employees = () => {
       const employeeData = {
         name: formData.name,
         matricula: formData.matricula,
+        cpf: formData.cpf, // CPF do colaborador - CAMPO CRÍTICO PARA IDENTIFICAÇÃO LEGAL
         status: formData.status,
         setor: formData.setor,
         funcao: formData.funcao || '', // Manter campo funcao para compatibilidade

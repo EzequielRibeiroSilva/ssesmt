@@ -663,6 +663,7 @@ exports.generateEmployeeEPIFormPDF = async (req, res, next) => {
         id: employee.id,
         name: employee.name,
         matricula: employee.matricula,
+        cpf: employee.cpf, // CPF DO COLABORADOR - CAMPO CRÍTICO PARA FICHA EPI
         setor: employee.setor,
         funcao: employee.funcao, // Campo antigo para compatibilidade
         function: employee.function, // Campo novo estruturado
@@ -785,7 +786,7 @@ exports.generateEmployeeEPIFormPDFSimple = async (req, res, next) => {
     // Check if employee exists - incluindo dados da função
     const employee = await Employee.findOne({
       where: { id: employeeId },
-      attributes: ['id', 'name', 'matricula', 'setor', 'funcao', 'admissao', 'status', 'CompanyId', 'UnitId', 'functionId'],
+      attributes: ['id', 'name', 'matricula', 'cpf', 'setor', 'funcao', 'admissao', 'status', 'CompanyId', 'UnitId', 'functionId'],
       include: [
         {
           model: Function,
@@ -842,6 +843,7 @@ exports.generateEmployeeEPIFormPDFSimple = async (req, res, next) => {
         id: employee.id,
         name: employee.name,
         matricula: employee.matricula,
+        cpf: employee.cpf, // CPF DO COLABORADOR - CAMPO CRÍTICO PARA FICHA EPI
         setor: employee.setor,
         funcao: employee.funcao, // Campo antigo para compatibilidade
         function: employee.function, // Campo novo estruturado
@@ -878,6 +880,16 @@ exports.generateEmployeeEPIFormPDFSimple = async (req, res, next) => {
       })),
       fichaConfirmation
     };
+
+    // DEBUG: Log dos dados do funcionário para verificar CPF
+    console.log('🐛 DEBUG - Dados do funcionário para PDF:', {
+      id: employee.id,
+      name: employee.name,
+      matricula: employee.matricula,
+      cpf: employee.cpf,
+      setor: employee.setor,
+      funcao: employee.funcao
+    });
 
     // Generate PDF using PDFKit
     const pdfBuffer = await simplePdfService.generateSimpleEPIFormPDF(formData);
