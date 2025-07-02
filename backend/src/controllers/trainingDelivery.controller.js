@@ -96,13 +96,11 @@ exports.getAllTrainingDeliveries = async (req, res, next) => {
 
           const deliveryData = delivery.toJSON();
           if (confirmation) {
-            // Se há confirmação, usar o código de verificação do employeeSignature (formato CONF-TRE-...)
-            // ou o token se ainda não foi confirmado
+            // CORREÇÃO: Só definir confirmationToken quando realmente confirmado
             if (confirmation.status === 'confirmed' && delivery.employeeSignature) {
               deliveryData.confirmationToken = delivery.employeeSignature; // Código no formato CONF-TRE-...
-            } else {
-              deliveryData.confirmationToken = confirmation.token; // Token longo para pendentes
             }
+            // NÃO definir confirmationToken para status 'pending' - deixar undefined
             deliveryData.confirmationStatus = confirmation.status;
             deliveryData.confirmedAt = confirmation.confirmedAt;
             deliveryData.confirmationExpires = confirmation.expiresAt;
