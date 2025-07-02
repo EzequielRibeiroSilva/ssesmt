@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { getCurrentUser, logout } from "../services/auth.service";
+import secureStorage from "../utils/secureStorage";
 
 // Lista dos emails de Super Admin
 const SUPER_ADMIN_EMAILS = [
@@ -111,9 +112,15 @@ export const AuthProvider = ({ children }) => {
   };
 
   const updateUserData = (userData) => {
-    setUser(userData);
-    // Atualizar também no localStorage para persistir
-    localStorage.setItem('user', JSON.stringify(userData));
+    // Adicionar flag de Super Admin ao userData
+    const userWithSuperAdminFlag = {
+      ...userData,
+      isSuperAdmin: isSuperAdmin(userData.email)
+    };
+
+    setUser(userWithSuperAdminFlag);
+    // Usar secureStorage para persistir corretamente
+    secureStorage.setUser(userWithSuperAdminFlag);
   };
 
   return (
