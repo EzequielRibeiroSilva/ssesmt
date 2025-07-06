@@ -63,3 +63,52 @@ temp/
 
 # Arquivos temporários de scripts
 temp-*.js
+
+# Documentação de desenvolvimento (não essencial para produção)
+docs/
+SSESMT_Android_App_Development_Guide.md
+acesso.md
+*.html
+
+# Arquivos de deploy e configuração específica do servidor
+deploy-*.js
+deploy-*.sh
+deploy.bat
+setup-deploy.js
+ecosystem.config.js
+env-config-updated.js
+frontend-env-production.env
+nginx-production.conf
+package-deploy.json
+
+# Scripts de automação e testes
+scripts/
+tests/
+test-*.js
+test-*.html
+
+# Arquivos de banco de dados local
+backend/database.sqlite
+backend/*.sql
+*.sql
+
+# Arquivos de token e configuração sensível
+backend/token.txt
+
+# Dockerfiles e configurações de container (manter apenas se usar Docker em produção)
+Dockerfile*
+docker-compose.yml
+
+# Arquivos de log específicos
+backend/logs/
+logs/
+
+# Arquivos de migração já aplicados (manter apenas as novas)
+# backend/migrations/ (comentado - manter migrações)
+
+# Package-lock.json da raiz (não necessário)
+/package-lock.json
+
+# Arquivos README específicos de desenvolvimento
+backend/README.md
+frontend/README-ENV.md
