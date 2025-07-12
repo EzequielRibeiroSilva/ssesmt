@@ -74,6 +74,14 @@ router.get(
   epiController.downloadEmployeeEPIForm
 );
 
+
+router.get(
+  '/delivery/employee/:employeeId/form-data',
+  authenticate,
+  apiLimiter,
+  epiController.getEmployeeEPIFormData
+);
+
 router.get(
   '/delivery/employee/:employeeId/generate-pdf',
   authenticate,

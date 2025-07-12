@@ -143,21 +143,13 @@ const EPIFormTemplate = ({
                   {formatDate(delivery.nextReplacement)}
                 </td>
                 <td className="border border-gray-300 px-2 py-2 text-center">
-                  {delivery.signature ? (
-                    delivery.signature.startsWith('CONF-') ? (
-                      <div className="text-center">
-                        <span className="text-xs font-mono text-green-700 bg-green-50 px-2 py-1 rounded">
-                          {delivery.signature}
-                        </span>
-                        <div className="text-xs text-gray-500 mt-1">Confirmado Digitalmente</div>
-                      </div>
-                    ) : (
-                      <div className="text-center">
-                        <span className="text-xs text-blue-700 bg-blue-50 px-2 py-1 rounded">
-                          Assinatura Registrada
-                        </span>
-                      </div>
-                    )
+                  {delivery.signature && delivery.signature.startsWith('CONF-') ? (
+                    <div className="text-center">
+                      <span className="text-xs font-mono text-green-700 bg-green-50 px-2 py-1 rounded">
+                        {delivery.signature}
+                      </span>
+                      <div className="text-xs text-gray-500 mt-1">Confirmado Digitalmente</div>
+                    </div>
                   ) : (
                     <div className="text-center">
                       <span className="text-xs text-orange-700 bg-orange-50 px-2 py-1 rounded">
