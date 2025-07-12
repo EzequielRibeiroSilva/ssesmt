@@ -184,7 +184,8 @@ exports.updateAvatar = async (req, res, next) => {
     }
 
     // Gerar URL completa do novo avatar
-    const avatarUrl = `https://app.ssesmt.com.br/uploads/avatars/${req.file.filename}`;
+    const backendUrl = process.env.BACKEND_URL || 'http://localhost:5001';
+    const avatarUrl = `${backendUrl}/uploads/avatars/${req.file.filename}`;
 
     // Atualizar avatar no banco
     await user.update({ avatar: avatarUrl });
