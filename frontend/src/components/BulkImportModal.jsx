@@ -332,6 +332,7 @@ const BulkImportModal = ({ isOpen, onClose, onSuccess }) => {
               onConfirm={handleConfirmImport}
               onBack={() => setCurrentStep('upload')}
               isProcessing={isProcessing}
+              selectedUnit={selectedUnit}
             />
           )}
 
@@ -476,7 +477,7 @@ const UploadStep = ({ selectedFile, onFileSelect, onUpload, onDownloadTemplate, 
 );
 
 // Componente da etapa de preview
-const PreviewStep = ({ uploadData, validationData, onConfirm, onBack, isProcessing }) => (
+const PreviewStep = ({ uploadData, validationData, onConfirm, onBack, isProcessing, selectedUnit }) => (
   <div className="space-y-6">
     <Card>
       <CardHeader>
