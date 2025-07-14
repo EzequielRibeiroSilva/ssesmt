@@ -1,0 +1,3 @@
+nome,matricula,cpf,email,telefone,setor,funcao,admissao,status,isPcd
+João Silva Santos,EMP001,123.456.789-00,joao.silva@empresa.com,(11) 99999-1234,Produção,Operador de Máquinas,2025-01-15,ativo,false
+Maria Oliveira Costa,EMP002,987.654.321-00,maria.oliveira@empresa.com,(11) 99999-5678,Administrativo,Assistente Administrativo,2025-01-16,ativo,false

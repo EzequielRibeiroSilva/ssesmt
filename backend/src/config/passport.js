@@ -93,17 +93,15 @@ passport.use(
         }
 
         // Buscar usuário usando o payload decodificado manualmente
-        // CRÍTICO: Incluir Company apenas para usuários não-master
-        const includeOptions = decodedPayload.type === 'master' ? [] : [
-          {
-            model: Company,
-            as: 'Company',
-            attributes: ['id', 'name', 'cnpj']
-          }
-        ];
-
+        // CORREÇÃO: Sempre incluir Company para ter acesso ao companyId
         const user = await User.findByPk(decodedPayload.id, {
-          include: includeOptions
+          include: [
+            {
+              model: Company,
+              as: 'Company',
+              attributes: ['id', 'name', 'cnpj']
+            }
+          ]
         });
 
         if (!user) {
@@ -114,7 +112,22 @@ passport.use(
           return done(null, false);
         }
 
-        return done(null, user);
+        // CORREÇÃO CRÍTICA: Adicionar companyId diretamente ao objeto user
+        const userWithCompanyId = {
+          ...user.toJSON(),
+          companyId: user.Company?.id || decodedPayload.companyId || null,
+          unitId: decodedPayload.unitId || null
+        };
+
+        console.log('🔍 Usuário autenticado:', {
+          id: userWithCompanyId.id,
+          email: userWithCompanyId.email,
+          type: userWithCompanyId.type,
+          companyId: userWithCompanyId.companyId,
+          unitId: userWithCompanyId.unitId
+        });
+
+        return done(null, userWithCompanyId);
       } catch (error) {
         console.error('❌ Erro na autenticação JWT:', error);
         return done(error, false);

@@ -166,6 +166,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/companies', companyRoutes);
 app.use('/api/units', unitRoutes);
 app.use('/api/employees', employeeRoutes);
+app.use('/api/employees/bulk-import', require('./routes/employeeBulkImport.routes'));
 app.use('/api/epis', epiRoutes);
 app.use('/api/alerts', alertRoutes);
 app.use('/api/equipment', equipmentRoutes);
@@ -406,3 +407,6 @@ sequelize.authenticate()
   .catch(err => {
     console.error('Unable to connect to the database:', err);
   });
+
+// Export app for testing
+module.exports = app;

@@ -35,6 +35,7 @@ module.exports = (sequelize) => {
         'EMPLOYEE_CREATE',
         'EMPLOYEE_UPDATE',
         'EMPLOYEE_DELETE',
+        'EMPLOYEE_BULK_IMPORT',
         'EPI_DELIVERY_CREATE',
         'EPI_DELIVERY_UPDATE',
         'EPI_DELIVERY_DELETE',

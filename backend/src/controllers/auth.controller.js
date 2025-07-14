@@ -25,8 +25,19 @@ const verifyTokenWithMultipleKeys = (token) => {
 
 // Generate tokens
 const generateTokens = (user) => {
+  // CORREÇÃO CRÍTICA: Incluir companyId no payload do JWT
+  const payload = {
+    id: user.id,
+    email: user.email,
+    type: user.type,
+    companyId: user.Company?.id || null, // Incluir companyId se existir
+    unitId: user.unitId || null // Incluir unitId se existir
+  };
+
+  console.log('🔑 Gerando token com payload:', payload);
+
   const accessToken = jwt.sign(
-    { id: user.id, email: user.email, type: user.type },
+    payload,
     process.env.JWT_SECRET,
     { expiresIn: process.env.JWT_EXPIRES_IN }
   );

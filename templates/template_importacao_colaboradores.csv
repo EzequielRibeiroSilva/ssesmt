@@ -1,0 +1,6 @@
+nome,matricula,cpf,email,telefone,setor,funcao,admissao,status,isPcd
+João Silva Santos,EMP001,123.456.789-00,joao.silva@empresa.com,(11) 99999-1234,Produção,Operador de Máquinas,2025-01-15,ativo,false
+Maria Oliveira Costa,EMP002,987.654.321-00,maria.oliveira@empresa.com,(11) 99999-5678,Administrativo,Assistente Administrativo,2025-01-16,ativo,false
+Carlos Eduardo Lima,EMP003,456.789.123-00,carlos.lima@empresa.com,(11) 99999-9012,Manutenção,Técnico em Eletrônica,2025-01-17,ativo,true
+Ana Paula Ferreira,EMP004,321.654.987-00,ana.ferreira@empresa.com,(11) 99999-3456,Qualidade,Analista de Qualidade,2025-01-18,ativo,false
+Roberto Santos Almeida,EMP005,789.123.456-00,roberto.almeida@empresa.com,(11) 99999-7890,Segurança,Técnico de Segurança,2025-01-19,ativo,false
