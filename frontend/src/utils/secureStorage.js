@@ -167,6 +167,23 @@ class SecureStorage {
   }
 
   /**
+   * Limpar todos os tokens e dados do usuário
+   */
+  clearTokens() {
+    // Remover cookies
+    Cookies.remove('accessToken');
+    Cookies.remove('refreshToken');
+
+    // Remover localStorage (compatibilidade)
+    localStorage.removeItem('token');
+    localStorage.removeItem('refreshToken');
+    localStorage.removeItem('user');
+
+    // Remover sessionStorage
+    sessionStorage.removeItem('user');
+  }
+
+  /**
    * Log de debug para desenvolvimento
    */
   debugInfo() {

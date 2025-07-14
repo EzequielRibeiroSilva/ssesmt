@@ -58,7 +58,7 @@ export default defineConfig(({ command, mode }) => {
   define: {
     global: 'globalThis',
     // Disponibilizar variáveis de ambiente para o cliente
-    __API_URL__: JSON.stringify(env.VITE_API_URL || 'http://localhost:5001/api'),
+    __API_URL__: JSON.stringify(env.VITE_API_URL || 'http://localhost:5002/api'),
     __NODE_ENV__: JSON.stringify(env.NODE_ENV || mode),
   },
   // Configurações específicas por ambiente

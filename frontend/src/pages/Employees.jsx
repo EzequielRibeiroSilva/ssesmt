@@ -17,16 +17,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 // Custom components
 import AddCollaboratorForm from "../components/AddCollaboratorForm";
+import BulkImportModal from "../components/BulkImportModal";
+import AuthDebug from "../components/AuthDebug";
 import SearchBar from "../components/SearchBar";
 import Filters from "../components/Filters";
 
 // Icons
-import { Plus, Users, Eye, Check, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, Users, Eye, Check, ChevronLeft, ChevronRight, Upload } from "lucide-react";
 
 const Employees = () => {
   const { user } = useAuth(); // Recupera o usuário autenticado
   const { selectedUnit, isMultiUnit } = useUnit(); // Recupera a unidade selecionada
   const [isFormOpen, setIsFormOpen] = useState(false); // Controle do formulário
+  const [isBulkImportOpen, setIsBulkImportOpen] = useState(false); // Controle do modal de importação
   const [formData, setFormData] = useState({
     name: "",
     matricula: "",
@@ -61,6 +64,18 @@ const Employees = () => {
       }));
     }
     setIsFormOpen(true);
+  };
+
+  // Função para abrir modal de importação em massa
+  const openBulkImport = () => {
+    setIsBulkImportOpen(true);
+  };
+
+  // Função para lidar com sucesso da importação
+  const handleBulkImportSuccess = () => {
+    // Recarregar lista de colaboradores
+    fetchCollaborators();
+    toast.success('Colaboradores importados com sucesso!');
   };
 
   // Função para fechar o formulário
@@ -343,14 +358,24 @@ const Employees = () => {
               )}
             </div>
 
-            {/* Add Button - Mobile Full Width */}
-            <Button
-              onClick={openForm}
-              className="w-full lg:w-auto flex items-center justify-center space-x-2 font-medium"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Adicionar Colaborador</span>
-            </Button>
+            {/* Action Buttons - Mobile Full Width */}
+            <div className="flex flex-col lg:flex-row gap-3 w-full lg:w-auto">
+              <Button
+                onClick={openBulkImport}
+                variant="outline"
+                className="w-full lg:w-auto flex items-center justify-center space-x-2 font-medium"
+              >
+                <Upload className="h-4 w-4" />
+                <span>Importação em Massa</span>
+              </Button>
+              <Button
+                onClick={openForm}
+                className="w-full lg:w-auto flex items-center justify-center space-x-2 font-medium"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Adicionar Colaborador</span>
+              </Button>
+            </div>
           </div>
 
           {/* Search Bar - Mobile Full Width */}
@@ -795,6 +820,16 @@ const Employees = () => {
           clearForm={clearForm}
           isSubmitting={isSubmitting}
         />
+
+        {/* Modal de Importação em Massa */}
+        <BulkImportModal
+          isOpen={isBulkImportOpen}
+          onClose={() => setIsBulkImportOpen(false)}
+          onSuccess={handleBulkImportSuccess}
+        />
+
+        {/* Debug de Autenticação - Apenas em desenvolvimento */}
+        {import.meta.env.DEV && <AuthDebug />}
       </div>
     </TooltipProvider>
   );

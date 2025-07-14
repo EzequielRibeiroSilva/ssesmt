@@ -107,10 +107,12 @@ api.interceptors.response.use(
         const refreshToken = secureStorage.getRefreshToken();
         if (!refreshToken) {
           if (config.DEBUG) {
-            console.warn("⚠️ Sem refresh token disponível");
+            console.warn("⚠️ Sem refresh token disponível - redirecionando para login");
           }
-          // No refresh token, mas não força logout imediatamente
-          // Deixa o AuthContext lidar com isso
+          // Limpar tokens inválidos
+          secureStorage.clearTokens();
+          // Redirecionar para login
+          window.location.href = '/login';
           return Promise.reject(error);
         }
 
