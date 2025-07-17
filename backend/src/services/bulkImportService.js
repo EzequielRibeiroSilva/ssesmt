@@ -1,9 +1,9 @@
 const csvParser = require('../utils/csvParser');
 const xlsxParser = require('../utils/xlsxParser');
 const { Employee, Unit, Company, Function, Sector, sequelize } = require('../models');
+const { Op } = require('sequelize');
 const encryptionService = require('./encryptionService');
 const confirmationService = require('./confirmationService');
-const emailQueueService = require('./emailQueueService');
 const { v4: uuidv4 } = require('uuid');
 
 // Cache temporário para dados de importação (em produção, usar Redis)
@@ -58,8 +58,8 @@ const processFile = async (file, user, uploadId, targetUnitId = null) => {
       throw new Error('Arquivo vazio ou inválido');
     }
 
-    // Verificar colunas obrigatórias (SEM endereco)
-    const requiredColumns = ['nome', 'matricula', 'setor', 'funcao', 'admissao'];
+    // Verificar colunas obrigatórias (COM whatsapp obrigatório)
+    const requiredColumns = ['nome', 'matricula', 'whatsapp', 'setor', 'funcao', 'admissao'];
     const firstRow = data[0];
     const missingColumns = requiredColumns.filter(col => !(col in firstRow));
 
@@ -189,6 +189,9 @@ const validateEmployeeData = async (data, user, targetUnitId) => {
     if (!record.matricula || record.matricula.trim().length === 0) {
       errors.push('Matrícula é obrigatória');
     }
+    if (!record.whatsapp || record.whatsapp.trim().length === 0) {
+      errors.push('WhatsApp é obrigatório');
+    }
     if (!record.setor || record.setor.trim().length === 0) {
       errors.push('Setor é obrigatório');
     }
@@ -215,11 +218,12 @@ const validateEmployeeData = async (data, user, targetUnitId) => {
       }
     }
 
-    // Validar email se fornecido
-    if (record.email && record.email.trim()) {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(record.email.trim())) {
-        errors.push('Email inválido');
+    // Validar WhatsApp se fornecido
+    if (record.whatsapp && record.whatsapp.trim()) {
+      const phoneRegex = /^\+?[1-9]\d{1,14}$/;
+      const cleanPhone = record.whatsapp.replace(/\s/g, '');
+      if (!phoneRegex.test(cleanPhone)) {
+        errors.push('WhatsApp inválido (use formato +5511999999999)');
       }
     }
 
@@ -277,16 +281,31 @@ const validateEmployeeData = async (data, user, targetUnitId) => {
  * Executa a importação dos dados válidos
  */
 const executeImport = async (uploadId, importId, user, sendEmails = true) => {
+  console.log('🚀 INICIANDO executeImport:', { uploadId, importId, userId: user.id });
+
   const transaction = await sequelize.transaction();
-  
+
   try {
     const cacheData = importCache.get(uploadId);
+    console.log('📦 Cache data encontrado:', !!cacheData, 'userId match:', cacheData?.userId === user.id);
+
     if (!cacheData || cacheData.userId !== user.id) {
+      console.error('❌ Dados de cache inválidos:', {
+        cacheExists: !!cacheData,
+        cacheUserId: cacheData?.userId,
+        requestUserId: user.id
+      });
       throw new Error('Dados de importação não encontrados ou inválidos');
     }
 
     const { validationResult } = cacheData;
     const validRecords = validationResult.validRecords;
+
+    console.log('📊 Dados para importação:', {
+      totalValidRecords: validRecords.length,
+      unitId: cacheData.unitId,
+      companyId: user.companyId
+    });
 
     // Atualizar status
     updateImportStatus(importId, {
@@ -305,11 +324,14 @@ const executeImport = async (uploadId, importId, user, sendEmails = true) => {
     const errors = [];
 
     // Processar em lotes
+    console.log('🔄 Iniciando processamento em lotes...');
     for (let i = 0; i < validRecords.length; i += batchSize) {
       const batch = validRecords.slice(i, i + batchSize);
-      
+      console.log(`📦 Processando lote ${Math.floor(i/batchSize) + 1}/${Math.ceil(validRecords.length/batchSize)} (${batch.length} registros)`);
+
       try {
         const batchResult = await processBatch(batch, user, cacheData.unitId, transaction);
+        console.log('✅ Lote processado:', batchResult);
         successRecords += batchResult.success;
         errorRecords += batchResult.errors.length;
         errors.push(...batchResult.errors);
@@ -348,10 +370,8 @@ const executeImport = async (uploadId, importId, user, sendEmails = true) => {
       completedAt: new Date()
     });
 
-    // Enviar emails se solicitado
-    if (sendEmails && successRecords > 0) {
-      await queueConfirmationEmails(validRecords.slice(0, successRecords), user);
-    }
+    // WhatsApp já foram enviados durante a criação dos colaboradores
+    console.log(`📱 Mensagens WhatsApp de confirmação processadas durante a importação`);
 
     // Limpar cache
     importCache.delete(uploadId);
@@ -379,16 +399,18 @@ const executeImport = async (uploadId, importId, user, sendEmails = true) => {
  * Processa um lote de registros
  */
 const processBatch = async (batch, user, targetUnitId, transaction) => {
+  console.log('🔧 processBatch iniciado:', { batchSize: batch.length, targetUnitId, userId: user.id });
   const results = { success: 0, errors: [] };
 
   for (const record of batch) {
     try {
+      console.log('👤 Processando colaborador:', record.data.nome);
       const employeeData = await prepareEmployeeData(record.data, user, targetUnitId);
 
       // Verificar duplicação no banco
       const existing = await Employee.findOne({
         where: {
-          [sequelize.Op.or]: [
+          [Op.or]: [
             { matricula: employeeData.matricula, UnitId: targetUnitId },
             { name_search_hash: employeeData.name_search_hash, UnitId: targetUnitId }
           ]
@@ -402,14 +424,35 @@ const processBatch = async (batch, user, targetUnitId, transaction) => {
       }
 
       // Criar colaborador
+      console.log('💾 Criando colaborador no banco:', employeeData.name);
       const employee = await Employee.create(employeeData, { transaction });
-      
-      // Criar confirmação de ficha se email fornecido
-      if (employee.email) {
-        await confirmationService.createFichaConfirmation(employee.id, { transaction });
+      console.log('✅ Colaborador criado com ID:', employee.id);
+
+      // Criar confirmação de ficha se WhatsApp fornecido
+      if (employee.phone) {
+        console.log('📱 Criando confirmação de ficha para:', employee.phone);
+        try {
+          const fichaConfirmationResult = await confirmationService.createFichaConfirmation({
+            employeeId: employee.id,
+            whatsappNumber: employee.phone.trim(),
+            companyId: user.CompanyId,
+            unitId: targetUnitId,
+            expirationDays: 7
+          });
+
+          console.log(`✅ Confirmação de ficha criada para ${employee.name}:`, {
+            success: fichaConfirmationResult.success,
+            confirmationId: fichaConfirmationResult.confirmationId,
+            whatsappSent: fichaConfirmationResult.whatsappSent
+          });
+        } catch (confirmationError) {
+          console.error(`❌ Erro ao criar confirmação de ficha para ${employee.name}:`, confirmationError);
+          // Não falhar a importação por erro de WhatsApp
+        }
       }
-      
+
       results.success++;
+      console.log('✅ Colaborador processado com sucesso:', employee.name);
     } catch (error) {
       results.errors.push(`Linha ${record.line}: ${error.message}`);
     }
@@ -426,13 +469,13 @@ const prepareEmployeeData = async (data, user, targetUnitId) => {
   const [sector, func] = await Promise.all([
     Sector.findOne({
       where: {
-        name: { [sequelize.Op.iLike]: data.setor.trim() },
+        name: { [Op.iLike]: data.setor.trim() },
         companyId: user.companyId
       }
     }),
     Function.findOne({
       where: {
-        name: { [sequelize.Op.iLike]: data.funcao.trim() },
+        name: { [Op.iLike]: data.funcao.trim() },
         companyId: user.companyId
       }
     })
@@ -460,11 +503,8 @@ const prepareEmployeeData = async (data, user, targetUnitId) => {
   if (data.cpf && data.cpf.trim()) {
     employeeData.cpf = data.cpf.replace(/[^\d]/g, '');
   }
-  if (data.email && data.email.trim()) {
-    employeeData.email = data.email.trim().toLowerCase();
-  }
-  if (data.telefone && data.telefone.trim()) {
-    employeeData.phone = data.telefone.trim();
+  if (data.whatsapp && data.whatsapp.trim()) {
+    employeeData.phone = data.whatsapp.trim();
   }
   // Campo endereco não é usado no sistema
 
@@ -502,20 +542,7 @@ const getValidationResult = async (uploadId, user) => {
   return cacheData.validationResult;
 };
 
-/**
- * Enfileira emails de confirmação
- */
-const queueConfirmationEmails = async (records, user) => {
-  for (const record of records) {
-    if (record.data.email && record.data.email.trim()) {
-      await emailQueueService.queueConfirmationEmail({
-        email: record.data.email.trim(),
-        name: record.data.nome.trim(),
-        unitName: user.Unit?.name || 'Unidade'
-      });
-    }
-  }
-};
+
 
 /**
  * Funções utilitárias

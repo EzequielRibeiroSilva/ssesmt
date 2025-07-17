@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { useUnit } from "../context/UnitContext";
 import { getAllEmployees, createEmployee } from "../services/employee.service";
 import { toast } from "sonner";
+import secureStorage from "../utils/secureStorage";
 
 // ShadCN UI Components
 import { Button } from "@/components/ui/button";
@@ -39,7 +40,7 @@ const Employees = () => {
     funcao: "",
     functionId: null, // Campo para função estruturada
     sectorId: null, // Campo para setor estruturado
-    email: "", // Email pessoal do colaborador
+    phone: "", // WhatsApp do colaborador
     isPcd: false, // Campo para identificar PCD
     admissao: "",
     unitId: "", // Campo para seleção de unidade
@@ -95,7 +96,7 @@ const Employees = () => {
       funcao: "",
       functionId: null, // Limpar função estruturada
       sectorId: null, // Limpar setor estruturado
-      email: "", // Limpar email pessoal
+      phone: "", // Limpar WhatsApp
       isPcd: false, // Limpar campo PCD
       admissao: "",
       unitId: "", // Limpar também a unidade selecionada
@@ -121,15 +122,22 @@ const Employees = () => {
       return;
     }
 
+    // Verificar se o usuário está autenticado (usando secureStorage)
+    const token = secureStorage.getAccessToken();
+    if (!token) {
+      toast.error("Sessão expirada. Faça login novamente.");
+      setIsSubmitting(false);
+      return;
+    }
+
     // Validação para garantir que todos os campos obrigatórios estejam preenchidos
     if (
       !formData.name ||
       !formData.matricula ||
-      !formData.cpf ||
-      !formData.email ||
+      !formData.phone ||
       !formData.admissao
     ) {
-      toast.error("Por favor, preencha todos os campos obrigatórios.");
+      toast.error("Por favor, preencha todos os campos obrigatórios (Nome, Matrícula, WhatsApp e Data de Admissão).");
       return;
     }
 
@@ -156,14 +164,25 @@ const Employees = () => {
         funcao: formData.funcao || '', // Manter campo funcao para compatibilidade
         functionId: formData.functionId, // Novo campo para função estruturada
         sectorId: formData.sectorId, // Novo campo para setor estruturado
-        email: formData.email, // Email pessoal do colaborador
+        phone: formData.phone, // WhatsApp do colaborador
         isPcd: formData.isPcd || false, // Campo PCD
         admissao: admissaoDate.toISOString(),
         unitId: formData.unitId || selectedUnit?.id || null, // Usar unidade do formulário ou a selecionada
       };
 
       // Salva usando a API
+      console.log("📤 [EMPLOYEES] === INICIANDO CRIAÇÃO DE COLABORADOR ===");
+      console.log("📤 [EMPLOYEES] Enviando dados do colaborador:", employeeData);
+      console.log("🔑 [EMPLOYEES] Token presente:", !!token);
+      console.log("🔑 [EMPLOYEES] Token (primeiros 20 chars):", token?.substring(0, 20) + "...");
+      console.log("🌐 [EMPLOYEES] Chamando createEmployee...");
+      console.log("🔍 [EMPLOYEES] Função createEmployee:", createEmployee);
+
+      console.log("📡 [EMPLOYEES] Executando createEmployee...");
       const result = await createEmployee(employeeData);
+
+      console.log("✅ [EMPLOYEES] Resultado recebido:", result);
+      console.log("✅ [EMPLOYEES] === CRIAÇÃO CONCLUÍDA ===");
 
       // Recarrega a lista completa da API para garantir sincronização
       await fetchCollaborators();
@@ -174,16 +193,33 @@ const Employees = () => {
       // Mostra mensagem de sucesso principal
       toast.success("Colaborador adicionado com sucesso!");
 
-      // Mostra mensagem separada para email de confirmação
-      if (result.emailConfirmation) {
-        if (result.emailConfirmation.sent) {
-          toast.success(`Email de confirmação de ficha EPI enviado para ${result.emailConfirmation.email}`);
-        } else if (result.emailConfirmation.error) {
-          toast.error(`Erro no email: ${result.emailConfirmation.error}`);
+      // Mostra mensagem separada para WhatsApp de confirmação
+      if (result.whatsappConfirmation) {
+        if (result.whatsappConfirmation.sent) {
+          toast.success(`WhatsApp de confirmação de ficha EPI enviado para ${result.whatsappConfirmation.whatsappNumber}`);
+        } else if (result.whatsappConfirmation.error) {
+          toast.error(`Erro no WhatsApp: ${result.whatsappConfirmation.error}`);
         }
       }
     } catch (error) {
       console.error("Erro ao salvar colaborador:", error);
+
+      // Verificar se é erro de autenticação
+      if (error.response?.status === 401) {
+        toast.error("Erro de autenticação. Verifique se você está logado.");
+        console.error("❌ Erro 401 - Token inválido ou expirado");
+        return;
+      }
+
+      // Verificar se é erro de validação específico
+      if (error.response?.status === 400) {
+        const errorMessage = error.response?.data?.message || error.message || "Dados de entrada inválidos";
+        toast.error("Erro de validação: " + errorMessage);
+        console.error("Detalhes do erro 400:", error.response?.data);
+        return;
+      }
+
+      // Outros erros
       toast.error(`Erro ao salvar colaborador: ${error}`);
     } finally {
       setIsSubmitting(false); // 🔓 Desbloqueia submissões

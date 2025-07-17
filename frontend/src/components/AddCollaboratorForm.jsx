@@ -324,20 +324,20 @@ const AddCollaboratorForm = ({
             />
           </div>
 
-          {/* 10. Email Pessoal - Para comunicações externas */}
+          {/* 10. WhatsApp - Para comunicações externas */}
           <div className="space-y-2">
-            <Label htmlFor="email">Email Pessoal *</Label>
+            <Label htmlFor="phone">WhatsApp *</Label>
             <Input
-              id="email"
-              name="email"
-              type="email"
-              value={formData.email}
+              id="phone"
+              name="phone"
+              type="tel"
+              value={formData.phone}
               onChange={handleInputChange}
-              placeholder="funcionario@email.com"
+              placeholder="(11) 9 9999-9999"
               required
             />
             <p className="text-xs text-muted-foreground">
-              Email pessoal do colaborador para confirmações de EPI e treinamentos
+              Número de WhatsApp para confirmações de EPI e treinamentos
             </p>
           </div>
           <div className="flex justify-end space-x-2 pt-4">

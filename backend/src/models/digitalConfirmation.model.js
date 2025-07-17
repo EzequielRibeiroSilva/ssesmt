@@ -28,13 +28,10 @@ module.exports = (sequelize) => {
       allowNull: false,
       comment: 'ID do documento/registro relacionado'
     },
-    email: {
+    whatsappNumber: {
       type: DataTypes.STRING,
       allowNull: false,
-      validate: {
-        isEmail: true
-      },
-      comment: 'Email para onde foi enviada a confirmação'
+      comment: 'Número de WhatsApp para onde foi enviada a confirmação'
     },
     cpf: {
       type: DataTypes.STRING,

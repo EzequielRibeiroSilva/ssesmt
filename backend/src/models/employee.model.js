@@ -76,18 +76,13 @@ module.exports = (sequelize) => {
     },
     phone: {
       type: DataTypes.STRING,
-      allowNull: true,
-      comment: 'Telefone do colaborador'
+      allowNull: false,
+      comment: 'Número de WhatsApp do colaborador (obrigatório para confirmações)'
     },
     address: {
       type: DataTypes.TEXT,
       allowNull: true,
       comment: 'Endereço do colaborador'
-    },
-    email: {
-      type: DataTypes.STRING,
-      allowNull: true,
-      comment: 'Email do colaborador'
     },
     // ========================================
     // CAMPOS CRIPTOGRAFADOS (SHADOW MODE) - FASE 4
@@ -121,11 +116,6 @@ module.exports = (sequelize) => {
       type: DataTypes.TEXT,
       allowNull: true,
       comment: 'Endereço do colaborador criptografado (Shadow Mode)'
-    },
-    email_encrypted: {
-      type: DataTypes.TEXT,
-      allowNull: true,
-      comment: 'Email do colaborador criptografado (Shadow Mode)'
     },
     // ========================================
     // CONFIRMAÇÃO DIGITAL DA FICHA DE EPI
@@ -207,12 +197,6 @@ module.exports = (sequelize) => {
       if (employee.address && (!employee.changed || employee.changed('address'))) {
         console.log('🔐 Criptografando endereço do colaborador...');
         employee.address_encrypted = encryptionService.encryptField(employee.address);
-      }
-
-      // Criptografar email se foi alterado ou é novo registro
-      if (employee.email && (!employee.changed || employee.changed('email'))) {
-        console.log('🔐 Criptografando email do colaborador...');
-        employee.email_encrypted = encryptionService.encryptField(employee.email);
       }
 
     } catch (error) {

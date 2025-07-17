@@ -31,7 +31,7 @@ import AnalyticsEmployees from "./pages/analytics/AnalyticsEmployees";
 import AnalyticsTrends from "./pages/analytics/AnalyticsTrends";
 import AnalyticsReports from "./pages/analytics/AnalyticsReports";
 import AnalyticsAdvanced from "./pages/analytics/AnalyticsAdvanced";
-import EmailSettings from "./pages/EmailSettings";
+import WhatsAppSettings from "./pages/WhatsAppSettings";
 import ManageAuxiliares from "./pages/ManageAuxiliares";
 import { Toaster } from "sonner";
 import frontendMonitoring from "./services/monitoring.service";
@@ -148,7 +148,7 @@ const App = () => {
                 <Route path="/analytics/trends" element={<AnalyticsTrends />} />
                 <Route path="/analytics/reports" element={<AnalyticsReports />} />
                 <Route path="/analytics/advanced" element={<AnalyticsAdvanced />} />
-                <Route path="/configuracoes-email" element={<EmailSettings />} />
+                <Route path="/configuracoes-whatsapp" element={<WhatsAppSettings />} />
                 <Route path="/gerenciar-auxiliares" element={<ManageAuxiliares />} />
 
                 <Route path="/backup-management" element={<BackupManagement />} />

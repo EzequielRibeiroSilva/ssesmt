@@ -6,8 +6,16 @@ const xss = require('xss');
  * Middleware principal de validação
  */
 const validate = (req, res, next) => {
+  console.log('🔍 [VALIDATION] === INICIANDO VALIDAÇÃO ===');
+  console.log('📋 [VALIDATION] URL:', req.url);
+  console.log('📋 [VALIDATION] Method:', req.method);
+  console.log('📋 [VALIDATION] Body:', req.body);
+
   const errors = validationResult(req);
+  console.log('🔍 [VALIDATION] Errors encontrados:', errors.array());
+
   if (!errors.isEmpty()) {
+    console.log('❌ [VALIDATION] Validação falhou:', errors.array());
     return res.status(400).json({
       success: false,
       message: 'Dados de entrada inválidos',
@@ -18,6 +26,8 @@ const validate = (req, res, next) => {
       }))
     });
   }
+
+  console.log('✅ [VALIDATION] Validação passou, chamando next()');
   next();
 };
 
@@ -189,12 +199,11 @@ const employeeValidation = {
       .matches(/^[0-9.-]+$/)
       .withMessage('CPF deve conter apenas números, pontos e hífens'),
 
-    body('email')
+    body('phone')
       .notEmpty()
-      .withMessage('Email é obrigatório')
-      .isEmail()
-      .withMessage('Email deve ter formato válido')
-      .normalizeEmail(),
+      .withMessage('WhatsApp é obrigatório'),
+      // .isMobilePhone('any')
+      // .withMessage('WhatsApp deve ter formato válido'),
 
     validate
   ],
@@ -245,11 +254,10 @@ const employeeValidation = {
       .matches(/^[0-9.-]+$/)
       .withMessage('CPF deve conter apenas números, pontos e hífens'),
 
-    body('email')
+    body('phone')
       .optional()
-      .isEmail()
-      .withMessage('Email deve ter formato válido')
-      .normalizeEmail(),
+      .isMobilePhone('any')
+      .withMessage('WhatsApp deve ter formato válido'),
 
     validate
   ],

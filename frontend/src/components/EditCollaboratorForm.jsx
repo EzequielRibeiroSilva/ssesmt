@@ -304,19 +304,20 @@ const EditCollaboratorForm = ({
             )}
           </div>
 
-          {/* Campo de Email Pessoal */}
+          {/* Campo de WhatsApp */}
           <div className="space-y-2">
-            <Label htmlFor="email">Email Pessoal</Label>
+            <Label htmlFor="phone">WhatsApp *</Label>
             <Input
-              id="email"
-              name="email"
-              type="email"
-              value={formData.email || ""}
+              id="phone"
+              name="phone"
+              type="tel"
+              value={formData.phone || ""}
               onChange={handleInputChange}
-              placeholder="funcionario@email.com"
+              placeholder="+5511999999999"
+              required
             />
             <p className="text-xs text-muted-foreground">
-              Email pessoal do colaborador para confirmações de EPI e treinamentos
+              Número de WhatsApp do colaborador para confirmações de EPI e treinamentos
             </p>
           </div>
 

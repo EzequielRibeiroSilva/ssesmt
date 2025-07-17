@@ -18,7 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 // Icons
-import { HardHat, Loader2, CheckCircle, AlertTriangle, Mail, Shield } from "lucide-react";
+import { HardHat, Loader2, CheckCircle, AlertTriangle, MessageCircle, Shield } from "lucide-react";
 
 const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) => {
   const [ca, setCa] = useState("");
@@ -37,35 +37,35 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
 
 
   // Estados para confirmação digital
-  const [useEmailConfirmation, setUseEmailConfirmation] = useState(false);
-  const [employeeEmail, setEmployeeEmail] = useState('');
-  const [emailError, setEmailError] = useState('');
-  const [sendingEmail, setSendingEmail] = useState(false);
+  const [useWhatsAppConfirmation, setUseWhatsAppConfirmation] = useState(false);
+  const [employeeWhatsApp, setEmployeeWhatsApp] = useState('');
+  const [whatsappError, setWhatsappError] = useState('');
+  const [sendingWhatsApp, setSendingWhatsApp] = useState(false);
 
-  // Buscar email do colaborador automaticamente
+  // Buscar WhatsApp do colaborador automaticamente
   useEffect(() => {
-    const fetchEmployeeEmail = async () => {
+    const fetchEmployeeWhatsApp = async () => {
       if (employeeId) {
         try {
           const response = await api.get(`/employees/${employeeId}`);
           const employee = response.data.data;
 
-          if (employee.email && employee.email.trim() !== '') {
-            setEmployeeEmail(employee.email);
-            setEmailError('');
-            console.log("✅ Email do colaborador carregado:", employee.email);
+          if (employee.phone && employee.phone.trim() !== '') {
+            setEmployeeWhatsApp(employee.phone);
+            setWhatsappError('');
+            console.log("✅ WhatsApp do colaborador carregado:", employee.phone);
           } else {
-            console.warn("⚠️ Colaborador não possui email cadastrado");
-            setEmailError('Colaborador não possui email cadastrado. Adicione um email na edição do colaborador.');
+            console.warn("⚠️ Colaborador não possui WhatsApp cadastrado");
+            setWhatsappError('Colaborador não possui WhatsApp cadastrado. Adicione um número na edição do colaborador.');
           }
         } catch (error) {
-          console.error("❌ Erro ao buscar email do colaborador:", error);
-          setEmailError('Erro ao carregar email do colaborador');
+          console.error("❌ Erro ao buscar WhatsApp do colaborador:", error);
+          setWhatsappError('Erro ao carregar WhatsApp do colaborador');
         }
       }
     };
 
-    fetchEmployeeEmail();
+    fetchEmployeeWhatsApp();
   }, [employeeId]);
 
   // Carregar EPIs filtrados por função do colaborador
@@ -184,48 +184,48 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
     setData("");
     setProximaReposicao("");
 
-    setUseEmailConfirmation(false);
-    setEmployeeEmail('');
-    setEmailError('');
+    setUseWhatsAppConfirmation(false);
+    setEmployeeWhatsApp('');
+    setWhatsappError('');
     console.log("Campos do formulário foram limpos.");
   };
 
-  // Função para validar email
-  const validateEmail = (email) => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(email);
+  // Função para validar WhatsApp
+  const validateWhatsApp = (phone) => {
+    const phoneRegex = /^\+?[1-9]\d{1,14}$/;
+    return phoneRegex.test(phone.replace(/\s/g, ''));
   };
 
-  // Função para enviar confirmação por email
-  const sendEmailConfirmation = async (deliveryId) => {
-    if (!useEmailConfirmation || !employeeEmail) {
+  // Função para enviar confirmação por WhatsApp
+  const sendWhatsAppConfirmation = async (deliveryId) => {
+    if (!useWhatsAppConfirmation || !employeeWhatsApp) {
       return { success: true, skipped: true };
     }
 
     try {
-      setSendingEmail(true);
-      console.log('📧 Enviando confirmação por email...');
+      setSendingWhatsApp(true);
+      console.log('📱 Enviando confirmação por WhatsApp...');
 
       const response = await api.post('/confirmations/epi', {
         employeeId,
         documentId: deliveryId,
-        email: employeeEmail,
+        whatsappNumber: employeeWhatsApp,
         expirationDays: 7
       });
 
       if (response.data.success) {
-        console.log('✅ Email de confirmação enviado com sucesso');
-        toast.success('Email de confirmação enviado com sucesso!');
+        console.log('✅ WhatsApp de confirmação enviado com sucesso');
+        toast.success('WhatsApp de confirmação enviado com sucesso!');
         return { success: true, data: response.data.data };
       } else {
-        throw new Error(response.data.message || 'Erro ao enviar email');
+        throw new Error(response.data.message || 'Erro ao enviar WhatsApp');
       }
     } catch (error) {
-      console.error('❌ Erro ao enviar email de confirmação:', error);
-      toast.error(`Erro ao enviar email: ${error.message}`);
+      console.error('❌ Erro ao enviar WhatsApp de confirmação:', error);
+      toast.error(`Erro ao enviar WhatsApp: ${error.message}`);
       return { success: false, error: error.message };
     } finally {
-      setSendingEmail(false);
+      setSendingWhatsApp(false);
     }
   };
 
@@ -352,7 +352,7 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
       };
 
       console.log("📋 Dados capturados pelo formulário:", formData);
-      console.log("📧 useEmailConfirmation:", useEmailConfirmation);
+      console.log("📱 useWhatsAppConfirmation:", useWhatsAppConfirmation);
 
       // Verifica campos obrigatórios antes de salvar
       if (!formData.selectedEquipmentId || !formData.quantidade || !formData.data) {
@@ -363,24 +363,24 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
       }
       console.log("✅ Campos obrigatórios OK");
 
-      // Sistema agora usa apenas confirmação por email
-      console.log("✅ Validação OK - Sistema usa confirmação por email");
+      // Sistema agora usa apenas confirmação por WhatsApp
+      console.log("✅ Validação OK - Sistema usa confirmação por WhatsApp");
 
-      // Validar email se confirmação por email estiver habilitada
-      if (useEmailConfirmation) {
-        console.log("📧 Validando email...");
-        if (!employeeEmail) {
-          console.log("❌ Email vazio");
-          setEmailError('Email é obrigatório para confirmação digital');
+      // Validar WhatsApp se confirmação por WhatsApp estiver habilitada
+      if (useWhatsAppConfirmation) {
+        console.log("📱 Validando WhatsApp...");
+        if (!employeeWhatsApp) {
+          console.log("❌ WhatsApp vazio");
+          setWhatsappError('WhatsApp é obrigatório para confirmação digital');
           return;
         }
-        if (!validateEmail(employeeEmail)) {
-          console.log("❌ Email inválido");
-          setEmailError('Email inválido');
+        if (!validateWhatsApp(employeeWhatsApp)) {
+          console.log("❌ WhatsApp inválido");
+          setWhatsappError('Número de WhatsApp inválido');
           return;
         }
-        setEmailError('');
-        console.log("✅ Email válido");
+        setWhatsappError('');
+        console.log("✅ WhatsApp válido");
       }
 
       console.log("🚀 Iniciando salvamento na API...");
@@ -395,16 +395,16 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
 
       console.log("✅ Entrega criada com ID:", deliveryResult.id);
 
-      // Sistema migrado para confirmação por email - assinatura avançada removida
+      // Sistema migrado para confirmação por WhatsApp - assinatura avançada removida
 
-      // Enviar confirmação por email se habilitado
-      if (useEmailConfirmation) {
-        console.log("📧 Enviando confirmação por email...");
-        const emailResult = await sendEmailConfirmation(deliveryResult.id);
+      // Enviar confirmação por WhatsApp se habilitado
+      if (useWhatsAppConfirmation) {
+        console.log("📱 Enviando confirmação por WhatsApp...");
+        const whatsappResult = await sendWhatsAppConfirmation(deliveryResult.id);
 
-        if (!emailResult.success) {
-          console.warn("⚠️ Falha no envio de email, mas entrega foi salva:", emailResult.error);
-          // Não bloquear o processo se o email falhar
+        if (!whatsappResult.success) {
+          console.warn("⚠️ Falha no envio de WhatsApp, mas entrega foi salva:", whatsappResult.error);
+          // Não bloquear o processo se o WhatsApp falhar
         }
       }
 
@@ -635,71 +635,71 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
             <div className="flex items-center justify-between">
               <Label className="text-base font-medium">Método de Confirmação</Label>
               <Badge variant="outline" className="text-xs">
-                {useEmailConfirmation ? 'Email' : 'Desabilitado'}
+                {useWhatsAppConfirmation ? 'WhatsApp' : 'Desabilitado'}
               </Badge>
             </div>
 
             <div className="flex items-center space-x-2">
               <input
                 type="checkbox"
-                id="emailConfirmation"
-                checked={useEmailConfirmation}
+                id="whatsappConfirmation"
+                checked={useWhatsAppConfirmation}
                 onChange={(e) => {
-                  setUseEmailConfirmation(e.target.checked);
+                  setUseWhatsAppConfirmation(e.target.checked);
                   if (!e.target.checked) {
-                    setEmployeeEmail('');
-                    setEmailError('');
+                    setEmployeeWhatsApp('');
+                    setWhatsappError('');
                   }
                 }}
                 className="h-4 w-4 text-primary focus:ring-primary"
               />
-              <Label htmlFor="emailConfirmation" className="text-sm font-normal cursor-pointer">
-                Enviar confirmação por email
+              <Label htmlFor="whatsappConfirmation" className="text-sm font-normal cursor-pointer">
+                Enviar confirmação por WhatsApp
                 <Badge variant="secondary" className="ml-2 text-xs">
                   Recomendado
                 </Badge>
               </Label>
             </div>
 
-            {useEmailConfirmation && (
+            {useWhatsAppConfirmation && (
               <div className="space-y-2 ml-6">
-                <Label htmlFor="employeeEmail">Email do Funcionário *</Label>
+                <Label htmlFor="employeeWhatsApp">WhatsApp do Funcionário *</Label>
                 <Input
-                  id="employeeEmail"
-                  type="email"
-                  value={employeeEmail}
+                  id="employeeWhatsApp"
+                  type="tel"
+                  value={employeeWhatsApp}
                   readOnly
-                  placeholder="Email será carregado automaticamente"
-                  className={`bg-muted ${emailError ? 'border-red-500' : ''}`}
+                  placeholder="WhatsApp será carregado automaticamente"
+                  className={`bg-muted ${whatsappError ? 'border-red-500' : ''}`}
                 />
-                {emailError && (
-                  <p className="text-sm text-red-600">{emailError}</p>
+                {whatsappError && (
+                  <p className="text-sm text-red-600">{whatsappError}</p>
                 )}
                 <p className="text-xs text-muted-foreground">
-                  Email carregado automaticamente do cadastro do colaborador. Para alterar, edite o colaborador.
+                  WhatsApp carregado automaticamente do cadastro do colaborador. Para alterar, edite o colaborador.
                 </p>
               </div>
             )}
 
             <p className="text-xs text-muted-foreground">
-              {useEmailConfirmation
-                ? "Confirmação digital por email - mais prática e com maior validade jurídica"
-                : "Ative a confirmação por email para validar a entrega"
+              {useWhatsAppConfirmation
+                ? "Confirmação digital por WhatsApp - mais prática e com maior validade jurídica"
+                : "Ative a confirmação por WhatsApp para validar a entrega"
               }
             </p>
           </div>
 
-          {/* Tipo de Assinatura - só mostrar se não estiver usando confirmação por email */}
-          {/* Sistema migrado para confirmação por email - assinatura manual removida */}
+          {/* Tipo de Assinatura - só mostrar se não estiver usando confirmação por WhatsApp */}
+          {/* Sistema migrado para confirmação por WhatsApp - assinatura manual removida */}
 
 
 
-          {/* Status da confirmação por email */}
-          {useEmailConfirmation && employeeEmail && (
+          {/* Status da confirmação por WhatsApp */}
+          {useWhatsAppConfirmation && employeeWhatsApp && (
             <Alert>
-              <Mail className="h-4 w-4" />
+              <MessageCircle className="h-4 w-4" />
               <AlertDescription>
-                Confirmação por email configurada para: <strong>{employeeEmail}</strong>
+                Confirmação por WhatsApp configurada para: <strong>{employeeWhatsApp}</strong>
                 <Badge variant="outline" className="ml-2">
                   Confirmação Digital
                 </Badge>
@@ -730,14 +730,14 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
               !selectedEquipmentId ||
               !quantidade ||
               !data ||
-              !employeeEmail ||
-              sendingEmail
+              !employeeWhatsApp ||
+              sendingWhatsApp
             }
           >
-            {loading || sendingEmail ? (
+            {loading || sendingWhatsApp ? (
               <>
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                {sendingEmail ? 'Enviando email...' : 'Salvando...'}
+                {sendingWhatsApp ? 'Enviando WhatsApp...' : 'Salvando...'}
               </>
             ) : (
               'Salvar'

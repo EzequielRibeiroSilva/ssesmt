@@ -25,13 +25,28 @@ export const getEmployeeById = async (id) => {
 
 export const createEmployee = async (employeeData) => {
   try {
+    console.log('🚀 [EMPLOYEE SERVICE] Iniciando criação de colaborador...');
+    console.log('📋 [EMPLOYEE SERVICE] Dados enviados:', employeeData);
+    console.log('🌐 [EMPLOYEE SERVICE] URL da requisição:', '/employees');
+    console.log('🔍 [EMPLOYEE SERVICE] API instance:', api);
+    console.log('🔍 [EMPLOYEE SERVICE] API baseURL:', api.defaults.baseURL);
+    console.log('🔍 [EMPLOYEE SERVICE] API headers:', api.defaults.headers);
+
+    console.log('📡 [EMPLOYEE SERVICE] Fazendo requisição POST...');
     const response = await api.post('/employees', employeeData);
+
+    console.log('✅ [EMPLOYEE SERVICE] Resposta recebida:', response.data);
+    console.log('📊 [EMPLOYEE SERVICE] Status da resposta:', response.status);
+
     // Retornar resposta completa incluindo informações do email
     return {
       employee: response.data.data,
       emailConfirmation: response.data.emailConfirmation
     };
   } catch (error) {
+    console.error('❌ [EMPLOYEE SERVICE] Erro na criação:', error);
+    console.error('❌ [EMPLOYEE SERVICE] Status:', error.response?.status);
+    console.error('❌ [EMPLOYEE SERVICE] Dados do erro:', error.response?.data);
     throw error.response?.data?.message || error.message || 'Failed to create employee';
   }
 };

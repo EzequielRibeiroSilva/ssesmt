@@ -148,7 +148,7 @@ router.post('/confirm',
   validateBulkImportUser,
   criticalLimiter,
   sanitizeInput,
-  auditMiddleware('BULK_IMPORT_CONFIRM', 'EMPLOYEE'),
+  auditMiddleware('EMPLOYEE_BULK_IMPORT', 'EMPLOYEE'),
   employeeBulkImportController.confirmImport
 );
 

@@ -102,6 +102,24 @@ docker-compose.yml
 # Arquivos de log específicos
 backend/logs/
 logs/
+*.log
+
+# Arquivos de backup e cache
+*.backup
+*.tmp
+*.temp
+*backup*.sql
+temp/
+cache/
+
+# Arquivos de configuração sensível do WhatsApp/Evolution API
+*whatsapp*
+*evolution*
+*qrcode*
+
+# Arquivos de email (sistema legado)
+email-templates/
+email-queue/
 
 # Arquivos de migração já aplicados (manter apenas as novas)
 # backend/migrations/ (comentado - manter migrações)

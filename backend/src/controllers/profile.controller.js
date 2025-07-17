@@ -184,7 +184,7 @@ exports.updateAvatar = async (req, res, next) => {
     }
 
     // Gerar URL completa do novo avatar
-    const backendUrl = process.env.BACKEND_URL || 'http://localhost:5001';
+    const backendUrl = process.env.BACKEND_URL || 'http://localhost:5002';
     const avatarUrl = `${backendUrl}/uploads/avatars/${req.file.filename}`;
 
     // Atualizar avatar no banco

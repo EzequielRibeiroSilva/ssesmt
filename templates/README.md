@@ -38,13 +38,12 @@
 | 1 | **nome** | ✅ Sim | Texto | João Silva Santos |
 | 2 | **matricula** | ✅ Sim | Texto | EMP001 |
 | 3 | **cpf** | ❌ Não | Texto | 123.456.789-00 |
-| 4 | **email** | ❌ Não | Email | joao@empresa.com |
-| 5 | **telefone** | ❌ Não | Texto | (11) 99999-1234 |
-| 6 | **setor** | ✅ Sim | Texto | Produção |
-| 7 | **funcao** | ✅ Sim | Texto | Operador |
-| 8 | **admissao** | ✅ Sim | Data | 2025-01-15 |
-| 9 | **status** | ❌ Não | Lista | ativo |
-| 10 | **isPcd** | ❌ Não | Booleano | false |
+| 4 | **whatsapp** | ✅ Sim | Texto | +5511999991234 |
+| 5 | **setor** | ✅ Sim | Texto | Produção |
+| 6 | **funcao** | ✅ Sim | Texto | Operador |
+| 7 | **admissao** | ✅ Sim | Data | 2025-01-15 |
+| 8 | **status** | ❌ Não | Lista | ativo |
+| 9 | **isPcd** | ❌ Não | Booleano | false |
 
 ---
 
@@ -53,6 +52,7 @@
 ### 🔒 **Campos Obrigatórios**
 - **nome**: Nome completo (2-100 caracteres)
 - **matricula**: Código único na unidade (1-50 caracteres)
+- **whatsapp**: Número de WhatsApp com código do país
 - **setor**: Deve existir na sua unidade
 - **funcao**: Deve existir no sistema
 - **admissao**: Data válida de admissão
@@ -63,6 +63,11 @@
 - ✅ `2025-01-15` (formato ISO)
 - ✅ `15/01/2025` (formato brasileiro)
 - ❌ `15-01-2025` (não aceito)
+
+#### **WhatsApp**
+- ✅ `+5511999999999` (com código do país)
+- ✅ `5511999999999` (sem o sinal +)
+- ❌ `11999999999` (sem código do país)
 
 #### **CPF**
 - ✅ `123.456.789-00` (com pontos e hífen)
@@ -87,7 +92,7 @@
 - Matrícula duplicada na mesma unidade
 - Nome duplicado na mesma unidade
 - CPF inválido (se fornecido)
-- Email inválido (se fornecido)
+- WhatsApp inválido (formato incorreto)
 - Setor que não existe na unidade
 - Função que não existe no sistema
 
@@ -95,7 +100,7 @@
 - Deixar campos opcionais vazios
 - Usar diferentes formatos de data
 - Usar diferentes formatos de CPF
-- Misturar registros com e sem email
+- Usar diferentes formatos de WhatsApp
 
 ---
 

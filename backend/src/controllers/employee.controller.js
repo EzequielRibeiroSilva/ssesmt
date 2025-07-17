@@ -258,17 +258,90 @@ exports.getEmployeeById = async (req, res, next) => {
   }
 };
 
+// Função para normalizar WhatsApp
+const normalizeWhatsApp = (phone) => {
+  if (!phone || phone.trim() === '') {
+    throw new Error('WhatsApp é obrigatório');
+  }
+
+  // Remove todos os caracteres não numéricos
+  const cleanPhone = phone.replace(/\D/g, '');
+
+  // Se já tem código do país (13 dígitos: 55 + 11 + 9 dígitos)
+  if (cleanPhone.length === 13 && cleanPhone.startsWith('55')) {
+    return `+${cleanPhone}`;
+  }
+
+  // Se tem código local (11 dígitos: 11 + 9 dígitos)
+  if (cleanPhone.length === 11 && cleanPhone.startsWith('11')) {
+    return `+55${cleanPhone}`;
+  }
+
+  // Se tem apenas o número (9 dígitos)
+  if (cleanPhone.length === 9) {
+    return `+5511${cleanPhone}`;
+  }
+
+  // Se tem 10 dígitos (11 + 8 dígitos - número antigo)
+  if (cleanPhone.length === 10 && cleanPhone.startsWith('11')) {
+    return `+55${cleanPhone}`;
+  }
+
+  // Se tem 8 dígitos (número antigo sem DDD)
+  if (cleanPhone.length === 8) {
+    return `+5511${cleanPhone}`;
+  }
+
+  // Se não se encaixa nos padrões, retorna como está
+  return phone.startsWith('+') ? phone : `+${cleanPhone}`;
+};
+
 // Create a new employee
 exports.createEmployee = async (req, res, next) => {
+  console.log('🚀 [EMPLOYEE CONTROLLER] === INICIANDO CRIAÇÃO DE COLABORADOR ===');
+  console.log('📋 [EMPLOYEE CONTROLLER] Dados recebidos:', req.body);
+  console.log('🔑 [EMPLOYEE CONTROLLER] Headers:', req.headers);
+  console.log('🌐 [EMPLOYEE CONTROLLER] URL:', req.url);
+  console.log('📍 [EMPLOYEE CONTROLLER] Method:', req.method);
+
   try {
-    const { name, matricula, cpf, setor, funcao, admissao, status, unitId, functionId, sectorId, email, isPcd } = req.body;
+    const { name, matricula, cpf, setor, funcao, admissao, status, unitId, functionId, sectorId, phone, isPcd } = req.body;
+
+    // VALIDAÇÃO DE CAMPOS OBRIGATÓRIOS
+    if (!name || name.trim() === '') {
+      return res.status(400).json({
+        success: false,
+        message: 'Nome é obrigatório'
+      });
+    }
+
+    if (!matricula || matricula.trim() === '') {
+      return res.status(400).json({
+        success: false,
+        message: 'Matrícula é obrigatória'
+      });
+    }
+
+    if (!phone || phone.trim() === '') {
+      return res.status(400).json({
+        success: false,
+        message: 'WhatsApp é obrigatório'
+      });
+    }
+
+    if (!admissao) {
+      return res.status(400).json({
+        success: false,
+        message: 'Data de admissão é obrigatória'
+      });
+    }
 
     // DEBUG: Log dos dados recebidos
     console.log('📝 Dados recebidos para criação de funcionário:', {
       name,
       matricula,
       cpf,
-      email,
+      phone,
       setor,
       funcao,
       admissao,
@@ -393,7 +466,7 @@ exports.createEmployee = async (req, res, next) => {
       funcao: funcao || '', // Permitir string vazia para compatibilidade
       admissao,
       status: status || 'ativo',
-      email: email || null, // Email pessoal do colaborador
+      phone: normalizeWhatsApp(phone), // WhatsApp do colaborador normalizado
       isPcd: isPcd || false, // Campo PCD
       CompanyId: company.id,
       UnitId: validatedUnitId,
@@ -427,78 +500,78 @@ exports.createEmployee = async (req, res, next) => {
     // Log auditoria - criação de funcionário
     await AuditService.logEmployeeCreate(req.user, employeeWithUnit, req);
 
-    // Variável para armazenar resultado do email
-    let emailConfirmationResult = null;
+    // Variável para armazenar resultado do WhatsApp
+    let whatsappConfirmationResult = null;
 
-    // Enviar email de confirmação de ficha de EPI automaticamente
-    if (email && email.trim() !== '') {
+    // Enviar WhatsApp de confirmação de ficha de EPI automaticamente
+    if (phone && phone.trim() !== '') {
       try {
         const confirmationService = require('../services/confirmationService');
 
         const fichaConfirmationResult = await confirmationService.createFichaConfirmation({
           employeeId: newEmployee.id,
-          email: email.trim(),
+          whatsappNumber: phone.trim(),
           companyId: company.id,
           unitId: validatedUnitId,
           expirationDays: 7
         });
 
-        console.log(`📧 Email de confirmação de ficha enviado para: ${email}`, {
+        console.log(`📱 WhatsApp de confirmação de ficha enviado para: ${phone}`, {
           success: fichaConfirmationResult.success,
           confirmationId: fichaConfirmationResult.confirmationId,
-          emailSent: fichaConfirmationResult.emailSent
+          whatsappSent: fichaConfirmationResult.whatsappSent
         });
 
         // Armazenar resultado para incluir na resposta
-        emailConfirmationResult = {
-          sent: fichaConfirmationResult.emailSent || false,
+        whatsappConfirmationResult = {
+          sent: fichaConfirmationResult.whatsappSent || false,
           confirmationId: fichaConfirmationResult.confirmationId,
-          email: email.trim(),
+          whatsappNumber: phone.trim(),
           expiresAt: fichaConfirmationResult.expiresAt,
-          error: fichaConfirmationResult.emailError || null
+          error: fichaConfirmationResult.whatsappError || null
         };
 
-        // Log de auditoria para envio de email de ficha
+        // Log de auditoria para envio de WhatsApp de ficha
         await AuditService.log({
           user: req.user,
-          action: 'SEND_FICHA_CONFIRMATION_EMAIL',
-          resourceType: 'EMAIL',
+          action: 'SEND_FICHA_CONFIRMATION_WHATSAPP',
+          resourceType: 'WHATSAPP',
           resourceId: fichaConfirmationResult.confirmationId,
-          resourceName: `Email Ficha EPI - ${newEmployee.name}`,
-          description: `Email de confirmação de ficha de EPI enviado automaticamente para ${email}`,
+          resourceName: `WhatsApp Ficha EPI - ${newEmployee.name}`,
+          description: `WhatsApp de confirmação de ficha de EPI enviado automaticamente para ${phone}`,
           newValues: {
             employeeId: newEmployee.id,
             employeeName: newEmployee.name,
-            email: email,
+            whatsappNumber: phone,
             confirmationId: fichaConfirmationResult.confirmationId,
-            emailSent: fichaConfirmationResult.emailSent
+            whatsappSent: fichaConfirmationResult.whatsappSent
           },
           req
         });
 
-      } catch (emailError) {
-        console.error('⚠️ Erro ao enviar email de confirmação de ficha:', emailError);
+      } catch (whatsappError) {
+        console.error('⚠️ Erro ao enviar WhatsApp de confirmação de ficha:', whatsappError);
 
         // Armazenar erro para incluir na resposta
-        emailConfirmationResult = {
+        whatsappConfirmationResult = {
           sent: false,
-          email: email.trim(),
-          error: emailError.message || 'Erro desconhecido ao enviar email'
+          whatsappNumber: phone.trim(),
+          error: whatsappError.message || 'Erro desconhecido ao enviar WhatsApp'
         };
       }
     } else {
-      console.warn('⚠️ Colaborador criado sem email - não foi possível enviar confirmação de ficha');
-      emailConfirmationResult = {
+      console.warn('⚠️ Colaborador criado sem WhatsApp - não foi possível enviar confirmação de ficha');
+      whatsappConfirmationResult = {
         sent: false,
-        email: null,
-        error: 'Email não fornecido'
+        whatsappNumber: null,
+        error: 'WhatsApp não fornecido'
       };
     }
 
     return res.status(201).json({
       success: true,
       data: employeeWithUnit,
-      emailConfirmation: emailConfirmationResult // INCLUIR STATUS DO EMAIL NA RESPOSTA
+      whatsappConfirmation: whatsappConfirmationResult // INCLUIR STATUS DO WHATSAPP NA RESPOSTA
     });
   } catch (error) {
     next(error);
@@ -508,7 +581,7 @@ exports.createEmployee = async (req, res, next) => {
 // Update employee
 exports.updateEmployee = async (req, res, next) => {
   try {
-    const { name, matricula, cpf, setor, funcao, admissao, status, functionId, sectorId, email, isPcd } = req.body;
+    const { name, matricula, cpf, setor, funcao, admissao, status, functionId, sectorId, phone, isPcd } = req.body;
     const employeeId = req.params.id;
 
     // Find the employee
@@ -598,7 +671,7 @@ exports.updateEmployee = async (req, res, next) => {
     if (status) updateData.status = status;
     if (functionId !== undefined) updateData.functionId = functionId; // Permitir null
     if (sectorId !== undefined) updateData.sectorId = sectorId && sectorId !== 'none' ? sectorId : null; // Permitir null
-    if (email !== undefined) updateData.email = email; // Email pessoal do colaborador
+    if (phone !== undefined) updateData.phone = phone; // WhatsApp do colaborador
     if (isPcd !== undefined) updateData.isPcd = isPcd; // Campo PCD
 
     await employee.update(updateData);

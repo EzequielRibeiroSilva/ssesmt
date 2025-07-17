@@ -1,8 +1,8 @@
 import React from 'react';
+import PropTypes from 'prop-types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { AlertTriangle, Clock, User, HardHat, ExternalLink, GraduationCap } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -213,6 +213,17 @@ const AlertsTable = ({ data }) => {
       </CardContent>
     </Card>
   );
+};
+
+AlertsTable.propTypes = {
+  data: PropTypes.shape({
+    data: PropTypes.shape({
+      alerts: PropTypes.array,
+      totalCritical: PropTypes.number,
+      totalOverdue: PropTypes.number,
+      totalUpcoming: PropTypes.number
+    })
+  })
 };
 
 export default AlertsTable;

@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 const { DigitalConfirmation, Employee, Company, Unit, Equipment, Training, User } = require('../models');
-const emailService = require('./emailService');
+const whatsappService = require('./whatsappService');
 
 class ConfirmationService {
   constructor() {
@@ -52,13 +52,13 @@ class ConfirmationService {
   async createEpiConfirmation({
     employeeId,
     documentId, // ID da entrega de EPI
-    email,
+    whatsappNumber,
     companyId,
     unitId = null,
     expirationDays = this.defaultExpirationDays
   }) {
     try {
-      console.log(`📧 Criando confirmação digital de EPI para funcionário: ${employeeId}`);
+      console.log(`📱 Criando confirmação digital de EPI para funcionário: ${employeeId}`);
 
       // Buscar dados do funcionário
       const employee = await Employee.findByPk(employeeId, {
@@ -106,7 +106,7 @@ class ConfirmationService {
         type: 'EPI',
         employeeId,
         documentId,
-        email,
+        whatsappNumber,
         cpf: employeeMatricula, // Usar matrícula para confirmação
         status: 'pending',
         expiresAt,
@@ -119,9 +119,9 @@ class ConfirmationService {
         }
       });
 
-      // Enviar email de confirmação
-      const emailResult = await emailService.sendEpiConfirmationEmail({
-        employeeEmail: email,
+      // Enviar WhatsApp de confirmação
+      const whatsappResult = await whatsappService.sendEpiConfirmation({
+        employeePhone: whatsappNumber,
         employeeName: employee.name,
         equipmentDescription: delivery.Equipment?.description || 'EPI não especificado',
         confirmationToken: token,
@@ -136,7 +136,8 @@ class ConfirmationService {
         confirmationId: confirmation.id,
         token,
         expiresAt,
-        emailResult
+        whatsappSent: whatsappResult.success,
+        whatsappError: whatsappResult.error
       };
     } catch (error) {
       console.error('❌ Erro ao criar confirmação de EPI:', error);
@@ -150,13 +151,13 @@ class ConfirmationService {
   async createTrainingConfirmation({
     employeeId,
     documentId, // ID da entrega de treinamento
-    email,
+    whatsappNumber,
     companyId,
     unitId = null,
     expirationDays = this.defaultExpirationDays
   }) {
     try {
-      console.log(`📧 Criando confirmação digital de treinamento para funcionário: ${employeeId}`);
+      console.log(`📱 Criando confirmação digital de treinamento para funcionário: ${employeeId}`);
 
       // Buscar dados do funcionário
       const employee = await Employee.findByPk(employeeId, {
@@ -204,7 +205,7 @@ class ConfirmationService {
         type: 'TRAINING',
         employeeId,
         documentId,
-        email,
+        whatsappNumber,
         cpf: employeeMatricula, // Usar matrícula para confirmação
         status: 'pending',
         expiresAt,
@@ -217,9 +218,9 @@ class ConfirmationService {
         }
       });
 
-      // Enviar email de confirmação
-      const emailResult = await emailService.sendTrainingConfirmationEmail({
-        employeeEmail: email,
+      // Enviar WhatsApp de confirmação
+      const whatsappResult = await whatsappService.sendTrainingConfirmation({
+        employeePhone: whatsappNumber,
         employeeName: employee.name,
         trainingName: delivery.training?.name || 'Treinamento não especificado',
         confirmationToken: token,
@@ -235,7 +236,8 @@ class ConfirmationService {
         confirmationId: confirmation.id,
         token,
         expiresAt,
-        emailResult
+        whatsappSent: whatsappResult.success,
+        whatsappError: whatsappResult.error
       };
     } catch (error) {
       console.error('❌ Erro ao criar confirmação de treinamento:', error);
@@ -248,13 +250,13 @@ class ConfirmationService {
    */
   async createFichaConfirmation({
     employeeId,
-    email,
+    whatsappNumber,
     companyId,
     unitId = null,
     expirationDays = this.defaultExpirationDays
   }) {
     try {
-      console.log(`📧 Criando confirmação digital de ficha de EPI para funcionário: ${employeeId}`);
+      console.log(`📱 Criando confirmação digital de ficha de EPI para funcionário: ${employeeId}`);
 
       // Buscar dados do funcionário
       const employee = await Employee.findByPk(employeeId, {
@@ -292,7 +294,7 @@ class ConfirmationService {
         type: 'FICHA',
         employeeId,
         documentId: employeeId, // Para ficha, usar o próprio ID do funcionário
-        email,
+        whatsappNumber,
         cpf: employeeMatricula, // Usar matrícula para confirmação
         status: 'pending',
         expiresAt,
@@ -308,9 +310,17 @@ class ConfirmationService {
 
       console.log(`✅ Confirmação de ficha criada com ID: ${confirmation.id}`);
 
-      // Enviar email de confirmação
-      const emailResult = await emailService.sendFichaConfirmationEmail({
-        employeeEmail: email,
+      // Enviar WhatsApp de confirmação
+      console.log('📱 [CONFIRMATION SERVICE] === ENVIANDO WHATSAPP DE CONFIRMAÇÃO ===');
+      console.log('📱 [CONFIRMATION SERVICE] Telefone:', whatsappNumber);
+      console.log('👤 [CONFIRMATION SERVICE] Nome:', employee.name);
+      console.log('🆔 [CONFIRMATION SERVICE] Matrícula:', employee.matricula);
+      console.log('🔑 [CONFIRMATION SERVICE] Token:', token);
+      console.log('🏢 [CONFIRMATION SERVICE] Empresa:', employee.Company?.name || 'Empresa');
+      console.log('🏭 [CONFIRMATION SERVICE] Unidade:', employee.unit?.name || null);
+
+      const whatsappResult = await whatsappService.sendFichaConfirmation({
+        employeePhone: whatsappNumber,
         employeeName: employee.name,
         employeeMatricula: employee.matricula,
         confirmationToken: token,
@@ -318,13 +328,19 @@ class ConfirmationService {
         unitName: employee.unit?.name || null
       });
 
+      console.log('📱 [CONFIRMATION SERVICE] Resultado do WhatsApp:', {
+        success: whatsappResult.success,
+        error: whatsappResult.error,
+        messageId: whatsappResult.messageId
+      });
+
       return {
         success: true,
         confirmationId: confirmation.id,
         token,
         expiresAt,
-        emailSent: emailResult.success,
-        emailError: emailResult.error
+        whatsappSent: whatsappResult.success,
+        whatsappError: whatsappResult.error
       };
 
     } catch (error) {

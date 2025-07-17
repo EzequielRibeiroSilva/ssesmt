@@ -278,10 +278,10 @@ const Sidebar = ({ open, setOpen }) => {
         current: location.pathname === '/dashboard-notificacoes'
       },
       {
-        name: 'Configurações Email',
-        href: '/configuracoes-email',
+        name: 'Configurações WhatsApp',
+        href: '/configuracoes-whatsapp',
         icon: Settings,
-        current: location.pathname === '/configuracoes-email'
+        current: location.pathname === '/configuracoes-whatsapp'
       }
     ];
 

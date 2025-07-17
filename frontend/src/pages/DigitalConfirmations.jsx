@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  Mail,
+  MessageCircle,
   Clock,
   CheckCircle,
   AlertTriangle,
@@ -84,15 +84,15 @@ const DigitalConfirmations = () => {
 
       if (response.data.success) {
         toast({
-          title: "Email reenviado!",
-          description: "Email de confirmação foi reenviado com sucesso",
+          title: "WhatsApp reenviado!",
+          description: "WhatsApp de confirmação foi reenviado com sucesso",
         });
       }
     } catch (error) {
       console.error('Erro ao reenviar confirmação:', error);
       toast({
         title: "Erro",
-        description: "Erro ao reenviar email de confirmação",
+        description: "Erro ao reenviar WhatsApp de confirmação",
         variant: "destructive",
       });
     } finally {
@@ -249,7 +249,7 @@ const DigitalConfirmations = () => {
               </div>
             </div>
             <p className="text-sm text-muted-foreground ml-11">
-              Gerencie confirmações por email de EPIs e treinamentos
+              Gerencie confirmações por WhatsApp de EPIs e treinamentos
             </p>
           </div>
 
@@ -383,8 +383,8 @@ const DigitalConfirmations = () => {
                     </Badge>
                   </div>
                   <div className="flex items-center gap-2 text-sm text-muted-foreground ml-10">
-                    <Mail className="h-3 w-3" />
-                    <span>{searchResult.email || searchResult.employee?.email}</span>
+                    <MessageCircle className="h-3 w-3" />
+                    <span>{searchResult.whatsappNumber || searchResult.employee?.phone}</span>
                   </div>
                 </div>
               </div>
