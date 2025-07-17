@@ -237,7 +237,7 @@ const DigitalConfirmations = () => {
           <div className="space-y-2">
             <div className="flex items-center space-x-3">
               <div className="p-2 rounded-lg bg-primary/10">
-                <Mail className="h-6 w-6 text-primary" />
+                <MessageCircle className="h-6 w-6 text-primary" />
               </div>
               <div>
                 <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-foreground">
