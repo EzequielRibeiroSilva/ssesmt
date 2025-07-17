@@ -38,10 +38,13 @@ const confirmationValidation = {
     body('documentId')
       .isUUID()
       .withMessage('documentId deve ser um UUID válido'),
-    body('email')
-      .isEmail()
-      .withMessage('Email deve ter formato válido')
-      .normalizeEmail(),
+    body('whatsappNumber')
+      .notEmpty()
+      .withMessage('whatsappNumber é obrigatório')
+      .isLength({ min: 10, max: 20 })
+      .withMessage('whatsappNumber deve ter entre 10 e 20 caracteres')
+      .matches(/^\+?[1-9]\d{1,14}$/)
+      .withMessage('whatsappNumber deve ter formato válido'),
     body('expirationDays')
       .optional()
       .isInt({ min: 1, max: 30 })
@@ -138,15 +141,22 @@ const confirmationValidation = {
 const handleValidationErrors = (req, res, next) => {
   const { validationResult } = require('express-validator');
   const errors = validationResult(req);
-  
+
   if (!errors.isEmpty()) {
+    console.log('❌ [CONFIRMATION VALIDATION] Erro de validação:', {
+      url: req.url,
+      method: req.method,
+      body: req.body,
+      errors: errors.array()
+    });
+
     return res.status(400).json({
       success: false,
       message: 'Dados inválidos',
       errors: errors.array()
     });
   }
-  
+
   next();
 };
 

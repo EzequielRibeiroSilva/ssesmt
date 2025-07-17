@@ -198,34 +198,64 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
 
   // Função para enviar confirmação por WhatsApp
   const sendWhatsAppConfirmation = async (deliveryId) => {
+    console.log('🚀 [WHATSAPP FRONTEND] === INICIANDO ENVIO DE CONFIRMAÇÃO ===');
+    console.log('🚀 [WHATSAPP FRONTEND] Parâmetros:', {
+      deliveryId,
+      useWhatsAppConfirmation,
+      employeeWhatsApp,
+      employeeId
+    });
+
     if (!useWhatsAppConfirmation || !employeeWhatsApp) {
+      console.log('⏭️ [WHATSAPP FRONTEND] Pulando envio:', {
+        useWhatsAppConfirmation,
+        hasEmployeeWhatsApp: !!employeeWhatsApp
+      });
       return { success: true, skipped: true };
     }
 
     try {
       setSendingWhatsApp(true);
-      console.log('📱 Enviando confirmação por WhatsApp...');
+      console.log('📱 [WHATSAPP FRONTEND] Enviando confirmação por WhatsApp...');
 
-      const response = await api.post('/confirmations/epi', {
+      const payload = {
         employeeId,
         documentId: deliveryId,
         whatsappNumber: employeeWhatsApp,
         expirationDays: 7
+      };
+
+      console.log('📤 [WHATSAPP FRONTEND] Payload da requisição:', payload);
+      console.log('🌐 [WHATSAPP FRONTEND] URL da requisição: /confirmations/epi');
+
+      const response = await api.post('/confirmations/epi', payload);
+
+      console.log('📥 [WHATSAPP FRONTEND] Resposta da API:', {
+        status: response.status,
+        data: response.data,
+        headers: response.headers
       });
 
       if (response.data.success) {
-        console.log('✅ WhatsApp de confirmação enviado com sucesso');
+        console.log('✅ [WHATSAPP FRONTEND] WhatsApp de confirmação enviado com sucesso');
         toast.success('WhatsApp de confirmação enviado com sucesso!');
         return { success: true, data: response.data.data };
       } else {
+        console.log('❌ [WHATSAPP FRONTEND] API retornou success: false:', response.data);
         throw new Error(response.data.message || 'Erro ao enviar WhatsApp');
       }
     } catch (error) {
-      console.error('❌ Erro ao enviar WhatsApp de confirmação:', error);
-      toast.error(`Erro ao enviar WhatsApp: ${error.message}`);
-      return { success: false, error: error.message };
+      console.error('❌ [WHATSAPP FRONTEND] Erro ao enviar WhatsApp de confirmação:', {
+        message: error.message,
+        response: error.response?.data,
+        status: error.response?.status,
+        stack: error.stack
+      });
+      toast.error(`Erro ao enviar WhatsApp: ${error.response?.data?.message || error.message}`);
+      return { success: false, error: error.response?.data?.message || error.message };
     } finally {
       setSendingWhatsApp(false);
+      console.log('🏁 [WHATSAPP FRONTEND] Finalizando envio de confirmação');
     }
   };
 
@@ -399,13 +429,27 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
 
       // Enviar confirmação por WhatsApp se habilitado
       if (useWhatsAppConfirmation) {
-        console.log("📱 Enviando confirmação por WhatsApp...");
+        console.log("📱 [FORM HANDLER] Iniciando processo de envio de WhatsApp...");
+        console.log("📱 [FORM HANDLER] Dados da entrega criada:", {
+          deliveryId: deliveryResult.id,
+          employeeId,
+          whatsappNumber: employeeWhatsApp
+        });
+
         const whatsappResult = await sendWhatsAppConfirmation(deliveryResult.id);
 
-        if (!whatsappResult.success) {
-          console.warn("⚠️ Falha no envio de WhatsApp, mas entrega foi salva:", whatsappResult.error);
+        console.log("📱 [FORM HANDLER] Resultado do envio de WhatsApp:", whatsappResult);
+
+        if (!whatsappResult.success && !whatsappResult.skipped) {
+          console.warn("⚠️ [FORM HANDLER] Falha no envio de WhatsApp, mas entrega foi salva:", whatsappResult.error);
           // Não bloquear o processo se o WhatsApp falhar
+        } else if (whatsappResult.skipped) {
+          console.log("⏭️ [FORM HANDLER] Envio de WhatsApp foi pulado");
+        } else {
+          console.log("✅ [FORM HANDLER] WhatsApp enviado com sucesso!");
         }
+      } else {
+        console.log("🚫 [FORM HANDLER] Confirmação por WhatsApp está desabilitada");
       }
 
       // Passar os dados para o componente pai (caso necessário)

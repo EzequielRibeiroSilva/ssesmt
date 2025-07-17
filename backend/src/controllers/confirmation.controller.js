@@ -116,50 +116,86 @@ exports.processConfirmation = async (req, res, next) => {
  */
 exports.createEpiConfirmation = async (req, res, next) => {
   try {
+    console.log('🚀 [EPI CONFIRMATION] Iniciando criação de confirmação:', {
+      body: req.body,
+      user: req.user?.id
+    });
+
     const {
       employeeId,
       documentId,
-      email,
+      whatsappNumber,
       expirationDays
     } = req.body;
 
-    if (!employeeId || !documentId || !email) {
+    if (!employeeId || !documentId || !whatsappNumber) {
+      console.log('❌ [EPI CONFIRMATION] Campos obrigatórios faltando:', {
+        employeeId: !!employeeId,
+        documentId: !!documentId,
+        whatsappNumber: !!whatsappNumber
+      });
       return res.status(400).json({
         success: false,
-        message: 'employeeId, documentId e email são obrigatórios'
+        message: 'employeeId, documentId e whatsappNumber são obrigatórios'
       });
     }
 
-    // Validar email
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
+    // Validar WhatsApp
+    console.log('📱 [EPI CONFIRMATION] Validando WhatsApp:', {
+      original: whatsappNumber,
+      cleaned: whatsappNumber.replace(/\s/g, '')
+    });
+
+    const whatsappRegex = /^\+?[1-9]\d{1,14}$/;
+    if (!whatsappRegex.test(whatsappNumber.replace(/\s/g, ''))) {
+      console.log('❌ [EPI CONFIRMATION] WhatsApp inválido:', whatsappNumber);
       return res.status(400).json({
         success: false,
-        message: 'Email inválido'
+        message: 'Número de WhatsApp inválido'
       });
     }
+
+    console.log('✅ [EPI CONFIRMATION] WhatsApp válido');
 
     // Obter companyId do usuário
+    console.log('🏢 [EPI CONFIRMATION] Buscando empresa do usuário:', req.user.id);
     const { Company } = require('../models');
     const company = await Company.findOne({
       where: { UserId: req.user.id }
     });
 
     if (!company) {
+      console.log('❌ [EPI CONFIRMATION] Empresa não encontrada para usuário:', req.user.id);
       return res.status(404).json({
         success: false,
         message: 'Empresa não encontrada para este usuário'
       });
     }
 
-    const result = await confirmationService.createEpiConfirmation({
+    console.log('✅ [EPI CONFIRMATION] Empresa encontrada:', {
+      companyId: company.id,
+      companyName: company.name
+    });
+
+    console.log('🚀 [EPI CONFIRMATION] Chamando serviço de confirmação com parâmetros:', {
       employeeId,
       documentId,
-      email,
+      whatsappNumber,
       companyId: company.id,
       unitId: req.body.unitId || null,
       expirationDays: expirationDays || 7
     });
+
+    const result = await confirmationService.createEpiConfirmation({
+      employeeId,
+      documentId,
+      whatsappNumber,
+      companyId: company.id,
+      unitId: req.body.unitId || null,
+      expirationDays: expirationDays || 7
+    });
+
+    console.log('📥 [EPI CONFIRMATION] Resultado do serviço:', result);
 
     // Log de auditoria
     await AuditService.log({
@@ -168,10 +204,12 @@ exports.createEpiConfirmation = async (req, res, next) => {
       resourceType: 'CONFIRMATION',
       resourceId: result.confirmationId,
       description: `Confirmação digital de EPI criada para funcionário ${employeeId}`,
-      newValues: { employeeId, documentId, email },
+      newValues: { employeeId, documentId, whatsappNumber },
       req,
       success: result.success
     });
+
+    console.log('✅ [EPI CONFIRMATION] Retornando resposta de sucesso');
 
     return res.status(201).json({
       success: true,

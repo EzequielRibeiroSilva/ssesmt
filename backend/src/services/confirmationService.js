@@ -58,9 +58,18 @@ class ConfirmationService {
     expirationDays = this.defaultExpirationDays
   }) {
     try {
-      console.log(`📱 Criando confirmação digital de EPI para funcionário: ${employeeId}`);
+      console.log(`🚀 [CONFIRMATION SERVICE] === INICIANDO CRIAÇÃO DE CONFIRMAÇÃO EPI ===`);
+      console.log(`📱 [CONFIRMATION SERVICE] Parâmetros recebidos:`, {
+        employeeId,
+        documentId,
+        whatsappNumber,
+        companyId,
+        unitId,
+        expirationDays
+      });
 
       // Buscar dados do funcionário
+      console.log(`👤 [CONFIRMATION SERVICE] Buscando dados do funcionário: ${employeeId}`);
       const employee = await Employee.findByPk(employeeId, {
         include: [
           { model: Company },
@@ -69,18 +78,35 @@ class ConfirmationService {
       });
 
       if (!employee) {
+        console.log(`❌ [CONFIRMATION SERVICE] Funcionário não encontrado: ${employeeId}`);
         throw new Error('Funcionário não encontrado');
       }
 
+      console.log(`✅ [CONFIRMATION SERVICE] Funcionário encontrado:`, {
+        id: employee.id,
+        name: employee.name,
+        phone: employee.phone,
+        companyId: employee.CompanyId
+      });
+
       // Buscar dados da entrega de EPI
+      console.log(`📦 [CONFIRMATION SERVICE] Buscando dados da entrega: ${documentId}`);
       const { EquipmentDelivery } = require('../models');
       const delivery = await EquipmentDelivery.findByPk(documentId, {
         include: [{ model: Equipment }]
       });
 
       if (!delivery) {
+        console.log(`❌ [CONFIRMATION SERVICE] Entrega de EPI não encontrada: ${documentId}`);
         throw new Error('Entrega de EPI não encontrada');
       }
+
+      console.log(`✅ [CONFIRMATION SERVICE] Entrega encontrada:`, {
+        id: delivery.id,
+        equipmentId: delivery.EquipmentId,
+        equipmentDescription: delivery.Equipment?.description,
+        deliveryType: delivery.deliveryType
+      });
 
       // Obter CompanyId do funcionário se não fornecido
       const finalCompanyId = companyId || employee.CompanyId;
@@ -120,16 +146,33 @@ class ConfirmationService {
       });
 
       // Enviar WhatsApp de confirmação
+      console.log(`📱 [CONFIRMATION SERVICE] Preparando envio de WhatsApp:`, {
+        employeePhone: whatsappNumber,
+        employeeName: employee.name,
+        equipmentDescription: delivery.Equipment?.description,
+        confirmationToken: token,
+        companyName: employee.Company?.name,
+        unitName: employee.unit?.name,
+        deliveryType: delivery.deliveryType
+      });
+
       const whatsappResult = await whatsappService.sendEpiConfirmation({
         employeePhone: whatsappNumber,
         employeeName: employee.name,
         equipmentDescription: delivery.Equipment?.description || 'EPI não especificado',
         confirmationToken: token,
         companyName: employee.Company?.name || 'Empresa',
-        unitName: employee.unit?.name || null
+        unitName: employee.unit?.name || null,
+        deliveryType: delivery.deliveryType || 'entrega'
       });
 
-      console.log('✅ Confirmação digital de EPI criada:', confirmation.id);
+      console.log(`📱 [CONFIRMATION SERVICE] Resultado do WhatsApp:`, {
+        success: whatsappResult.success,
+        error: whatsappResult.error,
+        messageId: whatsappResult.messageId
+      });
+
+      console.log('✅ [CONFIRMATION SERVICE] Confirmação digital de EPI criada:', confirmation.id);
 
       return {
         success: true,
