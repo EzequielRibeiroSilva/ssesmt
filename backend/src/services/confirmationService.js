@@ -253,7 +253,8 @@ class ConfirmationService {
     whatsappNumber,
     companyId,
     unitId = null,
-    expirationDays = this.defaultExpirationDays
+    expirationDays = this.defaultExpirationDays,
+    transaction = null
   }) {
     try {
       console.log(`📱 Criando confirmação digital de ficha de EPI para funcionário: ${employeeId}`);
@@ -263,7 +264,8 @@ class ConfirmationService {
         include: [
           { model: Company },
           { model: Unit, as: 'unit' }
-        ]
+        ],
+        transaction // Usar a transação se fornecida
       });
 
       if (!employee) {
@@ -306,7 +308,7 @@ class ConfirmationService {
           createdBy: 'system',
           fichaCreationDate: new Date()
         }
-      });
+      }, { transaction }); // Usar a transação se fornecida
 
       console.log(`✅ Confirmação de ficha criada com ID: ${confirmation.id}`);
 

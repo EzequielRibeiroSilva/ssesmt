@@ -82,7 +82,7 @@ fi
 # Criar diretórios necessários
 mkdir -p logs pids backups
 
-log "INFO" "Iniciando backend na porta 5001..."
+log "INFO" "Iniciando backend na porta 5002..."
 cd backend
 npm run dev > ../logs/backend.log 2>&1 &
 BACKEND_PID=$!

@@ -317,6 +317,8 @@ const executeImport = async (uploadId, importId, user, sendEmails = true) => {
       errors: []
     });
 
+    // Fila para envio de WhatsApp após commit
+    const whatsappQueue = [];
     const batchSize = 50;
     let processedRecords = 0;
     let successRecords = 0;
@@ -330,7 +332,7 @@ const executeImport = async (uploadId, importId, user, sendEmails = true) => {
       console.log(`📦 Processando lote ${Math.floor(i/batchSize) + 1}/${Math.ceil(validRecords.length/batchSize)} (${batch.length} registros)`);
 
       try {
-        const batchResult = await processBatch(batch, user, cacheData.unitId, transaction);
+        const batchResult = await processBatch(batch, user, cacheData.unitId, transaction, whatsappQueue);
         console.log('✅ Lote processado:', batchResult);
         successRecords += batchResult.success;
         errorRecords += batchResult.errors.length;
@@ -359,6 +361,41 @@ const executeImport = async (uploadId, importId, user, sendEmails = true) => {
 
     await transaction.commit();
 
+    // Processar fila de WhatsApp após commit
+    console.log(`📱 Processando ${whatsappQueue.length} mensagens WhatsApp de confirmação...`);
+    let whatsappSent = 0;
+    let whatsappErrors = 0;
+
+    for (const whatsappData of whatsappQueue) {
+      try {
+        console.log(`📱 Enviando WhatsApp para ${whatsappData.employeeName}: ${whatsappData.whatsappNumber}`);
+
+        const fichaConfirmationResult = await confirmationService.createFichaConfirmation({
+          employeeId: whatsappData.employeeId,
+          whatsappNumber: whatsappData.whatsappNumber,
+          companyId: whatsappData.companyId,
+          unitId: whatsappData.unitId,
+          expirationDays: 7
+        });
+
+        if (fichaConfirmationResult.success) {
+          whatsappSent++;
+          console.log(`✅ WhatsApp enviado para ${whatsappData.employeeName}`);
+        } else {
+          whatsappErrors++;
+          console.log(`❌ Falha ao enviar WhatsApp para ${whatsappData.employeeName}`);
+        }
+      } catch (whatsappError) {
+        whatsappErrors++;
+        console.error(`❌ Erro ao enviar WhatsApp para ${whatsappData.employeeName}:`, whatsappError.message);
+      }
+
+      // Pequena pausa entre envios
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+
+    console.log(`📱 Resumo WhatsApp: ${whatsappSent} enviados, ${whatsappErrors} erros`);
+
     // Finalizar status
     updateImportStatus(importId, {
       status: 'completed',
@@ -367,11 +404,10 @@ const executeImport = async (uploadId, importId, user, sendEmails = true) => {
       successRecords,
       errorRecords,
       errors,
-      completedAt: new Date()
+      completedAt: new Date(),
+      whatsappSent,
+      whatsappErrors
     });
-
-    // WhatsApp já foram enviados durante a criação dos colaboradores
-    console.log(`📱 Mensagens WhatsApp de confirmação processadas durante a importação`);
 
     // Limpar cache
     importCache.delete(uploadId);
@@ -398,7 +434,7 @@ const executeImport = async (uploadId, importId, user, sendEmails = true) => {
 /**
  * Processa um lote de registros
  */
-const processBatch = async (batch, user, targetUnitId, transaction) => {
+const processBatch = async (batch, user, targetUnitId, transaction, whatsappQueue) => {
   console.log('🔧 processBatch iniciado:', { batchSize: batch.length, targetUnitId, userId: user.id });
   const results = { success: 0, errors: [] };
 
@@ -428,27 +464,16 @@ const processBatch = async (batch, user, targetUnitId, transaction) => {
       const employee = await Employee.create(employeeData, { transaction });
       console.log('✅ Colaborador criado com ID:', employee.id);
 
-      // Criar confirmação de ficha se WhatsApp fornecido
+      // Armazenar dados para envio de WhatsApp após commit
       if (employee.phone) {
-        console.log('📱 Criando confirmação de ficha para:', employee.phone);
-        try {
-          const fichaConfirmationResult = await confirmationService.createFichaConfirmation({
-            employeeId: employee.id,
-            whatsappNumber: employee.phone.trim(),
-            companyId: user.CompanyId,
-            unitId: targetUnitId,
-            expirationDays: 7
-          });
-
-          console.log(`✅ Confirmação de ficha criada para ${employee.name}:`, {
-            success: fichaConfirmationResult.success,
-            confirmationId: fichaConfirmationResult.confirmationId,
-            whatsappSent: fichaConfirmationResult.whatsappSent
-          });
-        } catch (confirmationError) {
-          console.error(`❌ Erro ao criar confirmação de ficha para ${employee.name}:`, confirmationError);
-          // Não falhar a importação por erro de WhatsApp
-        }
+        console.log('📱 Agendando confirmação de ficha para:', employee.phone);
+        whatsappQueue.push({
+          employeeId: employee.id,
+          employeeName: employee.name,
+          whatsappNumber: employee.phone.trim(),
+          companyId: user.CompanyId,
+          unitId: targetUnitId
+        });
       }
 
       results.success++;
