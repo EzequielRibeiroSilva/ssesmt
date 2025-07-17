@@ -19,7 +19,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 // Custom components
 import AddCollaboratorForm from "../components/AddCollaboratorForm";
 import BulkImportModal from "../components/BulkImportModal";
-import AuthDebug from "../components/AuthDebug";
 import SearchBar from "../components/SearchBar";
 import Filters from "../components/Filters";
 
@@ -864,8 +863,7 @@ const Employees = () => {
           onSuccess={handleBulkImportSuccess}
         />
 
-        {/* Debug de Autenticação - Apenas em desenvolvimento */}
-        {import.meta.env.DEV && <AuthDebug />}
+
       </div>
     </TooltipProvider>
   );
