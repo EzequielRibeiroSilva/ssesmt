@@ -18,6 +18,7 @@ const ManageAuxiliares = () => {
   const [showEditModal, setShowEditModal] = useState(false);
   const [selectedAuxiliar, setSelectedAuxiliar] = useState(null);
   const [actionLoading, setActionLoading] = useState({});
+  const [modalKey, setModalKey] = useState(0); // Para forçar re-render do modal
 
   const { user } = useAuth();
   const { selectedUnit } = useUnit();
@@ -94,9 +95,22 @@ const ManageAuxiliares = () => {
   };
 
   const handleAuxiliarCreated = () => {
+    console.log('🎯 [MANAGE] handleAuxiliarCreated chamado');
+
+    // Fechar modal e forçar re-render
+    console.log('🔒 [MANAGE] Fechando modal...');
     setShowCreateModal(false);
-    loadAuxiliares();
-    // Toast já é mostrado no modal
+    setModalKey(prev => prev + 1);
+    console.log('🔄 [MANAGE] Modal key incrementada');
+
+    // Recarregar lista após um pequeno delay
+    console.log('⏰ [MANAGE] Agendando reload da lista...');
+    setTimeout(() => {
+      console.log('📋 [MANAGE] Executando reload da lista...');
+      loadAuxiliares();
+    }, 100);
+
+    console.log('✅ [MANAGE] handleAuxiliarCreated concluído');
   };
 
   const handleAuxiliarUpdated = () => {
@@ -382,8 +396,12 @@ const ManageAuxiliares = () => {
 
       {/* Modais */}
       <CreateAuxiliarModal
+        key={modalKey}
         open={showCreateModal}
-        onClose={() => setShowCreateModal(false)}
+        onClose={() => {
+          setShowCreateModal(false);
+          setModalKey(prev => prev + 1);
+        }}
         onSuccess={handleAuxiliarCreated}
       />
 

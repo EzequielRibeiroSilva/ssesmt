@@ -104,7 +104,21 @@ exports.createAuxiliar = async (req, res, next) => {
     });
 
     // Log de auditoria
-    await AuditService.logAuxiliarCreate(req.user, auxiliarWithUnits, unitIds, req);
+    await AuditService.log({
+      user: req.user,
+      action: 'CREATE',
+      resourceType: 'AUXILIAR',
+      resourceId: auxiliarWithUnits.id,
+      resourceName: auxiliarWithUnits.name,
+      description: `Auxiliar criado com acesso às unidades: ${unitIds.join(', ')}`,
+      newValues: {
+        email: auxiliarWithUnits.email,
+        name: auxiliarWithUnits.name,
+        phone: auxiliarWithUnits.phone,
+        unitIds: unitIds
+      },
+      req
+    });
 
     return res.status(201).json({
       success: true,

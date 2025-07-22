@@ -86,20 +86,30 @@ const CreateAuxiliarModal = ({ open, onClose, onSuccess }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    console.log('🚀 [MODAL] Iniciando criação de auxiliar...');
+    console.log('📋 [MODAL] Dados do formulário:', formData);
+
     // Prevenir múltiplos envios
     if (loading) {
+      console.log('⚠️ [MODAL] Já está carregando, ignorando...');
       return;
     }
 
     if (!validateForm()) {
+      console.log('❌ [MODAL] Validação falhou');
       return;
     }
 
     try {
       setLoading(true);
-      await createAuxiliar(formData);
+      console.log('⏳ [MODAL] Loading ativado');
 
-      // Limpar formulário
+      // Criar auxiliar
+      console.log('📤 [MODAL] Enviando dados para API...');
+      const result = await createAuxiliar(formData);
+      console.log('✅ [MODAL] Auxiliar criado com sucesso:', result);
+
+      // Limpar formulário primeiro
       setFormData({
         name: '',
         email: '',
@@ -108,17 +118,26 @@ const CreateAuxiliarModal = ({ open, onClose, onSuccess }) => {
         unitIds: []
       });
       setErrors({});
+      console.log('🧹 [MODAL] Formulário limpo');
 
-      // Fechar modal e mostrar sucesso
+      // Mostrar toast de sucesso
       toast({
         title: "Sucesso",
         description: "Auxiliar criado com sucesso.",
       });
+      console.log('🎉 [MODAL] Toast de sucesso exibido');
 
       // Chamar onSuccess para fechar modal e atualizar lista
-      onSuccess();
+      console.log('🔄 [MODAL] Chamando onSuccess...');
+      if (onSuccess) {
+        onSuccess();
+        console.log('✅ [MODAL] onSuccess executado');
+      } else {
+        console.log('⚠️ [MODAL] onSuccess não definido');
+      }
+
     } catch (error) {
-      console.error('Erro ao criar auxiliar:', error);
+      console.error('❌ [MODAL] Erro ao criar auxiliar:', error);
 
       // Tratamento específico para email duplicado
       if (error.message.includes('Email já está em uso')) {
@@ -137,6 +156,7 @@ const CreateAuxiliarModal = ({ open, onClose, onSuccess }) => {
       }
     } finally {
       setLoading(false);
+      console.log('⏹️ [MODAL] Loading desativado');
     }
   };
 
