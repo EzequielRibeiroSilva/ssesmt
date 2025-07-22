@@ -1,6 +1,7 @@
 const { DigitalConfirmation, Employee, Company, Unit, Equipment, Training } = require('../models');
 const { Op } = require('sequelize');
-const emailService = require('./emailService');
+// NOTA: Sistema migrado para WhatsApp - Serviço de email desabilitado
+// const emailService = require('./emailService');
 
 class NotificationService {
   constructor() {
@@ -258,14 +259,15 @@ class NotificationService {
         confirmationUrl
       });
 
-      await emailService.sendEmail({
-        to: confirmation.email,
-        subject,
-        html: emailContent.html,
-        text: emailContent.text
-      });
+      // SISTEMA MIGRADO PARA WHATSAPP - Email desabilitado
+      console.log(`⚠️ Lembrete de email desabilitado (migrado para WhatsApp) - ${employee.name} (${reminderType})`);
 
-      console.log(`📧 Lembrete enviado para ${employee.name} (${reminderType})`);
+      // TODO: Implementar lembretes via WhatsApp
+      // await whatsappService.sendReminder({
+      //   employeePhone: confirmation.whatsappNumber,
+      //   subject,
+      //   content: emailContent.text
+      // });
     } catch (error) {
       console.error('❌ Erro ao enviar lembrete:', error);
       throw error;

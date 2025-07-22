@@ -8,81 +8,75 @@ const path = require('path');
 async function generateTemplates() {
   console.log('🔧 Gerando templates de importação sem campo endereco...');
 
-  // Definir estrutura das colunas (SEM endereco)
+  // Definir estrutura das colunas (SEM endereco e email)
   const columns = [
     { key: 'nome', header: 'nome', width: 25 },
     { key: 'matricula', header: 'matricula', width: 15 },
     { key: 'cpf', header: 'cpf', width: 18 },
-    { key: 'email', header: 'email', width: 30 },
     { key: 'telefone', header: 'telefone', width: 18 },
     { key: 'setor', header: 'setor', width: 20 },
     { key: 'funcao', header: 'funcao', width: 25 },
     { key: 'admissao', header: 'admissao', width: 15 },
     { key: 'status', header: 'status', width: 12 },
-    { key: 'isPcd', header: 'isPcd', width: 10 }
+    { key: 'pcd', header: 'pcd', width: 10 }
   ];
 
-  // Dados de exemplo (SEM endereco)
+  // Dados de exemplo (SEM endereco e email)
   const exampleData = [
     {
       nome: 'João Silva Santos',
       matricula: 'EMP001',
       cpf: '123.456.789-00',
-      email: 'joao.silva@empresa.com',
       telefone: '(11) 99999-1234',
       setor: 'Produção',
       funcao: 'Operador de Máquinas',
       admissao: '2025-01-15',
       status: 'ativo',
-      isPcd: 'false'
+      pcd: 'false'
     },
     {
       nome: 'Maria Oliveira Costa',
       matricula: 'EMP002',
       cpf: '987.654.321-00',
-      email: 'maria.oliveira@empresa.com',
       telefone: '(11) 99999-5678',
       setor: 'Administrativo',
       funcao: 'Assistente Administrativo',
       admissao: '2025-01-16',
       status: 'ativo',
-      isPcd: 'false'
+      pcd: 'false'
     },
     {
       nome: 'Carlos Eduardo Lima',
       matricula: 'EMP003',
       cpf: '456.789.123-00',
-      email: 'carlos.lima@empresa.com',
       telefone: '(11) 99999-9012',
       setor: 'Manutenção',
       funcao: 'Técnico em Eletrônica',
       admissao: '2025-01-17',
       status: 'ativo',
-      isPcd: 'true'
+      pcd: 'true'
     },
     {
       nome: 'Ana Paula Ferreira',
       matricula: 'EMP004',
       cpf: '321.654.987-00',
-      email: 'ana.ferreira@empresa.com',
       telefone: '(11) 99999-3456',
       setor: 'Qualidade',
       funcao: 'Analista de Qualidade',
       admissao: '2025-01-18',
       status: 'ativo',
-      isPcd: 'false'
+      pcd: 'false'
     },
     {
       nome: 'Roberto Santos Almeida',
       matricula: 'EMP005',
       cpf: '789.123.456-00',
-      email: 'roberto.almeida@empresa.com',
       telefone: '(11) 99999-7890',
       setor: 'Segurança',
       funcao: 'Técnico de Segurança',
       admissao: '2025-01-19',
       status: 'ativo',
-      isPcd: 'false'
+      pcd: 'false'
     }
   ];
 
@@ -127,17 +121,17 @@ async function generateTemplates() {
       formulae: ['"ativo,afastado,desligado"']
     };
     
-    // Adicionar validações para isPcd
-    const isPcdValidation = {
+    // Adicionar validações para pcd
+    const pcdValidation = {
       type: 'list',
       allowBlank: false,
       formulae: ['"true,false"']
     };
 
-    // Aplicar validações nas colunas
+    // Aplicar validações nas colunas CORRETAS
     for (let i = 2; i <= 1000; i++) { // Aplicar para 1000 linhas
-      worksheetWithExamples.getCell(`I${i}`).dataValidation = statusValidation; // Coluna status
-      worksheetWithExamples.getCell(`J${i}`).dataValidation = isPcdValidation; // Coluna isPcd
+      worksheetWithExamples.getCell(`H${i}`).dataValidation = statusValidation; // Coluna H = status
+      worksheetWithExamples.getCell(`I${i}`).dataValidation = pcdValidation; // Coluna I = pcd
     }
 
     // Salvar template com exemplos
@@ -171,10 +165,10 @@ async function generateTemplates() {
       };
     });
 
-    // Aplicar validações nas colunas
+    // Aplicar validações nas colunas CORRETAS
     for (let i = 2; i <= 1000; i++) { // Aplicar para 1000 linhas
-      worksheetEmpty.getCell(`I${i}`).dataValidation = statusValidation; // Coluna status
-      worksheetEmpty.getCell(`J${i}`).dataValidation = isPcdValidation; // Coluna isPcd
+      worksheetEmpty.getCell(`H${i}`).dataValidation = statusValidation; // Coluna H = status
+      worksheetEmpty.getCell(`I${i}`).dataValidation = pcdValidation; // Coluna I = pcd
     }
 
     // Salvar template vazio

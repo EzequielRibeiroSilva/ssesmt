@@ -384,31 +384,31 @@ class AnalyticsService {
       startDate.setDate(startDate.getDate() - period);
 
       const [
-        emailDeliveryRate,
+        whatsappDeliveryRate,
         averageResponseTime,
         peakHours,
         deviceAnalysis
       ] = await Promise.all([
-        // Taxa de entrega de emails (confirmações que não falharam)
-        this.calculateEmailDeliveryRate(whereClause, startDate),
-        
+        // Taxa de entrega de WhatsApp (confirmações que não falharam)
+        this.calculateWhatsAppDeliveryRate(whereClause, startDate),
+
         // Tempo médio de resposta
         this.calculateAverageResponseTime(whereClause, startDate),
-        
+
         // Horários de pico
         this.calculatePeakHours(whereClause, startDate),
-        
+
         // Análise de dispositivos
         this.calculateDeviceAnalysis(whereClause, startDate)
       ]);
 
       return {
-        emailDeliveryRate,
+        whatsappDeliveryRate,
         averageResponseTime,
         peakHours,
         deviceAnalysis,
         systemHealth: this.calculateSystemHealth({
-          emailDeliveryRate,
+          whatsappDeliveryRate,
           averageResponseTime
         })
       };
@@ -419,9 +419,9 @@ class AnalyticsService {
   }
 
   /**
-   * Calcular taxa de entrega de emails
+   * Calcular taxa de entrega de WhatsApp
    */
-  async calculateEmailDeliveryRate(whereClause, startDate) {
+  async calculateWhatsAppDeliveryRate(whereClause, startDate) {
     const total = await DigitalConfirmation.count({
       where: {
         ...whereClause,
@@ -527,21 +527,21 @@ class AnalyticsService {
   /**
    * Calcular saúde do sistema
    */
-  calculateSystemHealth({ emailDeliveryRate, averageResponseTime }) {
+  calculateSystemHealth({ whatsappDeliveryRate, averageResponseTime }) {
     let score = 100;
-    
-    // Penalizar baixa taxa de entrega
-    if (emailDeliveryRate < 95) score -= 20;
-    else if (emailDeliveryRate < 98) score -= 10;
-    
+
+    // Penalizar baixa taxa de entrega WhatsApp
+    if (whatsappDeliveryRate < 95) score -= 20;
+    else if (whatsappDeliveryRate < 98) score -= 10;
+
     // Penalizar tempo de resposta alto
     if (averageResponseTime > 48) score -= 20; // mais de 2 dias
     else if (averageResponseTime > 24) score -= 10; // mais de 1 dia
-    
+
     let status = 'excellent';
     if (score < 70) status = 'poor';
     else if (score < 85) status = 'good';
-    
+
     return { score: Math.max(score, 0), status };
   }
 

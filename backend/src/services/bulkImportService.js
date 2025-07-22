@@ -58,8 +58,8 @@ const processFile = async (file, user, uploadId, targetUnitId = null) => {
       throw new Error('Arquivo vazio ou inválido');
     }
 
-    // Verificar colunas obrigatórias (COM whatsapp obrigatório)
-    const requiredColumns = ['nome', 'matricula', 'whatsapp', 'setor', 'funcao', 'admissao'];
+    // Verificar colunas obrigatórias (COM telefone obrigatório)
+    const requiredColumns = ['nome', 'matricula', 'telefone', 'setor', 'funcao', 'admissao'];
     const firstRow = data[0];
     const missingColumns = requiredColumns.filter(col => !(col in firstRow));
 
@@ -189,8 +189,8 @@ const validateEmployeeData = async (data, user, targetUnitId) => {
     if (!record.matricula || record.matricula.trim().length === 0) {
       errors.push('Matrícula é obrigatória');
     }
-    if (!record.whatsapp || record.whatsapp.trim().length === 0) {
-      errors.push('WhatsApp é obrigatório');
+    if (!record.telefone || record.telefone.trim().length === 0) {
+      errors.push('Telefone é obrigatório');
     }
     if (!record.setor || record.setor.trim().length === 0) {
       errors.push('Setor é obrigatório');
@@ -218,12 +218,12 @@ const validateEmployeeData = async (data, user, targetUnitId) => {
       }
     }
 
-    // Validar WhatsApp se fornecido
-    if (record.whatsapp && record.whatsapp.trim()) {
+    // Validar telefone se fornecido
+    if (record.telefone && record.telefone.trim()) {
       const phoneRegex = /^\+?[1-9]\d{1,14}$/;
-      const cleanPhone = record.whatsapp.replace(/\s/g, '');
+      const cleanPhone = record.telefone.replace(/\s/g, '');
       if (!phoneRegex.test(cleanPhone)) {
-        errors.push('WhatsApp inválido (use formato +5511999999999)');
+        errors.push('Telefone inválido (use formato +5511999999999)');
       }
     }
 
@@ -516,7 +516,7 @@ const prepareEmployeeData = async (data, user, targetUnitId) => {
     functionId: func?.id,
     admissao: parseDate(data.admissao),
     status: data.status?.toLowerCase() || 'ativo',
-    isPcd: parseBooleanField(data.isPcd),
+    isPcd: parseBooleanField(data.pcd),
     // Campos obrigatórios para compatibilidade com modelo antigo
     setor: data.setor.trim(),
     funcao: data.funcao.trim(),
@@ -528,8 +528,8 @@ const prepareEmployeeData = async (data, user, targetUnitId) => {
   if (data.cpf && data.cpf.trim()) {
     employeeData.cpf = data.cpf.replace(/[^\d]/g, '');
   }
-  if (data.whatsapp && data.whatsapp.trim()) {
-    employeeData.phone = data.whatsapp.trim();
+  if (data.telefone && data.telefone.trim()) {
+    employeeData.phone = data.telefone.trim();
   }
   // Campo endereco não é usado no sistema
 

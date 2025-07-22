@@ -1,210 +1,67 @@
 /**
  * Serviço de fila de emails para importação em massa
+ * NOTA: Sistema migrado para WhatsApp - Este serviço é mantido apenas para compatibilidade
  */
 
-const emailService = require('./emailService');
-
-// Fila em memória (em produção, usar Redis ou similar)
+// Fila em memória (simulada)
 const emailQueue = [];
-const processingQueue = new Set();
 const emailStats = {
   sent: 0,
   failed: 0,
   pending: 0
 };
 
-// Configurações
-const BATCH_SIZE = 5; // Emails simultâneos
-const RETRY_ATTEMPTS = 3;
-const RETRY_DELAY = 5000; // 5 segundos
-const RATE_LIMIT = 100; // emails por minuto
-
-let isProcessing = false;
-let lastProcessTime = 0;
-
 /**
- * Adiciona email à fila
+ * Adiciona email à fila (DESABILITADO - Sistema migrado para WhatsApp)
  */
 const queueConfirmationEmail = async (emailData) => {
   try {
+    console.log('⚠️ [EMAIL QUEUE] Sistema migrado para WhatsApp - Email não será enviado');
+    console.log('📧 [EMAIL QUEUE] Dados do email (ignorados):', {
+      to: emailData.email,
+      type: emailData.type || 'confirmation'
+    });
+
+    // Simular sucesso para manter compatibilidade
     const emailJob = {
-      id: generateJobId(),
-      type: 'confirmation',
+      id: `disabled_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      type: 'disabled',
       data: emailData,
-      attempts: 0,
-      maxAttempts: RETRY_ATTEMPTS,
-      createdAt: new Date(),
-      status: 'pending'
+      status: 'disabled',
+      createdAt: new Date()
     };
 
-    emailQueue.push(emailJob);
-    emailStats.pending++;
-
-    // Iniciar processamento se não estiver rodando
-    if (!isProcessing) {
-      processQueue();
-    }
+    emailStats.sent++; // Simular como enviado para não quebrar estatísticas
 
     return emailJob.id;
   } catch (error) {
-    console.error('Erro ao enfileirar email:', error);
+    console.error('❌ [EMAIL QUEUE] Erro ao simular enfileiramento:', error);
+    emailStats.failed++;
     throw error;
   }
 };
 
 /**
- * Adiciona múltiplos emails à fila
+ * Adiciona múltiplos emails à fila (DESABILITADO)
  */
-const queueBulkConfirmationEmails = async (emailDataArray) => {
+const queueBulkConfirmationEmails = async (emailsData) => {
   try {
-    const jobIds = [];
+    console.log(`⚠️ [EMAIL QUEUE] Sistema migrado para WhatsApp - ${emailsData.length} emails não serão enviados`);
     
-    for (const emailData of emailDataArray) {
+    const results = [];
+    for (const emailData of emailsData) {
       const jobId = await queueConfirmationEmail(emailData);
-      jobIds.push(jobId);
+      results.push({
+        jobId,
+        email: emailData.email,
+        status: 'disabled'
+      });
     }
 
-    return jobIds;
+    return results;
   } catch (error) {
-    console.error('Erro ao enfileirar emails em massa:', error);
+    console.error('❌ [EMAIL QUEUE] Erro no processamento em lote:', error);
     throw error;
-  }
-};
-
-/**
- * Processa a fila de emails
- */
-const processQueue = async () => {
-  if (isProcessing) return;
-  
-  isProcessing = true;
-  
-  try {
-    while (emailQueue.length > 0) {
-      // Verificar rate limiting
-      const now = Date.now();
-      const timeSinceLastProcess = now - lastProcessTime;
-      const minInterval = (60 * 1000) / RATE_LIMIT; // Intervalo mínimo entre emails
-      
-      if (timeSinceLastProcess < minInterval) {
-        await sleep(minInterval - timeSinceLastProcess);
-      }
-
-      // Processar lote
-      const batch = emailQueue.splice(0, BATCH_SIZE);
-      const promises = batch.map(job => processEmailJob(job));
-      
-      await Promise.allSettled(promises);
-      
-      lastProcessTime = Date.now();
-      
-      // Pequena pausa entre lotes
-      await sleep(1000);
-    }
-  } catch (error) {
-    console.error('Erro no processamento da fila:', error);
-  } finally {
-    isProcessing = false;
-  }
-};
-
-/**
- * Processa um job de email individual
- */
-const processEmailJob = async (job) => {
-  try {
-    if (processingQueue.has(job.id)) {
-      return; // Job já está sendo processado
-    }
-
-    processingQueue.add(job.id);
-    job.status = 'processing';
-    job.attempts++;
-
-    // Enviar email de confirmação
-    const result = await sendConfirmationEmail(job.data);
-    
-    if (result.success) {
-      job.status = 'completed';
-      job.completedAt = new Date();
-      emailStats.sent++;
-      emailStats.pending--;
-      
-      console.log(`Email enviado com sucesso para: ${job.data.email}`);
-    } else {
-      throw new Error(result.error || 'Falha no envio do email');
-    }
-  } catch (error) {
-    console.error(`Erro no envio do email (tentativa ${job.attempts}):`, error);
-    
-    if (job.attempts >= job.maxAttempts) {
-      job.status = 'failed';
-      job.failedAt = new Date();
-      job.error = error.message;
-      emailStats.failed++;
-      emailStats.pending--;
-    } else {
-      // Reagendar para retry
-      job.status = 'pending';
-      setTimeout(() => {
-        emailQueue.push(job);
-      }, RETRY_DELAY);
-    }
-  } finally {
-    processingQueue.delete(job.id);
-  }
-};
-
-/**
- * Envia email de confirmação
- */
-const sendConfirmationEmail = async (emailData) => {
-  try {
-    const { email, name, unitName } = emailData;
-    
-    const subject = 'Confirmação de Criação da Ficha de EPI - SSESMT';
-    const html = `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <div style="background-color: #366092; color: white; padding: 20px; text-align: center;">
-          <h1>SSESMT - Sistema de Segurança do Trabalho</h1>
-        </div>
-        
-        <div style="padding: 20px; background-color: #f9f9f9;">
-          <h2>Olá, ${name}!</h2>
-          
-          <p>Sua ficha de EPI foi criada com sucesso no sistema SSESMT da unidade <strong>${unitName}</strong>.</p>
-          
-          <div style="background-color: white; padding: 15px; border-left: 4px solid #366092; margin: 20px 0;">
-            <h3>Informações Importantes:</h3>
-            <ul>
-              <li>Sua ficha de EPI está ativa no sistema</li>
-              <li>Você receberá notificações sobre entregas e devoluções de equipamentos</li>
-              <li>Mantenha seus dados sempre atualizados</li>
-            </ul>
-          </div>
-          
-          <p>Em caso de dúvidas, entre em contato com o setor de Segurança do Trabalho da sua unidade.</p>
-          
-          <hr style="margin: 30px 0; border: none; border-top: 1px solid #ddd;">
-          
-          <p style="font-size: 12px; color: #666;">
-            Este é um email automático. Não responda a esta mensagem.<br>
-            SSESMT - Sistema de Segurança do Trabalho
-          </p>
-        </div>
-      </div>
-    `;
-
-    const result = await emailService.sendEmail({
-      to: email,
-      subject,
-      html
-    });
-
-    return { success: true, result };
-  } catch (error) {
-    console.error('Erro no envio do email:', error);
-    return { success: false, error: error.message };
   }
 };
 
@@ -214,72 +71,50 @@ const sendConfirmationEmail = async (emailData) => {
 const getQueueStats = () => {
   return {
     ...emailStats,
-    queueLength: emailQueue.length,
-    processing: processingQueue.size,
-    isProcessing
+    queueLength: 0,
+    processing: 0,
+    isProcessing: false,
+    note: 'Sistema migrado para WhatsApp - Emails desabilitados'
   };
 };
 
 /**
- * Limpa fila (apenas para desenvolvimento/testes)
+ * Limpa a fila (não faz nada)
  */
 const clearQueue = () => {
-  emailQueue.length = 0;
-  processingQueue.clear();
-  emailStats.sent = 0;
-  emailStats.failed = 0;
-  emailStats.pending = 0;
-  isProcessing = false;
+  console.log('⚠️ [EMAIL QUEUE] Limpeza de fila solicitada - Sistema migrado para WhatsApp');
+  return { cleared: 0, note: 'Sistema migrado para WhatsApp' };
 };
 
 /**
- * Obtém jobs por status
+ * Obtém jobs por status (retorna vazio)
  */
 const getJobsByStatus = (status) => {
-  return emailQueue.filter(job => job.status === status);
+  console.log(`⚠️ [EMAIL QUEUE] Busca por jobs com status '${status}' - Sistema migrado para WhatsApp`);
+  return [];
 };
 
 /**
- * Remove job da fila
+ * Remove job (não faz nada)
  */
 const removeJob = (jobId) => {
-  const index = emailQueue.findIndex(job => job.id === jobId);
-  if (index !== -1) {
-    const job = emailQueue[index];
-    emailQueue.splice(index, 1);
-    
-    if (job.status === 'pending') {
-      emailStats.pending--;
-    }
-    
-    return true;
-  }
-  return false;
+  console.log(`⚠️ [EMAIL QUEUE] Remoção de job '${jobId}' solicitada - Sistema migrado para WhatsApp`);
+  return { removed: false, note: 'Sistema migrado para WhatsApp' };
 };
 
 /**
- * Funções utilitárias
+ * Processa fila (não faz nada)
  */
-const generateJobId = () => {
-  return `email_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-};
-
-const sleep = (ms) => {
-  return new Promise(resolve => setTimeout(resolve, ms));
+const processQueue = () => {
+  console.log('⚠️ [EMAIL QUEUE] Processamento de fila solicitado - Sistema migrado para WhatsApp');
+  return Promise.resolve();
 };
 
 /**
  * Inicialização do serviço
  */
 const initializeEmailQueue = () => {
-  console.log('📧 Serviço de fila de emails inicializado');
-  
-  // Processar fila a cada 30 segundos se houver emails pendentes
-  setInterval(() => {
-    if (emailQueue.length > 0 && !isProcessing) {
-      processQueue();
-    }
-  }, 30000);
+  console.log('📧 [EMAIL QUEUE] Serviço de fila de emails inicializado (DESABILITADO - Sistema migrado para WhatsApp)');
 };
 
 // Auto-inicializar

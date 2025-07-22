@@ -539,7 +539,7 @@ class ConfirmationService {
           confirmedAt: confirmedAt,
           geolocation: geoData,
           deviceInfo: deviceInfo,
-          method: 'email',
+          method: 'whatsapp',
           verificationCode: verificationCode,
           timestamp: new Date().toISOString(),
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -627,7 +627,7 @@ class ConfirmationService {
         include: [
           {
             model: Employee,
-            attributes: ['id', 'name', 'matricula', 'email']
+            attributes: ['id', 'name', 'matricula', 'phone']
           }
         ],
         order: [['createdAt', 'DESC']],
@@ -682,7 +682,7 @@ class ConfirmationService {
   }
 
   /**
-   * Reenviar email de confirmação
+   * Reenviar confirmação via WhatsApp
    */
   async resendConfirmation(confirmationId) {
     try {
@@ -710,11 +710,13 @@ class ConfirmationService {
         throw new Error('Confirmação expirada');
       }
 
-      // Reenviar email baseado no tipo
-      let emailResult;
+      // Reenviar WhatsApp baseado no tipo
+      const whatsappService = require('./whatsappService');
+      let whatsappResult;
+
       if (confirmation.type === 'EPI') {
-        emailResult = await emailService.sendEpiConfirmationEmail({
-          employeeEmail: confirmation.email,
+        whatsappResult = await whatsappService.sendEpiConfirmation({
+          employeePhone: confirmation.whatsappNumber,
           employeeName: confirmation.Employee.name,
           equipmentDescription: confirmation.metadata?.equipmentDescription || 'EPI',
           confirmationToken: confirmation.token,
@@ -722,8 +724,8 @@ class ConfirmationService {
           unitName: confirmation.Employee.unit?.name || null
         });
       } else if (confirmation.type === 'TRAINING') {
-        emailResult = await emailService.sendTrainingConfirmationEmail({
-          employeeEmail: confirmation.email,
+        whatsappResult = await whatsappService.sendTrainingConfirmation({
+          employeePhone: confirmation.whatsappNumber,
           employeeName: confirmation.Employee.name,
           trainingName: confirmation.metadata?.trainingName || 'Treinamento',
           confirmationToken: confirmation.token,
@@ -732,8 +734,8 @@ class ConfirmationService {
           trainingDate: confirmation.metadata?.trainingDate || new Date()
         });
       } else if (confirmation.type === 'FICHA') {
-        emailResult = await emailService.sendFichaConfirmationEmail({
-          employeeEmail: confirmation.email,
+        whatsappResult = await whatsappService.sendFichaConfirmation({
+          employeePhone: confirmation.whatsappNumber,
           employeeName: confirmation.Employee.name,
           employeeMatricula: confirmation.metadata?.employeeMatricula || 'N/A',
           confirmationToken: confirmation.token,
@@ -742,11 +744,11 @@ class ConfirmationService {
         });
       }
 
-      console.log('✅ Email de confirmação reenviado:', confirmation.id);
+      console.log('✅ Confirmação WhatsApp reenviada:', confirmation.id);
 
       return {
         success: true,
-        emailResult
+        whatsappResult
       };
     } catch (error) {
       console.error('❌ Erro ao reenviar confirmação:', error);
@@ -892,7 +894,7 @@ class ConfirmationService {
         include: [
           {
             model: Employee,
-            attributes: ['id', 'name', 'matricula', 'email'],
+            attributes: ['id', 'name', 'matricula', 'phone'],
             include: [
               { model: Unit, as: 'unit', attributes: ['id', 'name'] }
             ]
@@ -910,7 +912,7 @@ class ConfirmationService {
           include: [
             {
               model: Employee,
-              attributes: ['id', 'name', 'matricula', 'email'],
+              attributes: ['id', 'name', 'matricula', 'phone'],
               where: { CompanyId: companyId },
               include: [
                 { model: Unit, as: 'unit', attributes: ['id', 'name'] }
@@ -934,7 +936,7 @@ class ConfirmationService {
               {
                 model: Employee,
                 as: 'employee',
-                attributes: ['id', 'name', 'matricula', 'email'],
+                attributes: ['id', 'name', 'matricula', 'phone'],
                 where: { CompanyId: companyId },
                 include: [
                   { model: Unit, as: 'unit', attributes: ['id', 'name'] }
@@ -1046,7 +1048,7 @@ class ConfirmationService {
             null,
           type: confirmation.type,
           status: confirmation.status,
-          email: confirmation.email,
+          whatsappNumber: confirmation.whatsappNumber,
           createdAt: confirmation.createdAt,
           confirmedAt: confirmation.confirmedAt,
           expiresAt: confirmation.expiresAt,
