@@ -99,12 +99,23 @@ const CreateAuxiliarModal = ({ open, onClose, onSuccess }) => {
       setLoading(true);
       await createAuxiliar(formData);
 
+      // Limpar formulário
+      setFormData({
+        name: '',
+        email: '',
+        phone: '',
+        password: '',
+        unitIds: []
+      });
+      setErrors({});
+
       // Fechar modal e mostrar sucesso
       toast({
         title: "Sucesso",
         description: "Auxiliar criado com sucesso.",
       });
 
+      // Chamar onSuccess para fechar modal e atualizar lista
       onSuccess();
     } catch (error) {
       console.error('Erro ao criar auxiliar:', error);

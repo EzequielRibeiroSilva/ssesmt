@@ -116,6 +116,40 @@ services:
       timeout: 10s
       retries: 3
 
+  # Evolution API - WhatsApp Integration
+  evolution-api:
+    image: atendai/evolution-api:latest
+    container_name: ssesmt-evolution-api-${NODE_ENV:-dev}
+    restart: unless-stopped
+    ports:
+      - "${EVOLUTION_PORT:-8080}:8080"
+    environment:
+      - SERVER_URL=${EVOLUTION_SERVER_URL:-http://localhost:8080}
+      - AUTHENTICATION_API_KEY=${EVOLUTION_API_KEY:-SSESMT_WHATSAPP_2025_SECURE_KEY}
+      - AUTHENTICATION_EXPOSE_IN_FETCH_INSTANCES=true
+      - QRCODE_LIMIT=30
+      - WEBSOCKET_ENABLED=true
+      - WEBSOCKET_GLOBAL_EVENTS=false
+      - CONFIG_SESSION_PHONE_CLIENT=SSESMT
+      - CONFIG_SESSION_PHONE_NAME=SSESMT-${NODE_ENV:-dev}
+      # Configuração do banco de dados (PostgreSQL real da aplicação)
+      - DATABASE_PROVIDER=postgresql
+      - DATABASE_CONNECTION_URI=postgresql://ssesmt_user:ssesmt_prod_password_2024@host.docker.internal:5432/ssesmt?schema=evolution_api
+      - DATABASE_CONNECTION_CLIENT_NAME=evolution-api
+    volumes:
+      - evolution_instances:/evolution/instances
+      - evolution_store:/evolution/store
+    networks:
+      - ssesmt-network
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
 volumes:
   postgres_data:
     driver: local
@@ -128,6 +162,10 @@ volumes:
   backend_temp:
     driver: local
   redis_data:
+    driver: local
+  evolution_instances:
+    driver: local
+  evolution_store:
     driver: local
 
 networks:
