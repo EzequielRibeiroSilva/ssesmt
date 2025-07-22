@@ -38,12 +38,12 @@
 | 1 | **nome** | ✅ Sim | Texto | João Silva Santos |
 | 2 | **matricula** | ✅ Sim | Texto | EMP001 |
 | 3 | **cpf** | ❌ Não | Texto | 123.456.789-00 |
-| 4 | **whatsapp** | ✅ Sim | Texto | +5511999991234 |
+| 4 | **telefone** | ✅ Sim | Texto | +5511999991234 |
 | 5 | **setor** | ✅ Sim | Texto | Produção |
 | 6 | **funcao** | ✅ Sim | Texto | Operador |
 | 7 | **admissao** | ✅ Sim | Data | 2025-01-15 |
 | 8 | **status** | ❌ Não | Lista | ativo |
-| 9 | **isPcd** | ❌ Não | Booleano | false |
+| 9 | **pcd** | ❌ Não | Booleano | false |
 
 ---
 
@@ -52,7 +52,7 @@
 ### 🔒 **Campos Obrigatórios**
 - **nome**: Nome completo (2-100 caracteres)
 - **matricula**: Código único na unidade (1-50 caracteres)
-- **whatsapp**: Número de WhatsApp com código do país
+- **telefone**: Número de WhatsApp com código do país
 - **setor**: Deve existir na sua unidade
 - **funcao**: Deve existir no sistema
 - **admissao**: Data válida de admissão
@@ -64,7 +64,7 @@
 - ✅ `15/01/2025` (formato brasileiro)
 - ❌ `15-01-2025` (não aceito)
 
-#### **WhatsApp**
+#### **Telefone (WhatsApp)**
 - ✅ `+5511999999999` (com código do país)
 - ✅ `5511999999999` (sem o sinal +)
 - ❌ `11999999999` (sem código do país)
@@ -107,7 +107,7 @@
 ## 🔧 DICAS DE PREENCHIMENTO
 
 ### 📊 **Excel/XLSX**
-1. Use as validações automáticas nas colunas `status` e `isPcd`
+1. Use as validações automáticas nas colunas `status` e `pcd`
 2. Leia os comentários nas células do cabeçalho
 3. Mantenha a formatação das colunas
 4. Não adicione colunas extras

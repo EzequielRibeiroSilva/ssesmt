@@ -8,11 +8,11 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Progress } from "@/components/ui/progress";
-import { 
-  Mail, 
-  CheckCircle, 
-  Clock, 
-  XCircle, 
+import {
+  MessageCircle,
+  CheckCircle,
+  Clock,
+  XCircle,
   TrendingUp,
   Users,
   AlertTriangle,
@@ -256,10 +256,10 @@ const AnalyticsConfirmations = () => {
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Emails Enviados</p>
+                <p className="text-sm font-medium text-muted-foreground">Mensagens WhatsApp Enviadas</p>
                 <p className="text-2xl font-bold">{confirmationData.totalSent}</p>
               </div>
-              <Mail className="h-8 w-8 text-blue-500" />
+              <MessageCircle className="h-8 w-8 text-green-500" />
             </div>
           </CardContent>
         </Card>

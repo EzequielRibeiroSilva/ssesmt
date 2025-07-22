@@ -584,9 +584,9 @@ const AnalyticsDashboard = () => {
               <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                 <div className="text-center">
                   <div className="text-2xl font-bold text-green-600">
-                    {analytics.performance.emailDeliveryRate}%
+                    {analytics.performance.whatsappDeliveryRate}%
                   </div>
-                  <p className="text-sm text-muted-foreground">Taxa de Entrega de Email</p>
+                  <p className="text-sm text-muted-foreground">Taxa de Entrega WhatsApp</p>
                 </div>
                 
                 <div className="text-center">

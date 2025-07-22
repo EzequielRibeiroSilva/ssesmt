@@ -395,6 +395,12 @@ const UploadStep = ({ selectedFile, onFileSelect, onUpload, onDownloadTemplate, 
             Máximo de 1000 colaboradores por arquivo.
           </AlertDescription>
         </Alert>
+        <Alert className="mt-3">
+          <Info className="h-4 w-4" />
+          <AlertDescription>
+            <strong>Coluna PCD:</strong> Use <code>true</code> para Sim e <code>false</code> para Não.
+          </AlertDescription>
+        </Alert>
       </CardContent>
     </Card>
 
