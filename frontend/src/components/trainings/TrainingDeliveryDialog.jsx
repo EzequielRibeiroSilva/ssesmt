@@ -59,44 +59,12 @@ const TrainingDeliveryDialog = ({ isOpen, onClose, onSave, delivery }) => {
     return phoneRegex.test(phone.replace(/\s/g, ''));
   };
 
-  // Função para enviar confirmação por WhatsApp
+  // FUNÇÃO REMOVIDA: WhatsApp é enviado automaticamente pelo backend
+  // Não é necessário enviar manualmente do frontend
   const sendWhatsAppConfirmation = async (deliveryId) => {
-    if (!useWhatsAppConfirmation || !employeeWhatsApp) {
-      return { success: true, skipped: true };
-    }
-
-    try {
-      setSendingWhatsApp(true);
-      console.log('📱 Enviando confirmação de treinamento por WhatsApp...');
-
-      const response = await api.post('/confirmations/training', {
-        employeeId: formData.employeeId,
-        documentId: deliveryId,
-        whatsappNumber: employeeWhatsApp,
-        expirationDays: 7
-      });
-
-      if (response.data.success) {
-        console.log('✅ WhatsApp de confirmação de treinamento enviado com sucesso');
-        toast({
-          title: "WhatsApp enviado!",
-          description: "WhatsApp de confirmação enviado com sucesso!",
-        });
-        return { success: true, data: response.data.data };
-      } else {
-        throw new Error(response.data.message || 'Erro ao enviar WhatsApp');
-      }
-    } catch (error) {
-      console.error('❌ Erro ao enviar WhatsApp de confirmação:', error);
-      toast({
-        title: "Erro no WhatsApp",
-        description: `Erro ao enviar WhatsApp: ${error.message}`,
-        variant: "destructive",
-      });
-      return { success: false, error: error.message };
-    } finally {
-      setSendingWhatsApp(false);
-    }
+    // WhatsApp é enviado automaticamente pelo backend quando employeeConfirmation = true
+    console.log('📱 WhatsApp será enviado automaticamente pelo backend');
+    return { success: true, skipped: true, message: 'WhatsApp enviado automaticamente pelo backend' };
   };
 
   const { toast } = useToast();
@@ -309,15 +277,9 @@ const TrainingDeliveryDialog = ({ isOpen, onClose, onSave, delivery }) => {
       // Salvar a realização de treinamento
       const result = await onSave(formData);
 
-      // Se salvou com sucesso e tem confirmação por WhatsApp, enviar WhatsApp
+      // WhatsApp é enviado automaticamente pelo backend quando employeeConfirmation = true
       if (result && result.id && useWhatsAppConfirmation) {
-        console.log('📱 Enviando confirmação por WhatsApp...');
-        const whatsappResult = await sendWhatsAppConfirmation(result.id);
-
-        if (!whatsappResult.success) {
-          console.warn('⚠️ Falha no envio de WhatsApp, mas treinamento foi salvo:', whatsappResult.error);
-          // Não bloquear o processo se o WhatsApp falhar
-        }
+        console.log('📱 WhatsApp enviado automaticamente pelo backend');
       }
     } catch (error) {
       console.error('Erro ao salvar realização:', error);

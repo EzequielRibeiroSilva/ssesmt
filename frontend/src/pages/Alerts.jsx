@@ -10,12 +10,13 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 // Custom components
 import SearchBar from "../components/SearchBar";
 
 // Icons
-import { AlertTriangle, CheckCircle, Clock, Users } from "lucide-react";
+import { AlertTriangle, CheckCircle, Clock, Users, ChevronLeft, ChevronRight } from "lucide-react";
 
 
 
@@ -27,6 +28,10 @@ const Alerts = () => {
     const [searchQuery, setSearchQuery] = useState(""); // Estado para a busca
     const [loading, setLoading] = useState(true); // Controle de carregamento
     const [selectedAlerts, setSelectedAlerts] = useState([]); // Estado para armazenar os itens selecionados
+
+    // Estados para paginação
+    const [currentPage, setCurrentPage] = useState(1);
+    const [itemsPerPage, setItemsPerPage] = useState(10);
 
     const fetchAlerts = useCallback(async () => {
         try {
@@ -223,6 +228,7 @@ const Alerts = () => {
         if (!query) {
             console.log("Query vazia - mostrando todos os alertas");
             setFilteredAlerts(alerts);
+            setCurrentPage(1); // Reset para primeira página
             return;
         }
 
@@ -235,6 +241,25 @@ const Alerts = () => {
         );
         console.log("Alertas filtrados:", filtered.length);
         setFilteredAlerts(filtered);
+        setCurrentPage(1); // Reset para primeira página quando buscar
+    };
+
+    // Funções de paginação
+    const totalPages = Math.ceil(filteredAlerts.length / itemsPerPage);
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = startIndex + itemsPerPage;
+    const currentAlerts = filteredAlerts.slice(startIndex, endIndex);
+
+    const goToPage = (page) => {
+        setCurrentPage(page);
+    };
+
+    const goToPreviousPage = () => {
+        setCurrentPage(prev => Math.max(prev - 1, 1));
+    };
+
+    const goToNextPage = () => {
+        setCurrentPage(prev => Math.min(prev + 1, totalPages));
     };
 
     useEffect(() => {
@@ -395,11 +420,23 @@ const Alerts = () => {
                             <TableRow className="border-b border-border/50">
                                 <TableHead className="w-[50px] font-semibold text-foreground">
                                     <Checkbox
-                                        checked={selectedAlerts.length === filteredAlerts.length && filteredAlerts.length > 0}
+                                        checked={currentAlerts.length > 0 && currentAlerts.every(alert => selectedAlerts.includes(alert.id))}
                                         onCheckedChange={(checked) =>
-                                            setSelectedAlerts(
-                                                checked ? filteredAlerts.map((alert) => alert.id) : []
-                                            )
+                                            setSelectedAlerts(prev => {
+                                                if (checked) {
+                                                    // Adicionar todos os alertas da página atual
+                                                    const newSelected = [...prev];
+                                                    currentAlerts.forEach(alert => {
+                                                        if (!newSelected.includes(alert.id)) {
+                                                            newSelected.push(alert.id);
+                                                        }
+                                                    });
+                                                    return newSelected;
+                                                } else {
+                                                    // Remover todos os alertas da página atual
+                                                    return prev.filter(id => !currentAlerts.some(alert => alert.id === id));
+                                                }
+                                            })
                                         }
                                     />
                                 </TableHead>
@@ -413,7 +450,7 @@ const Alerts = () => {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {filteredAlerts.length === 0 ? (
+                            {currentAlerts.length === 0 ? (
                                 <TableRow>
                                     <TableCell colSpan={8} className="text-center py-12">
                                         <div className="flex flex-col items-center space-y-3">
@@ -436,7 +473,7 @@ const Alerts = () => {
                                     </TableCell>
                                 </TableRow>
                             ) : (
-                                filteredAlerts.map((alert) => (
+                                currentAlerts.map((alert) => (
                                     <TableRow
                                         key={alert.id}
                                         className={selectedAlerts.includes(alert.id) ? 'bg-muted/50' : ''}
@@ -492,7 +529,7 @@ const Alerts = () => {
 
             {/* Mobile Cards - Visible only on Mobile */}
             <div className="lg:hidden space-y-3">
-                {filteredAlerts.length === 0 ? (
+                {currentAlerts.length === 0 ? (
                     <Card className="border-0 shadow-sm">
                         <CardContent className="p-8">
                             <div className="flex flex-col items-center space-y-3 text-center">
@@ -513,7 +550,7 @@ const Alerts = () => {
                         </CardContent>
                     </Card>
                 ) : (
-                    filteredAlerts.map((alert) => (
+                    currentAlerts.map((alert) => (
                         <Card
                             key={alert.id}
                             className={`border-0 shadow-sm ${selectedAlerts.includes(alert.id) ? 'ring-2 ring-primary/20 bg-muted/30' : ''}`}
@@ -586,6 +623,134 @@ const Alerts = () => {
                     ))
                 )}
             </div>
+
+            {/* Paginação Melhorada - Estilo Employees */}
+            {totalPages > 1 && (
+                <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mt-6 pt-4 border-t">
+                    {/* Informações da paginação */}
+                    <div className="text-sm text-muted-foreground">
+                        Mostrando {startIndex + 1} a {Math.min(endIndex, filteredAlerts.length)} de {filteredAlerts.length} registros
+                    </div>
+
+                    {/* Controles de paginação */}
+                    <div className="flex items-center gap-2">
+                        {/* Seletor de itens por página */}
+                        <div className="flex items-center gap-2 mr-4">
+                            <span className="text-sm text-muted-foreground">Itens por página:</span>
+                            <Select
+                                value={itemsPerPage.toString()}
+                                onValueChange={(value) => {
+                                    setItemsPerPage(parseInt(value));
+                                    setCurrentPage(1);
+                                }}
+                            >
+                                <SelectTrigger className="w-20">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="5">5</SelectItem>
+                                    <SelectItem value="10">10</SelectItem>
+                                    <SelectItem value="20">20</SelectItem>
+                                    <SelectItem value="50">50</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+
+                        {/* Botões de navegação */}
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={currentPage === 1}
+                            onClick={goToPreviousPage}
+                        >
+                            <ChevronLeft className="h-4 w-4" />
+                            Anterior
+                        </Button>
+
+                        {/* Números das páginas */}
+                        <div className="flex items-center gap-1">
+                            {(() => {
+                                const pages = [];
+
+                                // Lógica para mostrar páginas relevantes
+                                let startPage = Math.max(1, currentPage - 2);
+                                let endPage = Math.min(totalPages, currentPage + 2);
+
+                                // Ajustar se estivermos no início ou fim
+                                if (currentPage <= 3) {
+                                    endPage = Math.min(5, totalPages);
+                                }
+                                if (currentPage >= totalPages - 2) {
+                                    startPage = Math.max(1, totalPages - 4);
+                                }
+
+                                // Primeira página
+                                if (startPage > 1) {
+                                    pages.push(
+                                        <Button
+                                            key={1}
+                                            variant={1 === currentPage ? "default" : "outline"}
+                                            size="sm"
+                                            onClick={() => goToPage(1)}
+                                            className="w-10"
+                                        >
+                                            1
+                                        </Button>
+                                    );
+                                    if (startPage > 2) {
+                                        pages.push(<span key="ellipsis1" className="px-2">...</span>);
+                                    }
+                                }
+
+                                // Páginas do meio
+                                for (let i = startPage; i <= endPage; i++) {
+                                    pages.push(
+                                        <Button
+                                            key={i}
+                                            variant={i === currentPage ? "default" : "outline"}
+                                            size="sm"
+                                            onClick={() => goToPage(i)}
+                                            className="w-10"
+                                        >
+                                            {i}
+                                        </Button>
+                                    );
+                                }
+
+                                // Última página
+                                if (endPage < totalPages) {
+                                    if (endPage < totalPages - 1) {
+                                        pages.push(<span key="ellipsis2" className="px-2">...</span>);
+                                    }
+                                    pages.push(
+                                        <Button
+                                            key={totalPages}
+                                            variant={totalPages === currentPage ? "default" : "outline"}
+                                            size="sm"
+                                            onClick={() => goToPage(totalPages)}
+                                            className="w-10"
+                                        >
+                                            {totalPages}
+                                        </Button>
+                                    );
+                                }
+
+                                return pages;
+                            })()}
+                        </div>
+
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={currentPage === totalPages}
+                            onClick={goToNextPage}
+                        >
+                            Próxima
+                            <ChevronRight className="h-4 w-4" />
+                        </Button>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

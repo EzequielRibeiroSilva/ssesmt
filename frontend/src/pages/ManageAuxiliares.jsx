@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Users, Edit, Power, PowerOff } from 'lucide-react';
+import { Plus, Users, Edit, Power, PowerOff, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/context/AuthContext';
 import { useUnit } from '@/context/UnitContext';
@@ -19,6 +20,10 @@ const ManageAuxiliares = () => {
   const [selectedAuxiliar, setSelectedAuxiliar] = useState(null);
   const [actionLoading, setActionLoading] = useState({});
   const [modalKey, setModalKey] = useState(0); // Para forçar re-render do modal
+
+  // Estados para paginação
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   const { user } = useAuth();
   const { selectedUnit } = useUnit();
@@ -136,6 +141,24 @@ const ManageAuxiliares = () => {
     return unitAccesses.map(access => access.unit?.name).join(', ');
   };
 
+  // Funções de paginação
+  const totalPages = Math.ceil(auxiliares.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const currentAuxiliares = auxiliares.slice(startIndex, endIndex);
+
+  const goToPage = (page) => {
+    setCurrentPage(page);
+  };
+
+  const goToPreviousPage = () => {
+    setCurrentPage(prev => Math.max(prev - 1, 1));
+  };
+
+  const goToNextPage = () => {
+    setCurrentPage(prev => Math.min(prev + 1, totalPages));
+  };
+
   return (
     <div className="space-y-6">
       {/* Header - Design Minimalista */}
@@ -216,7 +239,7 @@ const ManageAuxiliares = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {auxiliares.map((auxiliar) => (
+                {currentAuxiliares.map((auxiliar) => (
                   <TableRow key={auxiliar.id} className="hover:bg-muted/30 transition-colors">
                     <TableCell className="font-semibold text-foreground">{auxiliar.name}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">
@@ -317,7 +340,7 @@ const ManageAuxiliares = () => {
           </Card>
         ) : (
           <div className="space-y-4">
-            {auxiliares.map((auxiliar) => (
+            {currentAuxiliares.map((auxiliar) => (
               <Card key={auxiliar.id} className="border-0 shadow-sm hover:shadow-md transition-shadow">
                 <CardContent className="p-5">
                   <div className="space-y-4">
@@ -393,6 +416,134 @@ const ManageAuxiliares = () => {
           </div>
         )}
       </div>
+
+      {/* Paginação Melhorada - Estilo Employees */}
+      {totalPages > 1 && (
+        <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mt-6 pt-4 border-t">
+          {/* Informações da paginação */}
+          <div className="text-sm text-muted-foreground">
+            Mostrando {startIndex + 1} a {Math.min(endIndex, auxiliares.length)} de {auxiliares.length} registros
+          </div>
+
+          {/* Controles de paginação */}
+          <div className="flex items-center gap-2">
+            {/* Seletor de itens por página */}
+            <div className="flex items-center gap-2 mr-4">
+              <span className="text-sm text-muted-foreground">Itens por página:</span>
+              <Select
+                value={itemsPerPage.toString()}
+                onValueChange={(value) => {
+                  setItemsPerPage(parseInt(value));
+                  setCurrentPage(1);
+                }}
+              >
+                <SelectTrigger className="w-20">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="5">5</SelectItem>
+                  <SelectItem value="10">10</SelectItem>
+                  <SelectItem value="20">20</SelectItem>
+                  <SelectItem value="50">50</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Botões de navegação */}
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={currentPage === 1}
+              onClick={goToPreviousPage}
+            >
+              <ChevronLeft className="h-4 w-4" />
+              Anterior
+            </Button>
+
+            {/* Números das páginas */}
+            <div className="flex items-center gap-1">
+              {(() => {
+                const pages = [];
+
+                // Lógica para mostrar páginas relevantes
+                let startPage = Math.max(1, currentPage - 2);
+                let endPage = Math.min(totalPages, currentPage + 2);
+
+                // Ajustar se estivermos no início ou fim
+                if (currentPage <= 3) {
+                  endPage = Math.min(5, totalPages);
+                }
+                if (currentPage >= totalPages - 2) {
+                  startPage = Math.max(1, totalPages - 4);
+                }
+
+                // Primeira página
+                if (startPage > 1) {
+                  pages.push(
+                    <Button
+                      key={1}
+                      variant={1 === currentPage ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => goToPage(1)}
+                      className="w-10"
+                    >
+                      1
+                    </Button>
+                  );
+                  if (startPage > 2) {
+                    pages.push(<span key="ellipsis1" className="px-2">...</span>);
+                  }
+                }
+
+                // Páginas do meio
+                for (let i = startPage; i <= endPage; i++) {
+                  pages.push(
+                    <Button
+                      key={i}
+                      variant={i === currentPage ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => goToPage(i)}
+                      className="w-10"
+                    >
+                      {i}
+                    </Button>
+                  );
+                }
+
+                // Última página
+                if (endPage < totalPages) {
+                  if (endPage < totalPages - 1) {
+                    pages.push(<span key="ellipsis2" className="px-2">...</span>);
+                  }
+                  pages.push(
+                    <Button
+                      key={totalPages}
+                      variant={totalPages === currentPage ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => goToPage(totalPages)}
+                      className="w-10"
+                    >
+                      {totalPages}
+                    </Button>
+                  );
+                }
+
+                return pages;
+              })()}
+            </div>
+
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={currentPage === totalPages}
+              onClick={goToNextPage}
+            >
+              Próxima
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Modais */}
       <CreateAuxiliarModal
