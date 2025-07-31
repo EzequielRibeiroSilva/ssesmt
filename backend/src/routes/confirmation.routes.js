@@ -62,10 +62,13 @@ const confirmationValidation = {
     body('documentId')
       .isUUID()
       .withMessage('documentId deve ser um UUID válido'),
-    body('email')
-      .isEmail()
-      .withMessage('Email deve ter formato válido')
-      .normalizeEmail(),
+    body('whatsappNumber')
+      .notEmpty()
+      .withMessage('whatsappNumber é obrigatório')
+      .isLength({ min: 10, max: 20 })
+      .withMessage('whatsappNumber deve ter entre 10 e 20 caracteres')
+      .matches(/^\+?[1-9]\d{1,14}$/)
+      .withMessage('whatsappNumber deve ter formato válido'),
     body('expirationDays')
       .optional()
       .isInt({ min: 1, max: 30 })

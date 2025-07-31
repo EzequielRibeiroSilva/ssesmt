@@ -330,9 +330,12 @@ const UnitsManagement = () => {
                 value={formData.cnpj}
                 onChange={handleInputChange}
                 required
-                maxLength={14}
-                placeholder="00000000000000"
+                maxLength={18}
+                placeholder="33.203.651/0001-38 ou 33203651000138"
               />
+              <p className="text-xs text-gray-500">
+                Aceita com ou sem formatação (pontos, barras e hífens)
+              </p>
             </div>
 
             <div className="space-y-2">

@@ -390,7 +390,7 @@ const TrainingDeliveryDialog = ({ isOpen, onClose, onSave, delivery }) => {
                       </SelectItem>
                     ))
                   ) : (
-                    <SelectItem value="" disabled>
+                    <SelectItem value="no-trainings" disabled>
                       Não há treinamentos registrados no sistema
                     </SelectItem>
                   )}

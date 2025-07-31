@@ -9,10 +9,13 @@ exports.getAllUnits = async (req, res, next) => {
       where: { UserId: req.user.id }
     });
 
+    // Se o usuário não tem company ainda (usuário novo), retornar lista vazia
     if (!company) {
-      return res.status(404).json({
-        success: false,
-        message: 'No company found for this user'
+      return res.status(200).json({
+        success: true,
+        count: 0,
+        data: [],
+        message: 'New user - no company created yet'
       });
     }
 
@@ -101,14 +104,20 @@ exports.createUnit = async (req, res, next) => {
     }
 
     // Encontrar a empresa do usuário
-    const company = await Company.findOne({
+    let company = await Company.findOne({
       where: { UserId: req.user.id }
     });
 
+    // Se o usuário não tem company ainda, criar uma automaticamente
     if (!company) {
-      return res.status(404).json({
-        success: false,
-        message: 'No company found for this user'
+      company = await Company.create({
+        name: name, // Usar o nome da unidade como nome da empresa inicialmente
+        cnpj: cnpj,
+        address: address || '',
+        phone: phone || '',
+        email: email || user.email,
+        status: 'ativo',
+        UserId: req.user.id
       });
     }
 
@@ -279,10 +288,19 @@ exports.getUserLimitInfo = async (req, res, next) => {
       where: { UserId: req.user.id }
     });
 
+    // Se o usuário não tem company ainda (usuário novo), retornar dados padrão
     if (!company) {
-      return res.status(404).json({
-        success: false,
-        message: 'No company found for this user'
+      return res.status(200).json({
+        success: true,
+        data: {
+          currentUnits: 0,
+          maxUnits: user.unitLimit,
+          canCreateMore: true,
+          accountType: user.accountType,
+          totalEmployees: 0,
+          company: null,
+          isNewUser: true
+        }
       });
     }
 

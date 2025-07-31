@@ -389,8 +389,25 @@ const unitValidation = {
       .withMessage('Nome deve ter entre 2 e 100 caracteres'),
     
     body('cnpj')
-      .matches(/^\d{2}\.\d{3}\.\d{3}\/\d{4}\-\d{2}$/)
-      .withMessage('CNPJ deve ter formato válido (XX.XXX.XXX/XXXX-XX)'),
+      .custom((value) => {
+        if (!value) return false;
+
+        // Remove todos os caracteres não numéricos
+        const cleanCNPJ = value.toString().replace(/\D/g, '');
+
+        // Deve ter exatamente 14 dígitos
+        if (cleanCNPJ.length !== 14) {
+          throw new Error('CNPJ deve ter 14 dígitos');
+        }
+
+        // Verifica se não são todos os dígitos iguais
+        if (/^(\d)\1{13}$/.test(cleanCNPJ)) {
+          throw new Error('CNPJ não pode ter todos os dígitos iguais');
+        }
+
+        return true;
+      })
+      .withMessage('CNPJ deve ter formato válido (14 dígitos) - aceita com ou sem formatação'),
     
     body('address')
       .optional()

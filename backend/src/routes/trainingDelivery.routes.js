@@ -44,7 +44,7 @@ router.post('/',
   handleCertificateUploadError,
   sanitizeInput,
   trainingValidation.createTrainingDelivery,
-  auditMiddleware('TRAINING_DELIVERY_CREATE', 'TRAINING_DELIVERY'),
+  auditMiddleware('CREATE', 'TRAINING_DELIVERY'),
   trainingDeliveryController.registerTrainingDelivery
 );
 

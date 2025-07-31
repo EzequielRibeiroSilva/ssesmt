@@ -50,7 +50,19 @@ router.put(
   authenticate,
   [
     body('name').optional().notEmpty().withMessage('Unit name cannot be empty'),
-    body('cnpj').optional().isLength({ min: 14, max: 14 }).withMessage('CNPJ must have 14 digits'),
+    body('cnpj').optional().custom((value) => {
+      if (!value) return true; // Opcional
+
+      // Remove todos os caracteres não numéricos
+      const cleanCNPJ = value.toString().replace(/\D/g, '');
+
+      // Deve ter exatamente 14 dígitos
+      if (cleanCNPJ.length !== 14) {
+        throw new Error('CNPJ deve ter 14 dígitos');
+      }
+
+      return true;
+    }).withMessage('CNPJ deve ter formato válido (14 dígitos)'),
     body('address').optional().isString().withMessage('Address must be a string'),
     body('phone').optional().isString().withMessage('Phone must be a string'),
     body('email').optional().isEmail().withMessage('Email must be valid'),

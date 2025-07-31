@@ -333,6 +333,47 @@ exports.registerTrainingDelivery = async (req, res, next) => {
       req
     });
 
+    // 📱 ENVIAR WHATSAPP DE CONFIRMAÇÃO DE TREINAMENTO
+    try {
+      console.log('📱 Criando confirmação digital de treinamento para:', employee.name);
+
+      const confirmationService = require('../services/confirmationService');
+      const confirmationResult = await confirmationService.createTrainingConfirmation({
+        employeeId: employee.id,
+        documentId: newDelivery.id,
+        whatsappNumber: employee.phone,
+        companyId: req.user.companyId,
+        unitId: employee.UnitId,
+        expirationDays: 7
+      });
+
+      console.log('📱 Resultado da confirmação de treinamento:', {
+        success: confirmationResult.success,
+        confirmationId: confirmationResult.confirmationId,
+        whatsappSent: confirmationResult.whatsappSent
+      });
+
+      // Log de auditoria para o WhatsApp
+      await AuditService.log({
+        user: req.user,
+        action: 'SEND_TRAINING_CONFIRMATION_WHATSAPP',
+        resourceType: 'TRAINING_DELIVERY',
+        resourceId: newDelivery.id,
+        resourceName: `WhatsApp de confirmação para ${employee.name}`,
+        description: `WhatsApp de confirmação de treinamento enviado para ${employee.name}`,
+        newValues: {
+          confirmationId: confirmationResult.confirmationId,
+          whatsappSent: confirmationResult.whatsappSent,
+          phone: employee.phone
+        },
+        req
+      });
+
+    } catch (confirmationError) {
+      console.error('❌ Erro ao enviar confirmação de treinamento:', confirmationError);
+      // Não falhar a criação do treinamento se o WhatsApp falhar
+    }
+
     return res.status(201).json({
       success: true,
       message: 'Realização de treinamento registrada com sucesso',

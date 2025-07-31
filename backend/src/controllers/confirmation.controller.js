@@ -229,23 +229,14 @@ exports.createTrainingConfirmation = async (req, res, next) => {
     const {
       employeeId,
       documentId,
-      email,
+      whatsappNumber,
       expirationDays
     } = req.body;
 
-    if (!employeeId || !documentId || !email) {
+    if (!employeeId || !documentId || !whatsappNumber) {
       return res.status(400).json({
         success: false,
-        message: 'employeeId, documentId e email são obrigatórios'
-      });
-    }
-
-    // Validar email
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Email inválido'
+        message: 'employeeId, documentId e whatsappNumber são obrigatórios'
       });
     }
 
@@ -265,7 +256,7 @@ exports.createTrainingConfirmation = async (req, res, next) => {
     const result = await confirmationService.createTrainingConfirmation({
       employeeId,
       documentId,
-      email,
+      whatsappNumber,
       companyId: company.id,
       unitId: req.body.unitId || null,
       expirationDays: expirationDays || 7
@@ -278,7 +269,7 @@ exports.createTrainingConfirmation = async (req, res, next) => {
       resourceType: 'CONFIRMATION',
       resourceId: result.confirmationId,
       description: `Confirmação digital de treinamento criada para funcionário ${employeeId}`,
-      newValues: { employeeId, documentId, email },
+      newValues: { employeeId, documentId, whatsappNumber },
       req,
       success: result.success
     });
