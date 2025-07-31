@@ -5,6 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   MessageCircle,
   Clock,
@@ -18,7 +20,9 @@ import {
   User,
   Calendar,
   ExternalLink,
-  Eye
+  Eye,
+  ChevronLeft,
+  ChevronRight
 } from "lucide-react";
 import { useToast } from '@/hooks/use-toast';
 import { useUnit } from '@/context/UnitContext';
@@ -31,8 +35,12 @@ const DigitalConfirmations = () => {
   const [searchingCode, setSearchingCode] = useState(false);
   const [confirmations, setConfirmations] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [statusFilter, setStatusFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [resendingId, setResendingId] = useState(null);
+
+  // Estados para paginação
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   const { toast } = useToast();
   const { selectedUnit } = useUnit();
@@ -65,10 +73,20 @@ const DigitalConfirmations = () => {
         params.unitId = selectedUnit.id;
       }
 
+      console.log('🔍 Carregando confirmações com parâmetros:', params);
       const response = await api.get('/confirmations', { params });
+      console.log('📊 Resposta da API /confirmations:', response.data);
+      console.log('👥 Confirmações recebidas:', response.data.data);
+
+      // Verificar estrutura dos dados
+      if (response.data.data && response.data.data.length > 0) {
+        console.log('🔍 Primeira confirmação (estrutura):', response.data.data[0]);
+        console.log('👤 Dados do employee na primeira confirmação:', response.data.data[0].Employee);
+      }
+
       setConfirmations(response.data.data || []);
     } catch (error) {
-      console.error('Erro ao carregar confirmações:', error);
+      console.error('❌ Erro ao carregar confirmações:', error);
       setConfirmations([]);
     } finally {
       setLoading(false);
@@ -168,16 +186,14 @@ const DigitalConfirmations = () => {
     loadConfirmations();
   }, [selectedUnit]);
 
-  // Filtrar confirmações
-  const filteredConfirmations = confirmations.filter(confirmation => {
-    if (statusFilter && confirmation.status !== statusFilter) {
-      return false;
-    }
-    return true;
-  });
+  // Filtrar confirmações baseado no filtro de status
+  const filteredConfirmations = statusFilter && statusFilter !== 'all'
+    ? confirmations.filter(conf => conf.status === statusFilter)
+    : confirmations;
 
   // Função para formatar data
   const formatDate = (dateString) => {
+    if (!dateString) return 'N/A';
     return new Date(dateString).toLocaleString('pt-BR');
   };
 
@@ -227,6 +243,60 @@ const DigitalConfirmations = () => {
       default:
         return type;
     }
+  };
+
+  // Função para reenviar confirmação
+  const handleResendConfirmation = async (confirmationId) => {
+    try {
+      setResendingId(confirmationId);
+
+      const response = await api.post(`/confirmations/${confirmationId}/resend`);
+
+      if (response.data.success) {
+        toast({
+          title: "Sucesso",
+          description: "Confirmação reenviada com sucesso!",
+        });
+
+        // Recarregar confirmações
+        loadConfirmations();
+      }
+    } catch (error) {
+      console.error('Erro ao reenviar confirmação:', error);
+      toast({
+        title: "Erro",
+        description: "Erro ao reenviar confirmação. Tente novamente.",
+        variant: "destructive",
+      });
+    } finally {
+      setResendingId(null);
+    }
+  };
+
+  // Funções de paginação
+  const totalPages = Math.ceil(filteredConfirmations.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const currentConfirmations = filteredConfirmations.slice(startIndex, endIndex);
+
+
+
+  const goToPage = (page) => {
+    setCurrentPage(page);
+  };
+
+  const goToPreviousPage = () => {
+    setCurrentPage(prev => Math.max(prev - 1, 1));
+  };
+
+  const goToNextPage = () => {
+    setCurrentPage(prev => Math.min(prev + 1, totalPages));
+  };
+
+  // Reset página quando filtro mudar
+  const handleStatusFilterChange = (status) => {
+    setStatusFilter(status);
+    setCurrentPage(1);
   };
 
   return (
@@ -509,6 +579,207 @@ const DigitalConfirmations = () => {
         </CardContent>
       </Card>
 
+      {/* Lista de Confirmações */}
+      <Card className="border-0 shadow-sm">
+        <CardHeader className="pb-4">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+              <CardTitle className="text-lg font-semibold">Lista de Confirmações</CardTitle>
+              <CardDescription className="text-muted-foreground">
+                {filteredConfirmations.length} {filteredConfirmations.length === 1 ? 'confirmação encontrada' : 'confirmações encontradas'}
+              </CardDescription>
+            </div>
+
+            {/* Filtro por Status */}
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-muted-foreground">Filtrar por status:</span>
+              <Select value={statusFilter} onValueChange={handleStatusFilterChange}>
+                <SelectTrigger className="w-40">
+                  <SelectValue placeholder="Todos os status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos</SelectItem>
+                  <SelectItem value="pending">Pendente</SelectItem>
+                  <SelectItem value="confirmed">Confirmado</SelectItem>
+                  <SelectItem value="expired">Expirado</SelectItem>
+                  <SelectItem value="failed">Falhou</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="pt-0">
+          {loading ? (
+            <div className="text-center py-12">
+              <div className="p-4 rounded-full bg-primary/10 w-fit mx-auto mb-4">
+                <MessageCircle className="h-12 w-12 text-primary/60 animate-pulse" />
+              </div>
+              <p className="text-lg font-semibold text-foreground">Carregando confirmações...</p>
+            </div>
+          ) : currentConfirmations.length === 0 ? (
+            <div className="text-center py-12">
+              <div className="flex flex-col items-center space-y-3">
+                <div className="p-4 rounded-full bg-primary/10 w-fit">
+                  <MessageCircle className="h-12 w-12 text-primary/60" />
+                </div>
+                <div>
+                  <p className="text-lg font-semibold text-foreground">
+                    {statusFilter ? 'Nenhuma confirmação encontrada para este status' : 'Nenhuma confirmação registrada'}
+                  </p>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    {statusFilter ? 'Tente alterar o filtro de status' : 'As confirmações aparecerão aqui quando forem enviadas'}
+                  </p>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow className="border-b border-border/50">
+                  <TableHead className="font-semibold text-foreground">Colaborador</TableHead>
+                  <TableHead className="font-semibold text-foreground">Tipo</TableHead>
+                  <TableHead className="font-semibold text-foreground">Status</TableHead>
+                  <TableHead className="font-semibold text-foreground">Enviado em</TableHead>
+                  <TableHead className="font-semibold text-foreground">Confirmado em</TableHead>
+                  <TableHead className="w-[100px] font-semibold text-foreground">Ações</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {currentConfirmations.map((confirmation) => (
+                  <TableRow key={confirmation.id} className="hover:bg-muted/30 transition-colors">
+                    <TableCell>
+                      <div className="flex items-center space-x-3">
+                        <div className="p-2 rounded-lg bg-primary/10">
+                          <User className="h-4 w-4 text-primary" />
+                        </div>
+                        <div>
+                          <div className="font-semibold text-foreground">
+                            {confirmation.Employee?.name || confirmation.employee?.name || 'Nome não informado'}
+                          </div>
+                          <div className="text-sm text-muted-foreground">
+                            Mat: {confirmation.Employee?.matricula || confirmation.employee?.matricula || 'N/A'}
+                          </div>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="font-medium">
+                        {getTypeText(confirmation.type)}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={getStatusBadgeVariant(confirmation.status)} className="font-medium">
+                        {getStatusText(confirmation.status)}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {confirmation.createdAt ? formatDate(confirmation.createdAt) : 'N/A'}
+                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {confirmation.confirmedAt ? formatDate(confirmation.confirmedAt) : '-'}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        {confirmation.status === 'pending' && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleResendConfirmation(confirmation.id)}
+                            disabled={resendingId === confirmation.id}
+                            className="font-medium"
+                          >
+                            <RefreshCw className={`h-4 w-4 ${resendingId === confirmation.id ? 'animate-spin' : ''}`} />
+                          </Button>
+                        )}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setSearchCode(confirmation.token);
+                            handleSearchCode();
+                          }}
+                          className="font-medium"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Paginação Melhorada - Estilo Employees */}
+      {filteredConfirmations.length > 0 && (
+        <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mt-6 pt-4 border-t bg-background">
+          {/* Informações da paginação */}
+          <div className="text-sm text-muted-foreground font-medium">
+            Mostrando {startIndex + 1} a {Math.min(endIndex, filteredConfirmations.length)} de {filteredConfirmations.length} registros
+          </div>
+
+          {/* Controles de paginação */}
+          <div className="flex flex-wrap items-center gap-4">
+            {/* Seletor de itens por página */}
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-muted-foreground whitespace-nowrap">Itens por página:</span>
+              <Select
+                value={itemsPerPage.toString()}
+                onValueChange={(value) => {
+                  setItemsPerPage(parseInt(value));
+                  setCurrentPage(1);
+                }}
+              >
+                <SelectTrigger className="w-20">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="5">5</SelectItem>
+                  <SelectItem value="10">10</SelectItem>
+                  <SelectItem value="20">20</SelectItem>
+                  <SelectItem value="50">50</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Navegação simplificada */}
+            <div className="flex items-center gap-2">
+              {/* Botão Anterior */}
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={currentPage === 1}
+                onClick={goToPreviousPage}
+                className="flex items-center gap-1"
+              >
+                <ChevronLeft className="h-4 w-4" />
+                Anterior
+              </Button>
+
+              {/* Informação da página atual */}
+              <div className="flex items-center gap-2 px-3 py-1 bg-muted rounded-md">
+                <span className="text-sm font-medium">
+                  Página {currentPage} de {totalPages}
+                </span>
+              </div>
+
+              {/* Botão Próxima */}
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={currentPage === totalPages}
+                onClick={goToNextPage}
+                className="flex items-center gap-1"
+              >
+                Próxima
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );
