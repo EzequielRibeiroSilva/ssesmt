@@ -90,6 +90,9 @@ const EmployeesEpiHistory = () => {
       await updateEmployee(id, updateData);
       console.log("Colaborador atualizado com sucesso:", updateData);
 
+      // Mostrar mensagem de sucesso
+      toast.success("Colaborador atualizado com sucesso!");
+
       // Atualizar os dados locais
       await fetchEmployeeData();
       await fetchDeliveryHistory();
