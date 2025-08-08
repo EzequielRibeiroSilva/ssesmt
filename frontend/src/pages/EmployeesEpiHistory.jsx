@@ -82,6 +82,8 @@ const EmployeesEpiHistory = () => {
         functionId: editFormData.functionId,
         email: editFormData.email,
         admissao: editFormData.admissao,
+        phone: editFormData.phone, // ✅ CORREÇÃO: Campo WhatsApp adicionado
+        isPcd: editFormData.isPcd, // ✅ CORREÇÃO: Campo PCD adicionado
       };
 
       // Atualizar o colaborador usando a API
