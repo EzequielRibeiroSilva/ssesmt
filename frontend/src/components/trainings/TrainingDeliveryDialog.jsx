@@ -517,7 +517,7 @@ const TrainingDeliveryDialog = ({ isOpen, onClose, onSave, delivery }) => {
                       setEmployeeWhatsApp(e.target.value);
                       if (whatsappError) setWhatsappError('');
                     }}
-                    placeholder="+5511999999999"
+                    placeholder="(11) 9 9999-9999"
                     className={whatsappError || errors.employeeWhatsApp ? 'border-red-500' : ''}
                   />
                   {(whatsappError || errors.employeeWhatsApp) && (

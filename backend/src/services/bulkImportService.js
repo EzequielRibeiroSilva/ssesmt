@@ -13,6 +13,84 @@ const importCache = new Map();
 const BATCH_SIZE = 50; // Registros processados por lote
 const CACHE_TTL = 30 * 60 * 1000; // 30 minutos em millisegundos
 
+// Função para normalizar WhatsApp (mesma lógica do employee.controller.js)
+const normalizeWhatsAppForBulk = (phone) => {
+  if (!phone || phone.trim() === '') {
+    throw new Error('WhatsApp é obrigatório');
+  }
+
+  // Remove todos os caracteres não numéricos
+  const cleanPhone = phone.replace(/\D/g, '');
+
+  // Lista de DDDs válidos do Brasil
+  const validDDDs = [
+    '11', '12', '13', '14', '15', '16', '17', '18', '19', // SP
+    '21', '22', '24', // RJ
+    '27', '28', // ES
+    '31', '32', '33', '34', '35', '37', '38', // MG
+    '41', '42', '43', '44', '45', '46', // PR
+    '47', '48', '49', // SC
+    '51', '53', '54', '55', // RS
+    '61', // DF
+    '62', '64', // GO
+    '63', // TO
+    '65', '66', // MT
+    '67', // MS
+    '68', // AC
+    '69', // RO
+    '71', '73', '74', '75', '77', // BA
+    '79', // SE
+    '81', '87', // PE
+    '82', // AL
+    '83', // PB
+    '84', // RN
+    '85', '88', // CE
+    '86', '89', // PI
+    '91', '93', '94', // PA
+    '92', '97', // AM
+    '95', // RR
+    '96', // AP
+    '98', '99' // MA
+  ];
+
+  // Se já tem código do país (13 dígitos: 55 + DDD + 9 dígitos)
+  if (cleanPhone.length === 13 && cleanPhone.startsWith('55')) {
+    const ddd = cleanPhone.substring(2, 4);
+    if (validDDDs.includes(ddd)) {
+      return `+${cleanPhone}`;
+    }
+  }
+
+  // Se tem DDD + número (11 dígitos: DDD + 9 dígitos)
+  if (cleanPhone.length === 11) {
+    const ddd = cleanPhone.substring(0, 2);
+    if (validDDDs.includes(ddd)) {
+      return `+55${cleanPhone}`;
+    }
+  }
+
+  // Se tem DDD + número antigo (10 dígitos: DDD + 8 dígitos)
+  if (cleanPhone.length === 10) {
+    const ddd = cleanPhone.substring(0, 2);
+    if (validDDDs.includes(ddd)) {
+      return `+55${cleanPhone}`;
+    }
+  }
+
+  // Se tem apenas o número (9 dígitos) - assumir DDD 11 (SP)
+  if (cleanPhone.length === 9) {
+    return `+5511${cleanPhone}`;
+  }
+
+  // Se tem 8 dígitos (número antigo sem DDD) - assumir DDD 11 (SP)
+  if (cleanPhone.length === 8) {
+    return `+5511${cleanPhone}`;
+  }
+
+  // Se não se encaixa nos padrões, retorna como está
+  return phone.startsWith('+') ? phone : `+${cleanPhone}`;
+};
+
 /**
  * Processa arquivo enviado e valida dados
  */
@@ -529,7 +607,8 @@ const prepareEmployeeData = async (data, user, targetUnitId) => {
     employeeData.cpf = data.cpf.replace(/[^\d]/g, '');
   }
   if (data.telefone && data.telefone.trim()) {
-    employeeData.phone = data.telefone.trim();
+    // Aplicar normalização de WhatsApp (mesma lógica do cadastro unitário)
+    employeeData.phone = normalizeWhatsAppForBulk(data.telefone.trim());
   }
   // Campo endereco não é usado no sistema
 

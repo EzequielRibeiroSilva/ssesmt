@@ -313,7 +313,7 @@ const EditCollaboratorForm = ({
               type="tel"
               value={formData.phone || ""}
               onChange={handleInputChange}
-              placeholder="+5511999999999"
+              placeholder="(11) 9 9999-9999"
               required
             />
             <p className="text-xs text-muted-foreground">
