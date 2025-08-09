@@ -70,14 +70,11 @@ const EditCollaboratorForm = ({
   // Carregar funções e setores quando o dialog abrir
   useEffect(() => {
     if (isOpen) {
-      loadFunctions();
+      // SEMPRE carregar TODAS as funções primeiro para mapeamento de IDs
+      loadFunctions(); // Todas as funções para getDisplayValue funcionar
       loadSectors();
-      // Se originalData tem sectorId, carregar funções desse setor também
-      if (originalData?.sectorId && originalData.sectorId !== 'none') {
-        loadFunctions(originalData.sectorId);
-      }
     }
-  }, [isOpen, originalData]);
+  }, [isOpen]);
 
   // Recarregar funções quando o setor mudar
   useEffect(() => {
@@ -113,6 +110,11 @@ const EditCollaboratorForm = ({
 
   // Função para obter nome legível de um valor
   const getDisplayValue = (field, value) => {
+    // Debug para investigar problema
+    console.log(`🔍 getDisplayValue: field=${field}, value=${value}`);
+    console.log(`🔍 functions disponíveis:`, functions.length, functions.map(f => ({id: f.id, name: f.name})));
+    console.log(`🔍 sectors disponíveis:`, sectors.length, sectors.map(s => ({id: s.id, name: s.name})));
+
     // Se valor é null ou undefined, tratar adequadamente
     if (value === null || value === undefined) {
       return field === 'sectorId' ? 'Sem setor específico' :
@@ -132,12 +134,16 @@ const EditCollaboratorForm = ({
       case 'sectorId':
         if (value === 'none' || value === null) return 'Sem setor específico';
         const sector = sectors.find(s => s.id === value);
-        return sector ? sector.name : `Setor ID: ${value}`;
+        const sectorResult = sector ? sector.name : `Setor ID: ${value}`;
+        console.log(`🔍 sectorId ${value} → ${sectorResult}`);
+        return sectorResult;
 
       case 'functionId':
         if (value === 'none' || value === null) return 'Sem função específica';
         const func = functions.find(f => f.id === value);
-        return func ? func.name : `Função ID: ${value}`;
+        const funcResult = func ? func.name : `Função ID: ${value}`;
+        console.log(`🔍 functionId ${value} → ${funcResult}`);
+        return funcResult;
 
       default:
         return value;
@@ -184,6 +190,12 @@ const EditCollaboratorForm = ({
   // Lidar com submit do formulário
   const handleSubmit = (e) => {
     e.preventDefault();
+
+    // VALIDAÇÃO: Setor selecionado deve ter função
+    if (formData.sectorId && formData.sectorId !== 'none' && (!formData.functionId || formData.functionId === 'none')) {
+      toast.error("Selecione uma função para o setor escolhido");
+      return;
+    }
 
     const criticalChanges = detectCriticalChanges();
 
