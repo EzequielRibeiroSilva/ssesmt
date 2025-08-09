@@ -107,6 +107,32 @@ const EditCollaboratorForm = ({
     });
   };
 
+  // Função para obter nome legível de um valor
+  const getDisplayValue = (field, value) => {
+    switch (field) {
+      case 'status':
+        const statusMap = {
+          'ativo': 'Ativo',
+          'afastado': 'Afastado',
+          'desligado': 'Desligado'
+        };
+        return statusMap[value] || value;
+
+      case 'sectorId':
+        if (value === 'none') return 'Sem setor específico';
+        const sector = sectors.find(s => s.id === value);
+        return sector ? sector.name : value;
+
+      case 'functionId':
+        if (value === 'none') return 'Sem função específica';
+        const func = functions.find(f => f.id === value);
+        return func ? func.name : value;
+
+      default:
+        return value;
+    }
+  };
+
   // Detectar mudanças críticas
   const detectCriticalChanges = () => {
     if (!originalData) return [];
@@ -134,6 +160,8 @@ const EditCollaboratorForm = ({
           eventType,
           previousValue: originalData[field],
           newValue: formData[field],
+          previousValueDisplay: getDisplayValue(field, originalData[field]),
+          newValueDisplay: getDisplayValue(field, formData[field]),
           employeeId: formData.id
         });
       }

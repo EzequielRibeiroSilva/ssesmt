@@ -120,13 +120,13 @@ const EmployeeChangeConfirmationModal = ({
             <div className="space-y-2">
               <Label className="text-sm font-medium">Valor Anterior:</Label>
               <div className="p-2 bg-muted rounded-md text-sm">
-                {changeData.previousValue}
+                {changeData.previousValueDisplay || changeData.previousValue}
               </div>
             </div>
             <div className="space-y-2">
               <Label className="text-sm font-medium">Novo Valor:</Label>
               <div className="p-2 bg-muted rounded-md text-sm">
-                {changeData.newValue}
+                {changeData.newValueDisplay || changeData.newValue}
               </div>
             </div>
           </div>
@@ -205,6 +205,8 @@ EmployeeChangeConfirmationModal.propTypes = {
     eventType: PropTypes.string.isRequired,
     previousValue: PropTypes.string.isRequired,
     newValue: PropTypes.string.isRequired,
+    previousValueDisplay: PropTypes.string,
+    newValueDisplay: PropTypes.string,
     employeeId: PropTypes.string.isRequired
   }),
   isLoading: PropTypes.bool
