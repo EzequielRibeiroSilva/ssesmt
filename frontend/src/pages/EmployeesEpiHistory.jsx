@@ -55,6 +55,13 @@ const EmployeesEpiHistory = () => {
 
 
   const handleOpenEditForm = () => {
+    // DEBUG: Verificar estrutura dos dados do colaborador
+    console.log("🔍 DADOS COMPLETOS DO COLABORADOR:", employee);
+    console.log("🔍 functionId:", employee?.functionId);
+    console.log("🔍 function object:", employee?.function);
+    console.log("🔍 sectorId:", employee?.sectorId);
+    console.log("🔍 sector object:", employee?.sector);
+
     setEditFormData(employee); // Preenche com os dados atuais do colaborador
     setOriginalEmployeeData({...employee}); // CORREÇÃO: Cópia profunda dos dados originais
     setIsEditFormOpen(true);

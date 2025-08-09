@@ -133,16 +133,32 @@ const EditCollaboratorForm = ({
 
       case 'sectorId':
         if (value === 'none' || value === null) return 'Sem setor específico';
+
+        // PRIMEIRO: Tentar usar objeto sector do originalData se disponível
+        if (originalData?.sector && originalData.sector.id === value) {
+          console.log(`🔍 sectorId ${value} → ${originalData.sector.name} (via originalData.sector)`);
+          return originalData.sector.name;
+        }
+
+        // SEGUNDO: Buscar na lista de setores carregados
         const sector = sectors.find(s => s.id === value);
         const sectorResult = sector ? sector.name : `Setor ID: ${value}`;
-        console.log(`🔍 sectorId ${value} → ${sectorResult}`);
+        console.log(`🔍 sectorId ${value} → ${sectorResult} (via sectors array)`);
         return sectorResult;
 
       case 'functionId':
         if (value === 'none' || value === null) return 'Sem função específica';
+
+        // PRIMEIRO: Tentar usar objeto function do originalData se disponível
+        if (originalData?.function && originalData.function.id === value) {
+          console.log(`🔍 functionId ${value} → ${originalData.function.name} (via originalData.function)`);
+          return originalData.function.name;
+        }
+
+        // SEGUNDO: Buscar na lista de funções carregadas
         const func = functions.find(f => f.id === value);
         const funcResult = func ? func.name : `Função ID: ${value}`;
-        console.log(`🔍 functionId ${value} → ${funcResult}`);
+        console.log(`🔍 functionId ${value} → ${funcResult} (via functions array)`);
         return funcResult;
 
       default:
