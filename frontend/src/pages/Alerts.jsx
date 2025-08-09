@@ -2,6 +2,8 @@ import { useAuth } from "../context/AuthContext";
 import { useUnit } from "../context/UnitContext";
 import { useEffect, useState, useCallback } from "react";
 import { getPendingAlerts, updateAlertStatus, deleteAlert } from "../services/alert.service";
+import { getReplacementPlanning } from "../services/planning.service";
+import api from "../services/api";
 
 // ShadCN UI Components
 import { Button } from "@/components/ui/button";
@@ -11,12 +13,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 // Custom components
 import SearchBar from "../components/SearchBar";
+import PlanningFilters from "../components/PlanningFilters";
+import PlanningUnified from "../components/PlanningUnified";
 
 // Icons
-import { AlertTriangle, CheckCircle, Clock, Users, ChevronLeft, ChevronRight } from "lucide-react";
+import { AlertTriangle, CheckCircle, Clock, Users, ChevronLeft, ChevronRight, Calendar } from "lucide-react";
 
 
 
@@ -32,6 +37,30 @@ const Alerts = () => {
     // Estados para paginação
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(10);
+
+    // Estado para controlar a aba ativa
+    const [activeTab, setActiveTab] = useState("alertas");
+
+    // Estados para o planejador
+    const [planningData, setPlanningData] = useState(null);
+    const [planningLoading, setPlanningLoading] = useState(false);
+    const [planningFilters, setPlanningFilters] = useState({
+        startDate: '',
+        endDate: '',
+        unitId: null
+    });
+    const [units, setUnits] = useState([]);
+
+    // Buscar unidades para os filtros
+    const fetchUnits = useCallback(async () => {
+        try {
+            const response = await api.get('/units');
+            setUnits(response.data.data || []);
+        } catch (error) {
+            console.error('Erro ao buscar unidades:', error);
+            setUnits([]);
+        }
+    }, []);
 
     const fetchAlerts = useCallback(async () => {
         try {
@@ -262,11 +291,61 @@ const Alerts = () => {
         setCurrentPage(prev => Math.min(prev + 1, totalPages));
     };
 
+    // Funções do planejador
+    const loadPlanningData = async () => {
+        if (!planningFilters.startDate || !planningFilters.endDate) {
+            console.log('❌ Filtros incompletos:', planningFilters);
+            return;
+        }
+
+        try {
+            setPlanningLoading(true);
+            console.log('🔍 Carregando planejamento com filtros:', planningFilters);
+            const response = await getReplacementPlanning(planningFilters);
+            console.log('✅ Resposta da API:', response);
+            setPlanningData(response.data);
+        } catch (error) {
+            console.error('❌ Erro ao carregar planejamento:', error);
+            setPlanningData(null);
+        } finally {
+            setPlanningLoading(false);
+        }
+    };
+
+    const handlePlanningFiltersChange = (newFilters) => {
+        setPlanningFilters(newFilters);
+    };
+
+    const handleApplyPlanningFilters = () => {
+        loadPlanningData();
+    };
+
+    const handleResetPlanningFilters = () => {
+        setPlanningFilters({
+            startDate: '',
+            endDate: '',
+            unitId: null,
+            // Filtros avançados
+            equipmentType: '',
+            sector: '',
+            employeeName: '',
+            status: 'all'
+        });
+        setPlanningData(null);
+    };
+
     useEffect(() => {
         if (!authLoading && selectedUnit) {
             fetchAlerts();
         }
     }, [authLoading, selectedUnit, fetchAlerts]);
+
+    // Buscar unidades na inicialização
+    useEffect(() => {
+        if (!authLoading) {
+            fetchUnits();
+        }
+    }, [authLoading, fetchUnits]);
 
     // Sincronizar filteredAlerts com alerts quando não há busca
     useEffect(() => {
@@ -315,18 +394,16 @@ const Alerts = () => {
                 {/* Title and Unit Info */}
                 <div className="flex flex-col space-y-4 lg:flex-row lg:items-center lg:justify-between">
                     <div className="space-y-2">
-                        <div className="flex items-center space-x-3">
-                            <div className="p-2 rounded-lg bg-destructive/10">
-                                <AlertTriangle className="h-6 w-6 text-destructive" />
-                            </div>
-                            <div>
-                                <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-foreground">
-                                    Pendências de EPI
-                                </h1>
-                                <p className="text-sm font-medium text-muted-foreground">
-                                    {alerts.length} {alerts.length === 1 ? 'pendência encontrada' : 'pendências encontradas'}
-                                </p>
-                            </div>
+                        <div>
+                            <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-foreground">
+                                Alertas & Planejamento
+                            </h1>
+                            <p className="text-sm font-medium text-muted-foreground">
+                                {activeTab === "alertas"
+                                    ? `${alerts.length} ${alerts.length === 1 ? 'pendência encontrada' : 'pendências encontradas'}`
+                                    : "Planejamento de reposições de EPI"
+                                }
+                            </p>
                         </div>
                         {selectedUnit && (
                             <div className="flex items-center space-x-2 ml-11">
@@ -365,7 +442,27 @@ const Alerts = () => {
                 </div>
             </div>
 
-            {/* Cards de estatísticas - Design Minimalista */}
+            {/* Abas - Alertas e Planejador */}
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger
+                        value="alertas"
+                        className="flex items-center space-x-2 data-[state=active]:bg-[#1D493C] data-[state=active]:text-white"
+                    >
+                        <AlertTriangle className="h-4 w-4" />
+                        <span>Alertas</span>
+                    </TabsTrigger>
+                    <TabsTrigger
+                        value="planejador"
+                        className="flex items-center space-x-2 data-[state=active]:bg-[#1D493C] data-[state=active]:text-white"
+                    >
+                        <Calendar className="h-4 w-4" />
+                        <span>Planejador</span>
+                    </TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="alertas" className="space-y-6 mt-6">
+                    {/* Cards de estatísticas - Design Minimalista */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
                 <Card className="border-0 shadow-sm">
                     <CardContent className="p-6">
@@ -751,6 +848,27 @@ const Alerts = () => {
                     </div>
                 </div>
             )}
+                </TabsContent>
+
+                <TabsContent value="planejador" className="space-y-6 mt-6">
+                    {/* Filtros do Planejador */}
+                    <PlanningFilters
+                        filters={planningFilters}
+                        onFiltersChange={handlePlanningFiltersChange}
+                        units={units}
+                        loading={planningLoading}
+                        onApplyFilters={handleApplyPlanningFilters}
+                        onResetFilters={handleResetPlanningFilters}
+                    />
+
+                    {/* Visualização Unificada do Planejamento */}
+                    <PlanningUnified
+                        data={planningData}
+                        loading={planningLoading}
+                        filters={planningFilters}
+                    />
+                </TabsContent>
+            </Tabs>
         </div>
     );
 };
