@@ -152,6 +152,7 @@ const EditCollaboratorForm = ({
       // Se há mudanças críticas, mostrar modal de confirmação
       setPendingChangeData(criticalChanges[0]); // Por enquanto, uma mudança por vez
       setIsConfirmationModalOpen(true);
+      // FECHAR primeiro modal para evitar sobreposição de overlays
     } else {
       // Se não há mudanças críticas, salvar diretamente
       onSave(e);
@@ -190,11 +191,15 @@ const EditCollaboratorForm = ({
   const handleCancelChange = () => {
     setIsConfirmationModalOpen(false);
     setPendingChangeData(null);
+    // REABRIR primeiro modal quando usuário cancelar o segundo
   };
+
+  // Controlar abertura do primeiro modal: fechar quando segundo modal estiver aberto
+  const isFirstModalOpen = isOpen && !isConfirmationModalOpen;
 
   return (
     <>
-      <Dialog open={isOpen} onOpenChange={onClose}>
+      <Dialog open={isFirstModalOpen} onOpenChange={onClose}>
         <DialogContent className="sm:max-w-[425px]" aria-describedby="edit-collaborator-description">
           <DialogHeader>
             <DialogTitle>Editar Colaborador</DialogTitle>
