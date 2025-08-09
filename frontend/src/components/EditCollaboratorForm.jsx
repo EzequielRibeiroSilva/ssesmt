@@ -72,8 +72,12 @@ const EditCollaboratorForm = ({
     if (isOpen) {
       loadFunctions();
       loadSectors();
+      // Se originalData tem sectorId, carregar funções desse setor também
+      if (originalData?.sectorId && originalData.sectorId !== 'none') {
+        loadFunctions(originalData.sectorId);
+      }
     }
-  }, [isOpen]);
+  }, [isOpen, originalData]);
 
   // Recarregar funções quando o setor mudar
   useEffect(() => {
@@ -109,6 +113,13 @@ const EditCollaboratorForm = ({
 
   // Função para obter nome legível de um valor
   const getDisplayValue = (field, value) => {
+    // Se valor é null ou undefined, tratar adequadamente
+    if (value === null || value === undefined) {
+      return field === 'sectorId' ? 'Sem setor específico' :
+             field === 'functionId' ? 'Sem função específica' :
+             'Não definido';
+    }
+
     switch (field) {
       case 'status':
         const statusMap = {
@@ -119,14 +130,14 @@ const EditCollaboratorForm = ({
         return statusMap[value] || value;
 
       case 'sectorId':
-        if (value === 'none') return 'Sem setor específico';
+        if (value === 'none' || value === null) return 'Sem setor específico';
         const sector = sectors.find(s => s.id === value);
-        return sector ? sector.name : value;
+        return sector ? sector.name : `Setor ID: ${value}`;
 
       case 'functionId':
-        if (value === 'none') return 'Sem função específica';
+        if (value === 'none' || value === null) return 'Sem função específica';
         const func = functions.find(f => f.id === value);
-        return func ? func.name : value;
+        return func ? func.name : `Função ID: ${value}`;
 
       default:
         return value;

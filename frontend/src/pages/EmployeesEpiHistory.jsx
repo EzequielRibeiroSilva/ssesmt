@@ -56,7 +56,7 @@ const EmployeesEpiHistory = () => {
 
   const handleOpenEditForm = () => {
     setEditFormData(employee); // Preenche com os dados atuais do colaborador
-    setOriginalEmployeeData(employee); // Salva os dados originais para comparação
+    setOriginalEmployeeData({...employee}); // CORREÇÃO: Cópia profunda dos dados originais
     setIsEditFormOpen(true);
   };
 
