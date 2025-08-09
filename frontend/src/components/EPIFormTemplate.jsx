@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { limitDescription } from '@/utils/textUtils';
 import { formatCNPJ } from '../utils/formatters';
+import api from '@/services/api';
 
 /**
  * Template unificado da Ficha de EPI
@@ -16,7 +17,64 @@ const EPIFormTemplate = ({
   fichaConfirmation = null,
   isForPDF = false
 }) => {
-  
+  // Estados para carregar funções e setores para conversão de UUIDs
+  const [functions, setFunctions] = useState([]);
+  const [sectors, setSectors] = useState([]);
+  const [loadingMappings, setLoadingMappings] = useState(true);
+
+  // Carregar funções e setores para conversão de UUIDs
+  useEffect(() => {
+    const loadMappingData = async () => {
+      try {
+        setLoadingMappings(true);
+
+        // Carregar todas as funções
+        const functionsResponse = await api.get('/functions');
+        setFunctions(functionsResponse.data.data || []);
+
+        // Carregar todos os setores
+        const sectorsResponse = await api.get('/sectors');
+        setSectors(sectorsResponse.data.data || []);
+
+      } catch (error) {
+        console.error('Erro ao carregar dados para conversão:', error);
+        setFunctions([]);
+        setSectors([]);
+      } finally {
+        setLoadingMappings(false);
+      }
+    };
+
+    loadMappingData();
+  }, []);
+
+  // Função para converter UUID para nome legível
+  const convertUUIDToDisplayValue = (eventType, value) => {
+    if (!value || value === '-' || value === 'null' || value === null) {
+      return '-';
+    }
+
+    // Se não é um UUID (não tem formato de UUID), retornar como está
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(value)) {
+      return value;
+    }
+
+    // Converter baseado no tipo de evento
+    switch (eventType) {
+      case 'function_change':
+        const func = functions.find(f => f.id === value);
+        return func ? func.name : `Função ID: ${value}`;
+
+      case 'sector_change':
+        const sector = sectors.find(s => s.id === value);
+        return sector ? sector.name : `Setor ID: ${value}`;
+
+      default:
+        return value;
+    }
+  };
+
   // Função para formatar data (melhorada para evitar Invalid Date)
   const formatDate = (dateString) => {
     if (!dateString || dateString === '-' || dateString === null || dateString === undefined) {
@@ -74,10 +132,10 @@ const EPIFormTemplate = ({
                    event.eventType || 'Evento'}
                 </td>
                 <td className="border border-gray-300 px-2 py-2">
-                  {event.previousValue || '-'}
+                  {loadingMappings ? 'Carregando...' : convertUUIDToDisplayValue(event.eventType, event.previousValue)}
                 </td>
                 <td className="border border-gray-300 px-2 py-2">
-                  {event.newValue || '-'}
+                  {loadingMappings ? 'Carregando...' : convertUUIDToDisplayValue(event.eventType, event.newValue)}
                 </td>
                 <td className="border border-gray-300 px-2 py-2">
                   {event.reason || '-'}
