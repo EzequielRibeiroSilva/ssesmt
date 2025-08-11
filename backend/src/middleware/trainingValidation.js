@@ -269,7 +269,13 @@ const queryValidation = [
     
   query('status')
     .optional()
-    .isIn(['ativo', 'vencido', 'cancelado'])
+    .custom((value) => {
+      // Permitir string vazia ou valores válidos
+      if (value === '' || value === undefined || value === null) {
+        return true;
+      }
+      return ['good', 'attention', 'urgent', 'critical', 'ativo', 'vencido', 'cancelado'].includes(value);
+    })
     .withMessage('Status inválido'),
 
   // Permitir parâmetro _t (timestamp) usado pelo frontend para cache busting
@@ -286,7 +292,16 @@ const idValidation = [
   param('id')
     .isUUID()
     .withMessage('ID deve ser um UUID válido'),
-    
+
+  handleValidationErrors
+];
+
+// Validações para parâmetros de employeeId
+const employeeIdValidation = [
+  param('employeeId')
+    .isUUID()
+    .withMessage('ID do colaborador deve ser um UUID válido'),
+
   handleValidationErrors
 ];
 
@@ -297,5 +312,6 @@ module.exports = {
   updateTrainingDelivery: updateTrainingDeliveryValidation,
   cancelTrainingDelivery: cancelTrainingDeliveryValidation,
   query: queryValidation,
-  id: idValidation
+  id: idValidation,
+  employeeId: employeeIdValidation
 };

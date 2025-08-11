@@ -1,47 +1,133 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Search, Edit, Trash2, GraduationCap, AlertCircle, Users, Calendar, FileText, CheckCircle } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { GraduationCap, Users, Building } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { useUnit } from '@/context/UnitContext';
-import { trainingService, trainingUtils } from '@/services/training.service';
-import TrainingDialog from '@/components/trainings/TrainingDialog';
-import DeleteConfirmDialog from '@/components/ui/DeleteConfirmDialog';
+import { trainingManagementService } from '@/services/trainingManagement.service';
+
+// Novos componentes
+import TrainingDashboard from '@/components/trainings/TrainingDashboard';
+import TrainingFilters from '@/components/trainings/TrainingFilters';
+import EmployeeTrainingList from '@/components/trainings/EmployeeTrainingList';
+import TrainingRegistrationModal from '@/components/trainings/TrainingRegistrationModal';
+import IframePDFViewer from '@/components/trainings/IframePDFViewer';
 
 const Trainings = () => {
-  const [trainings, setTrainings] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('');
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingTraining, setEditingTraining] = useState(null);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [trainingToDelete, setTrainingToDelete] = useState(null);
+  // Estados principais
+  const [employees, setEmployees] = useState([]);
+  const [stats, setStats] = useState({});
+  const [loading, setLoading] = useState(false);
+  const [pagination, setPagination] = useState({
+    currentPage: 1,
+    totalPages: 0,
+    totalItems: 0,
+    itemsPerPage: 10
+  });
+
+  // Estados de filtros
+  const [filters, setFilters] = useState({
+    search: '',
+    status: ''
+  });
+
+  // Log removido para evitar spam
+  const [hasInteractedWithFilters, setHasInteractedWithFilters] = useState(false);
+
+  // Estado para controlar expansão de detalhes
+  const [expandedEmployeeId, setExpandedEmployeeId] = useState(null);
+
+  // Estados de modais
+  const [registrationModalOpen, setRegistrationModalOpen] = useState(false);
+  const [certificateViewerOpen, setCertificateViewerOpen] = useState(false);
+  const [selectedEmployee, setSelectedEmployee] = useState(null);
+  const [selectedTraining, setSelectedTraining] = useState(null);
+  const [existingTrainingTypes, setExistingTrainingTypes] = useState([]);
 
   const { toast } = useToast();
   const { selectedUnit } = useUnit();
-  const navigate = useNavigate();
 
-  // Carregar treinamentos
-  const loadTrainings = async () => {
+  // Carregar apenas estatísticas (para o dashboard)
+  const loadStats = async () => {
     try {
-      setLoading(true);
-      const params = {};
+      const params = {
+        page: 1,
+        limit: 10 // Usar um limite maior para garantir que as stats sejam calculadas corretamente
+      };
+
       if (selectedUnit?.id) {
         params.unitId = selectedUnit.id;
       }
-      
-      const response = await trainingService.getAll(params);
-      setTrainings(response.data || []);
+
+      const response = await trainingManagementService.getEmployeesTrainingStatus(params);
+      setStats(response.stats || {});
+
     } catch (error) {
-      console.error('Erro ao carregar treinamentos:', error);
+      console.error('Erro ao carregar estatísticas:', error);
       toast({
         title: "Erro",
-        description: "Erro ao carregar treinamentos",
+        description: "Erro ao carregar estatísticas de treinamentos",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Carregar dados dos colaboradores e treinamentos (quando filtros são aplicados)
+  const loadEmployeesTrainingData = async (page = 1) => {
+    try {
+      setLoading(true);
+      const params = {
+        page,
+        limit: pagination.itemsPerPage,
+        ...filters
+      };
+
+      // Filtro obrigatório por unidade para performance
+      if (selectedUnit?.id) {
+        params.unitId = selectedUnit.id;
+      }
+
+      const response = await trainingManagementService.getEmployeesTrainingStatus(params);
+
+      // Log específico para investigar histórico de treinamentos
+      if (response.data && response.data.length > 0) {
+        const firstEmployee = response.data[0];
+        console.log('🎓 Investigando histórico do primeiro colaborador:', {
+          name: firstEmployee.name,
+          matricula: firstEmployee.matricula,
+          trainings: firstEmployee.trainings,
+          trainingsLength: firstEmployee.trainings?.length || 0
+        });
+        console.log('📊 Estrutura completa do colaborador:', firstEmployee);
+        console.log('🔑 Chaves do objeto colaborador:', Object.keys(firstEmployee));
+
+        // Testar API específica para esse colaborador
+        if (firstEmployee.id) {
+          console.log('🔍 Testando API específica para colaborador:', firstEmployee.id);
+          trainingManagementService.getEmployeeTrainingDeliveries(firstEmployee.id)
+            .then(specificResponse => {
+              console.log('🎯 Resposta da API específica:', specificResponse);
+              if (specificResponse.data && specificResponse.data.length > 0) {
+                console.log('📋 Detalhes do primeiro treinamento:', specificResponse.data[0]);
+                console.log('📋 Status do treinamento:', specificResponse.data[0].status);
+                console.log('📋 Data de expiração:', specificResponse.data[0].expirationDate);
+              }
+            })
+            .catch(error => {
+              console.error('❌ Erro na API específica:', error);
+            });
+        }
+      }
+
+      setEmployees(response.data || []);
+      setStats(response.stats || {}); // Atualizar stats também
+      setPagination(response.pagination || {});
+
+    } catch (error) {
+      console.error('Erro ao carregar dados de treinamentos:', error);
+      toast({
+        title: "Erro",
+        description: "Erro ao carregar dados de treinamentos",
         variant: "destructive",
       });
     } finally {
@@ -49,116 +135,162 @@ const Trainings = () => {
     }
   };
 
+  // Carregar tipos de treinamento existentes
+  const loadTrainingTypes = async () => {
+    try {
+      const response = await trainingManagementService.getTrainingTypes();
+      setExistingTrainingTypes(response.data || []);
+    } catch (error) {
+      console.error('Erro ao carregar tipos de treinamento:', error);
+    }
+  };
+
   useEffect(() => {
-    loadTrainings();
+    if (selectedUnit?.id) {
+      loadTrainingTypes();
+      loadStats(); // Carregar estatísticas automaticamente
+    }
   }, [selectedUnit]);
 
-  // Filtrar treinamentos
-  const filteredTrainings = trainings.filter(training => {
-    const matchesSearch = training.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         training.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         training.normativeReference?.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    const matchesCategory = !selectedCategory || training.category === selectedCategory;
-    
-    return matchesSearch && matchesCategory;
-  });
+  useEffect(() => {
+    // Só carregar dados detalhados quando o usuário tiver interagido com os filtros
+    if (selectedUnit?.id && hasInteractedWithFilters) {
+      loadEmployeesTrainingData(1);
+    }
+  }, [filters, hasInteractedWithFilters]);
 
-  // Criar novo treinamento
-  const handleCreateTraining = () => {
-    setEditingTraining(null);
-    setIsDialogOpen(true);
+  // Manipulação de filtros
+  const handleFilterChange = (field, value) => {
+    setHasInteractedWithFilters(true);
+    setFilters(prev => ({
+      ...prev,
+      [field]: value
+    }));
   };
 
-  // Editar treinamento
-  const handleEditTraining = (training) => {
-    setEditingTraining(training);
-    setIsDialogOpen(true);
+  const handleSearch = (searchTerm) => {
+    setHasInteractedWithFilters(true); // Marcar que usuário interagiu
+    setFilters(prev => ({
+      ...prev,
+      search: searchTerm
+    }));
   };
 
-  // Salvar treinamento
+  const handleClearFilters = () => {
+    setHasInteractedWithFilters(false); // Reset da interação
+    setEmployees([]); // Limpar lista de colaboradores
+    setExpandedEmployeeId(null); // Fechar detalhes expandidos
+    setFilters({
+      search: '',
+      status: ''
+    });
+    // Recarregar stats para mostrar totais corretos
+    loadStats();
+  };
+
+  // Função para controlar expansão de detalhes
+  const handleToggleExpand = (employeeId) => {
+    setExpandedEmployeeId(expandedEmployeeId === employeeId ? null : employeeId);
+  };
+
+
+
+  // Manipulação de paginação
+  const handlePageChange = (page) => {
+    loadEmployeesTrainingData(page);
+  };
+
+  // Registrar novo treinamento
+  const handleRegisterTraining = (employee) => {
+    setSelectedEmployee(employee);
+    setRegistrationModalOpen(true);
+  };
+
   const handleSaveTraining = async (data) => {
     try {
-      if (editingTraining) {
-        await trainingService.update(editingTraining.id, data);
-        toast({
-          title: "Sucesso",
-          description: "Treinamento atualizado com sucesso",
-        });
-      } else {
-        await trainingService.create(data);
-        toast({
-          title: "Sucesso",
-          description: "Treinamento criado com sucesso",
-        });
-      }
-      
-      setIsDialogOpen(false);
-      setEditingTraining(null);
-      loadTrainings();
-    } catch (error) {
-      console.error('Erro ao salvar treinamento:', error);
-      toast({
-        title: "Erro",
-        description: error.response?.data?.message || "Erro ao salvar treinamento",
-        variant: "destructive",
-      });
-    }
-  };
-
-  // Confirmar exclusão
-  const handleDeleteClick = (training) => {
-    setTrainingToDelete(training);
-    setDeleteDialogOpen(true);
-  };
-
-  // Deletar treinamento
-  const handleDeleteTraining = async () => {
-    try {
-      await trainingService.delete(trainingToDelete.id);
+      await trainingManagementService.registerTraining(data);
       toast({
         title: "Sucesso",
-        description: "Treinamento excluído com sucesso",
+        description: "Treinamento registrado com sucesso",
       });
-      
-      setDeleteDialogOpen(false);
-      setTrainingToDelete(null);
-      loadTrainings();
+      setRegistrationModalOpen(false);
+      setSelectedEmployee(null);
+      loadEmployeesTrainingData(pagination.currentPage);
     } catch (error) {
-      console.error('Erro ao excluir treinamento:', error);
+      console.error('Erro ao registrar treinamento:', error);
       toast({
         title: "Erro",
-        description: error.response?.data?.message || "Erro ao excluir treinamento",
+        description: error.response?.data?.message || "Erro ao registrar treinamento",
         variant: "destructive",
       });
+      throw error; // Re-throw para o modal tratar
     }
   };
 
-  // Obter variante do badge para categoria
-  const getCategoryBadgeVariant = (category) => {
-    switch (category) {
-      case 'EPI':
-        return 'default';
-      case 'SEGURANCA':
-        return 'destructive';
-      case 'SAUDE':
-        return 'secondary';
-      case 'AMBIENTAL':
-        return 'outline';
-      case 'OPERACIONAL':
-        return 'default';
-      default:
-        return 'secondary';
-    }
+  // Visualizar certificado
+  const handleViewCertificate = (training) => {
+    setSelectedTraining(training);
+    setCertificateViewerOpen(true);
   };
 
+  // Download de certificado
+  const handleDownloadCertificate = (training) => {
+    const downloadUrl = trainingManagementService.getCertificateDownloadUrl(training.id);
+
+    // Criar link temporário para download
+    const link = document.createElement('a');
+    link.href = downloadUrl;
+    link.download = training.certificateOriginalName || `certificado_${training.id}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    toast({
+      title: "Download iniciado",
+      description: "O certificado está sendo baixado",
+    });
+  };
+
+  // Gerar alertas urgentes para o dashboard
+  const getUrgentAlerts = () => {
+    const alerts = [];
+    employees.forEach(employee => {
+      employee.trainings.forEach(training => {
+        if (training.status === 'expired' || training.status === 'expiring_soon') {
+          alerts.push({
+            employeeName: employee.name,
+            trainingName: training.trainingName,
+            status: training.status,
+            daysUntilExpiration: training.daysUntilExpiration
+          });
+        }
+      });
+    });
+    return alerts.sort((a, b) => a.daysUntilExpiration - b.daysUntilExpiration);
+  };
+
+  // Loading state
   if (loading) {
     return (
       <div className="container mx-auto p-6 max-w-7xl">
         <div className="flex justify-center items-center h-64">
           <div className="text-center">
             <GraduationCap className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-            <p className="text-muted-foreground">Carregando treinamentos...</p>
+            <p className="text-muted-foreground">Carregando dados de treinamentos...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Verificar se unidade está selecionada
+  if (!selectedUnit?.id) {
+    return (
+      <div className="container mx-auto p-6 max-w-7xl">
+        <div className="flex justify-center items-center h-64">
+          <div className="text-center">
+            <Building className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+            <p className="text-muted-foreground">Selecione uma unidade para visualizar os treinamentos</p>
           </div>
         </div>
       </div>
@@ -167,7 +299,7 @@ const Trainings = () => {
 
   return (
     <div className="space-y-8">
-      {/* Header - Design Minimalista */}
+      {/* Header */}
       <div className="space-y-6">
         <div className="flex flex-col space-y-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-2">
@@ -177,190 +309,141 @@ const Trainings = () => {
               </div>
               <div>
                 <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-foreground">
-                  Treinamentos
+                  Treinamentos dos Colaboradores
                 </h1>
                 <p className="text-sm font-medium text-muted-foreground">
-                  {trainings.length} {trainings.length === 1 ? 'treinamento cadastrado' : 'treinamentos cadastrados'}
+                  {selectedUnit?.name} • {stats.totalEmployees || 0} colaboradores
                 </p>
               </div>
             </div>
             <p className="text-sm text-muted-foreground ml-11">
-              Gerencie os treinamentos de segurança e saúde ocupacional
+              Controle de compliance e certificações de segurança
             </p>
           </div>
 
-          <div className="flex flex-col space-y-2 lg:flex-row lg:space-y-0 lg:space-x-3">
-            <Button
-              variant="outline"
-              onClick={() => navigate('/training-deliveries')}
-              className="w-full lg:w-auto font-medium"
-            >
-              <FileText className="mr-2 h-4 w-4" />
-              Realizações
-            </Button>
 
-            <Button onClick={handleCreateTraining} className="w-full lg:w-auto font-medium">
-              <Plus className="mr-2 h-4 w-4" />
-              Novo Treinamento
-            </Button>
-          </div>
         </div>
 
-        {/* Filtros */}
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div className="w-full max-w-md">
-            <Input
-              placeholder="Buscar treinamentos..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full lg:w-[320px]"
-            />
-          </div>
-          <select
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className="px-3 py-2 border border-input bg-background rounded-md text-sm font-medium"
-          >
-            <option value="">Todas as categorias</option>
-            <option value="EPI">EPI</option>
-            <option value="SEGURANCA">Segurança</option>
-            <option value="SAUDE">Saúde</option>
-            <option value="AMBIENTAL">Ambiental</option>
-            <option value="OPERACIONAL">Operacional</option>
-            <option value="OUTROS">Outros</option>
-          </select>
-        </div>
+        <TrainingDashboard
+          stats={stats}
+          urgentAlerts={getUrgentAlerts()}
+          loading={loading}
+        />
+
+        <TrainingFilters
+          filters={filters}
+          onFilterChange={handleFilterChange}
+          onSearch={handleSearch}
+          onClearFilters={handleClearFilters}
+          stats={stats}
+          hasInteractedWithFilters={hasInteractedWithFilters}
+        />
       </div>
 
-      {/* Lista de Treinamentos */}
-      {filteredTrainings.length === 0 ? (
-        <Card className="border-0 shadow-sm">
-          <CardContent className="flex flex-col items-center justify-center py-12">
-            <div className="p-4 rounded-full bg-primary/10 w-fit mb-4">
-              <GraduationCap className="h-12 w-12 text-primary/60" />
-            </div>
-            <div className="text-center">
-              <h3 className="text-lg font-semibold text-foreground mb-2">Nenhum treinamento encontrado</h3>
-              <p className="text-sm text-muted-foreground mb-6">
-                {searchTerm || selectedCategory
-                  ? "Tente ajustar os filtros de busca"
-                  : "Comece criando seu primeiro treinamento"}
-              </p>
-              {!searchTerm && !selectedCategory && (
-                <Button onClick={handleCreateTraining} className="font-medium">
-                  <Plus className="mr-2 h-4 w-4" />
-                  Criar Primeiro Treinamento
-                </Button>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+      {/* Lista de Colaboradores */}
+      {employees.length === 0 ? (
+        <div className="text-center py-12">
+          <div className="p-4 rounded-full bg-primary/10 w-fit mx-auto mb-4">
+            <Users className="h-12 w-12 text-primary/60" />
+          </div>
+          <h3 className="text-lg font-semibold text-foreground mb-2">
+            {filters.search || filters.status
+              ? "Nenhum colaborador encontrado"
+              : "Selecione um filtro para começar"}
+          </h3>
+          <p className="text-sm text-muted-foreground">
+            {filters.search || filters.status
+              ? "Tente ajustar os filtros de busca"
+              : "Use os filtros acima para visualizar os colaboradores"}
+          </p>
+        </div>
       ) : (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filteredTrainings.map((training) => (
-            <Card key={training.id} className="border-0 shadow-sm hover:shadow-md transition-all duration-200">
-              <CardHeader className="pb-4">
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <CardTitle className="text-lg font-semibold text-foreground">{training.name}</CardTitle>
-                    <CardDescription className="mt-1 text-muted-foreground">
-                      {training.description || 'Sem descrição'}
-                    </CardDescription>
-                  </div>
-                  <Badge variant={getCategoryBadgeVariant(training.category)} className="font-medium">
-                    {trainingUtils.formatCategory(training.category)}
-                  </Badge>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {/* Informações básicas */}
-                <div className="flex items-center justify-between text-sm">
-                  <div className="flex items-center space-x-2">
-                    <div className="p-1.5 rounded-md bg-primary/10">
-                      <Calendar className="h-3.5 w-3.5 text-primary" />
-                    </div>
-                    <span className="font-medium text-foreground">
-                      {training.defaultValidityMonths} meses
-                    </span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <div className="p-1.5 rounded-md bg-primary/10">
-                      <Users className="h-3.5 w-3.5 text-primary" />
-                    </div>
-                    <span className="font-medium text-foreground">
-                      {training.deliveryCount || 0} realizaç{training.deliveryCount !== 1 ? 'ões' : 'ão'}
-                    </span>
-                  </div>
-                </div>
+        <div className="space-y-6">
+          {/* Lista Compacta de Colaboradores */}
+          <EmployeeTrainingList
+            employees={employees}
+            expandedEmployeeId={expandedEmployeeId}
+            onToggleExpand={handleToggleExpand}
+            onRegisterTraining={handleRegisterTraining}
+            onViewCertificate={handleViewCertificate}
+          />
 
-                {/* Referência normativa */}
-                {training.normativeReference && (
-                  <div className="text-sm bg-muted/30 p-2 rounded-md">
-                    <span className="font-medium text-muted-foreground">Ref. Normativa:</span>
-                    <span className="ml-1 text-foreground">{training.normativeReference}</span>
-                  </div>
-                )}
-
-                {/* Requisitos */}
-                <div className="flex gap-2">
-                  {training.requiresCertificate && (
-                    <Badge variant="outline" className="text-xs font-medium">
-                      Certificado
-                    </Badge>
-                  )}
-                  {training.requiresSignature && (
-                    <Badge variant="outline" className="text-xs font-medium">
-                      Assinatura
-                    </Badge>
-                  )}
-                </div>
-
-                {/* Ações */}
-                <div className="flex gap-2 pt-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleEditTraining(training)}
-                    className="flex-1 font-medium"
-                  >
-                    <Edit className="mr-1 h-3 w-3" />
-                    Editar
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleDeleteClick(training)}
-                    className="text-destructive hover:text-destructive font-medium"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+          {/* Paginação */}
+          {pagination.totalPages > 1 && (
+            <div className="flex items-center justify-between">
+              <p className="text-sm text-muted-foreground">
+                Mostrando {((pagination.currentPage - 1) * pagination.itemsPerPage) + 1} a{' '}
+                {Math.min(pagination.currentPage * pagination.itemsPerPage, pagination.totalItems)} de{' '}
+                {pagination.totalItems} colaboradores
+              </p>
+              <div className="flex items-center space-x-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handlePageChange(pagination.currentPage - 1)}
+                  disabled={pagination.currentPage <= 1}
+                >
+                  Anterior
+                </Button>
+                {[...Array(pagination.totalPages)].map((_, index) => {
+                  const page = index + 1;
+                  if (
+                    page === 1 ||
+                    page === pagination.totalPages ||
+                    (page >= pagination.currentPage - 1 && page <= pagination.currentPage + 1)
+                  ) {
+                    return (
+                      <Button
+                        key={page}
+                        variant={page === pagination.currentPage ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => handlePageChange(page)}
+                      >
+                        {page}
+                      </Button>
+                    );
+                  } else if (
+                    page === pagination.currentPage - 2 ||
+                    page === pagination.currentPage + 2
+                  ) {
+                    return <span key={page} className="text-muted-foreground">...</span>;
+                  }
+                  return null;
+                })}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handlePageChange(pagination.currentPage + 1)}
+                  disabled={pagination.currentPage >= pagination.totalPages}
+                >
+                  Próximo
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
-      {/* Dialogs */}
-      <TrainingDialog
-        isOpen={isDialogOpen}
+      {/* Modais */}
+      <TrainingRegistrationModal
+        isOpen={registrationModalOpen}
         onClose={() => {
-          setIsDialogOpen(false);
-          setEditingTraining(null);
+          setRegistrationModalOpen(false);
+          setSelectedEmployee(null);
         }}
         onSave={handleSaveTraining}
-        training={editingTraining}
+        employee={selectedEmployee}
+        existingTrainingTypes={existingTrainingTypes}
       />
 
-      <DeleteConfirmDialog
-        isOpen={deleteDialogOpen}
+      <IframePDFViewer
+        isOpen={certificateViewerOpen}
         onClose={() => {
-          setDeleteDialogOpen(false);
-          setTrainingToDelete(null);
+          setCertificateViewerOpen(false);
+          setSelectedTraining(null);
         }}
-        onConfirm={handleDeleteTraining}
-        title="Excluir Treinamento"
-        description={`Tem certeza que deseja excluir o treinamento "${trainingToDelete?.name}"? Esta ação não pode ser desfeita.`}
+        training={selectedTraining}
+        employee={selectedEmployee}
       />
     </div>
   );

@@ -1,0 +1,520 @@
+import React, { useState, useEffect } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { 
+  Upload, 
+  X, 
+  Plus, 
+  AlertCircle, 
+  CheckCircle,
+  Loader2,
+  FileText,
+  MessageCircle
+} from 'lucide-react';
+import { trainingManagementService, trainingUtils } from '@/services/trainingManagement.service';
+
+const TrainingRegistrationModal = ({ 
+  isOpen, 
+  onClose, 
+  onSave, 
+  employee,
+  existingTrainingTypes = []
+}) => {
+  const [formData, setFormData] = useState({
+    employeeId: '',
+    trainingId: '',
+    trainingName: '',
+    trainingDate: '',
+    instructorName: '',
+    instructorEntity: '',
+    validityMonths: 12,
+    employeeConfirmation: true,
+    notes: '',
+    certificate: null
+  });
+
+  const [errors, setErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showCreateNew, setShowCreateNew] = useState(false);
+  const [newTrainingType, setNewTrainingType] = useState({
+    name: '',
+    category: 'OUTROS',
+    defaultValidityMonths: 12
+  });
+  const [filteredTrainingTypes, setFilteredTrainingTypes] = useState([]);
+
+  // Resetar formulário quando modal abrir/fechar
+  useEffect(() => {
+    if (isOpen && employee) {
+      setFormData({
+        employeeId: employee.id,
+        trainingId: '',
+        trainingName: '',
+        trainingDate: new Date().toISOString().split('T')[0],
+        instructorName: '',
+        instructorEntity: '',
+        validityMonths: 12,
+        employeeConfirmation: true,
+        notes: '',
+        certificate: null
+      });
+      setErrors({});
+      setShowCreateNew(false);
+      setNewTrainingType({
+        name: '',
+        category: 'OUTROS',
+        defaultValidityMonths: 12
+      });
+    }
+  }, [isOpen, employee]);
+
+  // Filtrar tipos de treinamento baseado na busca
+  useEffect(() => {
+    if (formData.trainingName) {
+      const filtered = existingTrainingTypes.filter(type =>
+        type.name.toLowerCase().includes(formData.trainingName.toLowerCase())
+      );
+      setFilteredTrainingTypes(filtered);
+    } else {
+      setFilteredTrainingTypes(existingTrainingTypes);
+    }
+  }, [formData.trainingName, existingTrainingTypes]);
+
+  const handleInputChange = (field, value) => {
+    setFormData(prev => ({
+      ...prev,
+      [field]: value
+    }));
+    
+    // Limpar erro do campo
+    if (errors[field]) {
+      setErrors(prev => ({
+        ...prev,
+        [field]: null
+      }));
+    }
+  };
+
+  const handleTrainingSelect = (training) => {
+    setFormData(prev => ({
+      ...prev,
+      trainingId: training.id,
+      trainingName: training.name,
+      validityMonths: training.defaultValidityMonths || 12
+    }));
+    setShowCreateNew(false);
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      try {
+        trainingUtils.validateCertificateFile(file);
+        handleInputChange('certificate', file);
+      } catch (error) {
+        setErrors(prev => ({
+          ...prev,
+          certificate: error.message
+        }));
+      }
+    }
+  };
+
+  const removeFile = () => {
+    handleInputChange('certificate', null);
+    setErrors(prev => ({
+      ...prev,
+      certificate: null
+    }));
+  };
+
+  const validateForm = () => {
+    const newErrors = {};
+
+    if (!formData.trainingName.trim()) {
+      newErrors.trainingName = 'Nome do treinamento é obrigatório';
+    }
+
+    if (!formData.trainingDate) {
+      newErrors.trainingDate = 'Data do treinamento é obrigatória';
+    }
+
+    if (!formData.instructorName.trim()) {
+      newErrors.instructorName = 'Nome do instrutor é obrigatório';
+    }
+
+    if (formData.validityMonths < 1 || formData.validityMonths > 120) {
+      newErrors.validityMonths = 'Validade deve ser entre 1 e 120 meses';
+    }
+
+    if (!formData.certificate) {
+      newErrors.certificate = 'Certificado PDF é obrigatório';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    
+    if (!validateForm()) {
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      // Se não há trainingId, criar novo tipo
+      let finalTrainingId = formData.trainingId;
+      
+      if (!finalTrainingId && formData.trainingName) {
+        const newType = await trainingManagementService.createTrainingType({
+          name: formData.trainingName,
+          category: newTrainingType.category,
+          defaultValidityMonths: formData.validityMonths,
+          requiresCertificate: !!formData.certificate,
+          requiresSignature: true,
+          isActive: true
+        });
+        finalTrainingId = newType.data.id;
+      }
+
+      const submissionData = {
+        ...formData,
+        trainingId: finalTrainingId
+      };
+
+      await onSave(submissionData);
+      onClose();
+    } catch (error) {
+      console.error('Erro ao salvar treinamento:', error);
+      setErrors({
+        submit: error.response?.data?.message || 'Erro ao salvar treinamento'
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  if (!employee) return null;
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center space-x-2">
+            <Plus className="h-5 w-5" />
+            <span>Registrar Treinamento - {employee.name}</span>
+          </DialogTitle>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Informações do Colaborador */}
+          <div className="bg-muted/30 p-4 rounded-lg">
+            <div className="grid grid-cols-2 gap-4 text-sm">
+              <div>
+                <span className="font-medium">Colaborador:</span> {employee.name}
+              </div>
+              <div>
+                <span className="font-medium">Matrícula:</span> {employee.matricula}
+              </div>
+              <div>
+                <span className="font-medium">Setor:</span> {employee.setor}
+              </div>
+              <div>
+                <span className="font-medium">Unidade:</span> {employee.unit?.name}
+              </div>
+            </div>
+          </div>
+
+          {/* Tipo de Treinamento */}
+          <div className="space-y-2">
+            <Label htmlFor="trainingName">Tipo de Treinamento *</Label>
+            <div className="space-y-2">
+              <Input
+                id="trainingName"
+                placeholder="Digite ou selecione o tipo de treinamento..."
+                value={formData.trainingName}
+                onChange={(e) => handleInputChange('trainingName', e.target.value)}
+                className={errors.trainingName ? 'border-destructive' : ''}
+              />
+              
+              {/* Sugestões */}
+              {formData.trainingName && filteredTrainingTypes.length > 0 && (
+                <div className="border rounded-lg p-2 bg-background max-h-32 overflow-y-auto">
+                  <p className="text-xs text-muted-foreground mb-2">Sugestões:</p>
+                  {filteredTrainingTypes.slice(0, 5).map((type) => (
+                    <button
+                      key={type.id}
+                      type="button"
+                      onClick={() => handleTrainingSelect(type)}
+                      className="w-full text-left p-2 hover:bg-muted rounded text-sm"
+                    >
+                      <div className="font-medium">{type.name}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {type.category} • {type.defaultValidityMonths} meses
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Criar Novo Tipo */}
+              {formData.trainingName && filteredTrainingTypes.length === 0 && (
+                <Alert className="border-primary/20 bg-primary/10">
+                  <Plus className="h-4 w-4 text-primary" />
+                  <AlertDescription className="text-primary">
+                    <div className="flex items-center justify-between">
+                      <span>Criar novo tipo: "{formData.trainingName}"</span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setShowCreateNew(!showCreateNew)}
+                        className="text-primary hover:bg-primary/20"
+                      >
+                        {showCreateNew ? 'Ocultar' : 'Configurar'}
+                      </Button>
+                    </div>
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              {/* Configurações do Novo Tipo */}
+              {showCreateNew && (
+                <div className="border rounded-lg p-4 space-y-3 bg-muted/20">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <Label className="text-xs">Categoria</Label>
+                      <Select
+                        value={newTrainingType.category}
+                        onValueChange={(value) => setNewTrainingType(prev => ({
+                          ...prev,
+                          category: value
+                        }))}
+                      >
+                        <SelectTrigger className="h-8">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="EPI">EPI</SelectItem>
+                          <SelectItem value="SEGURANCA">Segurança</SelectItem>
+                          <SelectItem value="SAUDE">Saúde</SelectItem>
+                          <SelectItem value="AMBIENTAL">Ambiental</SelectItem>
+                          <SelectItem value="OPERACIONAL">Operacional</SelectItem>
+                          <SelectItem value="OUTROS">Outros</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label className="text-xs">Validade Padrão (meses)</Label>
+                      <Input
+                        type="number"
+                        min="1"
+                        max="120"
+                        value={newTrainingType.defaultValidityMonths}
+                        onChange={(e) => {
+                          const value = parseInt(e.target.value);
+                          setNewTrainingType(prev => ({
+                            ...prev,
+                            defaultValidityMonths: value
+                          }));
+                          handleInputChange('validityMonths', value);
+                        }}
+                        className="h-8"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+            {errors.trainingName && (
+              <p className="text-sm text-destructive">{errors.trainingName}</p>
+            )}
+          </div>
+
+          {/* Data e Validade */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="trainingDate">Data do Treinamento *</Label>
+              <Input
+                id="trainingDate"
+                type="date"
+                value={formData.trainingDate}
+                onChange={(e) => handleInputChange('trainingDate', e.target.value)}
+                className={errors.trainingDate ? 'border-destructive' : ''}
+              />
+              {errors.trainingDate && (
+                <p className="text-sm text-destructive">{errors.trainingDate}</p>
+              )}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="validityMonths">Validade (meses) *</Label>
+              <Input
+                id="validityMonths"
+                type="number"
+                min="1"
+                max="120"
+                value={formData.validityMonths}
+                onChange={(e) => handleInputChange('validityMonths', parseInt(e.target.value))}
+                className={errors.validityMonths ? 'border-destructive' : ''}
+              />
+              {errors.validityMonths && (
+                <p className="text-sm text-destructive">{errors.validityMonths}</p>
+              )}
+            </div>
+          </div>
+
+          {/* Instrutor */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="instructorName">Nome do Instrutor *</Label>
+              <Input
+                id="instructorName"
+                placeholder="Ex: João Silva"
+                value={formData.instructorName}
+                onChange={(e) => handleInputChange('instructorName', e.target.value)}
+                className={errors.instructorName ? 'border-destructive' : ''}
+              />
+              {errors.instructorName && (
+                <p className="text-sm text-destructive">{errors.instructorName}</p>
+              )}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="instructorEntity">Empresa/Entidade</Label>
+              <Input
+                id="instructorEntity"
+                placeholder="Ex: SENAI, Empresa XYZ"
+                value={formData.instructorEntity}
+                onChange={(e) => handleInputChange('instructorEntity', e.target.value)}
+              />
+            </div>
+          </div>
+
+          {/* Upload de Certificado */}
+          <div className="space-y-2">
+            <Label>Certificado PDF (Obrigatório)</Label>
+            {!formData.certificate ? (
+              <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-6 text-center">
+                <FileText className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                <p className="text-sm text-muted-foreground mb-2">
+                  Arraste um arquivo PDF ou clique para selecionar
+                </p>
+                <p className="text-xs text-muted-foreground mb-3">
+                  Apenas arquivos PDF até 10MB
+                </p>
+                <input
+                  type="file"
+                  accept=".pdf"
+                  onChange={handleFileChange}
+                  className="hidden"
+                  id="certificate-upload"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => document.getElementById('certificate-upload').click()}
+                >
+                  Selecionar PDF
+                </Button>
+              </div>
+            ) : (
+              <div className="border rounded-lg p-3 bg-muted/20">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-2">
+                    <FileText className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm font-medium">{formData.certificate.name}</span>
+                    <Badge variant="outline" className="text-xs">
+                      {(formData.certificate.size / 1024 / 1024).toFixed(1)} MB
+                    </Badge>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={removeFile}
+                    className="text-muted-foreground hover:text-destructive"
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+            )}
+            {errors.certificate && (
+              <p className="text-sm text-destructive">{errors.certificate}</p>
+            )}
+          </div>
+
+          {/* Confirmação WhatsApp */}
+          <div className="flex items-center justify-between p-4 border rounded-lg">
+            <div className="flex items-center space-x-3">
+              <MessageCircle className="h-5 w-5 text-primary" />
+              <div>
+                <p className="font-medium">Enviar confirmação via WhatsApp</p>
+                <p className="text-sm text-muted-foreground">
+                  {employee.phone ? `Para: ${employee.phone}` : 'Telefone não cadastrado'}
+                </p>
+              </div>
+            </div>
+            <Switch
+              checked={formData.employeeConfirmation && !!employee.phone}
+              onCheckedChange={(checked) => handleInputChange('employeeConfirmation', checked)}
+              disabled={!employee.phone}
+            />
+          </div>
+
+          {/* Observações */}
+          <div className="space-y-2">
+            <Label htmlFor="notes">Observações</Label>
+            <Textarea
+              id="notes"
+              placeholder="Observações adicionais sobre o treinamento..."
+              value={formData.notes}
+              onChange={(e) => handleInputChange('notes', e.target.value)}
+              rows={3}
+            />
+          </div>
+
+          {/* Erro de Submissão */}
+          {errors.submit && (
+            <Alert className="border-destructive/20 bg-destructive/10">
+              <AlertCircle className="h-4 w-4 text-destructive" />
+              <AlertDescription className="text-destructive">
+                {errors.submit}
+              </AlertDescription>
+            </Alert>
+          )}
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Registrando...
+                </>
+              ) : (
+                <>
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  Registrar Treinamento
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+export default TrainingRegistrationModal;

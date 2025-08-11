@@ -1,4 +1,5 @@
 const { TrainingDelivery, Training, Employee, Company, Unit, User, TrainingAlert, DigitalConfirmation } = require('../models');
+const { Op } = require('sequelize');
 const AuditService = require('../services/auditService');
 const path = require('path');
 const fs = require('fs');
@@ -699,6 +700,292 @@ exports.cancelTrainingDelivery = async (req, res, next) => {
       message: 'Realização de treinamento cancelada com sucesso'
     });
   } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * Obter dados consolidados de treinamentos por colaborador para nova interface
+ * Otimizado para performance com filtro por unidade
+ */
+exports.getEmployeesTrainingStatus = async (req, res, next) => {
+  try {
+    const { unitId, page = 1, limit = 10, search, status } = req.query;
+
+    // Encontrar a empresa do usuário
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Empresa não encontrada'
+      });
+    }
+
+    // Construir filtros para colaboradores
+    const employeeWhere = {
+      CompanyId: company.id
+    };
+
+    // Filtro por unidade (obrigatório para performance)
+    if (unitId) {
+      employeeWhere.UnitId = unitId;
+    }
+
+    // Filtro por busca (nome ou matrícula)
+    if (search) {
+      employeeWhere[Op.or] = [
+        { name: { [Op.iLike]: `%${search}%` } },
+        { matricula: { [Op.iLike]: `%${search}%` } }
+      ];
+    }
+
+    // Buscar colaboradores com seus treinamentos
+    // CORREÇÃO: Separar contagem total da contagem filtrada
+
+    // Total geral de colaboradores (sem filtros de busca, apenas unidade e empresa)
+    const baseWhere = {
+      CompanyId: company.id,
+      ...(unitId && { UnitId: unitId })
+    };
+
+    const totalEmployeesGeneral = await Employee.count({
+      where: baseWhere,
+      distinct: true
+    });
+
+    // Total de colaboradores com filtros aplicados (para paginação)
+    const totalEmployeesFiltered = await Employee.count({
+      where: employeeWhere,
+      distinct: true
+    });
+
+    // Buscar colaboradores com paginação e includes
+    console.log('🔍 [TRAINING STATUS] Buscando colaboradores com treinamentos...');
+    const employees = await Employee.findAll({
+      where: employeeWhere,
+      include: [
+        {
+          model: Unit,
+          as: 'unit',
+          attributes: ['id', 'name', 'isMainUnit']
+        },
+        {
+          model: TrainingDelivery,
+          as: 'trainingDeliveries',
+          required: false,
+          include: [
+            {
+              model: Training,
+              as: 'training',
+              attributes: ['id', 'name', 'category']
+            }
+          ],
+          order: [['trainingDate', 'DESC']]
+        }
+      ],
+      limit: parseInt(limit),
+      offset: (parseInt(page) - 1) * parseInt(limit),
+      order: [['name', 'ASC']]
+    });
+
+    console.log('🔍 [TRAINING STATUS] Colaboradores encontrados:', employees.length);
+    if (employees.length > 0) {
+      console.log('🔍 [TRAINING STATUS] Primeiro colaborador:', {
+        name: employees[0].name,
+        matricula: employees[0].matricula,
+        trainingDeliveries: employees[0].trainingDeliveries?.length || 0,
+        trainingDeliveriesData: employees[0].trainingDeliveries
+      });
+    }
+
+    // Processar dados para incluir status calculados
+    const processedEmployees = employees.map(employee => {
+      const trainings = employee.trainingDeliveries.map(delivery => {
+        const now = new Date();
+        const expirationDate = new Date(delivery.expirationDate);
+        const daysUntilExpiration = Math.ceil((expirationDate - now) / (1000 * 60 * 60 * 24));
+
+        let status = 'active';
+        let priority = 'normal';
+
+        if (daysUntilExpiration < 0) {
+          status = 'expired';
+          priority = 'critical';
+        } else if (daysUntilExpiration <= 7) {
+          status = 'expiring_soon';
+          priority = 'high';
+        } else if (daysUntilExpiration <= 30) {
+          status = 'expiring_month';
+          priority = 'medium';
+        }
+
+        return {
+          id: delivery.id,
+          trainingName: delivery.training?.name || 'Treinamento não especificado',
+          trainingCategory: delivery.training?.category || 'OUTROS',
+          trainingDate: delivery.trainingDate,
+          expirationDate: delivery.expirationDate,
+          instructorName: delivery.instructorName,
+          instructorEntity: delivery.instructorEntity,
+          certificateFile: delivery.certificateFile,
+          status,
+          priority,
+          daysUntilExpiration,
+          employeeConfirmation: delivery.employeeConfirmation
+        };
+      });
+
+      // Calcular estatísticas do colaborador
+      const activeTrainings = trainings.filter(t => t.status === 'active').length;
+      const expiredTrainings = trainings.filter(t => t.status === 'expired').length;
+      const expiringSoon = trainings.filter(t => t.status === 'expiring_soon').length;
+      const expiringMonth = trainings.filter(t => t.status === 'expiring_month').length;
+
+      // Determinar status geral do colaborador
+      let overallStatus = 'good';
+      if (expiredTrainings > 0) {
+        overallStatus = 'critical';
+      } else if (expiringSoon > 0) {
+        overallStatus = 'urgent';
+      } else if (expiringMonth > 0) {
+        overallStatus = 'attention';
+      }
+
+      return {
+        id: employee.id,
+        name: employee.name,
+        matricula: employee.matricula,
+        setor: employee.setor,
+        funcao: employee.funcao,
+        phone: employee.phone,
+        unit: employee.unit,
+        trainings,
+        stats: {
+          total: trainings.length,
+          active: activeTrainings,
+          expired: expiredTrainings,
+          expiringSoon,
+          expiringMonth
+        },
+        overallStatus
+      };
+    });
+
+    // Filtrar por status se especificado
+    let filteredEmployees = processedEmployees;
+    if (status) {
+      filteredEmployees = processedEmployees.filter(emp => emp.overallStatus === status);
+    }
+
+    // Calcular estatísticas gerais (baseadas no total geral, não filtrado)
+    const totalStats = {
+      totalEmployees: totalEmployeesGeneral, // Total geral sem filtros de busca
+      good: processedEmployees.filter(emp => emp.overallStatus === 'good').length,
+      attention: processedEmployees.filter(emp => emp.overallStatus === 'attention').length,
+      urgent: processedEmployees.filter(emp => emp.overallStatus === 'urgent').length,
+      critical: processedEmployees.filter(emp => emp.overallStatus === 'critical').length
+    };
+
+    return res.status(200).json({
+      success: true,
+      data: filteredEmployees,
+      pagination: {
+        currentPage: parseInt(page),
+        totalPages: Math.ceil(totalEmployeesFiltered / limit), // Paginação baseada nos filtrados
+        totalItems: totalEmployeesFiltered, // Total de itens filtrados para paginação
+        itemsPerPage: parseInt(limit)
+      },
+      stats: totalStats
+    });
+
+  } catch (error) {
+    console.error('Erro em getEmployeesTrainingStatus:', error);
+    next(error);
+  }
+};
+
+/**
+ * Visualizar certificado de treinamento (preview)
+ */
+exports.previewCertificate = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    // Buscar a realização de treinamento
+    const delivery = await TrainingDelivery.findByPk(id, {
+      include: [
+        {
+          model: Employee,
+          as: 'employee',
+          attributes: ['id', 'name', 'CompanyId']
+        }
+      ]
+    });
+
+    if (!delivery) {
+      return res.status(404).json({
+        success: false,
+        message: 'Realização de treinamento não encontrada'
+      });
+    }
+
+    // Verificar se o usuário tem acesso (mesma empresa)
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company || delivery.employee.CompanyId !== company.id) {
+      return res.status(403).json({
+        success: false,
+        message: 'Acesso negado'
+      });
+    }
+
+    // Verificar se existe certificado
+    if (!delivery.certificateFile) {
+      return res.status(404).json({
+        success: false,
+        message: 'Certificado não encontrado'
+      });
+    }
+
+    // Caminho do arquivo
+    const filePath = path.join(__dirname, '../../uploads/certificates', delivery.certificateFile);
+
+    // Verificar se arquivo existe
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).json({
+        success: false,
+        message: 'Arquivo de certificado não encontrado no servidor'
+      });
+    }
+
+    // Obter informações do arquivo
+    const stats = fs.statSync(filePath);
+    const ext = path.extname(delivery.certificateFile).toLowerCase();
+
+    // Determinar content-type
+    let contentType = 'application/octet-stream';
+    if (ext === '.pdf') contentType = 'application/pdf';
+    else if (['.jpg', '.jpeg'].includes(ext)) contentType = 'image/jpeg';
+    else if (ext === '.png') contentType = 'image/png';
+    else if (ext === '.webp') contentType = 'image/webp';
+
+    // Configurar headers para preview
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Length', stats.size);
+    res.setHeader('Content-Disposition', 'inline; filename="' + delivery.certificateFile + '"');
+    res.setHeader('Cache-Control', 'public, max-age=3600'); // Cache por 1 hora
+
+    // Enviar arquivo
+    const fileStream = fs.createReadStream(filePath);
+    fileStream.pipe(res);
+
+  } catch (error) {
+    console.error('Erro em previewCertificate:', error);
     next(error);
   }
 };

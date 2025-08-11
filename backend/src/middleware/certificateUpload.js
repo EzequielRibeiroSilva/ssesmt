@@ -23,22 +23,16 @@ const storage = multer.diskStorage({
   }
 });
 
-// Filtro de arquivos - documentos e imagens
+// Filtro de arquivos - apenas PDF
 const fileFilter = (req, file, cb) => {
   const allowedTypes = [
-    'application/pdf',
-    'image/jpeg',
-    'image/jpg', 
-    'image/png',
-    'image/webp',
-    'application/msword',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    'application/pdf'
   ];
-  
+
   if (allowedTypes.includes(file.mimetype)) {
     cb(null, true);
   } else {
-    cb(new Error('Tipo de arquivo não permitido. Use: PDF, JPEG, PNG, WebP, DOC ou DOCX'), false);
+    cb(new Error('Apenas arquivos PDF são permitidos'), false);
   }
 };
 

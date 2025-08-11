@@ -28,7 +28,7 @@ router.get('/',
 router.get('/employee/:employeeId',
   authenticate,
   apiLimiter,
-  trainingValidation.id,
+  trainingValidation.employeeId,
   trainingDeliveryController.getEmployeeTrainingDeliveries
 );
 
@@ -88,6 +88,30 @@ router.put('/:id/cancel',
   trainingValidation.cancelTrainingDelivery,
   auditMiddleware('TRAINING_DELIVERY_CANCEL', 'TRAINING_DELIVERY'),
   trainingDeliveryController.cancelTrainingDelivery
+);
+
+/**
+ * @route GET /api/training-deliveries/employees-status
+ * @desc Obter status consolidado de treinamentos por colaborador
+ * @access Private (Common/Admin/Master)
+ */
+router.get('/employees-status',
+  authenticate,
+  apiLimiter,
+  trainingValidation.query,
+  trainingDeliveryController.getEmployeesTrainingStatus
+);
+
+/**
+ * @route GET /api/training-deliveries/:id/preview
+ * @desc Preview do certificado de treinamento
+ * @access Private (Common/Admin/Master)
+ */
+router.get('/:id/preview',
+  authenticate,
+  apiLimiter,
+  trainingValidation.id,
+  trainingDeliveryController.previewCertificate
 );
 
 module.exports = router;
