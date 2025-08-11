@@ -12,8 +12,25 @@ export const trainingManagementService = {
    */
   getEmployeesTrainingStatus: async (params = {}) => {
     try {
-      const response = await api.get('/training-deliveries/employees-status', { params });
-      return response.data;
+      // Usar a nova API de training-management
+      const { unitId, ...otherParams } = params;
+      if (!unitId) {
+        throw new Error('unitId é obrigatório');
+      }
+
+      // Buscar colaboradores com treinamentos
+      const employeesResponse = await api.get(`/training-management/employees/${unitId}`, {
+        params: otherParams
+      });
+
+      // Buscar estatísticas
+      const statsResponse = await api.get(`/training-management/stats/${unitId}`);
+
+      return {
+        data: employeesResponse.data.employees || [],
+        pagination: employeesResponse.data.pagination || {},
+        stats: statsResponse.data || {}
+      };
     } catch (error) {
       console.error('Erro ao buscar status de treinamentos:', error);
       throw error;
@@ -88,8 +105,16 @@ export const trainingManagementService = {
    */
   getTrainingTypes: async (params = {}) => {
     try {
-      const response = await api.get('/trainings', { params });
-      return response.data;
+      // Usar a nova API de training-management
+      const { unitId } = params;
+      if (!unitId) {
+        throw new Error('unitId é obrigatório');
+      }
+
+      const response = await api.get(`/training-management/training-types/${unitId}`);
+      return {
+        data: response.data || []
+      };
     } catch (error) {
       console.error('Erro ao buscar tipos de treinamento:', error);
       throw error;
