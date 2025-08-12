@@ -11,6 +11,7 @@ import TrainingDashboard from '@/components/trainings/TrainingDashboard';
 import TrainingFilters from '@/components/trainings/TrainingFilters';
 import EmployeeTrainingList from '@/components/trainings/EmployeeTrainingList';
 import TrainingRegistrationModal from '@/components/trainings/TrainingRegistrationModal';
+// import TrainingRenewalModal from '@/components/trainings/TrainingRenewalModal'; // Removido - usar modal de registro
 import IframePDFViewer from '@/components/trainings/IframePDFViewer';
 
 const Trainings = () => {
@@ -40,6 +41,7 @@ const Trainings = () => {
   // Estados de modais
   const [registrationModalOpen, setRegistrationModalOpen] = useState(false);
   const [certificateViewerOpen, setCertificateViewerOpen] = useState(false);
+  const [renewingTraining, setRenewingTraining] = useState(null); // Treinamento sendo renovado
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [selectedTraining, setSelectedTraining] = useState(null);
   const [existingTrainingTypes, setExistingTrainingTypes] = useState([]);
@@ -88,6 +90,21 @@ const Trainings = () => {
       }
 
       const response = await trainingManagementService.getEmployeesTrainingStatus(params);
+
+      console.log('📊 Resposta da API getEmployeesTrainingStatus:', response);
+      console.log('📊 Parâmetros enviados:', params);
+      console.log('📊 Dados recebidos:', response.data?.length, 'colaboradores');
+
+      // Log específico para Andrade Nunes
+      const andradeEmployee = response.data?.find(emp => emp.name?.toLowerCase().includes('andrade'));
+      if (andradeEmployee) {
+        console.log('🎯 ANDRADE NUNES ENCONTRADO:', {
+          name: andradeEmployee.name,
+          overallStatus: andradeEmployee.overallStatus,
+          trainings: andradeEmployee.trainings,
+          fullObject: andradeEmployee
+        });
+      }
 
       // Log específico para investigar histórico de treinamentos
       if (response.data && response.data.length > 0) {
@@ -138,7 +155,11 @@ const Trainings = () => {
   // Carregar tipos de treinamento existentes
   const loadTrainingTypes = async () => {
     try {
-      const response = await trainingManagementService.getTrainingTypes();
+      if (!selectedUnit?.id) {
+        console.warn('Unidade não selecionada para carregar tipos de treinamento');
+        return;
+      }
+      const response = await trainingManagementService.getTrainingTypes({ unitId: selectedUnit.id });
       setExistingTrainingTypes(response.data || []);
     } catch (error) {
       console.error('Erro ao carregar tipos de treinamento:', error);
@@ -200,24 +221,42 @@ const Trainings = () => {
     loadEmployeesTrainingData(page);
   };
 
-  // Registrar novo treinamento
-  const handleRegisterTraining = (employee) => {
+  // Registrar novo treinamento (ou renovação)
+  const handleRegisterTraining = (employee, renewingTrainingData = null) => {
+    console.log('🔄 Abrindo modal de registro:', {
+      employee: employee?.name,
+      isRenewal: !!renewingTrainingData,
+      renewingTraining: renewingTrainingData
+    });
+
     setSelectedEmployee(employee);
+    setRenewingTraining(renewingTrainingData);
     setRegistrationModalOpen(true);
   };
 
   const handleSaveTraining = async (data) => {
     try {
-      await trainingManagementService.registerTraining(data);
+      console.log('💾 Salvando treinamento:', {
+        isRenewal: data.isRenewal,
+        renewsDeliveryId: data.renewsDeliveryId
+      });
+
+      // Registrar o novo treinamento (backend já cria vínculos automaticamente)
+      const response = await trainingManagementService.registerTraining(data);
+      console.log('✅ Treinamento registrado com sucesso:', response.data?.id);
+
       toast({
         title: "Sucesso",
-        description: "Treinamento registrado com sucesso",
+        description: data.isRenewal ? "Renovação registrada com sucesso" : "Treinamento registrado com sucesso",
       });
+
       setRegistrationModalOpen(false);
       setSelectedEmployee(null);
+      setRenewingTraining(null);
       loadEmployeesTrainingData(pagination.currentPage);
+
     } catch (error) {
-      console.error('Erro ao registrar treinamento:', error);
+      console.error('❌ Erro ao registrar treinamento:', error);
       toast({
         title: "Erro",
         description: error.response?.data?.message || "Erro ao registrar treinamento",
@@ -226,6 +265,9 @@ const Trainings = () => {
       throw error; // Re-throw para o modal tratar
     }
   };
+
+  // Renovar treinamento (agora usa o modal de registro normal)
+  // Função removida - o botão renovar agora chama diretamente onRegisterTraining
 
   // Visualizar certificado
   const handleViewCertificate = (training) => {
@@ -430,11 +472,15 @@ const Trainings = () => {
         onClose={() => {
           setRegistrationModalOpen(false);
           setSelectedEmployee(null);
+          setRenewingTraining(null);
         }}
         onSave={handleSaveTraining}
         employee={selectedEmployee}
         existingTrainingTypes={existingTrainingTypes}
+        renewingTraining={renewingTraining}
       />
+
+      {/* TrainingRenewalModal removido - botão Renovar agora usa o modal de registro normal */}
 
       <IframePDFViewer
         isOpen={certificateViewerOpen}

@@ -97,11 +97,15 @@ exports.getAllTrainingDeliveries = async (req, res, next) => {
 
           const deliveryData = delivery.toJSON();
           if (confirmation) {
-            // CORREÇÃO: Só definir confirmationToken quando realmente confirmado
-            if (confirmation.status === 'confirmed' && delivery.employeeSignature) {
-              deliveryData.confirmationToken = delivery.employeeSignature; // Código no formato CONF-TRE-...
-            }
-            // NÃO definir confirmationToken para status 'pending' - deixar undefined
+            // Gerar código de confirmação baseado no token e timestamp
+            const confirmationService = require('../services/confirmationService');
+            const confirmationCode = confirmationService.generateVerificationCode(
+              'TRAINING',
+              new Date(confirmation.createdAt || delivery.createdAt),
+              confirmation.token
+            );
+
+            deliveryData.confirmationCode = confirmationCode; // Código no formato CONF-TRE-...
             deliveryData.confirmationStatus = confirmation.status;
             deliveryData.confirmedAt = confirmation.confirmedAt;
             deliveryData.confirmationExpires = confirmation.expiresAt;
@@ -207,8 +211,9 @@ exports.getEmployeeTrainingDeliveries = async (req, res, next) => {
 exports.registerTrainingDelivery = async (req, res, next) => {
   try {
     console.log('=== REGISTER TRAINING DELIVERY REQUEST ===');
-    console.log('Request body:', JSON.stringify(req.body, null, 2));
-    console.log('Request file:', req.file);
+    console.log('📝 REGISTRO DE TREINAMENTO - Request body:', JSON.stringify(req.body, null, 2));
+    console.log('📝 REGISTRO DE TREINAMENTO - Request file:', req.file);
+    console.log('📝 REGISTRO DE TREINAMENTO - User:', req.user?.id, req.user?.email);
 
     const {
       employeeId,
@@ -219,8 +224,51 @@ exports.registerTrainingDelivery = async (req, res, next) => {
       validityMonths,
       employeeSignature,
       employeeConfirmation,
-      notes
+      notes,
+      // Campos de renovação
+      isRenewal,
+      renewsDeliveryId,
+      renewalNotes
     } = req.body;
+
+    console.log('🔄 Dados de renovação recebidos:', { isRenewal, renewsDeliveryId, renewalNotes });
+
+    // VALIDAÇÃO OBRIGATÓRIA: Se é renovação, deve ter renewsDeliveryId
+    if (isRenewal === true || isRenewal === 'true') {
+      if (!renewsDeliveryId) {
+        return res.status(400).json({
+          success: false,
+          message: 'Para renovações, é obrigatório informar qual treinamento está sendo renovado (renewsDeliveryId)'
+        });
+      }
+
+      // Verificar se o treinamento que está sendo renovado existe
+      const originalTraining = await TrainingDelivery.findByPk(renewsDeliveryId);
+      if (!originalTraining) {
+        return res.status(404).json({
+          success: false,
+          message: 'Treinamento original não encontrado'
+        });
+      }
+
+      // Verificar se o treinamento original pertence ao mesmo colaborador
+      if (originalTraining.EmployeeId !== employeeId) {
+        return res.status(400).json({
+          success: false,
+          message: 'O treinamento que está sendo renovado não pertence a este colaborador'
+        });
+      }
+
+      // Verificar se o treinamento original já foi renovado
+      if (originalTraining.renewedByDeliveryId) {
+        return res.status(400).json({
+          success: false,
+          message: 'Este treinamento já foi renovado anteriormente'
+        });
+      }
+
+      console.log('✅ Validações de renovação aprovadas para:', originalTraining.id);
+    }
 
     // Verificar se o funcionário existe e pertence à empresa do usuário
     const employee = await Employee.findByPk(employeeId);
@@ -260,9 +308,23 @@ exports.registerTrainingDelivery = async (req, res, next) => {
 
     // Calcular data de vencimento
     const trainingDateObj = new Date(trainingDate);
-    const validityInMonths = validityMonths || training.defaultValidityMonths;
+    const validityInMonths = parseInt(validityMonths) || training.defaultValidityMonths;
+
+    console.log('📅 CÁLCULO DE VALIDADE:', {
+      validityMonthsReceived: validityMonths,
+      validityMonthsType: typeof validityMonths,
+      trainingDefaultValidity: training.defaultValidityMonths,
+      finalValidityInMonths: validityInMonths,
+      trainingDate: trainingDateObj.toISOString()
+    });
+
     const expirationDate = new Date(trainingDateObj);
     expirationDate.setMonth(expirationDate.getMonth() + validityInMonths);
+
+    console.log('📅 DATA DE VENCIMENTO CALCULADA:', {
+      expirationDate: expirationDate.toISOString(),
+      expirationDateFormatted: expirationDate.toLocaleDateString('pt-BR')
+    });
 
     // Calcular próxima data de treinamento (30 dias antes do vencimento)
     const nextTrainingDate = new Date(expirationDate);
@@ -294,8 +356,42 @@ exports.registerTrainingDelivery = async (req, res, next) => {
       confirmationDate: employeeConfirmation ? new Date() : null,
       status: 'ativo',
       registeredBy: req.user.id,
-      notes: notes?.trim() || null
+      notes: notes?.trim() || null,
+      // Campos de renovação
+      isRenewal: isRenewal === true || isRenewal === 'true',
+      renewsDeliveryId: renewsDeliveryId || null,
+      renewalNotes: renewalNotes?.trim() || null
     });
+
+    console.log('✅ Novo treinamento criado:', {
+      id: newDelivery.id,
+      isRenewal: newDelivery.isRenewal,
+      renewsDeliveryId: newDelivery.renewsDeliveryId
+    });
+
+    // Se é uma renovação, criar o vínculo bidirecional
+    if (isRenewal && renewsDeliveryId) {
+      console.log('🔄 Criando vínculo bidirecional para renovação:', renewsDeliveryId);
+
+      try {
+        await TrainingDelivery.update(
+          {
+            status: 'renovado',
+            renewedByDeliveryId: newDelivery.id,
+            updatedAt: new Date()
+          },
+          {
+            where: { id: renewsDeliveryId }
+          }
+        );
+        console.log('✅ Treinamento original marcado como renovado');
+      } catch (renewalError) {
+        console.error('❌ Erro ao marcar treinamento como renovado:', renewalError);
+        // Não falhar a operação principal por causa disso, mas logar o erro
+      }
+    }
+
+
 
     // Buscar o registro criado com relacionamentos
     const createdDelivery = await TrainingDelivery.findByPk(newDelivery.id, {
@@ -321,8 +417,8 @@ exports.registerTrainingDelivery = async (req, res, next) => {
     // Log de auditoria
     await AuditService.log({
       user: req.user,
-      action: 'TRAINING_DELIVERY_CREATE',
-      resourceType: 'TRAINING_DELIVERY',
+      action: 'EPI_DELIVERY_CREATE',
+      resourceType: 'EPI_DELIVERY',
       resourceId: newDelivery.id,
       resourceName: `${training.name} para ${employee.name}`,
       description: `Realização de treinamento "${training.name}" registrada para ${employee.name}`,
@@ -357,8 +453,8 @@ exports.registerTrainingDelivery = async (req, res, next) => {
       // Log de auditoria para o WhatsApp
       await AuditService.log({
         user: req.user,
-        action: 'SEND_TRAINING_CONFIRMATION_WHATSAPP',
-        resourceType: 'TRAINING_DELIVERY',
+        action: 'EPI_DELIVERY_CREATE',
+        resourceType: 'EPI_DELIVERY',
         resourceId: newDelivery.id,
         resourceName: `WhatsApp de confirmação para ${employee.name}`,
         description: `WhatsApp de confirmação de treinamento enviado para ${employee.name}`,
@@ -381,6 +477,15 @@ exports.registerTrainingDelivery = async (req, res, next) => {
       data: createdDelivery
     });
   } catch (error) {
+    console.error('❌ ERRO DETALHADO NO REGISTRO DE TREINAMENTO:', {
+      message: error.message,
+      stack: error.stack,
+      name: error.name,
+      code: error.code,
+      sql: error.sql,
+      original: error.original
+    });
+
     // Remover arquivo se houve erro e arquivo foi enviado
     if (req.file && req.file.path) {
       try {
@@ -521,8 +626,8 @@ exports.updateTrainingDelivery = async (req, res, next) => {
     // Log de auditoria
     await AuditService.log({
       user: req.user,
-      action: 'TRAINING_DELIVERY_UPDATE',
-      resourceType: 'TRAINING_DELIVERY',
+      action: 'EPI_DELIVERY_UPDATE',
+      resourceType: 'EPI_DELIVERY',
       resourceId: delivery.id,
       resourceName: `${delivery.training.name} para ${delivery.employee.name}`,
       description: `Realização de treinamento "${delivery.training.name}" atualizada para ${delivery.employee.name}`,
@@ -603,8 +708,8 @@ exports.downloadCertificate = async (req, res, next) => {
     // Log de auditoria
     await AuditService.log({
       user: req.user,
-      action: 'TRAINING_CERTIFICATE_DOWNLOAD',
-      resourceType: 'TRAINING_DELIVERY',
+      action: 'REPORT_GENERATE',
+      resourceType: 'EPI_DELIVERY',
       resourceId: delivery.id,
       resourceName: `Certificado - ${delivery.certificateOriginalName}`,
       description: `Download do certificado de treinamento para ${delivery.employee.name}`,
@@ -685,8 +790,8 @@ exports.cancelTrainingDelivery = async (req, res, next) => {
     // Log de auditoria
     await AuditService.log({
       user: req.user,
-      action: 'TRAINING_DELIVERY_CANCEL',
-      resourceType: 'TRAINING_DELIVERY',
+      action: 'EPI_DELIVERY_DELETE',
+      resourceType: 'EPI_DELIVERY',
       resourceId: delivery.id,
       resourceName: `${delivery.training.name} para ${delivery.employee.name}`,
       description: `Realização de treinamento "${delivery.training.name}" cancelada para ${delivery.employee.name}. Motivo: ${reason || 'Não informado'}`,
@@ -847,7 +952,7 @@ exports.getEmployeesTrainingStatus = async (req, res, next) => {
       // Determinar status geral do colaborador
       let overallStatus = 'good';
       if (expiredTrainings > 0) {
-        overallStatus = 'critical';
+        overallStatus = 'expired';
       } else if (expiringSoon > 0) {
         overallStatus = 'urgent';
       } else if (expiringMonth > 0) {
@@ -886,7 +991,7 @@ exports.getEmployeesTrainingStatus = async (req, res, next) => {
       good: processedEmployees.filter(emp => emp.overallStatus === 'good').length,
       attention: processedEmployees.filter(emp => emp.overallStatus === 'attention').length,
       urgent: processedEmployees.filter(emp => emp.overallStatus === 'urgent').length,
-      critical: processedEmployees.filter(emp => emp.overallStatus === 'critical').length
+      critical: processedEmployees.filter(emp => emp.overallStatus === 'expired').length
     };
 
     return res.status(200).json({
@@ -986,6 +1091,195 @@ exports.previewCertificate = async (req, res, next) => {
 
   } catch (error) {
     console.error('Erro em previewCertificate:', error);
+    next(error);
+  }
+};
+
+/**
+ * Marcar treinamento como renovado
+ */
+exports.markTrainingAsRenewed = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { renewedByDeliveryId, renewalNotes } = req.body;
+
+    console.log('🔄 Marcando treinamento como renovado:', { id, renewedByDeliveryId });
+
+    // Verificar se o treinamento existe
+    const training = await TrainingDelivery.findByPk(id, {
+      include: [
+        {
+          model: Employee,
+          as: 'employee',
+          include: [
+            {
+              model: Company,
+              as: 'company',
+              where: { UserId: req.user.id }
+            }
+          ]
+        }
+      ]
+    });
+
+    if (!training) {
+      return res.status(404).json({
+        success: false,
+        message: 'Treinamento não encontrado'
+      });
+    }
+
+    // Verificar se o treinamento de renovação existe (se fornecido)
+    if (renewedByDeliveryId) {
+      const renewalTraining = await TrainingDelivery.findByPk(renewedByDeliveryId);
+      if (!renewalTraining) {
+        return res.status(404).json({
+          success: false,
+          message: 'Treinamento de renovação não encontrado'
+        });
+      }
+    }
+
+    // Atualizar o treinamento original
+    await training.update({
+      status: 'renovado',
+      renewedByDeliveryId,
+      renewalNotes: renewalNotes || null,
+      updatedAt: new Date()
+    });
+
+    // Se há um treinamento de renovação, marcar como renovação
+    if (renewedByDeliveryId) {
+      await TrainingDelivery.update(
+        {
+          renewsDeliveryId: id,
+          isRenewal: true
+        },
+        {
+          where: { id: renewedByDeliveryId }
+        }
+      );
+    }
+
+    console.log('✅ Treinamento marcado como renovado com sucesso');
+
+    res.json({
+      success: true,
+      message: 'Treinamento marcado como renovado com sucesso',
+      data: {
+        id: training.id,
+        status: 'renovado',
+        renewedByDeliveryId,
+        renewalNotes
+      }
+    });
+
+  } catch (error) {
+    console.error('❌ Erro ao marcar treinamento como renovado:', error);
+    next(error);
+  }
+};
+
+/**
+ * Buscar cadeia de renovações de um treinamento
+ */
+exports.getTrainingRenewalChain = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    console.log('🔍 Buscando cadeia de renovações para treinamento:', id);
+
+    // Buscar o treinamento original
+    const training = await TrainingDelivery.findByPk(id, {
+      include: [
+        {
+          model: Employee,
+          as: 'employee',
+          include: [
+            {
+              model: Company,
+              as: 'company',
+              where: { UserId: req.user.id }
+            }
+          ]
+        },
+        {
+          model: Training,
+          as: 'training'
+        }
+      ]
+    });
+
+    if (!training) {
+      return res.status(404).json({
+        success: false,
+        message: 'Treinamento não encontrado'
+      });
+    }
+
+    // Buscar toda a cadeia de renovações
+    const renewalChain = [];
+
+    // Adicionar o treinamento atual
+    renewalChain.push(training);
+
+    // Buscar renovações (treinamentos que renovam este)
+    let currentTraining = training;
+    while (currentTraining.renewedByDeliveryId) {
+      const renewal = await TrainingDelivery.findByPk(currentTraining.renewedByDeliveryId, {
+        include: [
+          {
+            model: Training,
+            as: 'training'
+          }
+        ]
+      });
+
+      if (renewal) {
+        renewalChain.push(renewal);
+        currentTraining = renewal;
+      } else {
+        break;
+      }
+    }
+
+    // Buscar treinamento original (se este for uma renovação)
+    if (training.renewsDeliveryId) {
+      const originalTraining = await TrainingDelivery.findByPk(training.renewsDeliveryId, {
+        include: [
+          {
+            model: Training,
+            as: 'training'
+          }
+        ]
+      });
+
+      if (originalTraining) {
+        renewalChain.unshift(originalTraining);
+      }
+    }
+
+    console.log('✅ Cadeia de renovações encontrada:', renewalChain.length, 'treinamentos');
+
+    res.json({
+      success: true,
+      data: {
+        renewalChain: renewalChain.map(t => ({
+          id: t.id,
+          trainingName: t.training?.name,
+          trainingDate: t.trainingDate,
+          expirationDate: t.expirationDate,
+          status: t.status,
+          isRenewal: t.isRenewal,
+          renewalNotes: t.renewalNotes,
+          renewsDeliveryId: t.renewsDeliveryId,
+          renewedByDeliveryId: t.renewedByDeliveryId
+        }))
+      }
+    });
+
+  } catch (error) {
+    console.error('❌ Erro ao buscar cadeia de renovações:', error);
     next(error);
   }
 };

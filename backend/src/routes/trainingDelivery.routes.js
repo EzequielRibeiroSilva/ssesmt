@@ -114,4 +114,30 @@ router.get('/:id/preview',
   trainingDeliveryController.previewCertificate
 );
 
+/**
+ * @route PUT /api/training-deliveries/:id/mark-renewed
+ * @desc Marcar treinamento como renovado
+ * @access Private (Common/Admin/Master)
+ */
+router.put('/:id/mark-renewed',
+  authenticate,
+  apiLimiter,
+  sanitizeInput,
+  auditMiddleware('mark_training_renewed'),
+  trainingValidation.id,
+  trainingDeliveryController.markTrainingAsRenewed
+);
+
+/**
+ * @route GET /api/training-deliveries/:id/renewal-chain
+ * @desc Buscar cadeia de renovações de um treinamento
+ * @access Private (Common/Admin/Master)
+ */
+router.get('/:id/renewal-chain',
+  authenticate,
+  apiLimiter,
+  trainingValidation.id,
+  trainingDeliveryController.getTrainingRenewalChain
+);
+
 module.exports = router;

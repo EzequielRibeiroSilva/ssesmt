@@ -81,11 +81,11 @@ frontend-env-production.env
 nginx-production.conf
 package-deploy.json
 
-# Scripts de automação e testes
-scripts/
+# Scripts de automação e testes (manter scripts de produção)
 tests/
 test-*.js
 test-*.html
+!scripts/clean-logs-for-production.js
 
 # Arquivos de banco de dados local
 backend/database.sqlite

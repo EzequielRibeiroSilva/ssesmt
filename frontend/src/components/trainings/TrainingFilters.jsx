@@ -74,7 +74,7 @@ const TrainingFilters = ({
       count: stats?.urgent || 0
     },
     {
-      key: 'critical',
+      key: 'expired',
       label: 'Vencidos',
       icon: XCircle,
       color: 'bg-destructive/10 text-destructive hover:bg-destructive/20 border-destructive/20',

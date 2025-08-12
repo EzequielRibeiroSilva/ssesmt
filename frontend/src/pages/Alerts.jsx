@@ -335,8 +335,15 @@ const Alerts = () => {
     };
 
     useEffect(() => {
-        if (!authLoading && selectedUnit) {
-            fetchAlerts();
+        if (!authLoading) {
+            if (selectedUnit) {
+                fetchAlerts();
+            } else {
+                // Se não há unidade selecionada, parar o loading
+                setLoading(false);
+                setAlerts([]);
+                setFilteredAlerts([]);
+            }
         }
     }, [authLoading, selectedUnit, fetchAlerts]);
 

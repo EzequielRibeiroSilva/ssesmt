@@ -106,8 +106,8 @@ exports.createAuxiliar = async (req, res, next) => {
     // Log de auditoria
     await AuditService.log({
       user: req.user,
-      action: 'CREATE',
-      resourceType: 'AUXILIAR',
+      action: 'EMPLOYEE_CREATE',
+      resourceType: 'USER',
       resourceId: auxiliarWithUnits.id,
       resourceName: auxiliarWithUnits.name,
       description: `Auxiliar criado com acesso às unidades: ${unitIds.join(', ')}`,

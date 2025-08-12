@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -20,12 +20,13 @@ import {
 } from 'lucide-react';
 import { trainingManagementService, trainingUtils } from '@/services/trainingManagement.service';
 
-const TrainingRegistrationModal = ({ 
-  isOpen, 
-  onClose, 
-  onSave, 
+const TrainingRegistrationModal = ({
+  isOpen,
+  onClose,
+  onSave,
   employee,
-  existingTrainingTypes = []
+  existingTrainingTypes = [],
+  renewingTraining = null // Treinamento que está sendo renovado
 }) => {
   const [formData, setFormData] = useState({
     employeeId: '',
@@ -37,7 +38,10 @@ const TrainingRegistrationModal = ({
     validityMonths: 12,
     employeeConfirmation: true,
     notes: '',
-    certificate: null
+    certificate: null,
+    isRenewal: false,
+    renewsDeliveryId: null,
+    renewalNotes: ''
   });
 
   const [errors, setErrors] = useState({});
@@ -53,17 +57,29 @@ const TrainingRegistrationModal = ({
   // Resetar formulário quando modal abrir/fechar
   useEffect(() => {
     if (isOpen && employee) {
+      console.log('🔄 Configurando formulário:', {
+        employee: employee.name,
+        renewingTraining,
+        trainingId: renewingTraining?.TrainingId,
+        trainingName: renewingTraining?.trainingName
+      });
+
       setFormData({
         employeeId: employee.id,
-        trainingId: '',
-        trainingName: '',
+        trainingId: renewingTraining?.TrainingId || renewingTraining?.trainingId || '',
+        trainingName: renewingTraining?.trainingName || '',
         trainingDate: new Date().toISOString().split('T')[0],
         instructorName: '',
         instructorEntity: '',
-        validityMonths: 12,
+        validityMonths: renewingTraining?.validityMonths || 12,
         employeeConfirmation: true,
         notes: '',
-        certificate: null
+        certificate: null,
+        isRenewal: !!renewingTraining,
+        renewsDeliveryId: renewingTraining?.id || null,
+        renewalNotes: renewingTraining && renewingTraining.trainingDate ?
+          `Renovação do treinamento realizado em ${new Date(renewingTraining.trainingDate).toLocaleDateString('pt-BR')}` :
+          renewingTraining ? 'Renovação de treinamento' : ''
       });
       setErrors({});
       setShowCreateNew(false);
@@ -142,6 +158,12 @@ const TrainingRegistrationModal = ({
       newErrors.trainingName = 'Nome do treinamento é obrigatório';
     }
 
+    // Para renovações, verificar se temos trainingId
+    if (formData.isRenewal && !formData.trainingId) {
+      newErrors.trainingId = 'ID do tipo de treinamento é obrigatório para renovações';
+      console.error('❌ Renovação sem trainingId:', formData);
+    }
+
     if (!formData.trainingDate) {
       newErrors.trainingDate = 'Data do treinamento é obrigatória';
     }
@@ -171,25 +193,38 @@ const TrainingRegistrationModal = ({
 
     setIsSubmitting(true);
     try {
-      // Se não há trainingId, criar novo tipo
+      // Determinar o trainingId final
       let finalTrainingId = formData.trainingId;
-      
-      if (!finalTrainingId && formData.trainingName) {
-        const newType = await trainingManagementService.createTrainingType({
-          name: formData.trainingName,
-          category: newTrainingType.category,
-          defaultValidityMonths: formData.validityMonths,
-          requiresCertificate: !!formData.certificate,
-          requiresSignature: true,
-          isActive: true
-        });
-        finalTrainingId = newType.data.id;
+
+      if (formData.isRenewal) {
+        // Para renovações, DEVE ter trainingId
+        if (!finalTrainingId) {
+          console.error('❌ Renovação sem trainingId válido:', formData);
+          throw new Error('Erro interno: ID do tipo de treinamento não encontrado para renovação');
+        }
+        console.log('🔄 Processando renovação com trainingId:', finalTrainingId);
+      } else {
+        // Para novos treinamentos, criar tipo se necessário
+        if (!finalTrainingId && formData.trainingName) {
+          console.log('🆕 Criando novo tipo de treinamento:', formData.trainingName);
+          const newType = await trainingManagementService.createTrainingType({
+            name: formData.trainingName,
+            category: newTrainingType.category,
+            defaultValidityMonths: formData.validityMonths,
+            requiresCertificate: !!formData.certificate,
+            requiresSignature: true,
+            isActive: true
+          });
+          finalTrainingId = newType.data.id;
+        }
       }
 
       const submissionData = {
         ...formData,
         trainingId: finalTrainingId
       };
+
+      console.log('📤 DADOS COMPLETOS PARA SALVAMENTO:', submissionData);
 
       await onSave(submissionData);
       onClose();
@@ -211,8 +246,25 @@ const TrainingRegistrationModal = ({
         <DialogHeader>
           <DialogTitle className="flex items-center space-x-2">
             <Plus className="h-5 w-5" />
-            <span>Registrar Treinamento - {employee.name}</span>
+            <span>
+              {formData.isRenewal ? 'Renovar Treinamento' : 'Registrar Treinamento'} - {employee.name}
+            </span>
           </DialogTitle>
+          <DialogDescription>
+            {formData.isRenewal
+              ? 'Registre a renovação do treinamento vencido'
+              : 'Registre um novo treinamento realizado pelo colaborador'
+            }
+          </DialogDescription>
+          {formData.isRenewal && renewingTraining && (
+            <Alert className="mt-2 border-amber-200 bg-amber-50">
+              <AlertCircle className="h-4 w-4 text-amber-600" />
+              <AlertDescription className="text-amber-800">
+                <strong>Renovando:</strong> {renewingTraining.trainingName}
+                (realizado em {renewingTraining.trainingDate ? new Date(renewingTraining.trainingDate).toLocaleDateString('pt-BR') : 'Data não informada'})
+              </AlertDescription>
+            </Alert>
+          )}
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -240,14 +292,16 @@ const TrainingRegistrationModal = ({
             <div className="space-y-2">
               <Input
                 id="trainingName"
-                placeholder="Digite ou selecione o tipo de treinamento..."
+                placeholder={formData.isRenewal ? "Tipo de treinamento (pré-definido)" : "Digite ou selecione o tipo de treinamento..."}
                 value={formData.trainingName}
                 onChange={(e) => handleInputChange('trainingName', e.target.value)}
-                className={errors.trainingName ? 'border-destructive' : ''}
+                className={`${errors.trainingName ? 'border-destructive' : ''} ${formData.isRenewal ? 'bg-amber-50 border-amber-200' : ''}`}
+                readOnly={formData.isRenewal}
+                disabled={formData.isRenewal}
               />
               
-              {/* Sugestões */}
-              {formData.trainingName && filteredTrainingTypes.length > 0 && (
+              {/* Sugestões - só aparece se não for renovação */}
+              {!formData.isRenewal && formData.trainingName && filteredTrainingTypes.length > 0 && (
                 <div className="border rounded-lg p-2 bg-background max-h-32 overflow-y-auto">
                   <p className="text-xs text-muted-foreground mb-2">Sugestões:</p>
                   {filteredTrainingTypes.slice(0, 5).map((type) => (
@@ -266,8 +320,8 @@ const TrainingRegistrationModal = ({
                 </div>
               )}
 
-              {/* Criar Novo Tipo */}
-              {formData.trainingName && filteredTrainingTypes.length === 0 && (
+              {/* Criar Novo Tipo - só aparece se não for renovação */}
+              {!formData.isRenewal && formData.trainingName && filteredTrainingTypes.length === 0 && (
                 <Alert className="border-primary/20 bg-primary/10">
                   <Plus className="h-4 w-4 text-primary" />
                   <AlertDescription className="text-primary">
@@ -471,17 +525,35 @@ const TrainingRegistrationModal = ({
             />
           </div>
 
-          {/* Observações */}
-          <div className="space-y-2">
-            <Label htmlFor="notes">Observações</Label>
-            <Textarea
-              id="notes"
-              placeholder="Observações adicionais sobre o treinamento..."
-              value={formData.notes}
-              onChange={(e) => handleInputChange('notes', e.target.value)}
-              rows={3}
-            />
-          </div>
+          {/* Observações - Condicional baseado no tipo */}
+          {formData.isRenewal ? (
+            /* Observações da Renovação - para renovações */
+            <div className="space-y-2">
+              <Label htmlFor="renewalNotes" className="text-amber-700">
+                Observações da Renovação
+              </Label>
+              <Textarea
+                id="renewalNotes"
+                placeholder="Motivo da renovação, observações específicas..."
+                value={formData.renewalNotes}
+                onChange={(e) => handleInputChange('renewalNotes', e.target.value)}
+                rows={3}
+                className="border-amber-200 focus:border-amber-400"
+              />
+            </div>
+          ) : (
+            /* Observações gerais - para treinamentos novos */
+            <div className="space-y-2">
+              <Label htmlFor="notes">Observações</Label>
+              <Textarea
+                id="notes"
+                placeholder="Observações adicionais sobre o treinamento..."
+                value={formData.notes}
+                onChange={(e) => handleInputChange('notes', e.target.value)}
+                rows={3}
+              />
+            </div>
+          )}
 
           {/* Erro de Submissão */}
           {errors.submit && (
@@ -501,12 +573,12 @@ const TrainingRegistrationModal = ({
               {isSubmitting ? (
                 <>
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Registrando...
+                  {formData.isRenewal ? 'Renovando...' : 'Registrando...'}
                 </>
               ) : (
                 <>
                   <CheckCircle className="h-4 w-4 mr-2" />
-                  Registrar Treinamento
+                  {formData.isRenewal ? 'Renovar Treinamento' : 'Registrar Treinamento'}
                 </>
               )}
             </Button>

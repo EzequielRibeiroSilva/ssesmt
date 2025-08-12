@@ -277,6 +277,40 @@ export const trainingUtils = {
     }
 
     return true;
+  },
+
+  /**
+   * Marcar treinamento como renovado
+   */
+  markTrainingAsRenewed: async (trainingId, data) => {
+    try {
+      console.log('🔄 Marcando treinamento como renovado:', { trainingId, data });
+
+      const response = await api.put(`/training-deliveries/${trainingId}/mark-renewed`, data);
+
+      console.log('✅ Treinamento marcado como renovado:', response.data);
+      return response.data;
+    } catch (error) {
+      console.error('❌ Erro ao marcar treinamento como renovado:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * Buscar cadeia de renovações de um treinamento
+   */
+  getTrainingRenewalChain: async (trainingId) => {
+    try {
+      console.log('🔍 Buscando cadeia de renovações:', trainingId);
+
+      const response = await api.get(`/training-deliveries/${trainingId}/renewal-chain`);
+
+      console.log('✅ Cadeia de renovações encontrada:', response.data);
+      return response.data;
+    } catch (error) {
+      console.error('❌ Erro ao buscar cadeia de renovações:', error);
+      throw error;
+    }
   }
 };
 

@@ -273,9 +273,13 @@ exports.generatePlanningPDF = async (req, res, next) => {
       });
     }
 
-    // Gerar PDF usando o serviço
+    // Gerar PDF usando o serviço com filtros
     console.log('📄 Iniciando geração do PDF...');
-    const pdfBuffer = await planningPdfService.generatePlanningPDF(planningData);
+    const pdfBuffer = await planningPdfService.generatePlanningPDF(planningData, {
+      startDate,
+      endDate,
+      unitId
+    });
     console.log('✅ PDF gerado com sucesso, tamanho:', pdfBuffer.length, 'bytes');
 
     // Configurar headers para download

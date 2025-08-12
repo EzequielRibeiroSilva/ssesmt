@@ -5,7 +5,7 @@ class PlanningPDFService {
   /**
    * Gera PDF profissional do planejamento de EPIs
    */
-  async generatePlanningPDF(planningData) {
+  async generatePlanningPDF(planningData, filters = {}) {
     try {
       console.log('📄 Gerando PDF do planejamento de EPIs...');
 
@@ -62,7 +62,7 @@ class PlanningPDFService {
       const now = new Date();
       const dateStr = now.toLocaleDateString('pt-BR');
       const timeStr = now.toLocaleTimeString('pt-BR');
-      
+
       doc.fontSize(9)
          .font('Helvetica')
          .text(`Gerado em: ${dateStr} às ${timeStr}`,
@@ -70,6 +70,20 @@ class PlanningPDFService {
              width: contentWidth,
              align: 'center'
            });
+
+      // Período de referência
+      if (filters.startDate && filters.endDate) {
+        const startDateFormatted = new Date(filters.startDate).toLocaleDateString('pt-BR');
+        const endDateFormatted = new Date(filters.endDate).toLocaleDateString('pt-BR');
+
+        doc.fontSize(10)
+           .font('Helvetica-Bold')
+           .text(`Período de referência: ${startDateFormatted} a ${endDateFormatted}`,
+             margin, doc.y + 5, {
+               width: contentWidth,
+               align: 'center'
+             });
+      }
       
       doc.moveDown(1.5);
       
@@ -299,13 +313,14 @@ class PlanningPDFService {
    */
   drawCollaboratorsTable(doc, collaborators, startX, contentWidth) {
     const colWidths = {
-      name: contentWidth * 0.2,
-      matricula: contentWidth * 0.1,
-      sector: contentWidth * 0.15,
-      unit: contentWidth * 0.15,
-      epi: contentWidth * 0.25,
+      name: contentWidth * 0.18,
+      matricula: contentWidth * 0.08,
+      sector: contentWidth * 0.12,
+      unit: contentWidth * 0.12,
+      epi: contentWidth * 0.22,
       ca: contentWidth * 0.08,
-      quantity: contentWidth * 0.07
+      quantity: contentWidth * 0.06,
+      venc: contentWidth * 0.14
     };
 
     let currentY = doc.y;
@@ -339,8 +354,11 @@ class PlanningPDFService {
     
     doc.text('C.A.', headerX + 2, currentY + 5, { width: colWidths.ca - 4 });
     headerX += colWidths.ca;
-    
+
     doc.text('QTD', headerX + 2, currentY + 5, { width: colWidths.quantity - 4 });
+    headerX += colWidths.quantity;
+
+    doc.text('REPOSIÇÃO', headerX + 2, currentY + 5, { width: colWidths.venc - 4 });
 
     currentY += rowHeight;
 
@@ -379,8 +397,14 @@ class PlanningPDFService {
       
       doc.text(collab.equipmentCA, dataX + 2, currentY + 4, { width: colWidths.ca - 4 });
       dataX += colWidths.ca;
-      
+
       doc.text(collab.quantity.toString(), dataX + 2, currentY + 4, { width: colWidths.quantity - 4 });
+      dataX += colWidths.quantity;
+
+      // Data de vencimento formatada
+      const vencimentoFormatted = collab.nextReplacement ?
+        new Date(collab.nextReplacement).toLocaleDateString('pt-BR') : '-';
+      doc.text(vencimentoFormatted, dataX + 2, currentY + 4, { width: colWidths.venc - 4 });
 
       currentY += rowHeight;
     });

@@ -88,10 +88,40 @@ module.exports = (sequelize) => {
     },
     // Status e controle
     status: {
-      type: DataTypes.ENUM('ativo', 'vencido', 'cancelado'),
+      type: DataTypes.ENUM('ativo', 'vencido', 'cancelado', 'renovado'),
       allowNull: false,
       defaultValue: 'ativo',
       comment: 'Status atual do treinamento'
+    },
+    // Campos de renovação (estrutura existente)
+    renewedByDeliveryId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      references: {
+        model: 'TrainingDeliveries',
+        key: 'id'
+      },
+      comment: 'ID do treinamento que renovou este treinamento'
+    },
+    renewsDeliveryId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      references: {
+        model: 'TrainingDeliveries',
+        key: 'id'
+      },
+      comment: 'ID do treinamento que este treinamento renova'
+    },
+    isRenewal: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+      comment: 'Indica se este treinamento é uma renovação'
+    },
+    renewalNotes: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      comment: 'Observações específicas sobre a renovação'
     },
     // Auditoria
     registeredBy: {
@@ -133,6 +163,20 @@ module.exports = (sequelize) => {
       {
         name: 'training_delivery_status_expiration_idx',
         fields: ['status', 'expirationDate']
+      },
+      // Índices para renovação
+      {
+        fields: ['renewedByDeliveryId']
+      },
+      {
+        fields: ['renewsDeliveryId']
+      },
+      {
+        fields: ['isRenewal']
+      },
+      {
+        name: 'training_delivery_employee_training_renewal_idx',
+        fields: ['EmployeeId', 'TrainingId', 'isRenewal']
       }
     ]
   });
