@@ -23,7 +23,7 @@ import SearchBar from "../components/SearchBar";
 import Filters from "../components/Filters";
 
 // Icons
-import { Plus, Users, Eye, Check, ChevronLeft, ChevronRight, Upload } from "lucide-react";
+import { Plus, Users, Eye, Check, ChevronLeft, ChevronRight, Upload, User, Calendar, Building2 } from "lucide-react";
 
 const Employees = () => {
   const { user } = useAuth(); // Recupera o usuário autenticado
@@ -448,12 +448,19 @@ const Employees = () => {
                         <HoverCard>
                           <HoverCardTrigger asChild>
                             <div className="cursor-pointer">
-                              <div className="font-semibold text-foreground">{colaborador.name}</div>
-                              {colaborador.isPcd && (
-                                <Badge variant="outline" className="text-xs mt-1">
-                                  PCD
-                                </Badge>
-                              )}
+                              <div className="flex items-center space-x-3">
+                                <div className="p-2 bg-primary/10 rounded-full">
+                                  <User className="h-4 w-4 text-primary" />
+                                </div>
+                                <div>
+                                  <div className="font-semibold text-foreground">{colaborador.name}</div>
+                                  {colaborador.isPcd && (
+                                    <Badge variant="outline" className="text-xs mt-1">
+                                      PCD
+                                    </Badge>
+                                  )}
+                                </div>
+                              </div>
                             </div>
                           </HoverCardTrigger>
                           <HoverCardContent className="w-80" side="right">
@@ -464,8 +471,8 @@ const Employees = () => {
                               </div>
                               <div className="space-y-2 text-sm">
                                 <div className="flex justify-between">
-                                  <span className="text-muted-foreground">Email:</span>
-                                  <span className="font-medium">{colaborador.email || 'Não informado'}</span>
+                                  <span className="text-muted-foreground">Contato:</span>
+                                  <span className="font-medium">{colaborador.phone || 'Não informado'}</span>
                                 </div>
                                 <div className="flex justify-between">
                                   <span className="text-muted-foreground">Admissão:</span>
@@ -509,25 +516,28 @@ const Employees = () => {
                           </HoverCardContent>
                         </HoverCard>
                       </TableCell>
-                      <TableCell className="font-mono text-sm font-medium">
+                      <TableCell className="text-sm font-medium">
                         {colaborador.matricula}
                       </TableCell>
-                      <TableCell className="font-mono text-sm font-medium">
+                      <TableCell className="text-sm font-medium">
                         {colaborador.cpf || 'Não informado'}
                       </TableCell>
                       <TableCell>
-                        <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                          colaborador.status === 'ativo' ? 'bg-primary/10 text-primary' :
-                          colaborador.status === 'afastado' ? 'bg-muted text-muted-foreground' :
-                          'bg-destructive/10 text-destructive'
-                        }`}>
+                        <Badge variant={
+                          colaborador.status === 'ativo' ? 'default' :
+                          colaborador.status === 'afastado' ? 'secondary' :
+                          'destructive'
+                        } className="font-medium">
                           {colaborador.status === 'ativo' ? 'Ativo' :
                            colaborador.status === 'afastado' ? 'Afastado' :
                            'Desligado'}
-                        </span>
+                        </Badge>
                       </TableCell>
-                      <TableCell className="font-medium text-foreground">
-                        {colaborador.setor}
+                      <TableCell>
+                        <div className="flex items-center space-x-2">
+                          <Building2 className="h-4 w-4 text-muted-foreground" />
+                          <span className="font-medium text-foreground">{colaborador.setor}</span>
+                        </div>
                       </TableCell>
                       <TableCell className="text-center">
                         <Tooltip>
@@ -593,20 +603,20 @@ const Employees = () => {
                         <h3 className="font-semibold text-lg truncate text-foreground">
                           {colaborador.name}
                         </h3>
-                        <p className="text-sm text-muted-foreground font-mono mt-1">
+                        <p className="text-sm text-muted-foreground mt-1">
                           Mat: {colaborador.matricula} | CPF: {colaborador.cpf || 'Não informado'}
                         </p>
                       </div>
                       <div className="flex items-center space-x-2 ml-3">
-                        <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                          colaborador.status === 'ativo' ? 'bg-primary/10 text-primary' :
-                          colaborador.status === 'afastado' ? 'bg-muted text-muted-foreground' :
-                          'bg-destructive/10 text-destructive'
-                        }`}>
+                        <Badge variant={
+                          colaborador.status === 'ativo' ? 'default' :
+                          colaborador.status === 'afastado' ? 'secondary' :
+                          'destructive'
+                        } className="text-xs font-medium">
                           {colaborador.status === 'ativo' ? 'Ativo' :
                            colaborador.status === 'afastado' ? 'Afastado' :
                            'Desligado'}
-                        </span>
+                        </Badge>
                         {colaborador.isPcd && (
                           <Badge variant="outline" className="text-xs font-medium">
                             PCD
@@ -619,15 +629,21 @@ const Employees = () => {
                     <div className="grid grid-cols-2 gap-3 text-sm">
                       <div>
                         <p className="text-muted-foreground text-xs uppercase tracking-wide">Setor</p>
-                        <p className="font-medium">{colaborador.setor}</p>
+                        <div className="flex items-center space-x-2 mt-1">
+                          <Building2 className="h-3 w-3 text-muted-foreground" />
+                          <p className="font-medium">{colaborador.setor}</p>
+                        </div>
                       </div>
                       <div>
                         <p className="text-muted-foreground text-xs uppercase tracking-wide">Admissão</p>
-                        <p className="font-medium font-mono">
-                          {colaborador.admissao instanceof Date
-                            ? colaborador.admissao.toLocaleDateString('pt-BR')
-                            : new Date(colaborador.admissao).toLocaleDateString('pt-BR')}
-                        </p>
+                        <div className="flex items-center space-x-2 mt-1">
+                          <Calendar className="h-3 w-3 text-muted-foreground" />
+                          <p className="font-medium">
+                            {colaborador.admissao instanceof Date
+                              ? colaborador.admissao.toLocaleDateString('pt-BR')
+                              : new Date(colaborador.admissao).toLocaleDateString('pt-BR')}
+                          </p>
+                        </div>
                       </div>
                     </div>
 

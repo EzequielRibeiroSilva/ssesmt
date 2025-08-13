@@ -21,7 +21,7 @@ import PlanningFilters from "../components/PlanningFilters";
 import PlanningUnified from "../components/PlanningUnified";
 
 // Icons
-import { AlertTriangle, CheckCircle, Clock, Users, ChevronLeft, ChevronRight, Calendar } from "lucide-react";
+import { AlertTriangle, CheckCircle, Clock, Users, ChevronLeft, ChevronRight, Calendar, User } from "lucide-react";
 
 
 
@@ -452,66 +452,63 @@ const Alerts = () => {
             {/* Abas - Alertas e Planejador */}
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
                 <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger
-                        value="alertas"
-                        className="flex items-center space-x-2 data-[state=active]:bg-[#1D493C] data-[state=active]:text-white"
-                    >
-                        <AlertTriangle className="h-4 w-4" />
-                        <span>Alertas</span>
-                    </TabsTrigger>
-                    <TabsTrigger
-                        value="planejador"
-                        className="flex items-center space-x-2 data-[state=active]:bg-[#1D493C] data-[state=active]:text-white"
-                    >
-                        <Calendar className="h-4 w-4" />
-                        <span>Planejador</span>
-                    </TabsTrigger>
+                    <TabsTrigger value="alertas">Alertas</TabsTrigger>
+                    <TabsTrigger value="planejador">Planejador</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="alertas" className="space-y-6 mt-6">
-                    {/* Cards de estatísticas - Design Minimalista */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-                <Card className="border-0 shadow-sm">
+                    {/* Cards de estatísticas - Estilo Minimalista */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <Card className="border-0 shadow-sm hover:shadow-md transition-shadow">
                     <CardContent className="p-6">
-                        <div className="flex items-center space-x-4">
-                            <div className="p-3 rounded-xl bg-primary/10">
-                                <Users className="h-6 w-6 text-primary" />
-                            </div>
-                            <div>
+                        <div className="flex items-center justify-between">
+                            <div className="space-y-2">
                                 <p className="text-sm font-medium text-muted-foreground">Total</p>
-                                <p className="text-3xl font-bold tracking-tight text-foreground">{alerts.length}</p>
+                                <p className="text-2xl font-bold text-foreground">{alerts.length}</p>
+                            </div>
+                            <div className="p-3 rounded-lg bg-primary/10 text-primary border-primary/20">
+                                <Users className="h-6 w-6" />
                             </div>
                         </div>
+                        <p className="text-xs text-muted-foreground mt-2">
+                            Alertas registrados
+                        </p>
                     </CardContent>
                 </Card>
-                <Card className="border-0 shadow-sm">
+                <Card className="border-0 shadow-sm hover:shadow-md transition-shadow">
                     <CardContent className="p-6">
-                        <div className="flex items-center space-x-4">
-                            <div className="p-3 rounded-xl bg-destructive/10">
-                                <AlertTriangle className="h-6 w-6 text-destructive" />
-                            </div>
-                            <div>
+                        <div className="flex items-center justify-between">
+                            <div className="space-y-2">
                                 <p className="text-sm font-medium text-muted-foreground">Vencidos</p>
-                                <p className="text-3xl font-bold tracking-tight text-destructive">
+                                <p className="text-2xl font-bold text-foreground">
                                     {alerts.filter(a => a.urgencyStatus === 'overdue').length}
                                 </p>
                             </div>
+                            <div className="p-3 rounded-lg bg-destructive/10 text-destructive border-destructive/20">
+                                <AlertTriangle className="h-6 w-6" />
+                            </div>
                         </div>
+                        <p className="text-xs text-muted-foreground mt-2">
+                            EPIs já vencidos
+                        </p>
                     </CardContent>
                 </Card>
-                <Card className="border-0 shadow-sm">
+                <Card className="border-0 shadow-sm hover:shadow-md transition-shadow">
                     <CardContent className="p-6">
-                        <div className="flex items-center space-x-4">
-                            <div className="p-3 rounded-xl bg-muted/50">
-                                <Clock className="h-6 w-6 text-muted-foreground" />
-                            </div>
-                            <div>
+                        <div className="flex items-center justify-between">
+                            <div className="space-y-2">
                                 <p className="text-sm font-medium text-muted-foreground">Urgentes</p>
-                                <p className="text-3xl font-bold tracking-tight text-muted-foreground">
+                                <p className="text-2xl font-bold text-foreground">
                                     {alerts.filter(a => a.urgencyStatus === 'urgent').length}
                                 </p>
                             </div>
+                            <div className="p-3 rounded-lg bg-orange-50 text-orange-700 border-orange-200">
+                                <Clock className="h-6 w-6" />
+                            </div>
                         </div>
+                        <p className="text-xs text-muted-foreground mt-2">
+                            EPIs vencem em breve
+                        </p>
                     </CardContent>
                 </Card>
             </div>
@@ -588,8 +585,13 @@ const Alerts = () => {
                                                 onCheckedChange={() => toggleSelectAlert(alert.id)}
                                             />
                                         </TableCell>
-                                        <TableCell className="font-medium">
-                                            {alert.employeeName}
+                                        <TableCell>
+                                            <div className="flex items-center space-x-3">
+                                                <div className="p-2 bg-primary/10 rounded-full">
+                                                    <User className="h-4 w-4 text-primary" />
+                                                </div>
+                                                <span className="font-medium">{alert.employeeName}</span>
+                                            </div>
                                         </TableCell>
                                         <TableCell className="font-mono text-sm">
                                             {alert.employeeMatricula}
@@ -669,13 +671,18 @@ const Alerts = () => {
                                                 onCheckedChange={() => toggleSelectAlert(alert.id)}
                                                 className="mt-1"
                                             />
-                                            <div className="flex-1 min-w-0">
-                                                <h3 className="font-semibold text-base truncate">
-                                                    {alert.employeeName}
-                                                </h3>
-                                                <p className="text-sm text-muted-foreground font-mono">
-                                                    Mat: {alert.employeeMatricula}
-                                                </p>
+                                            <div className="flex items-center space-x-3 flex-1 min-w-0">
+                                                <div className="p-2 bg-primary/10 rounded-full">
+                                                    <User className="h-4 w-4 text-primary" />
+                                                </div>
+                                                <div className="flex-1 min-w-0">
+                                                    <h3 className="font-semibold text-base truncate">
+                                                        {alert.employeeName}
+                                                    </h3>
+                                                    <p className="text-sm text-muted-foreground font-mono">
+                                                        Mat: {alert.employeeMatricula}
+                                                    </p>
+                                                </div>
                                             </div>
                                         </div>
                                         <Badge
