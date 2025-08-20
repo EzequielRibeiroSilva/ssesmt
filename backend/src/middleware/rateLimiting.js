@@ -231,21 +231,33 @@ const suspiciousActivityDetector = (req, res, next) => {
     /crawler/i,
     /spider/i,
     /scraper/i,
-    /curl/i,
+    // /curl/i, // REMOVIDO - Bloqueava apps móveis
     /wget/i,
     /python-requests/i
   ];
 
   // Bots legítimos permitidos
   const legitimateBots = [
+    /SSESMT-Mobile/i, // App oficial SSESMT
+    /React Native/i,  // React Native apps
+    /okhttp/i,        // Android HTTP client
+    /CFNetwork/i,     // iOS HTTP client
     /googlebot/i,
     /bingbot/i,
     /slurp/i,
     /duckduckbot/i
   ];
 
+  // Verificar se é um app mobile legítimo
+  const isMobileApp = legitimateBots.some(pattern => pattern.test(userAgent)) ||
+                      userAgent.includes('Mobile') ||
+                      userAgent.includes('Android') ||
+                      userAgent.includes('iPhone') ||
+                      userAgent.includes('iPad');
+
   const isSuspiciousBot = suspiciousPatterns.some(pattern => pattern.test(userAgent)) &&
-                         !legitimateBots.some(pattern => pattern.test(userAgent));
+                         !legitimateBots.some(pattern => pattern.test(userAgent)) &&
+                         !isMobileApp;
 
   if (isSuspiciousBot) {
     console.warn(`🚨 Bot suspeito detectado: ${userAgent} - IP: ${ip}`);
