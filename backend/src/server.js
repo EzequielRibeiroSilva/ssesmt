@@ -94,7 +94,7 @@ const corsOptions = {
     }
   },
   credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: [
     'Content-Type',
     'Authorization',
@@ -378,6 +378,11 @@ sequelize.authenticate()
     console.log('🔄 Iniciando job de atualização CAEPI...');
     const caepiUpdateJob = require('./jobs/caepiUpdateJob');
     caepiUpdateJob.start();
+
+    // Inicializar job de geocodificação
+    console.log('🗺️ Iniciando job de geocodificação...');
+    const geocodingJob = require('./jobs/geocodingJob');
+    geocodingJob.start();
 
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`Server running on port ${PORT}`);

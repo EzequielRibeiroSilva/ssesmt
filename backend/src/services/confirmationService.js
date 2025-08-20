@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const { DigitalConfirmation, Employee, Company, Unit, Equipment, Training, User } = require('../models');
 const whatsappService = require('./whatsappService');
+const geocodingService = require('./geocoding.service');
 
 class ConfirmationService {
   constructor() {
@@ -1039,6 +1040,19 @@ class ConfirmationService {
         });
       }
 
+      // Processar geocodificação se necessário
+      if (confirmation.status === 'confirmed' && confirmation.geocodingStatus === 'pending') {
+        console.log(`🗺️ Processando geocodificação para confirmação ${confirmation.id}`);
+        await geocodingService.processConfirmationGeocoding(confirmation.id);
+        // Recarregar confirmação com dados atualizados
+        await confirmation.reload();
+      }
+
+      // Extrair coordenadas para gerar URL do mapa
+      const coordinates = geocodingService.extractCoordinates(confirmation.confirmationData);
+      const mapsUrl = coordinates ?
+        geocodingService.generateMapsUrl(coordinates.latitude, coordinates.longitude) : null;
+
       return {
         success: true,
         data: {
@@ -1062,6 +1076,12 @@ class ConfirmationService {
           ipAddress: confirmation.ipAddress,
           userAgent: confirmation.userAgent,
           confirmationData: confirmation.confirmationData,
+          // Dados de geocodificação
+          geocodedAddress: confirmation.geocodedAddress,
+          geocodingStatus: confirmation.geocodingStatus,
+          geocodingDate: confirmation.geocodingDate,
+          coordinates: coordinates,
+          mapsUrl: mapsUrl,
           source: 'digital_confirmation'
         }
       };

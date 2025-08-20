@@ -333,6 +333,30 @@ router.get(
   confirmationController.searchByCode
 );
 
+/**
+ * Download do card de confirmação
+ * GET /api/confirmations/download-card/:code
+ */
+router.get(
+  '/download-card/:code',
+  authenticate,
+  apiLimiter,
+  sanitizeInput,
+  confirmationController.downloadConfirmationCard
+);
+
+/**
+ * Processar geocodificação em lote (apenas admin)
+ * POST /api/confirmations/geocoding/batch
+ */
+router.post(
+  '/geocoding/batch',
+  authenticate,
+  criticalLimiter,
+  sanitizeInput,
+  confirmationController.processGeocodingBatch
+);
+
 // ==========================================
 // MIDDLEWARE DE TRATAMENTO DE ERROS
 // ==========================================

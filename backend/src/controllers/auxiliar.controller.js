@@ -378,7 +378,17 @@ exports.toggleAuxiliarStatus = async (req, res, next) => {
     await auxiliar.update({ isActive: newStatus });
 
     // Log de auditoria
-    await AuditService.logAuxiliarStatusChange(req.user, auxiliar, newStatus, req);
+    await AuditService.log({
+      user: req.user,
+      action: 'USER_STATUS_UPDATE',
+      resourceType: 'USER',
+      resourceId: auxiliar.id,
+      resourceName: auxiliar.name || auxiliar.email,
+      description: `Auxiliar "${auxiliar.name || auxiliar.email}" foi ${newStatus ? 'ativado' : 'desativado'}`,
+      oldValues: { isActive: auxiliar.isActive },
+      newValues: { isActive: newStatus },
+      req
+    });
 
     return res.status(200).json({
       success: true,

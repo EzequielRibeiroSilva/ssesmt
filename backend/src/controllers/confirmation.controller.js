@@ -1,4 +1,5 @@
 const confirmationService = require('../services/confirmationService');
+const geocodingService = require('../services/geocoding.service');
 const { DigitalConfirmation } = require('../models');
 const AuditService = require('../services/auditService');
 
@@ -687,6 +688,123 @@ exports.searchByCode = async (req, res, next) => {
 
   } catch (error) {
     console.error('❌ Erro ao buscar confirmação por código:', error);
+    next(error);
+  }
+};
+
+/**
+ * Download do card de confirmação
+ */
+exports.downloadConfirmationCard = async (req, res, next) => {
+  try {
+    const { code } = req.params;
+    const user = req.user;
+
+    console.log(`📄 Gerando card de confirmação para código: ${code}`);
+
+    // Validar formato do código
+    if (!code || !code.startsWith('CONF-')) {
+      return res.status(400).json({
+        success: false,
+        message: 'Código de confirmação inválido'
+      });
+    }
+
+    // Buscar empresa do usuário
+    const { Company } = require('../models');
+    const company = await Company.findOne({
+      where: { UserId: user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Empresa não encontrada para este usuário'
+      });
+    }
+
+    // Buscar dados da confirmação
+    const result = await confirmationService.searchByVerificationCode(code, company.id);
+
+    if (!result.success) {
+      return res.status(404).json({
+        success: false,
+        message: result.message
+      });
+    }
+
+    // Gerar PDF do card usando o serviço
+    const confirmationCardService = require('../services/confirmationCardService');
+    const pdfBuffer = await confirmationCardService.generateConfirmationCardPDF(result.data);
+
+    // Configurar headers para download
+    const fileName = `card_confirmacao_${code}_${Date.now()}.pdf`;
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+    res.setHeader('Content-Length', pdfBuffer.length);
+    res.setHeader('Cache-Control', 'no-cache');
+
+    // Log de auditoria
+    await AuditService.log({
+      user: req.user,
+      action: 'DOWNLOAD_CONFIRMATION_CARD',
+      resourceType: 'CONFIRMATION',
+      resourceId: result.data.id,
+      description: `Download do card de confirmação ${code}`,
+      newValues: { downloadCode: code },
+      req,
+      success: true
+    });
+
+    console.log(`✅ Card de confirmação gerado com sucesso: ${fileName}`);
+
+    // Enviar PDF
+    res.send(pdfBuffer);
+
+  } catch (error) {
+    console.error('❌ Erro ao gerar card de confirmação:', error);
+    next(error);
+  }
+};
+
+/**
+ * Processar geocodificação em lote para confirmações pendentes
+ */
+exports.processGeocodingBatch = async (req, res, next) => {
+  try {
+    const { limit = 10 } = req.query;
+
+    // Verificar se é admin
+    if (req.user.type !== 'admin' && req.user.type !== 'master') {
+      return res.status(403).json({
+        success: false,
+        message: 'Acesso negado. Apenas administradores podem executar esta ação.'
+      });
+    }
+
+    console.log(`🗺️ Iniciando processamento de geocodificação em lote (limite: ${limit})`);
+
+    const results = await geocodingService.processPendingGeocodings(parseInt(limit));
+
+    // Log de auditoria
+    await AuditService.log({
+      user: req.user,
+      action: 'PROCESS_GEOCODING_BATCH',
+      resourceType: 'SYSTEM',
+      description: `Processamento de geocodificação em lote executado. ${results.processed} confirmações processadas, ${results.success} sucessos, ${results.failed} falhas.`,
+      newValues: results,
+      req,
+      success: true
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Processamento de geocodificação concluído',
+      data: results
+    });
+
+  } catch (error) {
+    console.error('❌ Erro no processamento de geocodificação em lote:', error);
     next(error);
   }
 };

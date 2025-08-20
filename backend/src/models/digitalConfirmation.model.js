@@ -98,6 +98,23 @@ module.exports = (sequelize) => {
       type: DataTypes.UUID,
       allowNull: true,
       comment: 'ID da unidade (opcional)'
+    },
+    // Campos para geocodificação
+    geocodedAddress: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      comment: 'Endereço amigável convertido das coordenadas via geocodificação'
+    },
+    geocodingDate: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      comment: 'Data/hora quando a geocodificação foi processada'
+    },
+    geocodingStatus: {
+      type: DataTypes.ENUM('pending', 'success', 'failed'),
+      allowNull: false,
+      defaultValue: 'pending',
+      comment: 'Status do processamento de geocodificação'
     }
   }, {
     timestamps: true,
@@ -128,6 +145,10 @@ module.exports = (sequelize) => {
       {
         name: 'digital_confirmation_company_type_idx',
         fields: ['CompanyId', 'type', 'status']
+      },
+      {
+        name: 'digital_confirmation_geocoding_status_idx',
+        fields: ['geocodingStatus']
       }
     ],
     hooks: {

@@ -270,16 +270,28 @@ const ManageAuxiliares = () => {
                           <Edit className="h-4 w-4" />
                         </Button>
                         <Button
-                          variant="outline"
+                          variant={auxiliar.isActive ? "destructive" : "default"}
                           size="sm"
                           onClick={() => handleToggleStatus(auxiliar.id, auxiliar.isActive)}
                           disabled={actionLoading[auxiliar.id]}
-                          className="font-medium"
+                          className="font-medium min-w-[90px]"
+                          title={auxiliar.isActive ? "Clique para desativar" : "Clique para ativar"}
                         >
-                          {auxiliar.isActive ? (
-                            <PowerOff className="h-4 w-4" />
+                          {actionLoading[auxiliar.id] ? (
+                            <div className="flex items-center space-x-1">
+                              <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-current"></div>
+                              <span className="text-xs">...</span>
+                            </div>
+                          ) : auxiliar.isActive ? (
+                            <div className="flex items-center space-x-1">
+                              <PowerOff className="h-4 w-4" />
+                              <span className="text-xs">Desativar</span>
+                            </div>
                           ) : (
-                            <Power className="h-4 w-4" />
+                            <div className="flex items-center space-x-1">
+                              <Power className="h-4 w-4" />
+                              <span className="text-xs">Ativar</span>
+                            </div>
                           )}
                         </Button>
                       </div>
@@ -390,13 +402,19 @@ const ManageAuxiliares = () => {
                         Editar
                       </Button>
                       <Button
-                        variant="outline"
+                        variant={auxiliar.isActive ? "destructive" : "default"}
                         size="sm"
                         onClick={() => handleToggleStatus(auxiliar.id, auxiliar.isActive)}
                         disabled={actionLoading[auxiliar.id]}
                         className="flex-1 font-medium"
+                        title={auxiliar.isActive ? "Clique para desativar" : "Clique para ativar"}
                       >
-                        {auxiliar.isActive ? (
+                        {actionLoading[auxiliar.id] ? (
+                          <>
+                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current mr-2"></div>
+                            Processando...
+                          </>
+                        ) : auxiliar.isActive ? (
                           <>
                             <PowerOff className="h-4 w-4 mr-2" />
                             Desativar

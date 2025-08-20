@@ -114,7 +114,7 @@ const CASearchCard = () => {
   return (
     <>
       {/* Área de Pesquisa Simplificada - Design Minimalista */}
-      <div className="w-full bg-gradient-to-r from-green-50 to-blue-50 rounded-lg p-6 border border-green-100">
+      <div className="w-full bg-card rounded-lg p-6 border border-border shadow-sm">
         <div className="space-y-4">
           {/* Header */}
           <div className="flex items-center space-x-3">
