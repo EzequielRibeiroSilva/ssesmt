@@ -51,18 +51,28 @@ const EmployeesAso = () => {
     <div className="space-y-8">
       {/* Header com informações do colaborador - Mesmo layout da página EPI */}
       <div className="space-y-4">
-        <div className="flex items-center space-x-3">
-          <div className="p-2 rounded-lg bg-primary/10">
-            <Stethoscope className="h-6 w-6 text-primary" />
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <div className="p-2 rounded-lg bg-primary/10">
+              <Stethoscope className="h-6 w-6 text-primary" />
+            </div>
+            <div>
+              <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-foreground">
+                ASOs do Colaborador
+              </h1>
+              <p className="text-sm font-medium text-muted-foreground">
+                {employee?.name || 'Colaborador'}
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-foreground">
-              ASOs do Colaborador
-            </h1>
-            <p className="text-sm font-medium text-muted-foreground">
-              {employee?.name || 'Colaborador'}
-            </p>
-          </div>
+
+          {/* Botão de voltar posicionado ao lado do título */}
+          <Link to={`/employees-epi-history/${id}`}>
+            <Button variant="outline" size="sm">
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Voltar para Ficha de EPI
+            </Button>
+          </Link>
         </div>
         {employee && (
           <div className="flex items-center space-x-4 ml-11">
@@ -76,15 +86,7 @@ const EmployeesAso = () => {
         )}
       </div>
 
-      {/* Botão de voltar */}
-      <div className="flex items-center">
-        <Link to={`/employees-epi-history/${id}`}>
-          <Button variant="outline" size="sm">
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Voltar para Ficha de EPI
-          </Button>
-        </Link>
-      </div>
+
 
       {/* Card principal com conteúdo dos ASOs */}
       <Card className="border-0 shadow-sm">
