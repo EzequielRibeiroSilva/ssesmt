@@ -1,0 +1,414 @@
+const {
+  PGR,
+  Risk,
+  PGRFunction,
+  PGRRisk,
+  PGREquipment,
+  Company,
+  Function,
+  Sector,
+  Equipment
+} = require('../models');
+const { Op } = require('sequelize');
+const path = require('path');
+const fs = require('fs').promises;
+
+class PGRController {
+  // Listar PGRs da empresa
+  async index(req, res) {
+    try {
+      const { companyId } = req.query;
+      
+      if (!companyId) {
+        return res.status(400).json({
+          success: false,
+          message: 'ID da empresa é obrigatório'
+        });
+      }
+
+      const pgrs = await PGR.findAll({
+        where: { companyId },
+        include: [
+          {
+            model: Company,
+            as: 'company',
+            attributes: ['id', 'name']
+          },
+          {
+            model: PGRFunction,
+            as: 'pgrFunctions',
+            include: [
+              {
+                model: Function,
+                as: 'function',
+                attributes: ['id', 'name']
+              },
+              {
+                model: Sector,
+                as: 'sector',
+                attributes: ['id', 'name']
+              }
+            ]
+          }
+        ],
+        order: [['dataElaboracao', 'DESC']]
+      });
+
+      // Calcular total de funções vinculadas para cada PGR
+      const pgrsWithCounts = pgrs.map(pgr => {
+        const pgrData = pgr.toJSON();
+        pgrData.totalFuncoes = pgrData.pgrFunctions ? pgrData.pgrFunctions.length : 0;
+        return pgrData;
+      });
+
+      res.json({
+        success: true,
+        data: pgrsWithCounts
+      });
+    } catch (error) {
+      console.error('Erro ao listar PGRs:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Erro interno do servidor',
+        error: error.message
+      });
+    }
+  }
+
+  // Buscar PGR por ID
+  async show(req, res) {
+    try {
+      const { id } = req.params;
+
+      const pgr = await PGR.findByPk(id, {
+        include: [
+          {
+            model: Company,
+            as: 'company',
+            attributes: ['id', 'name', 'cnpj']
+          },
+          {
+            model: PGRFunction,
+            as: 'pgrFunctions',
+            include: [
+              {
+                model: Function,
+                as: 'function',
+                attributes: ['id', 'name', 'description']
+              },
+              {
+                model: Sector,
+                as: 'sector',
+                attributes: ['id', 'name']
+              }
+            ]
+          },
+          {
+            model: PGRRisk,
+            as: 'pgrRisks',
+            include: [
+              {
+                model: Risk,
+                as: 'risk',
+                attributes: ['id', 'nome', 'tipo', 'descricao']
+              },
+              {
+                model: Function,
+                as: 'function',
+                attributes: ['id', 'name']
+              }
+            ]
+          },
+          {
+            model: PGREquipment,
+            as: 'pgrEquipments',
+            include: [
+              {
+                model: Equipment,
+                as: 'equipment',
+                attributes: ['id', 'ca', 'description']
+              },
+              {
+                model: Function,
+                as: 'function',
+                attributes: ['id', 'name']
+              }
+            ]
+          }
+        ]
+      });
+
+      if (!pgr) {
+        return res.status(404).json({
+          success: false,
+          message: 'PGR não encontrado'
+        });
+      }
+
+      res.json({
+        success: true,
+        data: pgr
+      });
+    } catch (error) {
+      console.error('Erro ao buscar PGR:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Erro interno do servidor',
+        error: error.message
+      });
+    }
+  }
+
+  // Criar novo PGR
+  async store(req, res) {
+    try {
+      const {
+        companyId,
+        dataElaboracao,
+        dataValidade,
+        responsavelTecnico,
+        cargoResponsavel,
+        observacoes,
+        dataProximaRevisao,
+        functions, // Array de { functionId, sectorId, numeroColaboradores }
+        risks,     // Array de { riskId, functionId, nivelRisco, medidasControle }
+        equipments // Array de { equipmentId, functionId, obrigatorio, observacoes }
+      } = req.body;
+
+      // Validações básicas
+      if (!companyId || !dataElaboracao || !dataValidade || !responsavelTecnico || !cargoResponsavel) {
+        return res.status(400).json({
+          success: false,
+          message: 'Campos obrigatórios: companyId, dataElaboracao, dataValidade, responsavelTecnico, cargoResponsavel'
+        });
+      }
+
+      // Criar o PGR
+      const pgr = await PGR.create({
+        companyId,
+        dataElaboracao,
+        dataValidade,
+        responsavelTecnico,
+        cargoResponsavel,
+        observacoes,
+        dataProximaRevisao,
+        documentoPath: req.file ? req.file.path : null,
+        documentoNome: req.file ? req.file.originalname : null
+      });
+
+      // Adicionar funções se fornecidas
+      if (functions && functions.length > 0) {
+        const pgrFunctions = functions.map(func => ({
+          pgrId: pgr.id,
+          functionId: func.functionId,
+          sectorId: func.sectorId,
+          numeroColaboradores: func.numeroColaboradores || 0
+        }));
+        await PGRFunction.bulkCreate(pgrFunctions);
+      }
+
+      // Adicionar riscos se fornecidos
+      if (risks && risks.length > 0) {
+        const pgrRisks = risks.map(risk => ({
+          pgrId: pgr.id,
+          riskId: risk.riskId,
+          functionId: risk.functionId,
+          nivelRisco: risk.nivelRisco,
+          medidasControle: risk.medidasControle
+        }));
+        await PGRRisk.bulkCreate(pgrRisks);
+      }
+
+      // Adicionar equipamentos se fornecidos
+      if (equipments && equipments.length > 0) {
+        const pgrEquipments = equipments.map(equip => ({
+          pgrId: pgr.id,
+          equipmentId: equip.equipmentId,
+          functionId: equip.functionId,
+          obrigatorio: equip.obrigatorio !== false,
+          observacoes: equip.observacoes
+        }));
+        await PGREquipment.bulkCreate(pgrEquipments);
+      }
+
+      // Buscar o PGR criado com todas as associações
+      const createdPGR = await PGR.findByPk(pgr.id, {
+        include: [
+          {
+            model: Company,
+            as: 'company',
+            attributes: ['id', 'name']
+          },
+          {
+            model: PGRFunction,
+            as: 'pgrFunctions',
+            include: [
+              {
+                model: Function,
+                as: 'function',
+                attributes: ['id', 'name']
+              },
+              {
+                model: Sector,
+                as: 'sector',
+                attributes: ['id', 'name']
+              }
+            ]
+          }
+        ]
+      });
+
+      res.status(201).json({
+        success: true,
+        message: 'PGR criado com sucesso',
+        data: createdPGR
+      });
+    } catch (error) {
+      console.error('Erro ao criar PGR:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Erro interno do servidor',
+        error: error.message
+      });
+    }
+  }
+
+  // Atualizar PGR (edição limitada)
+  async update(req, res) {
+    try {
+      const { id } = req.params;
+      const {
+        observacoes,
+        dataProximaRevisao,
+        equipments // Apenas EPIs podem ser editados
+      } = req.body;
+
+      const pgr = await PGR.findByPk(id);
+      if (!pgr) {
+        return res.status(404).json({
+          success: false,
+          message: 'PGR não encontrado'
+        });
+      }
+
+      // Atualizar campos permitidos
+      const updateData = {};
+      if (observacoes !== undefined) updateData.observacoes = observacoes;
+      if (dataProximaRevisao !== undefined) updateData.dataProximaRevisao = dataProximaRevisao;
+      
+      // Atualizar documento se fornecido
+      if (req.file) {
+        updateData.documentoPath = req.file.path;
+        updateData.documentoNome = req.file.originalname;
+      }
+
+      await pgr.update(updateData);
+
+      // Atualizar equipamentos se fornecidos
+      if (equipments) {
+        // Remover equipamentos existentes
+        await PGREquipment.destroy({ where: { pgrId: id } });
+        
+        // Adicionar novos equipamentos
+        if (equipments.length > 0) {
+          const pgrEquipments = equipments.map(equip => ({
+            pgrId: id,
+            equipmentId: equip.equipmentId,
+            functionId: equip.functionId,
+            obrigatorio: equip.obrigatorio !== false,
+            observacoes: equip.observacoes
+          }));
+          await PGREquipment.bulkCreate(pgrEquipments);
+        }
+      }
+
+      res.json({
+        success: true,
+        message: 'PGR atualizado com sucesso'
+      });
+    } catch (error) {
+      console.error('Erro ao atualizar PGR:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Erro interno do servidor',
+        error: error.message
+      });
+    }
+  }
+
+  // Excluir PGR
+  async destroy(req, res) {
+    try {
+      const { id } = req.params;
+
+      const pgr = await PGR.findByPk(id);
+      if (!pgr) {
+        return res.status(404).json({
+          success: false,
+          message: 'PGR não encontrado'
+        });
+      }
+
+      // Remover arquivo se existir
+      if (pgr.documentoPath) {
+        try {
+          await fs.unlink(pgr.documentoPath);
+        } catch (error) {
+          console.warn('Erro ao remover arquivo:', error.message);
+        }
+      }
+
+      await pgr.destroy();
+
+      res.json({
+        success: true,
+        message: 'PGR excluído com sucesso'
+      });
+    } catch (error) {
+      console.error('Erro ao excluir PGR:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Erro interno do servidor',
+        error: error.message
+      });
+    }
+  }
+
+  // Download do documento
+  async download(req, res) {
+    try {
+      const { id } = req.params;
+
+      const pgr = await PGR.findByPk(id);
+      if (!pgr || !pgr.documentoPath) {
+        return res.status(404).json({
+          success: false,
+          message: 'Documento não encontrado'
+        });
+      }
+
+      const filePath = path.resolve(pgr.documentoPath);
+      
+      // Verificar se o arquivo existe
+      try {
+        await fs.access(filePath);
+      } catch (error) {
+        return res.status(404).json({
+          success: false,
+          message: 'Arquivo não encontrado no servidor'
+        });
+      }
+
+      res.download(filePath, pgr.documentoNome || 'documento-pgr.pdf');
+    } catch (error) {
+      console.error('Erro ao fazer download:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Erro interno do servidor',
+        error: error.message
+      });
+    }
+  }
+}
+
+module.exports = new PGRController();

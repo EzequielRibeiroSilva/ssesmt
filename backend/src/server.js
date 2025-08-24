@@ -50,6 +50,7 @@ const analyticsRoutes = require('./routes/analytics.routes');
 const auxiliarRoutes = require('./routes/auxiliar.routes');
 const caepiRoutes = require('./routes/caepi.routes');
 const planningRoutes = require('./routes/planning.routes');
+const pgrRoutes = require('./routes/pgr.routes');
 
 // Import database connection
 const { sequelize } = require('./models');
@@ -196,6 +197,7 @@ app.use('/api/key-management', require('./routes/keyManagement.routes'));
 app.use('/api/super-admin', require('./routes/superAdmin.routes'));
 app.use('/api/caepi', caepiRoutes);
 app.use('/api/planning', planningRoutes);
+app.use('/api/pgr', pgrRoutes);
 
 // Rota de teste do Sentry
 app.get('/debug-sentry', function mainHandler(req, res) {

@@ -86,6 +86,12 @@ const AuxiliarUnitAccess = require('./auxiliarUnitAccess.model')(sequelize);
 const KeyRotation = require('./keyRotation.model')(sequelize);
 // MODELO PARA CERTIFICADOS CAEPI
 const CaepiCertificado = require('./caepiCertificado.model')(sequelize);
+// MODELOS PARA SISTEMA PGR
+const Risk = require('./Risk')(sequelize);
+const PGR = require('./PGR')(sequelize);
+const PGRFunction = require('./PGRFunction')(sequelize);
+const PGRRisk = require('./PGRRisk')(sequelize);
+const PGREquipment = require('./PGREquipment')(sequelize);
 
 // Define associations
 User.hasOne(Company);
@@ -274,6 +280,39 @@ User.belongsTo(User, { foreignKey: 'createdBy', as: 'creator' });
 User.hasMany(KeyRotation, { foreignKey: 'executedBy', as: 'keyRotations' });
 KeyRotation.belongsTo(User, { foreignKey: 'executedBy', as: 'executor' });
 
+// === ASSOCIAÇÕES PGR ===
+// PGR → Company (N:1)
+PGR.belongsTo(Company, { foreignKey: 'companyId', as: 'company' });
+Company.hasMany(PGR, { foreignKey: 'companyId', as: 'pgrs' });
+
+// PGR → Functions (N:M através de PGRFunction)
+PGR.belongsToMany(Function, { through: PGRFunction, foreignKey: 'pgrId', as: 'functions' });
+Function.belongsToMany(PGR, { through: PGRFunction, foreignKey: 'functionId', as: 'pgrs' });
+
+// PGR → Risks (N:M através de PGRRisk)
+PGR.belongsToMany(Risk, { through: PGRRisk, foreignKey: 'pgrId', as: 'risks' });
+Risk.belongsToMany(PGR, { through: PGRRisk, foreignKey: 'riskId', as: 'pgrs' });
+
+// PGR → Equipment (N:M através de PGREquipment)
+PGR.belongsToMany(Equipment, { through: PGREquipment, foreignKey: 'pgrId', as: 'equipments' });
+Equipment.belongsToMany(PGR, { through: PGREquipment, foreignKey: 'equipmentId', as: 'pgrs' });
+
+// Associações diretas com tabelas de junção
+PGR.hasMany(PGRFunction, { foreignKey: 'pgrId', as: 'pgrFunctions' });
+PGRFunction.belongsTo(PGR, { foreignKey: 'pgrId', as: 'pgr' });
+PGRFunction.belongsTo(Function, { foreignKey: 'functionId', as: 'function' });
+PGRFunction.belongsTo(Sector, { foreignKey: 'sectorId', as: 'sector' });
+
+PGR.hasMany(PGRRisk, { foreignKey: 'pgrId', as: 'pgrRisks' });
+PGRRisk.belongsTo(PGR, { foreignKey: 'pgrId', as: 'pgr' });
+PGRRisk.belongsTo(Risk, { foreignKey: 'riskId', as: 'risk' });
+PGRRisk.belongsTo(Function, { foreignKey: 'functionId', as: 'function' });
+
+PGR.hasMany(PGREquipment, { foreignKey: 'pgrId', as: 'pgrEquipments' });
+PGREquipment.belongsTo(PGR, { foreignKey: 'pgrId', as: 'pgr' });
+PGREquipment.belongsTo(Equipment, { foreignKey: 'equipmentId', as: 'equipment' });
+PGREquipment.belongsTo(Function, { foreignKey: 'functionId', as: 'function' });
+
 // Export models and sequelize instance
 module.exports = {
   sequelize,
@@ -306,5 +345,11 @@ module.exports = {
   // MODELO PARA GESTÃO DE CHAVES DE SEGURANÇA
   KeyRotation,
   // MODELO PARA CERTIFICADOS CAEPI
-  CaepiCertificado
+  CaepiCertificado,
+  // MODELOS PARA SISTEMA PGR
+  Risk,
+  PGR,
+  PGRFunction,
+  PGRRisk,
+  PGREquipment
 };
