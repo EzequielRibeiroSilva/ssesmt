@@ -851,7 +851,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
               <div className="space-y-4">
                 <Label className="text-base font-medium">Número de Colaboradores Expostos</Label>
 
-                <div className="border rounded-lg p-4 bg-gradient-to-r from-blue-50 to-green-50">
+                <div className="border rounded-lg p-4 bg-gray-50">
                   <div className="flex items-center justify-between">
                     <div className="flex-1">
                       <div className="font-medium text-gray-900">Colaboradores Calculados Automaticamente</div>
@@ -880,14 +880,14 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
                     </div>
 
                     <div className="text-right">
-                      <div className="text-3xl font-bold" style={{ color: '#1D493C' }}>
+                      <div className="text-3xl font-bold text-gray-900">
                         {calculateEmployeeCount()}
                       </div>
                       <div className="text-xs text-gray-500">colaboradores</div>
                     </div>
                   </div>
 
-                  <div className="text-xs text-gray-500 mt-4 p-2 bg-blue-50 rounded border-l-4 border-blue-400">
+                  <div className="text-xs text-gray-500 mt-4 p-2 bg-gray-100 rounded border-l-4 border-gray-400">
                     💡 Este número se ajusta automaticamente conforme colaboradores são admitidos/desligados ou mudam de setor/função.
                   </div>
                 </div>
