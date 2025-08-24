@@ -7,11 +7,13 @@ import { useUnit } from "@/context/UnitContext";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import pgrService from "@/services/pgr.service";
+import CreatePGRModal from "@/components/pgr/CreatePGRModal";
 
 const ProgramasSst = () => {
   const [activeTab, setActiveTab] = useState('pgr');
   const [pgrs, setPgrs] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [showCreateModal, setShowCreateModal] = useState(false);
   const { selectedUnit } = useUnit();
   const { user } = useAuth();
   const { toast } = useToast();
@@ -59,8 +61,7 @@ const ProgramasSst = () => {
 
   // Handlers
   const handleCreatePGR = () => {
-    // TODO: Abrir modal de criação
-    console.log('Criar novo PGR');
+    setShowCreateModal(true);
   };
 
   const handleViewDetails = (pgr) => {
@@ -110,6 +111,11 @@ const ProgramasSst = () => {
         variant: "destructive",
       });
     }
+  };
+
+  const handlePGRCreated = () => {
+    loadPGRs(); // Recarregar lista
+    setShowCreateModal(false);
   };
 
   return (
@@ -171,24 +177,8 @@ const ProgramasSst = () => {
                 </p>
               </CardContent>
             </Card>
-          ) : pgrs.length === 0 ? (
-            <Card className="border-0 shadow-sm">
-              <CardContent className="text-center py-12">
-                <div className="text-gray-400 mb-4">
-                  <FileText className="mx-auto h-12 w-12" />
-                </div>
-                <h3 className="text-lg font-medium text-gray-900 mb-2">Nenhum PGR Cadastrado</h3>
-                <p className="text-gray-500 mb-4">
-                  Comece criando o primeiro PGR para {user?.company?.name || selectedUnit?.Company?.name || 'sua empresa'}.
-                </p>
-                <Button onClick={handleCreatePGR}>
-                  <Plus className="mr-2 h-4 w-4" />
-                  Criar Primeiro PGR
-                </Button>
-              </CardContent>
-            </Card>
           ) : (
-            /* Tabela de PGRs */
+            /* Tabela de PGRs - Sempre mostrar */
             <Card className="border-0 shadow-sm">
               <CardHeader>
                 <CardTitle className="flex items-center space-x-2">
@@ -225,72 +215,90 @@ const ProgramasSst = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {pgrs.map((pgr) => {
-                        const statusInfo = pgrService.getStatusInfo(pgr.status);
-                        return (
-                          <tr key={pgr.id} className="border-b hover:bg-gray-50">
-                            <td className="py-3 px-4 text-sm">
-                              {pgrService.formatDate(pgr.dataElaboracao)}
-                            </td>
-                            <td className="py-3 px-4 text-sm">
-                              {pgrService.formatDate(pgr.dataValidade)}
-                            </td>
-                            <td className="py-3 px-4 text-sm">
-                              <div>
-                                <div className="font-medium">{pgr.responsavelTecnico}</div>
-                                <div className="text-xs text-muted-foreground">{pgr.cargoResponsavel}</div>
-                              </div>
-                            </td>
-                            <td className="py-3 px-4 text-sm">
-                              <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${statusInfo.bgColor} ${statusInfo.color}`}>
-                                {statusInfo.icon} {statusInfo.label}
-                              </span>
-                            </td>
-                            <td className="py-3 px-4 text-sm">
-                              <span className="font-medium">{pgr.totalFuncoes || 0}</span> função(ões)
-                            </td>
-                            <td className="py-3 px-4 text-sm">
-                              <div className="flex items-center justify-end space-x-2">
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => handleViewDetails(pgr)}
-                                  title="Ver Detalhes"
-                                >
-                                  <Eye className="h-4 w-4" />
-                                </Button>
-                                {pgr.documentoPath && (
+                      {pgrs.length === 0 ? (
+                        <tr>
+                          <td colSpan="6" className="py-12 text-center">
+                            <div className="text-gray-400 mb-4">
+                              <FileText className="mx-auto h-12 w-12" />
+                            </div>
+                            <h3 className="text-lg font-medium text-gray-900 mb-2">Nenhum PGR Cadastrado</h3>
+                            <p className="text-gray-500 mb-4">
+                              Comece criando o primeiro PGR para {user?.company?.name || selectedUnit?.Company?.name || 'sua empresa'}.
+                            </p>
+                            <Button onClick={handleCreatePGR}>
+                              <Plus className="mr-2 h-4 w-4" />
+                              Criar Primeiro PGR
+                            </Button>
+                          </td>
+                        </tr>
+                      ) : (
+                        pgrs.map((pgr) => {
+                          const statusInfo = pgrService.getStatusInfo(pgr.status);
+                          return (
+                            <tr key={pgr.id} className="border-b hover:bg-gray-50">
+                              <td className="py-3 px-4 text-sm">
+                                {pgrService.formatDate(pgr.dataElaboracao)}
+                              </td>
+                              <td className="py-3 px-4 text-sm">
+                                {pgrService.formatDate(pgr.dataValidade)}
+                              </td>
+                              <td className="py-3 px-4 text-sm">
+                                <div>
+                                  <div className="font-medium">{pgr.responsavelTecnico}</div>
+                                  <div className="text-xs text-muted-foreground">{pgr.cargoResponsavel}</div>
+                                </div>
+                              </td>
+                              <td className="py-3 px-4 text-sm">
+                                <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${statusInfo.bgColor} ${statusInfo.color}`}>
+                                  {statusInfo.icon} {statusInfo.label}
+                                </span>
+                              </td>
+                              <td className="py-3 px-4 text-sm">
+                                <span className="font-medium">{pgr.totalFuncoes || 0}</span> função(ões)
+                              </td>
+                              <td className="py-3 px-4 text-sm">
+                                <div className="flex items-center justify-end space-x-2">
                                   <Button
                                     variant="ghost"
                                     size="sm"
-                                    onClick={() => handleDownload(pgr)}
-                                    title="Download Documento"
+                                    onClick={() => handleViewDetails(pgr)}
+                                    title="Ver Detalhes"
                                   >
-                                    <Download className="h-4 w-4" />
+                                    <Eye className="h-4 w-4" />
                                   </Button>
-                                )}
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => handleEdit(pgr)}
-                                  title="Editar"
-                                >
-                                  <Edit className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => handleDelete(pgr)}
-                                  title="Excluir"
-                                  className="text-red-600 hover:text-red-700"
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
+                                  {pgr.documentoPath && (
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => handleDownload(pgr)}
+                                      title="Download Documento"
+                                    >
+                                      <Download className="h-4 w-4" />
+                                    </Button>
+                                  )}
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => handleEdit(pgr)}
+                                    title="Editar"
+                                  >
+                                    <Edit className="h-4 w-4" />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => handleDelete(pgr)}
+                                    title="Excluir"
+                                    className="text-red-600 hover:text-red-700"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -335,6 +343,14 @@ const ProgramasSst = () => {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Modal de Criação de PGR */}
+      <CreatePGRModal
+        open={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        onSuccess={handlePGRCreated}
+        companyId={getCompanyId()}
+      />
     </div>
   );
 };
