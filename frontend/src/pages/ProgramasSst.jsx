@@ -3,7 +3,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { FileText, Stethoscope, ClipboardList, Plus, Eye, Download, Edit, Trash2 } from "lucide-react";
-import { useCompany } from "@/contexts/CompanyContext";
+import { useUnit } from "@/context/UnitContext";
+import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import pgrService from "@/services/pgr.service";
 
@@ -11,16 +12,33 @@ const ProgramasSst = () => {
   const [activeTab, setActiveTab] = useState('pgr');
   const [pgrs, setPgrs] = useState([]);
   const [loading, setLoading] = useState(false);
-  const { selectedCompany } = useCompany();
+  const { selectedUnit } = useUnit();
+  const { user } = useAuth();
   const { toast } = useToast();
+
+  // Obter ID da empresa
+  const getCompanyId = () => {
+    // Para usuários common, usar o ID da empresa do usuário
+    if (user?.type === 'common' && user?.company?.id) {
+      return user.company.id;
+    }
+
+    // Para usuários master, usar o companyId da unidade selecionada
+    if (selectedUnit?.companyId) {
+      return selectedUnit.companyId;
+    }
+
+    return null;
+  };
 
   // Carregar PGRs da empresa
   const loadPGRs = async () => {
-    if (!selectedCompany?.id) return;
+    const companyId = getCompanyId();
+    if (!companyId) return;
 
     try {
       setLoading(true);
-      const response = await pgrService.getPGRsByCompany(selectedCompany.id);
+      const response = await pgrService.getPGRsByCompany(companyId);
       setPgrs(response.data || []);
     } catch (error) {
       console.error('Erro ao carregar PGRs:', error);
@@ -37,7 +55,7 @@ const ProgramasSst = () => {
   // Carregar PGRs quando a empresa mudar
   useEffect(() => {
     loadPGRs();
-  }, [selectedCompany?.id]);
+  }, [user?.company?.id, selectedUnit?.companyId]);
 
   // Handlers
   const handleCreatePGR = () => {
@@ -129,7 +147,7 @@ const ProgramasSst = () => {
           </div>
 
           {/* Verificar se há empresa selecionada */}
-          {!selectedCompany ? (
+          {!getCompanyId() ? (
             <Card className="border-0 shadow-sm">
               <CardContent className="text-center py-12">
                 <div className="text-gray-400 mb-4">
@@ -161,7 +179,7 @@ const ProgramasSst = () => {
                 </div>
                 <h3 className="text-lg font-medium text-gray-900 mb-2">Nenhum PGR Cadastrado</h3>
                 <p className="text-gray-500 mb-4">
-                  Comece criando o primeiro PGR para {selectedCompany.name}.
+                  Comece criando o primeiro PGR para {user?.company?.name || selectedUnit?.Company?.name || 'sua empresa'}.
                 </p>
                 <Button onClick={handleCreatePGR}>
                   <Plus className="mr-2 h-4 w-4" />
@@ -175,7 +193,7 @@ const ProgramasSst = () => {
               <CardHeader>
                 <CardTitle className="flex items-center space-x-2">
                   <FileText className="h-5 w-5" />
-                  <span>PGRs Cadastrados - {selectedCompany.name}</span>
+                  <span>PGRs Cadastrados - {user?.company?.name || selectedUnit?.Company?.name || 'Empresa'}</span>
                 </CardTitle>
                 <CardDescription>
                   Histórico de PGRs da empresa em ordem decrescente
