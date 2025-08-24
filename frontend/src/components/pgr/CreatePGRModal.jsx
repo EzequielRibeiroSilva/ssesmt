@@ -10,9 +10,9 @@ import { Badge } from "@/components/ui/badge";
 import { X, FileText, Upload, Plus, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import pgrService from "@/services/pgr.service";
-import { getAllFunctions } from "@/services/function.service";
-import { getAllSectors } from "@/services/sector.service";
-import { getAllEquipment } from "@/services/equipment.service";
+import api from "@/services/api";
+import sectorService from "@/services/sector.service";
+import { getAllEquipment } from "@/services/epi.service";
 
 const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
   const [currentStep, setCurrentStep] = useState(1);
@@ -52,16 +52,16 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
 
   const loadInitialData = async () => {
     try {
-      const [functionsData, sectorsData, equipmentsData, risksData] = await Promise.all([
-        getAllFunctions(),
-        getAllSectors(),
+      const [functionsResponse, sectorsResponse, equipmentsData, risksData] = await Promise.all([
+        api.get('/functions'),
+        sectorService.getAllSectors(),
         getAllEquipment(),
         pgrService.getAllRisks()
       ]);
 
-      setFunctions(functionsData);
-      setSectors(sectorsData);
-      setEquipments(equipmentsData);
+      setFunctions(functionsResponse.data.data || []);
+      setSectors(sectorsResponse.data || []);
+      setEquipments(equipmentsData || []);
       setRisks(risksData.data || []);
     } catch (error) {
       console.error('Erro ao carregar dados:', error);
