@@ -301,6 +301,26 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
     );
   };
 
+  // Filtrar riscos por busca e tipo
+  const getFilteredRisks = () => {
+    let filtered = risks;
+
+    // Filtrar por tipo
+    if (riskFilter !== 'todos') {
+      filtered = filtered.filter(risk => risk.tipo === riskFilter);
+    }
+
+    // Filtrar por busca
+    if (riskSearch) {
+      filtered = filtered.filter(risk =>
+        risk.nome.toLowerCase().includes(riskSearch.toLowerCase()) ||
+        risk.descricao?.toLowerCase().includes(riskSearch.toLowerCase())
+      );
+    }
+
+    return filtered;
+  };
+
   // Filtrar riscos
   const getFilteredRisks = () => {
     let filtered = risks;
@@ -579,32 +599,34 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
 
                   <div className="space-y-4">
                     <div>
-                      <Label>Buscar e Selecionar Função</Label>
-                      <div className="space-y-2">
-                        <Input
-                          placeholder="Digite para buscar funções..."
-                          value={functionSearch}
-                          onChange={(e) => setFunctionSearch(e.target.value)}
-                          className="w-full"
-                        />
-                        <Select onValueChange={(value) => toggleSelection('selectedFunctions', value)}>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Escolha uma função..." />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {getFilteredFunctions().filter(f => !formData.selectedFunctions.includes(f.id)).map((func) => (
-                              <SelectItem key={func.id} value={func.id}>
-                                {func.name}
-                                {func.description && (
-                                  <span className="text-xs text-gray-500 ml-2">
-                                    - {func.description.substring(0, 50)}...
-                                  </span>
-                                )}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
+                      <Label>Buscar Função</Label>
+                      <Input
+                        placeholder="Digite para buscar funções..."
+                        value={functionSearch}
+                        onChange={(e) => setFunctionSearch(e.target.value)}
+                        className="w-full"
+                      />
+                    </div>
+
+                    <div>
+                      <Label>Selecionar Função</Label>
+                      <Select onValueChange={(value) => toggleSelection('selectedFunctions', value)}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Escolha uma função..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {getFilteredFunctions().filter(f => !formData.selectedFunctions.includes(f.id)).map((func) => (
+                            <SelectItem key={func.id} value={func.id}>
+                              {func.name}
+                              {func.description && (
+                                <span className="text-xs text-gray-500 ml-2">
+                                  - {func.description.substring(0, 50)}...
+                                </span>
+                              )}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
 
                     <div>
@@ -647,32 +669,34 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
 
                   <div className="space-y-4">
                     <div>
-                      <Label>Buscar e Selecionar Setor</Label>
-                      <div className="space-y-2">
-                        <Input
-                          placeholder="Digite para buscar setores..."
-                          value={sectorSearch}
-                          onChange={(e) => setSectorSearch(e.target.value)}
-                          className="w-full"
-                        />
-                        <Select onValueChange={(value) => toggleSelection('selectedSectors', value)}>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Escolha um setor..." />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {getFilteredSectors().filter(s => !formData.selectedSectors.includes(s.id)).map((sector) => (
-                              <SelectItem key={sector.id} value={sector.id}>
-                                {sector.name}
-                                {sector.description && (
-                                  <span className="text-xs text-gray-500 ml-2">
-                                    - {sector.description.substring(0, 50)}...
-                                  </span>
-                                )}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
+                      <Label>Buscar Setor</Label>
+                      <Input
+                        placeholder="Digite para buscar setores..."
+                        value={sectorSearch}
+                        onChange={(e) => setSectorSearch(e.target.value)}
+                        className="w-full"
+                      />
+                    </div>
+
+                    <div>
+                      <Label>Selecionar Setor</Label>
+                      <Select onValueChange={(value) => toggleSelection('selectedSectors', value)}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Escolha um setor..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {getFilteredSectors().filter(s => !formData.selectedSectors.includes(s.id)).map((sector) => (
+                            <SelectItem key={sector.id} value={sector.id}>
+                              {sector.name}
+                              {sector.description && (
+                                <span className="text-xs text-gray-500 ml-2">
+                                  - {sector.description.substring(0, 50)}...
+                                </span>
+                              )}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
 
                     <div>
@@ -695,8 +719,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
                 <Label className="text-base font-medium">Riscos Associados</Label>
 
                 <div className="border rounded-lg p-4 space-y-4">
-                  {/* Filtros de Risco */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="space-y-4">
                     <div>
                       <Label>Filtrar por Tipo</Label>
                       <Select value={riskFilter} onValueChange={setRiskFilter}>
@@ -720,19 +743,38 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
                       <Input
                         value={riskSearch}
                         onChange={(e) => setRiskSearch(e.target.value)}
-                        placeholder="Digite para buscar..."
+                        placeholder="Digite para buscar riscos..."
                       />
                     </div>
 
                     <div>
-                      <Label>Criar Novo Risco</Label>
+                      <Label>Selecionar Risco</Label>
+                      <Select onValueChange={(value) => toggleSelection('selectedRisks', value)}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Escolha um risco..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {getFilteredRisks().filter(r => !formData.selectedRisks.includes(r.id)).map((risk) => (
+                            <SelectItem key={risk.id} value={risk.id}>
+                              {risk.nome}
+                              <span className="text-xs text-gray-500 ml-2">
+                                - {risk.tipo}
+                              </span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div>
+                      <Label>Ou Criar Novo Risco</Label>
                       <Button
                         variant="outline"
                         onClick={() => setShowRiskModal(true)}
                         className="w-full"
                       >
                         <Plus className="h-4 w-4 mr-2" />
-                        Novo Risco
+                        Criar Novo Risco
                       </Button>
                     </div>
                   </div>
@@ -756,30 +798,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
                     )}
                   </div>
 
-                  {/* Lista de Riscos Disponíveis */}
-                  <div className="max-h-48 overflow-y-auto border rounded p-2 space-y-1">
-                    {getFilteredRisks().filter(r => !formData.selectedRisks.includes(r.id)).map((risk) => (
-                      <div
-                        key={risk.id}
-                        className="flex items-center space-x-2 p-2 hover:bg-gray-50 rounded cursor-pointer"
-                        onClick={() => toggleSelection('selectedRisks', risk.id)}
-                      >
-                        <Checkbox
-                          checked={formData.selectedRisks.includes(risk.id)}
-                          onChange={() => toggleSelection('selectedRisks', risk.id)}
-                        />
-                        <div className="flex-1">
-                          <div className="font-medium text-sm">{risk.nome}</div>
-                          <div className="text-xs text-gray-500 capitalize">{risk.tipo}</div>
-                        </div>
-                      </div>
-                    ))}
-                    {getFilteredRisks().filter(r => !formData.selectedRisks.includes(r.id)).length === 0 && (
-                      <div className="text-center py-4 text-gray-500 text-sm">
-                        Nenhum risco disponível com os filtros aplicados
-                      </div>
-                    )}
-                  </div>
+
                 </div>
               </div>
 
