@@ -11,6 +11,8 @@ import MasterDashboard from "./pages/MasterDashboard";
 import UnitsManagement from "./pages/UnitsManagement";
 import MyUnits from "./pages/MyUnits";
 import EmployeesEpiHistory from "./pages/EmployeesEpiHistory";
+import EmployeesAso from "./pages/EmployeesAso";
+import ProgramasSst from "./pages/ProgramasSst";
 import Alerts from "./pages/Alerts";
 import Equipment from "./pages/Equipment";
 
@@ -126,6 +128,8 @@ const App = () => {
                 <Route path="/units" element={<UnitsManagement />} />
                 <Route path="/my-units" element={<MyUnits />} />
                 <Route path="/employees-epi-history/:id" element={<EmployeesEpiHistory />} />
+                <Route path="/employees-aso/:id" element={<EmployeesAso />} />
+                <Route path="/programas-sst" element={<ProgramasSst />} />
                 <Route path="/alerts" element={<Alerts />} />
                 <Route path="/equipment" element={<Equipment />} />
                 <Route path="/functions" element={<SectorsAndFunctions />} />

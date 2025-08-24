@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useUnit } from "../context/UnitContext";
 import { getEmployeeById, updateEmployee } from "../services/employee.service";
@@ -24,11 +24,12 @@ import EPIFormTemplate from "../components/EPIFormTemplate";
 import EPIFormPreview from "../components/EPIFormPreview";
 
 // Icons
-import { FileText, Edit, Download, Plus, Eye, User, TrendingUp, TrendingDown, X } from "lucide-react";
+import { FileText, Edit, Download, Plus, Eye, User, TrendingUp, TrendingDown, X, Stethoscope } from "lucide-react";
 
 
 const EmployeesEpiHistory = () => {
   const { id } = useParams(); // Captura o parâmetro da URL
+  const navigate = useNavigate(); // Hook para navegação
   const [employee, setEmployee] = useState(null); // Dados do colaborador
   const [loading, setLoading] = useState(true); // Controle de carregamento
   const [isRegisterFormOpen, setIsRegisterFormOpen] = useState(false); // Modal de registro
@@ -51,6 +52,11 @@ const EmployeesEpiHistory = () => {
   };
   const handleCloseHistoryModal = () => {
     setIsHistoryModalOpen(false);
+  };
+
+  // Função para navegar para a página de ASOs
+  const handleViewAsos = () => {
+    navigate(`/employees-aso/${id}`);
   };
 
 
@@ -594,11 +600,7 @@ const EmployeesEpiHistory = () => {
       {/* Action Buttons - Design Minimalista */}
       <Card className="border-0 shadow-sm">
         <CardContent className="p-6">
-          <div className="flex flex-col space-y-4 lg:flex-row lg:items-center lg:justify-between lg:space-y-0">
-            <div>
-              <h3 className="text-lg font-semibold text-foreground">Ações do Colaborador</h3>
-            </div>
-
+          <div className="flex flex-col space-y-4 lg:flex-row lg:items-center lg:justify-center lg:space-y-0">
             {/* Action Buttons - Mobile Stack */}
             <div className="flex flex-col space-y-3 lg:flex-row lg:items-center lg:space-y-0 lg:space-x-3">
               <Button
@@ -627,6 +629,19 @@ const EmployeesEpiHistory = () => {
               >
                 <Download className="h-4 w-4" />
                 <span>{isGeneratingPDF ? 'Gerando...' : 'Baixar Ficha de EPI'}</span>
+              </Button>
+
+              <Button
+                onClick={handleViewAsos}
+                className="w-full lg:w-auto flex items-center justify-center space-x-2 font-medium hover:opacity-90 transition-opacity"
+                style={{
+                  backgroundColor: '#E8EDEC',
+                  color: '#1D493C',
+                  border: '1px solid #E8EDEC'
+                }}
+              >
+                <Stethoscope className="h-4 w-4" style={{ color: '#1D493C' }} />
+                <span>Ver ASOs</span>
               </Button>
 
               <Button

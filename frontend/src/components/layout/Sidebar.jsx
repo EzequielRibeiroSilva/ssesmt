@@ -36,7 +36,8 @@ import {
   Mail,
   Bell,
   ChevronRight,
-  ChevronDown
+  ChevronDown,
+  ClipboardList
 } from 'lucide-react';
 
 const Sidebar = ({ open, setOpen }) => {
@@ -211,6 +212,12 @@ const Sidebar = ({ open, setOpen }) => {
         href: '/trainings',
         icon: GraduationCap,
         current: location.pathname === '/trainings' || location.pathname.startsWith('/trainings/')
+      },
+      {
+        name: 'Programas SST',
+        href: '/programas-sst',
+        icon: ClipboardList,
+        current: location.pathname === '/programas-sst'
       },
       {
         name: 'Confirmações Digitais',
