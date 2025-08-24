@@ -83,17 +83,18 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
   const handleFileChange = (e) => {
     const file = e.target.files[0];
     if (file) {
-      // Validar tipo de arquivo
-      const allowedTypes = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
-      if (!allowedTypes.includes(file.type)) {
+      // Validar tipo de arquivo - APENAS PDF
+      if (file.type !== 'application/pdf') {
         toast({
           title: "Erro",
-          description: "Apenas arquivos PDF e DOCX são permitidos",
+          description: "Apenas arquivos PDF são permitidos",
           variant: "destructive",
         });
+        // Limpar o input
+        e.target.value = '';
         return;
       }
-      
+
       // Validar tamanho (10MB)
       if (file.size > 10 * 1024 * 1024) {
         toast({
@@ -101,6 +102,8 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
           description: "O arquivo deve ter no máximo 10MB",
           variant: "destructive",
         });
+        // Limpar o input
+        e.target.value = '';
         return;
       }
 
@@ -108,6 +111,18 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
         ...prev,
         documento: file
       }));
+    }
+  };
+
+  const handleRemoveFile = () => {
+    setFormData(prev => ({
+      ...prev,
+      documento: null
+    }));
+    // Limpar o input file
+    const fileInput = document.getElementById('documento');
+    if (fileInput) {
+      fileInput.value = '';
     }
   };
 
@@ -224,18 +239,22 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
             {[1, 2, 3].map((step) => (
               <div key={step} className="flex items-center">
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
-                  step === currentStep 
-                    ? 'bg-primary text-primary-foreground' 
-                    : step < currentStep 
-                      ? 'bg-green-500 text-white' 
+                  step === currentStep
+                    ? 'text-white'
+                    : step < currentStep
+                      ? 'text-white'
                       : 'bg-gray-200 text-gray-600'
-                }`}>
+                }`} style={{
+                  backgroundColor: step <= currentStep ? '#1D493C' : undefined
+                }}>
                   {step}
                 </div>
                 {step < 3 && (
                   <div className={`w-12 h-1 mx-2 ${
-                    step < currentStep ? 'bg-green-500' : 'bg-gray-200'
-                  }`} />
+                    step < currentStep ? 'bg-gray-200' : 'bg-gray-200'
+                  }`} style={{
+                    backgroundColor: step < currentStep ? '#1D493C' : undefined
+                  }} />
                 )}
               </div>
             ))}
@@ -291,19 +310,55 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
               </div>
 
               <div>
-                <Label htmlFor="documento">Documento Digital (PDF/DOCX)</Label>
-                <div className="mt-2">
-                  <Input
-                    id="documento"
-                    type="file"
-                    accept=".pdf,.docx"
-                    onChange={handleFileChange}
-                    className="file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/80"
-                  />
-                  {formData.documento && (
-                    <p className="text-sm text-muted-foreground mt-2">
-                      Arquivo selecionado: {formData.documento.name}
-                    </p>
+                <Label htmlFor="documento">Documento Digital (PDF)</Label>
+                <div className="mt-2 space-y-3">
+                  {!formData.documento ? (
+                    <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-gray-400 transition-colors">
+                      <Input
+                        id="documento"
+                        type="file"
+                        accept=".pdf"
+                        onChange={handleFileChange}
+                        className="hidden"
+                      />
+                      <label
+                        htmlFor="documento"
+                        className="cursor-pointer flex flex-col items-center space-y-2"
+                      >
+                        <Upload className="h-8 w-8 text-gray-400" />
+                        <span className="text-sm font-medium text-gray-700">
+                          Clique para selecionar um arquivo PDF
+                        </span>
+                        <span className="text-xs text-gray-500">
+                          Máximo 10MB
+                        </span>
+                      </label>
+                    </div>
+                  ) : (
+                    <div className="border border-gray-300 rounded-lg p-4 bg-gray-50">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                          <FileText className="h-5 w-5 text-red-600" />
+                          <div>
+                            <p className="text-sm font-medium text-gray-900">
+                              {formData.documento.name}
+                            </p>
+                            <p className="text-xs text-gray-500">
+                              {(formData.documento.size / 1024 / 1024).toFixed(2)} MB
+                            </p>
+                          </div>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={handleRemoveFile}
+                          className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
                   )}
                 </div>
               </div>
