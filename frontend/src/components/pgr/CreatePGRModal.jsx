@@ -15,6 +15,7 @@ import sectorService from "@/services/sector.service";
 import { getAllEquipment } from "@/services/epi.service";
 import FunctionDialog from "@/components/functions/FunctionDialog";
 import SectorDialog from "@/components/sectors/SectorDialog";
+import CreateRiskModal from "@/components/pgr/CreateRiskModal";
 
 const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
   const [currentStep, setCurrentStep] = useState(1);
@@ -50,10 +51,14 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
   // Estados para modais de criação
   const [showFunctionModal, setShowFunctionModal] = useState(false);
   const [showSectorModal, setShowSectorModal] = useState(false);
+  const [showRiskModal, setShowRiskModal] = useState(false);
 
   // Estados para filtros e busca
+  const [functionSearch, setFunctionSearch] = useState('');
+  const [sectorSearch, setSectorSearch] = useState('');
   const [riskFilter, setRiskFilter] = useState('todos');
   const [riskSearch, setRiskSearch] = useState('');
+  const [equipmentSearch, setEquipmentSearch] = useState('');
 
   // Carregar dados necessários
   useEffect(() => {
@@ -216,11 +221,84 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
     setShowSectorModal(false);
   };
 
+  const handleRiskCreated = async () => {
+    // Recarregar lista de riscos
+    try {
+      const risksData = await pgrService.getAllRisks();
+      const updatedRisks = risksData.data || [];
+      setRisks(updatedRisks);
+
+      // Encontrar o risco recém-criado (último da lista)
+      if (updatedRisks.length > risks.length) {
+        const newRisk = updatedRisks[updatedRisks.length - 1];
+
+        // Selecionar automaticamente o novo risco
+        setFormData(prev => ({
+          ...prev,
+          selectedRisks: [...prev.selectedRisks, newRisk.id]
+        }));
+
+        toast({
+          title: "Sucesso",
+          description: `Risco "${newRisk.nome}" criado e adicionado ao PGR`,
+        });
+      }
+    } catch (error) {
+      console.error('Erro ao recarregar riscos:', error);
+    }
+
+    // Fechar modal
+    setShowRiskModal(false);
+  };
+
   // Calcular número de colaboradores automaticamente
   const calculateEmployeeCount = () => {
-    // TODO: Implementar cálculo baseado em setores/funções selecionados
-    // Por enquanto, retorna 0
-    return 0;
+    let totalEmployees = 0;
+
+    // Somar colaboradores dos setores selecionados
+    formData.selectedSectors.forEach(sectorId => {
+      const sector = sectors.find(s => s.id === sectorId);
+      if (sector && sector.employeeCount) {
+        totalEmployees += sector.employeeCount;
+      }
+    });
+
+    // Somar colaboradores das funções selecionadas
+    formData.selectedFunctions.forEach(functionId => {
+      const func = functions.find(f => f.id === functionId);
+      if (func && func.employeeCount) {
+        totalEmployees += func.employeeCount;
+      }
+    });
+
+    return totalEmployees;
+  };
+
+  // Filtrar funções por busca
+  const getFilteredFunctions = () => {
+    if (!functionSearch) return functions;
+    return functions.filter(func =>
+      func.name.toLowerCase().includes(functionSearch.toLowerCase()) ||
+      func.description?.toLowerCase().includes(functionSearch.toLowerCase())
+    );
+  };
+
+  // Filtrar setores por busca
+  const getFilteredSectors = () => {
+    if (!sectorSearch) return sectors;
+    return sectors.filter(sector =>
+      sector.name.toLowerCase().includes(sectorSearch.toLowerCase()) ||
+      sector.description?.toLowerCase().includes(sectorSearch.toLowerCase())
+    );
+  };
+
+  // Filtrar EPIs por busca
+  const getFilteredEquipments = () => {
+    if (!equipmentSearch) return equipments;
+    return equipments.filter(equipment =>
+      equipment.ca.toLowerCase().includes(equipmentSearch.toLowerCase()) ||
+      equipment.description.toLowerCase().includes(equipmentSearch.toLowerCase())
+    );
   };
 
   // Filtrar riscos
@@ -499,21 +577,34 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
                     )}
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-4">
                     <div>
-                      <Label>Selecionar Função Existente</Label>
-                      <Select onValueChange={(value) => toggleSelection('selectedFunctions', value)}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Escolha uma função..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {functions.filter(f => !formData.selectedFunctions.includes(f.id)).map((func) => (
-                            <SelectItem key={func.id} value={func.id}>
-                              {func.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <Label>Buscar e Selecionar Função</Label>
+                      <div className="space-y-2">
+                        <Input
+                          placeholder="Digite para buscar funções..."
+                          value={functionSearch}
+                          onChange={(e) => setFunctionSearch(e.target.value)}
+                          className="w-full"
+                        />
+                        <Select onValueChange={(value) => toggleSelection('selectedFunctions', value)}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Escolha uma função..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {getFilteredFunctions().filter(f => !formData.selectedFunctions.includes(f.id)).map((func) => (
+                              <SelectItem key={func.id} value={func.id}>
+                                {func.name}
+                                {func.description && (
+                                  <span className="text-xs text-gray-500 ml-2">
+                                    - {func.description.substring(0, 50)}...
+                                  </span>
+                                )}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
                     </div>
 
                     <div>
@@ -554,21 +645,34 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
                     )}
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-4">
                     <div>
-                      <Label>Selecionar Setor Existente</Label>
-                      <Select onValueChange={(value) => toggleSelection('selectedSectors', value)}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Escolha um setor..." />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {sectors.filter(s => !formData.selectedSectors.includes(s.id)).map((sector) => (
-                            <SelectItem key={sector.id} value={sector.id}>
-                              {sector.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <Label>Buscar e Selecionar Setor</Label>
+                      <div className="space-y-2">
+                        <Input
+                          placeholder="Digite para buscar setores..."
+                          value={sectorSearch}
+                          onChange={(e) => setSectorSearch(e.target.value)}
+                          className="w-full"
+                        />
+                        <Select onValueChange={(value) => toggleSelection('selectedSectors', value)}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Escolha um setor..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {getFilteredSectors().filter(s => !formData.selectedSectors.includes(s.id)).map((sector) => (
+                              <SelectItem key={sector.id} value={sector.id}>
+                                {sector.name}
+                                {sector.description && (
+                                  <span className="text-xs text-gray-500 ml-2">
+                                    - {sector.description.substring(0, 50)}...
+                                  </span>
+                                )}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
                     </div>
 
                     <div>
@@ -592,7 +696,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
 
                 <div className="border rounded-lg p-4 space-y-4">
                   {/* Filtros de Risco */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
                       <Label>Filtrar por Tipo</Label>
                       <Select value={riskFilter} onValueChange={setRiskFilter}>
@@ -618,6 +722,18 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
                         onChange={(e) => setRiskSearch(e.target.value)}
                         placeholder="Digite para buscar..."
                       />
+                    </div>
+
+                    <div>
+                      <Label>Criar Novo Risco</Label>
+                      <Button
+                        variant="outline"
+                        onClick={() => setShowRiskModal(true)}
+                        className="w-full"
+                      >
+                        <Plus className="h-4 w-4 mr-2" />
+                        Novo Risco
+                      </Button>
                     </div>
                   </div>
 
@@ -672,12 +788,23 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
                 <Label className="text-base font-medium">EPIs Recomendados</Label>
 
                 <div className="border rounded-lg p-4 space-y-4">
+                  {/* Campo de Busca para EPIs */}
+                  <div>
+                    <Label>Buscar EPIs</Label>
+                    <Input
+                      value={equipmentSearch}
+                      onChange={(e) => setEquipmentSearch(e.target.value)}
+                      placeholder="Digite CA ou descrição do EPI..."
+                      className="w-full"
+                    />
+                  </div>
+
                   <div className="flex flex-wrap gap-2 min-h-[40px] p-2 border border-dashed border-gray-300 rounded">
                     {formData.selectedEquipments.map(equipmentId => {
                       const equipment = equipments.find(e => e.id === equipmentId);
                       return equipment ? (
                         <Badge key={equipmentId} variant="secondary" className="flex items-center gap-1">
-                          {equipment.ca} - {equipment.description}
+                          CA {equipment.ca} - {equipment.description.substring(0, 30)}...
                           <X
                             className="h-3 w-3 cursor-pointer hover:text-red-600"
                             onClick={() => removeSelection('selectedEquipments', equipmentId)}
@@ -691,7 +818,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
                   </div>
 
                   <div className="max-h-48 overflow-y-auto border rounded p-2 space-y-1">
-                    {equipments.filter(e => !formData.selectedEquipments.includes(e.id)).map((equipment) => (
+                    {getFilteredEquipments().filter(e => !formData.selectedEquipments.includes(e.id)).map((equipment) => (
                       <div
                         key={equipment.id}
                         className="flex items-center space-x-2 p-2 hover:bg-gray-50 rounded cursor-pointer"
@@ -707,9 +834,9 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
                         </div>
                       </div>
                     ))}
-                    {equipments.filter(e => !formData.selectedEquipments.includes(e.id)).length === 0 && (
+                    {getFilteredEquipments().filter(e => !formData.selectedEquipments.includes(e.id)).length === 0 && (
                       <div className="text-center py-4 text-gray-500 text-sm">
-                        Todos os EPIs foram selecionados
+                        {equipmentSearch ? 'Nenhum EPI encontrado com os filtros aplicados' : 'Todos os EPIs foram selecionados'}
                       </div>
                     )}
                   </div>
@@ -724,20 +851,44 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
               <div className="space-y-4">
                 <Label className="text-base font-medium">Número de Colaboradores Expostos</Label>
 
-                <div className="border rounded-lg p-4">
+                <div className="border rounded-lg p-4 bg-gradient-to-r from-blue-50 to-green-50">
                   <div className="flex items-center justify-between">
-                    <div>
-                      <div className="font-medium">Colaboradores Calculados Automaticamente</div>
-                      <div className="text-sm text-gray-500">
+                    <div className="flex-1">
+                      <div className="font-medium text-gray-900">Colaboradores Calculados Automaticamente</div>
+                      <div className="text-sm text-gray-600 mt-1">
                         Baseado nos setores e funções selecionados
                       </div>
+
+                      {/* Detalhamento do cálculo */}
+                      <div className="mt-3 space-y-1">
+                        {formData.selectedSectors.length > 0 && (
+                          <div className="text-xs text-gray-600">
+                            <span className="font-medium">Setores:</span> {formData.selectedSectors.length} selecionado(s)
+                          </div>
+                        )}
+                        {formData.selectedFunctions.length > 0 && (
+                          <div className="text-xs text-gray-600">
+                            <span className="font-medium">Funções:</span> {formData.selectedFunctions.length} selecionada(s)
+                          </div>
+                        )}
+                        {(formData.selectedSectors.length === 0 && formData.selectedFunctions.length === 0) && (
+                          <div className="text-xs text-amber-600">
+                            ⚠️ Selecione setores ou funções para calcular colaboradores
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    <div className="text-2xl font-bold text-primary">
-                      {calculateEmployeeCount()}
+
+                    <div className="text-right">
+                      <div className="text-3xl font-bold" style={{ color: '#1D493C' }}>
+                        {calculateEmployeeCount()}
+                      </div>
+                      <div className="text-xs text-gray-500">colaboradores</div>
                     </div>
                   </div>
-                  <div className="text-xs text-gray-500 mt-2 italic">
-                    💡 Este número se ajusta automaticamente conforme colaboradores são admitidos/desligados.
+
+                  <div className="text-xs text-gray-500 mt-4 p-2 bg-blue-50 rounded border-l-4 border-blue-400">
+                    💡 Este número se ajusta automaticamente conforme colaboradores são admitidos/desligados ou mudam de setor/função.
                   </div>
                 </div>
               </div>
@@ -817,6 +968,12 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
         onOpenChange={setShowSectorModal}
         sectorData={null}
         onSaved={handleSectorCreated}
+      />
+
+      <CreateRiskModal
+        open={showRiskModal}
+        onClose={() => setShowRiskModal(false)}
+        onSuccess={handleRiskCreated}
       />
     </div>
   );
