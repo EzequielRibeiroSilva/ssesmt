@@ -52,7 +52,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
   const [showCreateSector, setShowCreateSector] = useState(false);
 
   // Estados para filtros e busca
-  const [riskFilter, setRiskFilter] = useState('');
+  const [riskFilter, setRiskFilter] = useState('todos');
   const [riskSearch, setRiskSearch] = useState('');
 
   // Carregar dados necessários
@@ -232,7 +232,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
   const getFilteredRisks = () => {
     let filtered = risks;
 
-    if (riskFilter) {
+    if (riskFilter && riskFilter !== 'todos') {
       filtered = filtered.filter(risk => risk.tipo === riskFilter);
     }
 
@@ -653,7 +653,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
                           <SelectValue placeholder="Todos os tipos" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="">Todos os tipos</SelectItem>
+                          <SelectItem value="todos">Todos os tipos</SelectItem>
                           <SelectItem value="fisico">Físico</SelectItem>
                           <SelectItem value="quimico">Químico</SelectItem>
                           <SelectItem value="biologico">Biológico</SelectItem>
