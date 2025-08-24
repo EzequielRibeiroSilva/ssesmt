@@ -32,31 +32,59 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
 
   // Função para obter nome da empresa
   const getCompanyName = () => {
-    // Debug para verificar dados disponíveis
-    console.log('🏢 Debug empresa:', {
+    // Debug detalhado para verificar dados disponíveis
+    console.log('🏢 Debug empresa COMPLETO:', {
       userType: user?.type,
       userCompany: user?.company,
       userCompanyCapital: user?.Company,
       selectedUnit: selectedUnit,
-      selectedUnitCompanyName: selectedUnit?.companyName
+      selectedUnitName: selectedUnit?.name,
+      selectedUnitCompanyName: selectedUnit?.companyName,
+      selectedUnitCompany: selectedUnit?.company,
+      allSelectedUnitProps: selectedUnit ? Object.keys(selectedUnit) : []
     });
 
-    // Para usuários common, usar o nome da empresa do usuário
-    if (user?.type === 'common' && user?.company?.name) {
-      return user.company.name;
+    // CORREÇÃO: Para usuários common, PRIORIZAR unidade selecionada
+    if (user?.type === 'common') {
+      // 1. Tentar nome da unidade selecionada (que representa a empresa)
+      if (selectedUnit?.name) {
+        console.log('✅ Usando nome da unidade selecionada:', selectedUnit.name);
+        return selectedUnit.name;
+      }
+
+      // 2. Tentar companyName da unidade
+      if (selectedUnit?.companyName) {
+        console.log('✅ Usando companyName da unidade:', selectedUnit.companyName);
+        return selectedUnit.companyName;
+      }
+
+      // 3. Tentar company.name da unidade
+      if (selectedUnit?.company?.name) {
+        console.log('✅ Usando company.name da unidade:', selectedUnit.company.name);
+        return selectedUnit.company.name;
+      }
+
+      // 4. Fallback para empresa do usuário
+      if (user?.company?.name) {
+        console.log('⚠️ Fallback para empresa do usuário:', user.company.name);
+        return user.company.name;
+      }
     }
 
     // Para usuários master, usar o nome da empresa da unidade selecionada
     if (selectedUnit?.companyName) {
+      console.log('✅ Master - usando companyName:', selectedUnit.companyName);
       return selectedUnit.companyName;
     }
 
     // Tentar outras propriedades possíveis
     if (user?.Company?.name) {
+      console.log('⚠️ Usando Company (capital):', user.Company.name);
       return user.Company.name;
     }
 
     // Fallback
+    console.log('❌ Nenhuma empresa encontrada - usando fallback');
     return 'Empresa não identificada';
   };
 
