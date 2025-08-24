@@ -13,6 +13,8 @@ import pgrService from "@/services/pgr.service";
 import api from "@/services/api";
 import sectorService from "@/services/sector.service";
 import { getAllEquipment } from "@/services/epi.service";
+import FunctionDialog from "@/components/functions/FunctionDialog";
+import SectorDialog from "@/components/sectors/SectorDialog";
 
 const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
   const [currentStep, setCurrentStep] = useState(1);
@@ -45,11 +47,9 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
     dataProximaRevisao: ''
   });
 
-  // Estados para criação de novos itens
-  const [newFunction, setNewFunction] = useState('');
-  const [newSector, setNewSector] = useState('');
-  const [showCreateFunction, setShowCreateFunction] = useState(false);
-  const [showCreateSector, setShowCreateSector] = useState(false);
+  // Estados para modais de criação
+  const [showFunctionModal, setShowFunctionModal] = useState(false);
+  const [showSectorModal, setShowSectorModal] = useState(false);
 
   // Estados para filtros e busca
   const [riskFilter, setRiskFilter] = useState('todos');
@@ -155,70 +155,65 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
     }));
   };
 
-  // Criar nova função
-  const handleCreateFunction = async () => {
-    if (!newFunction.trim()) return;
-
+  // Handlers para modais de criação
+  const handleFunctionCreated = async () => {
+    // Recarregar lista de funções
     try {
-      const response = await api.post('/functions', {
-        name: newFunction.trim(),
-        description: `Função criada durante cadastro de PGR`
-      });
+      const response = await api.get('/functions');
+      const updatedFunctions = response.data.data || [];
+      setFunctions(updatedFunctions);
 
-      const newFunctionData = response.data.data;
-      setFunctions(prev => [...prev, newFunctionData]);
-      setFormData(prev => ({
-        ...prev,
-        selectedFunctions: [...prev.selectedFunctions, newFunctionData.id]
-      }));
+      // Encontrar a função recém-criada (última da lista)
+      if (updatedFunctions.length > functions.length) {
+        const newFunction = updatedFunctions[updatedFunctions.length - 1];
 
-      setNewFunction('');
-      setShowCreateFunction(false);
+        // Selecionar automaticamente a nova função
+        setFormData(prev => ({
+          ...prev,
+          selectedFunctions: [...prev.selectedFunctions, newFunction.id]
+        }));
 
-      toast({
-        title: "Sucesso",
-        description: "Nova função criada e adicionada ao PGR",
-      });
+        toast({
+          title: "Sucesso",
+          description: `Função "${newFunction.name}" criada e adicionada ao PGR`,
+        });
+      }
     } catch (error) {
-      toast({
-        title: "Erro",
-        description: "Não foi possível criar a função",
-        variant: "destructive",
-      });
+      console.error('Erro ao recarregar funções:', error);
     }
+
+    // Fechar modal
+    setShowFunctionModal(false);
   };
 
-  // Criar novo setor
-  const handleCreateSector = async () => {
-    if (!newSector.trim()) return;
-
+  const handleSectorCreated = async () => {
+    // Recarregar lista de setores
     try {
-      const response = await sectorService.createSector({
-        name: newSector.trim(),
-        description: `Setor criado durante cadastro de PGR`
-      });
+      const response = await sectorService.getAllSectors();
+      const updatedSectors = response.data || [];
+      setSectors(updatedSectors);
 
-      const newSectorData = response.data;
-      setSectors(prev => [...prev, newSectorData]);
-      setFormData(prev => ({
-        ...prev,
-        selectedSectors: [...prev.selectedSectors, newSectorData.id]
-      }));
+      // Encontrar o setor recém-criado (último da lista)
+      if (updatedSectors.length > sectors.length) {
+        const newSector = updatedSectors[updatedSectors.length - 1];
 
-      setNewSector('');
-      setShowCreateSector(false);
+        // Selecionar automaticamente o novo setor
+        setFormData(prev => ({
+          ...prev,
+          selectedSectors: [...prev.selectedSectors, newSector.id]
+        }));
 
-      toast({
-        title: "Sucesso",
-        description: "Novo setor criado e adicionado ao PGR",
-      });
+        toast({
+          title: "Sucesso",
+          description: `Setor "${newSector.name}" criado e adicionado ao PGR`,
+        });
+      }
     } catch (error) {
-      toast({
-        title: "Erro",
-        description: "Não foi possível criar o setor",
-        variant: "destructive",
-      });
+      console.error('Erro ao recarregar setores:', error);
     }
+
+    // Fechar modal
+    setShowSectorModal(false);
   };
 
   // Calcular número de colaboradores automaticamente
@@ -523,38 +518,14 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
 
                     <div>
                       <Label>Ou Criar Nova Função</Label>
-                      {!showCreateFunction ? (
-                        <Button
-                          variant="outline"
-                          onClick={() => setShowCreateFunction(true)}
-                          className="w-full"
-                        >
-                          <Plus className="h-4 w-4 mr-2" />
-                          Criar Nova Função
-                        </Button>
-                      ) : (
-                        <div className="flex gap-2">
-                          <Input
-                            value={newFunction}
-                            onChange={(e) => setNewFunction(e.target.value)}
-                            placeholder="Nome da nova função"
-                            onKeyPress={(e) => e.key === 'Enter' && handleCreateFunction()}
-                          />
-                          <Button size="sm" onClick={handleCreateFunction}>
-                            Criar
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              setShowCreateFunction(false);
-                              setNewFunction('');
-                            }}
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      )}
+                      <Button
+                        variant="outline"
+                        onClick={() => setShowFunctionModal(true)}
+                        className="w-full"
+                      >
+                        <Plus className="h-4 w-4 mr-2" />
+                        Criar Nova Função
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -602,38 +573,14 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
 
                     <div>
                       <Label>Ou Criar Novo Setor</Label>
-                      {!showCreateSector ? (
-                        <Button
-                          variant="outline"
-                          onClick={() => setShowCreateSector(true)}
-                          className="w-full"
-                        >
-                          <Plus className="h-4 w-4 mr-2" />
-                          Criar Novo Setor
-                        </Button>
-                      ) : (
-                        <div className="flex gap-2">
-                          <Input
-                            value={newSector}
-                            onChange={(e) => setNewSector(e.target.value)}
-                            placeholder="Nome do novo setor"
-                            onKeyPress={(e) => e.key === 'Enter' && handleCreateSector()}
-                          />
-                          <Button size="sm" onClick={handleCreateSector}>
-                            Criar
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              setShowCreateSector(false);
-                              setNewSector('');
-                            }}
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      )}
+                      <Button
+                        variant="outline"
+                        onClick={() => setShowSectorModal(true)}
+                        className="w-full"
+                      >
+                        <Plus className="h-4 w-4 mr-2" />
+                        Criar Novo Setor
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -856,6 +803,21 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
           </div>
         </CardContent>
       </Card>
+
+      {/* Modais de Criação - Sobrepostos com z-index maior */}
+      <FunctionDialog
+        open={showFunctionModal}
+        onOpenChange={setShowFunctionModal}
+        functionData={null}
+        onSaved={handleFunctionCreated}
+      />
+
+      <SectorDialog
+        open={showSectorModal}
+        onOpenChange={setShowSectorModal}
+        sectorData={null}
+        onSaved={handleSectorCreated}
+      />
     </div>
   );
 };
