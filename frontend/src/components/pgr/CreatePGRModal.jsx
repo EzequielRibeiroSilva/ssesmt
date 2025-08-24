@@ -16,6 +16,8 @@ import { getAllEquipment } from "@/services/epi.service";
 import FunctionDialog from "@/components/functions/FunctionDialog";
 import SectorDialog from "@/components/sectors/SectorDialog";
 import CreateRiskModal from "@/components/pgr/CreateRiskModal";
+import { useAuth } from "@/context/AuthContext";
+import { useUnit } from "@/context/UnitContext";
 
 const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
   const [currentStep, setCurrentStep] = useState(1);
@@ -25,6 +27,38 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
   const [equipments, setEquipments] = useState([]);
   const [risks, setRisks] = useState([]);
   const { toast } = useToast();
+  const { user } = useAuth();
+  const { selectedUnit } = useUnit();
+
+  // Função para obter nome da empresa
+  const getCompanyName = () => {
+    // Debug para verificar dados disponíveis
+    console.log('🏢 Debug empresa:', {
+      userType: user?.type,
+      userCompany: user?.company,
+      userCompanyCapital: user?.Company,
+      selectedUnit: selectedUnit,
+      selectedUnitCompanyName: selectedUnit?.companyName
+    });
+
+    // Para usuários common, usar o nome da empresa do usuário
+    if (user?.type === 'common' && user?.company?.name) {
+      return user.company.name;
+    }
+
+    // Para usuários master, usar o nome da empresa da unidade selecionada
+    if (selectedUnit?.companyName) {
+      return selectedUnit.companyName;
+    }
+
+    // Tentar outras propriedades possíveis
+    if (user?.Company?.name) {
+      return user.Company.name;
+    }
+
+    // Fallback
+    return 'Empresa não identificada';
+  };
 
   // Dados do formulário
   const [formData, setFormData] = useState({
@@ -60,12 +94,27 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
   const [riskSearch, setRiskSearch] = useState('');
   const [equipmentSearch, setEquipmentSearch] = useState('');
 
+  // Estado para nome da empresa (reativo)
+  const [currentCompanyName, setCurrentCompanyName] = useState('');
+
   // Carregar dados necessários
   useEffect(() => {
     if (open) {
       loadInitialData();
     }
   }, [open]);
+
+  // Atualizar nome da empresa quando modal abrir ou dados mudarem
+  useEffect(() => {
+    if (open) {
+      const companyName = getCompanyName();
+      setCurrentCompanyName(companyName);
+      console.log('🏢 Empresa atualizada no modal:', companyName);
+    } else {
+      // Limpar estado quando modal fechar para forçar atualização na próxima abertura
+      setCurrentCompanyName('');
+    }
+  }, [open, user, selectedUnit]);
 
   const loadInitialData = async () => {
     try {
@@ -451,6 +500,21 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
           {/* Etapa 1 - Dados Gerais */}
           {currentStep === 1 && (
             <div className="space-y-4">
+              {/* Campo Empresa */}
+              <div>
+                <Label htmlFor="empresa">Empresa *</Label>
+                <Input
+                  id="empresa"
+                  value={currentCompanyName}
+                  readOnly
+                  className="bg-gray-50 cursor-not-allowed"
+                  placeholder="Empresa selecionada na sidebar"
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  Esta é uma seleção automática. Quer escolher outra empresa? Vá em 'Instituição'.
+                </p>
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="dataElaboracao">Data de Elaboração *</Label>
