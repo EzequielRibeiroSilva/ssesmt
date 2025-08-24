@@ -321,24 +321,6 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
     return filtered;
   };
 
-  // Filtrar riscos
-  const getFilteredRisks = () => {
-    let filtered = risks;
-
-    if (riskFilter && riskFilter !== 'todos') {
-      filtered = filtered.filter(risk => risk.tipo === riskFilter);
-    }
-
-    if (riskSearch) {
-      filtered = filtered.filter(risk =>
-        risk.nome.toLowerCase().includes(riskSearch.toLowerCase()) ||
-        risk.descricao?.toLowerCase().includes(riskSearch.toLowerCase())
-      );
-    }
-
-    return filtered;
-  };
-
 
 
   const nextStep = () => {
