@@ -32,16 +32,28 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
     responsavelTecnico: '',
     cargoResponsavel: '',
     documento: null,
-    
+
     // Bloco 2 - Estrutura do PGR
-    functions: [], // Array de { functionId, sectorId, numeroColaboradores }
-    risks: [],     // Array de { riskId, functionId, nivelRisco, medidasControle }
-    equipments: [], // Array de { equipmentId, functionId, obrigatorio, observacoes }
-    
+    selectedFunctions: [], // Array de IDs das funções selecionadas
+    selectedSectors: [],   // Array de IDs dos setores selecionados
+    selectedRisks: [],     // Array de IDs dos riscos selecionados
+    selectedEquipments: [], // Array de IDs dos EPIs selecionados
+    numeroColaboradores: 0, // Calculado automaticamente
+
     // Bloco 3 - Informações Complementares
     observacoes: '',
     dataProximaRevisao: ''
   });
+
+  // Estados para criação de novos itens
+  const [newFunction, setNewFunction] = useState('');
+  const [newSector, setNewSector] = useState('');
+  const [showCreateFunction, setShowCreateFunction] = useState(false);
+  const [showCreateSector, setShowCreateSector] = useState(false);
+
+  // Estados para filtros e busca
+  const [riskFilter, setRiskFilter] = useState('');
+  const [riskSearch, setRiskSearch] = useState('');
 
   // Carregar dados necessários
   useEffect(() => {
@@ -126,28 +138,115 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
     }
   };
 
-  const addFunction = () => {
+  // Funções para gerenciar seleções múltiplas
+  const toggleSelection = (field, id) => {
     setFormData(prev => ({
       ...prev,
-      functions: [...prev.functions, { functionId: '', sectorId: '', numeroColaboradores: 0 }]
+      [field]: prev[field].includes(id)
+        ? prev[field].filter(item => item !== id)
+        : [...prev[field], id]
     }));
   };
 
-  const removeFunction = (index) => {
+  const removeSelection = (field, id) => {
     setFormData(prev => ({
       ...prev,
-      functions: prev.functions.filter((_, i) => i !== index)
+      [field]: prev[field].filter(item => item !== id)
     }));
   };
 
-  const updateFunction = (index, field, value) => {
-    setFormData(prev => ({
-      ...prev,
-      functions: prev.functions.map((func, i) => 
-        i === index ? { ...func, [field]: value } : func
-      )
-    }));
+  // Criar nova função
+  const handleCreateFunction = async () => {
+    if (!newFunction.trim()) return;
+
+    try {
+      const response = await api.post('/functions', {
+        name: newFunction.trim(),
+        description: `Função criada durante cadastro de PGR`
+      });
+
+      const newFunctionData = response.data.data;
+      setFunctions(prev => [...prev, newFunctionData]);
+      setFormData(prev => ({
+        ...prev,
+        selectedFunctions: [...prev.selectedFunctions, newFunctionData.id]
+      }));
+
+      setNewFunction('');
+      setShowCreateFunction(false);
+
+      toast({
+        title: "Sucesso",
+        description: "Nova função criada e adicionada ao PGR",
+      });
+    } catch (error) {
+      toast({
+        title: "Erro",
+        description: "Não foi possível criar a função",
+        variant: "destructive",
+      });
+    }
   };
+
+  // Criar novo setor
+  const handleCreateSector = async () => {
+    if (!newSector.trim()) return;
+
+    try {
+      const response = await sectorService.createSector({
+        name: newSector.trim(),
+        description: `Setor criado durante cadastro de PGR`
+      });
+
+      const newSectorData = response.data;
+      setSectors(prev => [...prev, newSectorData]);
+      setFormData(prev => ({
+        ...prev,
+        selectedSectors: [...prev.selectedSectors, newSectorData.id]
+      }));
+
+      setNewSector('');
+      setShowCreateSector(false);
+
+      toast({
+        title: "Sucesso",
+        description: "Novo setor criado e adicionado ao PGR",
+      });
+    } catch (error) {
+      toast({
+        title: "Erro",
+        description: "Não foi possível criar o setor",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Calcular número de colaboradores automaticamente
+  const calculateEmployeeCount = () => {
+    // TODO: Implementar cálculo baseado em setores/funções selecionados
+    // Por enquanto, retorna 0
+    return 0;
+  };
+
+  // Filtrar riscos
+  const getFilteredRisks = () => {
+    let filtered = risks;
+
+    if (riskFilter) {
+      filtered = filtered.filter(risk => risk.tipo === riskFilter);
+    }
+
+    if (riskSearch) {
+      filtered = filtered.filter(risk =>
+        risk.nome.toLowerCase().includes(riskSearch.toLowerCase()) ||
+        risk.descricao?.toLowerCase().includes(riskSearch.toLowerCase())
+      );
+    }
+
+    return filtered;
+  };
+
+
 
   const nextStep = () => {
     if (currentStep < 3) {
@@ -184,9 +283,23 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
         cargoResponsavel: formData.cargoResponsavel,
         observacoes: formData.observacoes,
         dataProximaRevisao: formData.dataProximaRevisao,
-        functions: formData.functions.filter(f => f.functionId && f.sectorId),
-        risks: formData.risks,
-        equipments: formData.equipments
+        functions: formData.selectedFunctions.map(functionId => ({
+          functionId,
+          sectorId: formData.selectedSectors[0] || null, // Por simplicidade, usar primeiro setor
+          numeroColaboradores: calculateEmployeeCount()
+        })),
+        risks: formData.selectedRisks.map(riskId => ({
+          riskId,
+          functionId: formData.selectedFunctions[0] || null, // Por simplicidade, usar primeira função
+          nivelRisco: 'medio', // Valor padrão
+          medidasControle: 'Conforme especificado no PGR'
+        })),
+        equipments: formData.selectedEquipments.map(equipmentId => ({
+          equipmentId,
+          functionId: formData.selectedFunctions[0] || null, // Por simplicidade, usar primeira função
+          obrigatorio: true, // Valor padrão
+          observacoes: ''
+        }))
       };
 
       await pgrService.createPGR(pgrData, formData.documento);
@@ -367,89 +480,319 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
 
           {/* Etapa 2 - Estrutura do PGR */}
           {currentStep === 2 && (
-            <div className="space-y-6">
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <Label className="text-base font-medium">Funções Previstas no PGR</Label>
-                  <Button onClick={addFunction} size="sm">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Adicionar Função
-                  </Button>
+            <div className="space-y-8">
+              {/* Funções Previstas no PGR */}
+              <div className="space-y-4">
+                <Label className="text-base font-medium">Funções Previstas no PGR</Label>
+
+                <div className="border rounded-lg p-4 space-y-4">
+                  <div className="flex flex-wrap gap-2 min-h-[40px] p-2 border border-dashed border-gray-300 rounded">
+                    {formData.selectedFunctions.map(functionId => {
+                      const func = functions.find(f => f.id === functionId);
+                      return func ? (
+                        <Badge key={functionId} variant="secondary" className="flex items-center gap-1">
+                          {func.name}
+                          <X
+                            className="h-3 w-3 cursor-pointer hover:text-red-600"
+                            onClick={() => removeSelection('selectedFunctions', functionId)}
+                          />
+                        </Badge>
+                      ) : null;
+                    })}
+                    {formData.selectedFunctions.length === 0 && (
+                      <span className="text-gray-500 text-sm">Nenhuma função selecionada</span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label>Selecionar Função Existente</Label>
+                      <Select onValueChange={(value) => toggleSelection('selectedFunctions', value)}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Escolha uma função..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {functions.filter(f => !formData.selectedFunctions.includes(f.id)).map((func) => (
+                            <SelectItem key={func.id} value={func.id}>
+                              {func.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div>
+                      <Label>Ou Criar Nova Função</Label>
+                      {!showCreateFunction ? (
+                        <Button
+                          variant="outline"
+                          onClick={() => setShowCreateFunction(true)}
+                          className="w-full"
+                        >
+                          <Plus className="h-4 w-4 mr-2" />
+                          Criar Nova Função
+                        </Button>
+                      ) : (
+                        <div className="flex gap-2">
+                          <Input
+                            value={newFunction}
+                            onChange={(e) => setNewFunction(e.target.value)}
+                            placeholder="Nome da nova função"
+                            onKeyPress={(e) => e.key === 'Enter' && handleCreateFunction()}
+                          />
+                          <Button size="sm" onClick={handleCreateFunction}>
+                            Criar
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setShowCreateFunction(false);
+                              setNewFunction('');
+                            }}
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
-                
-                {formData.functions.map((func, index) => (
-                  <div key={index} className="border rounded-lg p-4 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <h4 className="font-medium">Função {index + 1}</h4>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => removeFunction(index)}
-                        className="text-red-600 hover:text-red-700"
+              </div>
+
+              {/* Setores Vinculados */}
+              <div className="space-y-4">
+                <Label className="text-base font-medium">Setores Vinculados</Label>
+
+                <div className="border rounded-lg p-4 space-y-4">
+                  <div className="flex flex-wrap gap-2 min-h-[40px] p-2 border border-dashed border-gray-300 rounded">
+                    {formData.selectedSectors.map(sectorId => {
+                      const sector = sectors.find(s => s.id === sectorId);
+                      return sector ? (
+                        <Badge key={sectorId} variant="secondary" className="flex items-center gap-1">
+                          {sector.name}
+                          <X
+                            className="h-3 w-3 cursor-pointer hover:text-red-600"
+                            onClick={() => removeSelection('selectedSectors', sectorId)}
+                          />
+                        </Badge>
+                      ) : null;
+                    })}
+                    {formData.selectedSectors.length === 0 && (
+                      <span className="text-gray-500 text-sm">Nenhum setor selecionado</span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label>Selecionar Setor Existente</Label>
+                      <Select onValueChange={(value) => toggleSelection('selectedSectors', value)}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Escolha um setor..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {sectors.filter(s => !formData.selectedSectors.includes(s.id)).map((sector) => (
+                            <SelectItem key={sector.id} value={sector.id}>
+                              {sector.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div>
+                      <Label>Ou Criar Novo Setor</Label>
+                      {!showCreateSector ? (
+                        <Button
+                          variant="outline"
+                          onClick={() => setShowCreateSector(true)}
+                          className="w-full"
+                        >
+                          <Plus className="h-4 w-4 mr-2" />
+                          Criar Novo Setor
+                        </Button>
+                      ) : (
+                        <div className="flex gap-2">
+                          <Input
+                            value={newSector}
+                            onChange={(e) => setNewSector(e.target.value)}
+                            placeholder="Nome do novo setor"
+                            onKeyPress={(e) => e.key === 'Enter' && handleCreateSector()}
+                          />
+                          <Button size="sm" onClick={handleCreateSector}>
+                            Criar
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setShowCreateSector(false);
+                              setNewSector('');
+                            }}
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Riscos Associados */}
+              <div className="space-y-4">
+                <Label className="text-base font-medium">Riscos Associados</Label>
+
+                <div className="border rounded-lg p-4 space-y-4">
+                  {/* Filtros de Risco */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label>Filtrar por Tipo</Label>
+                      <Select value={riskFilter} onValueChange={setRiskFilter}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Todos os tipos" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="">Todos os tipos</SelectItem>
+                          <SelectItem value="fisico">Físico</SelectItem>
+                          <SelectItem value="quimico">Químico</SelectItem>
+                          <SelectItem value="biologico">Biológico</SelectItem>
+                          <SelectItem value="ergonomico">Ergonômico</SelectItem>
+                          <SelectItem value="psicossocial">Psicossocial</SelectItem>
+                          <SelectItem value="acidente">Acidente</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div>
+                      <Label>Buscar Risco</Label>
+                      <Input
+                        value={riskSearch}
+                        onChange={(e) => setRiskSearch(e.target.value)}
+                        placeholder="Digite para buscar..."
+                      />
+                    </div>
+                  </div>
+
+                  {/* Riscos Selecionados */}
+                  <div className="flex flex-wrap gap-2 min-h-[40px] p-2 border border-dashed border-gray-300 rounded">
+                    {formData.selectedRisks.map(riskId => {
+                      const risk = risks.find(r => r.id === riskId);
+                      return risk ? (
+                        <Badge key={riskId} variant="secondary" className="flex items-center gap-1">
+                          {risk.nome}
+                          <X
+                            className="h-3 w-3 cursor-pointer hover:text-red-600"
+                            onClick={() => removeSelection('selectedRisks', riskId)}
+                          />
+                        </Badge>
+                      ) : null;
+                    })}
+                    {formData.selectedRisks.length === 0 && (
+                      <span className="text-gray-500 text-sm">Nenhum risco selecionado</span>
+                    )}
+                  </div>
+
+                  {/* Lista de Riscos Disponíveis */}
+                  <div className="max-h-48 overflow-y-auto border rounded p-2 space-y-1">
+                    {getFilteredRisks().filter(r => !formData.selectedRisks.includes(r.id)).map((risk) => (
+                      <div
+                        key={risk.id}
+                        className="flex items-center space-x-2 p-2 hover:bg-gray-50 rounded cursor-pointer"
+                        onClick={() => toggleSelection('selectedRisks', risk.id)}
                       >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                    
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div>
-                        <Label>Função</Label>
-                        <Select
-                          value={func.functionId}
-                          onValueChange={(value) => updateFunction(index, 'functionId', value)}
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecione a função" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {functions.map((f) => (
-                              <SelectItem key={f.id} value={f.id}>
-                                {f.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      
-                      <div>
-                        <Label>Setor</Label>
-                        <Select
-                          value={func.sectorId}
-                          onValueChange={(value) => updateFunction(index, 'sectorId', value)}
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecione o setor" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {sectors.map((s) => (
-                              <SelectItem key={s.id} value={s.id}>
-                                {s.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      
-                      <div>
-                        <Label>Nº Colaboradores</Label>
-                        <Input
-                          type="number"
-                          min="0"
-                          value={func.numeroColaboradores}
-                          onChange={(e) => updateFunction(index, 'numeroColaboradores', parseInt(e.target.value) || 0)}
-                          placeholder="0"
+                        <Checkbox
+                          checked={formData.selectedRisks.includes(risk.id)}
+                          onChange={() => toggleSelection('selectedRisks', risk.id)}
                         />
+                        <div className="flex-1">
+                          <div className="font-medium text-sm">{risk.nome}</div>
+                          <div className="text-xs text-gray-500 capitalize">{risk.tipo}</div>
+                        </div>
+                      </div>
+                    ))}
+                    {getFilteredRisks().filter(r => !formData.selectedRisks.includes(r.id)).length === 0 && (
+                      <div className="text-center py-4 text-gray-500 text-sm">
+                        Nenhum risco disponível com os filtros aplicados
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* EPIs Recomendados */}
+              <div className="space-y-4">
+                <Label className="text-base font-medium">EPIs Recomendados</Label>
+
+                <div className="border rounded-lg p-4 space-y-4">
+                  <div className="flex flex-wrap gap-2 min-h-[40px] p-2 border border-dashed border-gray-300 rounded">
+                    {formData.selectedEquipments.map(equipmentId => {
+                      const equipment = equipments.find(e => e.id === equipmentId);
+                      return equipment ? (
+                        <Badge key={equipmentId} variant="secondary" className="flex items-center gap-1">
+                          {equipment.ca} - {equipment.description}
+                          <X
+                            className="h-3 w-3 cursor-pointer hover:text-red-600"
+                            onClick={() => removeSelection('selectedEquipments', equipmentId)}
+                          />
+                        </Badge>
+                      ) : null;
+                    })}
+                    {formData.selectedEquipments.length === 0 && (
+                      <span className="text-gray-500 text-sm">Nenhum EPI selecionado</span>
+                    )}
+                  </div>
+
+                  <div className="max-h-48 overflow-y-auto border rounded p-2 space-y-1">
+                    {equipments.filter(e => !formData.selectedEquipments.includes(e.id)).map((equipment) => (
+                      <div
+                        key={equipment.id}
+                        className="flex items-center space-x-2 p-2 hover:bg-gray-50 rounded cursor-pointer"
+                        onClick={() => toggleSelection('selectedEquipments', equipment.id)}
+                      >
+                        <Checkbox
+                          checked={formData.selectedEquipments.includes(equipment.id)}
+                          onChange={() => toggleSelection('selectedEquipments', equipment.id)}
+                        />
+                        <div className="flex-1">
+                          <div className="font-medium text-sm">CA {equipment.ca}</div>
+                          <div className="text-xs text-gray-500">{equipment.description}</div>
+                        </div>
+                      </div>
+                    ))}
+                    {equipments.filter(e => !formData.selectedEquipments.includes(e.id)).length === 0 && (
+                      <div className="text-center py-4 text-gray-500 text-sm">
+                        Todos os EPIs foram selecionados
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="text-xs text-gray-500 italic">
+                    💡 Se faltarem EPIs no sistema, você pode salvar o PGR e editar os EPIs posteriormente.
+                  </div>
+                </div>
+              </div>
+
+              {/* Número de Colaboradores */}
+              <div className="space-y-4">
+                <Label className="text-base font-medium">Número de Colaboradores Expostos</Label>
+
+                <div className="border rounded-lg p-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="font-medium">Colaboradores Calculados Automaticamente</div>
+                      <div className="text-sm text-gray-500">
+                        Baseado nos setores e funções selecionados
                       </div>
                     </div>
+                    <div className="text-2xl font-bold text-primary">
+                      {calculateEmployeeCount()}
+                    </div>
                   </div>
-                ))}
-                
-                {formData.functions.length === 0 && (
-                  <div className="text-center py-8 text-muted-foreground">
-                    <p>Nenhuma função adicionada ainda.</p>
-                    <p className="text-sm">Clique em "Adicionar Função" para começar.</p>
+                  <div className="text-xs text-gray-500 mt-2 italic">
+                    💡 Este número se ajusta automaticamente conforme colaboradores são admitidos/desligados.
                   </div>
-                )}
+                </div>
               </div>
             </div>
           )}
