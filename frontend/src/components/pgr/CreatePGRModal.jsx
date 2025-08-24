@@ -596,7 +596,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
                         <SelectTrigger>
                           <SelectValue placeholder="Escolha uma função..." />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent className="max-h-[200px]">
                           {getFilteredFunctions().filter(f => !formData.selectedFunctions.includes(f.id)).map((func) => (
                             <SelectItem key={func.id} value={func.id}>
                               {func.name}
@@ -666,7 +666,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
                         <SelectTrigger>
                           <SelectValue placeholder="Escolha um setor..." />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent className="max-h-[200px]">
                           {getFilteredSectors().filter(s => !formData.selectedSectors.includes(s.id)).map((sector) => (
                             <SelectItem key={sector.id} value={sector.id}>
                               {sector.name}
@@ -701,6 +701,25 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
                 <Label className="text-base font-medium">Riscos Associados</Label>
 
                 <div className="border rounded-lg p-4 space-y-4">
+                  {/* Riscos Selecionados */}
+                  <div className="flex flex-wrap gap-2 min-h-[40px] p-2 border border-dashed border-gray-300 rounded">
+                    {formData.selectedRisks.map(riskId => {
+                      const risk = risks.find(r => r.id === riskId);
+                      return risk ? (
+                        <Badge key={riskId} variant="secondary" className="flex items-center gap-1">
+                          {risk.nome}
+                          <X
+                            className="h-3 w-3 cursor-pointer hover:text-red-600"
+                            onClick={() => removeSelection('selectedRisks', riskId)}
+                          />
+                        </Badge>
+                      ) : null;
+                    })}
+                    {formData.selectedRisks.length === 0 && (
+                      <span className="text-gray-500 text-sm">Nenhum risco selecionado</span>
+                    )}
+                  </div>
+
                   <div className="space-y-4">
                     <div>
                       <Label>Filtrar por Tipo</Label>
@@ -708,7 +727,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
                         <SelectTrigger>
                           <SelectValue placeholder="Todos os tipos" />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent className="max-h-[200px]">
                           <SelectItem value="todos">Todos os tipos</SelectItem>
                           <SelectItem value="fisico">Físico</SelectItem>
                           <SelectItem value="quimico">Químico</SelectItem>
@@ -735,7 +754,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
                         <SelectTrigger>
                           <SelectValue placeholder="Escolha um risco..." />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent className="max-h-[200px]">
                           {getFilteredRisks().filter(r => !formData.selectedRisks.includes(r.id)).map((risk) => (
                             <SelectItem key={risk.id} value={risk.id}>
                               {risk.nome}
@@ -760,27 +779,6 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
                       </Button>
                     </div>
                   </div>
-
-                  {/* Riscos Selecionados */}
-                  <div className="flex flex-wrap gap-2 min-h-[40px] p-2 border border-dashed border-gray-300 rounded">
-                    {formData.selectedRisks.map(riskId => {
-                      const risk = risks.find(r => r.id === riskId);
-                      return risk ? (
-                        <Badge key={riskId} variant="secondary" className="flex items-center gap-1">
-                          {risk.nome}
-                          <X
-                            className="h-3 w-3 cursor-pointer hover:text-red-600"
-                            onClick={() => removeSelection('selectedRisks', riskId)}
-                          />
-                        </Badge>
-                      ) : null;
-                    })}
-                    {formData.selectedRisks.length === 0 && (
-                      <span className="text-gray-500 text-sm">Nenhum risco selecionado</span>
-                    )}
-                  </div>
-
-
                 </div>
               </div>
 
@@ -789,17 +787,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
                 <Label className="text-base font-medium">EPIs Recomendados</Label>
 
                 <div className="border rounded-lg p-4 space-y-4">
-                  {/* Campo de Busca para EPIs */}
-                  <div>
-                    <Label>Buscar EPIs</Label>
-                    <Input
-                      value={equipmentSearch}
-                      onChange={(e) => setEquipmentSearch(e.target.value)}
-                      placeholder="Digite CA ou descrição do EPI..."
-                      className="w-full"
-                    />
-                  </div>
-
+                  {/* EPIs Selecionados */}
                   <div className="flex flex-wrap gap-2 min-h-[40px] p-2 border border-dashed border-gray-300 rounded">
                     {formData.selectedEquipments.map(equipmentId => {
                       const equipment = equipments.find(e => e.id === equipmentId);
@@ -818,28 +806,32 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
                     )}
                   </div>
 
-                  <div className="max-h-48 overflow-y-auto border rounded p-2 space-y-1">
-                    {getFilteredEquipments().filter(e => !formData.selectedEquipments.includes(e.id)).map((equipment) => (
-                      <div
-                        key={equipment.id}
-                        className="flex items-center space-x-2 p-2 hover:bg-gray-50 rounded cursor-pointer"
-                        onClick={() => toggleSelection('selectedEquipments', equipment.id)}
-                      >
-                        <Checkbox
-                          checked={formData.selectedEquipments.includes(equipment.id)}
-                          onChange={() => toggleSelection('selectedEquipments', equipment.id)}
-                        />
-                        <div className="flex-1">
-                          <div className="font-medium text-sm">CA {equipment.ca}</div>
-                          <div className="text-xs text-gray-500">{equipment.description}</div>
-                        </div>
-                      </div>
-                    ))}
-                    {getFilteredEquipments().filter(e => !formData.selectedEquipments.includes(e.id)).length === 0 && (
-                      <div className="text-center py-4 text-gray-500 text-sm">
-                        {equipmentSearch ? 'Nenhum EPI encontrado com os filtros aplicados' : 'Todos os EPIs foram selecionados'}
-                      </div>
-                    )}
+                  {/* Campo de Busca para EPIs */}
+                  <div>
+                    <Label>Buscar EPIs</Label>
+                    <Input
+                      value={equipmentSearch}
+                      onChange={(e) => setEquipmentSearch(e.target.value)}
+                      placeholder="Digite CA ou descrição do EPI..."
+                      className="w-full"
+                    />
+                  </div>
+
+                  {/* Selecionar EPI */}
+                  <div>
+                    <Label>Selecionar EPI</Label>
+                    <Select onValueChange={(value) => toggleSelection('selectedEquipments', value)}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Escolha um EPI..." />
+                      </SelectTrigger>
+                      <SelectContent className="max-h-[200px]">
+                        {getFilteredEquipments().filter(e => !formData.selectedEquipments.includes(e.id)).map((equipment) => (
+                          <SelectItem key={equipment.id} value={equipment.id}>
+                            CA {equipment.ca} - {equipment.description}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
 
                   <div className="text-xs text-gray-500 italic">
