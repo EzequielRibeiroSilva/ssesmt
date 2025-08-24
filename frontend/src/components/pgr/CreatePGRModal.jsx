@@ -722,6 +722,15 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
 
                   <div className="space-y-4">
                     <div>
+                      <Label>Buscar Risco</Label>
+                      <Input
+                        value={riskSearch}
+                        onChange={(e) => setRiskSearch(e.target.value)}
+                        placeholder="Digite para buscar riscos..."
+                      />
+                    </div>
+
+                    <div>
                       <Label>Filtrar por Tipo</Label>
                       <Select value={riskFilter} onValueChange={setRiskFilter}>
                         <SelectTrigger>
@@ -737,15 +746,6 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
                           <SelectItem value="acidente">Acidente</SelectItem>
                         </SelectContent>
                       </Select>
-                    </div>
-
-                    <div>
-                      <Label>Buscar Risco</Label>
-                      <Input
-                        value={riskSearch}
-                        onChange={(e) => setRiskSearch(e.target.value)}
-                        placeholder="Digite para buscar riscos..."
-                      />
                     </div>
 
                     <div>
