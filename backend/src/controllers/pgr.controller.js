@@ -363,15 +363,41 @@ class PGRController {
     }
   }
 
-  // Atualizar PGR (edição limitada)
+  // Atualizar PGR completo
   async update(req, res) {
     try {
       const { id } = req.params;
+
+      console.log('🔄 [PGR UPDATE] === ATUALIZANDO PGR ===');
+      console.log('🔄 [PGR UPDATE] ID:', id);
+      console.log('🔄 [PGR UPDATE] req.body:', JSON.stringify(req.body, null, 2));
+
+      // Extrair dados básicos
       const {
+        companyId,
+        dataElaboracao,
+        dataValidade,
+        responsavelTecnico,
+        cargoResponsavel,
         observacoes,
-        dataProximaRevisao,
-        equipments // Apenas EPIs podem ser editados
+        dataProximaRevisao
       } = req.body;
+
+      // Parse dos arrays que vêm como JSON strings do FormData
+      let functions = [];
+      let risks = [];
+      let equipments = [];
+
+      try {
+        functions = req.body.functions ? JSON.parse(req.body.functions) : [];
+        risks = req.body.risks ? JSON.parse(req.body.risks) : [];
+        equipments = req.body.equipments ? JSON.parse(req.body.equipments) : [];
+      } catch (parseError) {
+        console.error('🚨 [PGR UPDATE] Erro ao fazer parse dos arrays:', parseError);
+        functions = [];
+        risks = [];
+        equipments = [];
+      }
 
       const pgr = await PGR.findByPk(id);
       if (!pgr) {
@@ -381,11 +407,17 @@ class PGRController {
         });
       }
 
-      // Atualizar campos permitidos
-      const updateData = {};
-      if (observacoes !== undefined) updateData.observacoes = observacoes;
-      if (dataProximaRevisao !== undefined) updateData.dataProximaRevisao = dataProximaRevisao;
-      
+      // Preparar dados para atualização
+      const updateData = {
+        companyId,
+        dataElaboracao,
+        dataValidade,
+        responsavelTecnico,
+        cargoResponsavel,
+        observacoes,
+        dataProximaRevisao
+      };
+
       // Atualizar documento se fornecido
       if (req.file) {
         updateData.documentoPath = req.file.path;
@@ -394,23 +426,47 @@ class PGRController {
 
       await pgr.update(updateData);
 
-      // Atualizar equipamentos se fornecidos
-      if (equipments) {
-        // Remover equipamentos existentes
-        await PGREquipment.destroy({ where: { pgrId: id } });
-        
-        // Adicionar novos equipamentos
-        if (equipments.length > 0) {
-          const pgrEquipments = equipments.map(equip => ({
-            pgrId: id,
-            equipmentId: equip.equipmentId,
-            functionId: equip.functionId,
-            obrigatorio: equip.obrigatorio !== false,
-            observacoes: equip.observacoes
-          }));
-          await PGREquipment.bulkCreate(pgrEquipments);
-        }
+      // Remover todas as associações antigas
+      await PGRFunction.destroy({ where: { pgrId: id } });
+      await PGRRisk.destroy({ where: { pgrId: id } });
+      await PGREquipment.destroy({ where: { pgrId: id } });
+
+      // Criar novas associações de funções
+      if (functions && functions.length > 0) {
+        const pgrFunctions = functions.map(func => ({
+          pgrId: id,
+          functionId: func.functionId,
+          sectorId: func.sectorId,
+          numeroColaboradores: func.numeroColaboradores || 0
+        }));
+        await PGRFunction.bulkCreate(pgrFunctions);
       }
+
+      // Criar novas associações de riscos
+      if (risks && risks.length > 0) {
+        const pgrRisks = risks.map(risk => ({
+          pgrId: id,
+          riskId: risk.riskId,
+          functionId: risk.functionId,
+          nivelRisco: risk.nivelRisco,
+          medidasControle: risk.medidasControle
+        }));
+        await PGRRisk.bulkCreate(pgrRisks);
+      }
+
+      // Criar novas associações de equipamentos
+      if (equipments && equipments.length > 0) {
+        const pgrEquipments = equipments.map(equipment => ({
+          pgrId: id,
+          equipmentId: equipment.equipmentId,
+          functionId: equipment.functionId,
+          obrigatorio: equipment.obrigatorio,
+          observacoes: equipment.observacoes
+        }));
+        await PGREquipment.bulkCreate(pgrEquipments);
+      }
+
+      console.log('✅ [PGR UPDATE] PGR atualizado com sucesso');
 
       res.json({
         success: true,

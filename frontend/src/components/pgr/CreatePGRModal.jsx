@@ -19,7 +19,7 @@ import CreateRiskModal from "@/components/pgr/CreateRiskModal";
 import { useAuth } from "@/context/AuthContext";
 import { useUnit } from "@/context/UnitContext";
 
-const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
+const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null }) => {
   const [currentStep, setCurrentStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [functions, setFunctions] = useState([]);
@@ -131,6 +131,42 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
       loadInitialData();
     }
   }, [open]);
+
+  // Preencher formulário quando estiver editando
+  useEffect(() => {
+    if (editingPGR && open) {
+      console.log('🔄 [EDIT] Preenchendo formulário com dados do PGR:', editingPGR);
+
+      // Extrair arrays de IDs das associações
+      const selectedFunctions = editingPGR.pgrFunctions?.map(pf => pf.functionId) || [];
+      const selectedSectors = [...new Set(editingPGR.pgrFunctions?.map(pf => pf.sectorId).filter(Boolean))] || [];
+      const selectedRisks = editingPGR.pgrRisks?.map(pr => pr.riskId) || [];
+      const selectedEquipments = editingPGR.pgrEquipments?.map(pe => pe.equipmentId) || [];
+
+      setFormData({
+        // Dados básicos
+        companyId: editingPGR.companyId,
+        dataElaboracao: editingPGR.dataElaboracao ? new Date(editingPGR.dataElaboracao).toISOString().split('T')[0] : '',
+        dataValidade: editingPGR.dataValidade ? new Date(editingPGR.dataValidade).toISOString().split('T')[0] : '',
+        responsavelTecnico: editingPGR.responsavelTecnico || '',
+        cargoResponsavel: editingPGR.cargoResponsavel || '',
+        documento: null, // Arquivo não pode ser pré-preenchido
+
+        // Estrutura do PGR
+        selectedFunctions,
+        selectedSectors,
+        selectedRisks,
+        selectedEquipments,
+        numeroColaboradores: 0, // Será recalculado
+
+        // Informações complementares
+        observacoes: editingPGR.observacoes || '',
+        dataProximaRevisao: editingPGR.dataProximaRevisao ? new Date(editingPGR.dataProximaRevisao).toISOString().split('T')[0] : ''
+      });
+
+      console.log('✅ [EDIT] Formulário preenchido com sucesso');
+    }
+  }, [editingPGR, open]);
 
   // Atualizar nome da empresa quando modal abrir ou dados mudarem
   useEffect(() => {
@@ -494,16 +530,31 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
         }))
       };
 
-      await pgrService.createPGR(pgrData, formData.documento);
+      if (editingPGR) {
+        // Editar PGR existente
+        await pgrService.updatePGR(editingPGR.id, pgrData, formData.documento);
 
-      // Fecha o formulário primeiro
-      onClose();
+        // Fecha o formulário primeiro
+        onClose();
 
-      // Mostra mensagem de sucesso
-      toast({
-        title: "Sucesso",
-        description: "PGR criado com sucesso",
-      });
+        // Mostra mensagem de sucesso
+        toast({
+          title: "Sucesso",
+          description: "PGR atualizado com sucesso",
+        });
+      } else {
+        // Criar novo PGR
+        await pgrService.createPGR(pgrData, formData.documento);
+
+        // Fecha o formulário primeiro
+        onClose();
+
+        // Mostra mensagem de sucesso
+        toast({
+          title: "Sucesso",
+          description: "PGR criado com sucesso",
+        });
+      }
 
       // Atualiza lista em tempo real
       onSuccess();
@@ -529,7 +580,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
           <div>
             <CardTitle className="flex items-center gap-2">
               <FileText className="h-5 w-5" />
-              Novo PGR - Etapa {currentStep} de 3
+              {editingPGR ? 'Editar PGR' : 'Novo PGR'} - Etapa {currentStep} de 3
             </CardTitle>
             <CardDescription>
               {currentStep === 1 && "Dados gerais do PGR"}

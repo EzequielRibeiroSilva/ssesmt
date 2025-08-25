@@ -16,6 +16,7 @@ const ProgramasSst = () => {
   const [pgrs, setPgrs] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [editingPGR, setEditingPGR] = useState(null); // PGR sendo editado
   const { selectedUnit } = useUnit();
   const { user } = useAuth();
   const { toast } = useToast();
@@ -66,10 +67,18 @@ const ProgramasSst = () => {
     setShowCreateModal(true);
   };
 
-  // Handler para sucesso na criação de PGR
+  // Handler para sucesso na criação/edição de PGR
   const handlePGRSuccess = () => {
     // Recarregar lista de PGRs em tempo real
     loadPGRs();
+    // Limpar estado de edição
+    setEditingPGR(null);
+  };
+
+  // Handler para fechar modal
+  const handleCloseModal = () => {
+    setShowCreateModal(false);
+    setEditingPGR(null);
   };
 
   const handleViewDetails = (pgr) => {
@@ -97,9 +106,32 @@ const ProgramasSst = () => {
     }
   };
 
-  const handleEdit = (pgr) => {
-    // TODO: Abrir modal de edição
-    console.log('Editar PGR:', pgr);
+  const handleEdit = async (pgr) => {
+    try {
+      setLoading(true);
+
+      // Buscar PGR completo com todas as associações
+      const response = await pgrService.getPGRById(pgr.id);
+
+      if (response.success) {
+        setEditingPGR(response.data);
+        setShowCreateModal(true);
+
+        toast({
+          title: "Carregando PGR",
+          description: "Dados carregados para edição",
+        });
+      }
+    } catch (error) {
+      console.error('Erro ao carregar PGR para edição:', error);
+      toast({
+        title: "Erro",
+        description: "Não foi possível carregar os dados do PGR",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   // Função de exclusão removida - mantemos histórico completo de PGRs
@@ -305,9 +337,10 @@ const ProgramasSst = () => {
       {/* Modal de Criação de PGR */}
       <CreatePGRModal
         open={showCreateModal}
-        onClose={() => setShowCreateModal(false)}
+        onClose={handleCloseModal}
         onSuccess={handlePGRSuccess}
         companyId={getCompanyId()}
+        editingPGR={editingPGR}
       />
     </div>
   );

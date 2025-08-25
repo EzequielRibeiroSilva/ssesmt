@@ -54,6 +54,39 @@ class PGRService {
       console.error('Erro ao criar PGR:', error);
       throw error;
     }
+  },
+
+  // Atualizar PGR existente
+  async updatePGR(pgrId, pgrData, documentFile = null) {
+    try {
+      const formData = new FormData();
+
+      // Adicionar dados do PGR
+      Object.keys(pgrData).forEach(key => {
+        if (pgrData[key] !== null && pgrData[key] !== undefined) {
+          if (Array.isArray(pgrData[key])) {
+            formData.append(key, JSON.stringify(pgrData[key]));
+          } else {
+            formData.append(key, pgrData[key]);
+          }
+        }
+      });
+
+      // Adicionar arquivo se fornecido (opcional na edição)
+      if (documentFile) {
+        formData.append('documento', documentFile);
+      }
+
+      const response = await api.put(`/pgr/${pgrId}`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Erro ao atualizar PGR:', error);
+      throw error;
+    }
   }
 
   // Atualizar PGR (edição limitada)
