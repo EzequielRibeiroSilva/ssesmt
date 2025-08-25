@@ -2,7 +2,9 @@ import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { FileText, Stethoscope, ClipboardList, Plus, Eye, Download, Edit, Trash2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { FileText, Stethoscope, ClipboardList, Plus, Eye, Download, Edit } from "lucide-react";
 import { useUnit } from "@/context/UnitContext";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
@@ -62,6 +64,12 @@ const ProgramasSst = () => {
   // Handlers
   const handleCreatePGR = () => {
     setShowCreateModal(true);
+  };
+
+  // Handler para sucesso na criação de PGR
+  const handlePGRSuccess = () => {
+    // Recarregar lista de PGRs em tempo real
+    loadPGRs();
   };
 
   const handleViewDetails = (pgr) => {
@@ -348,7 +356,7 @@ const ProgramasSst = () => {
       <CreatePGRModal
         open={showCreateModal}
         onClose={() => setShowCreateModal(false)}
-        onSuccess={handlePGRCreated}
+        onSuccess={handlePGRSuccess}
         companyId={getCompanyId()}
       />
     </div>

@@ -438,8 +438,14 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
   };
 
   const handleSubmit = async () => {
+    // 🚨 PROTEÇÃO CRÍTICA: Previne múltiplas submissões
+    if (loading) {
+      console.log('⚠️ Submissão já em andamento, ignorando...');
+      return;
+    }
+
     try {
-      setLoading(true);
+      setLoading(true); // 🔒 Bloqueia novas submissões
 
       // Validações básicas
       if (!formData.dataElaboracao || !formData.dataValidade || !formData.responsavelTecnico || !formData.cargoResponsavel) {
@@ -481,13 +487,17 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
 
       await pgrService.createPGR(pgrData, formData.documento);
 
+      // Fecha o formulário primeiro
+      onClose();
+
+      // Mostra mensagem de sucesso
       toast({
         title: "Sucesso",
         description: "PGR criado com sucesso",
       });
 
+      // Atualiza lista em tempo real
       onSuccess();
-      onClose();
     } catch (error) {
       console.error('Erro ao criar PGR:', error);
       toast({
@@ -496,7 +506,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
         variant: "destructive",
       });
     } finally {
-      setLoading(false);
+      setLoading(false); // 🔓 Libera para próximas submissões
     }
   };
 
