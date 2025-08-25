@@ -818,7 +818,23 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
                 <Label className="text-base font-medium">Riscos Associados</Label>
 
                 <div className="border rounded-lg p-4 space-y-4">
-                  {/* Riscos Selecionados */}
+                  {/* Tipos de Risco Selecionados para Filtro - PRIMEIRO */}
+                  <div className="flex flex-wrap gap-2 min-h-[40px] p-2 border border-dashed border-gray-300 rounded">
+                    {selectedRiskTypes.map(type => (
+                      <Badge key={type} variant="secondary" className="flex items-center gap-1">
+                        {riskTypeLabels[type]}
+                        <X
+                          className="h-3 w-3 cursor-pointer hover:text-red-600"
+                          onClick={() => removeRiskType(type)}
+                        />
+                      </Badge>
+                    ))}
+                    {selectedRiskTypes.length === 0 && (
+                      <span className="text-gray-500 text-sm">Nenhum tipo filtrado - mostrando todos os tipos</span>
+                    )}
+                  </div>
+
+                  {/* Riscos Selecionados - SEGUNDO */}
                   <div className="flex flex-wrap gap-2 min-h-[40px] p-2 border border-dashed border-gray-300 rounded">
                     {formData.selectedRisks.map(riskId => {
                       const risk = risks.find(r => r.id === riskId);
@@ -834,22 +850,6 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
                     })}
                     {formData.selectedRisks.length === 0 && (
                       <span className="text-gray-500 text-sm">Nenhum risco selecionado</span>
-                    )}
-                  </div>
-
-                  {/* Tipos de Risco Selecionados para Filtro */}
-                  <div className="flex flex-wrap gap-2 min-h-[40px] p-2 border border-dashed border-blue-300 rounded bg-blue-50">
-                    {selectedRiskTypes.map(type => (
-                      <Badge key={type} variant="outline" className="flex items-center gap-1 border-blue-400 text-blue-700">
-                        {riskTypeLabels[type]}
-                        <X
-                          className="h-3 w-3 cursor-pointer hover:text-red-600"
-                          onClick={() => removeRiskType(type)}
-                        />
-                      </Badge>
-                    ))}
-                    {selectedRiskTypes.length === 0 && (
-                      <span className="text-blue-600 text-sm">Nenhum tipo filtrado - mostrando todos os tipos</span>
                     )}
                   </div>
 
