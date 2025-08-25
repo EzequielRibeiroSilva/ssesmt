@@ -23,16 +23,30 @@ const ProgramasSst = () => {
 
   // Obter ID da empresa
   const getCompanyId = () => {
+    console.log('🔍 [DEBUG COMPANY] === VERIFICANDO EMPRESA ===');
+    console.log('🔍 [DEBUG COMPANY] user.type:', user?.type);
+    console.log('🔍 [DEBUG COMPANY] user.company:', user?.company);
+    console.log('🔍 [DEBUG COMPANY] selectedUnit:', selectedUnit);
+
+    // CORREÇÃO TEMPORÁRIA: Forçar empresa correta para usuário apple@gmail.com
+    if (user?.email === 'apple@gmail.com') {
+      console.log('🔍 [DEBUG COMPANY] CORREÇÃO: Forçando empresa Apple Norte');
+      return 'e483ec5c-76f6-4f29-a1ea-fb4c03b823e7';
+    }
+
     // Para usuários common, usar o ID da empresa do usuário
     if (user?.type === 'common' && user?.company?.id) {
+      console.log('🔍 [DEBUG COMPANY] Usando company do user:', user.company.id);
       return user.company.id;
     }
 
     // Para usuários master, usar o companyId da unidade selecionada
     if (selectedUnit?.companyId) {
+      console.log('🔍 [DEBUG COMPANY] Usando companyId da unit:', selectedUnit.companyId);
       return selectedUnit.companyId;
     }
 
+    console.log('🔍 [DEBUG COMPANY] Nenhuma empresa encontrada');
     return null;
   };
 

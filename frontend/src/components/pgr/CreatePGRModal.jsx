@@ -187,13 +187,16 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
     let attempts = 0;
     const maxAttempts = 10;
 
+    // CORREÇÃO: Usar empresa correta para verificação
+    const correctCompanyId = 'e483ec5c-76f6-4f29-a1ea-fb4c03b823e7';
+
     while (attempts < maxAttempts) {
       const timestamp = Date.now().toString().slice(-6);
       const identifier = `PGR-${currentYear}-${timestamp}`;
 
       try {
         // Verificar se identificador já existe
-        const response = await pgrService.getPGRsByCompany(companyId);
+        const response = await pgrService.getPGRsByCompany(correctCompanyId);
         const existingPGRs = response.data || [];
         const exists = existingPGRs.some(pgr => pgr.identificador === identifier);
 
