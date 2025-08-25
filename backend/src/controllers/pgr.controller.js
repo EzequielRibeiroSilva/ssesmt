@@ -229,6 +229,11 @@ class PGRController {
   // Criar novo PGR
   async store(req, res) {
     try {
+      console.log('🔍 [PGR DEBUG] === DADOS RECEBIDOS ===');
+      console.log('🔍 [PGR DEBUG] req.body:', JSON.stringify(req.body, null, 2));
+      console.log('🔍 [PGR DEBUG] req.file:', req.file ? req.file.originalname : 'Nenhum arquivo');
+
+      // Extrair dados básicos
       const {
         companyId,
         dataElaboracao,
@@ -236,11 +241,29 @@ class PGRController {
         responsavelTecnico,
         cargoResponsavel,
         observacoes,
-        dataProximaRevisao,
-        functions, // Array de { functionId, sectorId, numeroColaboradores }
-        risks,     // Array de { riskId, functionId, nivelRisco, medidasControle }
-        equipments // Array de { equipmentId, functionId, obrigatorio, observacoes }
+        dataProximaRevisao
       } = req.body;
+
+      // Parse dos arrays que vêm como JSON strings do FormData
+      let functions = [];
+      let risks = [];
+      let equipments = [];
+
+      try {
+        functions = req.body.functions ? JSON.parse(req.body.functions) : [];
+        risks = req.body.risks ? JSON.parse(req.body.risks) : [];
+        equipments = req.body.equipments ? JSON.parse(req.body.equipments) : [];
+      } catch (parseError) {
+        console.error('🚨 [PGR DEBUG] Erro ao fazer parse dos arrays:', parseError);
+        functions = [];
+        risks = [];
+        equipments = [];
+      }
+
+      console.log('🔍 [PGR DEBUG] === DADOS EXTRAÍDOS E PARSEADOS ===');
+      console.log('🔍 [PGR DEBUG] functions:', functions);
+      console.log('🔍 [PGR DEBUG] risks:', risks);
+      console.log('🔍 [PGR DEBUG] equipments:', equipments);
 
       // Validações básicas
       if (!companyId || !dataElaboracao || !dataValidade || !responsavelTecnico || !cargoResponsavel) {
