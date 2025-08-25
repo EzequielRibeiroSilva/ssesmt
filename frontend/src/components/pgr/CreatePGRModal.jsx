@@ -23,6 +23,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
   const [currentStep, setCurrentStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [functions, setFunctions] = useState([]);
+  const [nextIdentifier, setNextIdentifier] = useState('');
   const [sectors, setSectors] = useState([]);
   const [equipments, setEquipments] = useState([]);
   const [risks, setRisks] = useState([]);
@@ -180,6 +181,13 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
     }
   }, [open, user, selectedUnit]);
 
+  // Gerar identificador único no frontend
+  const generateNextIdentifier = () => {
+    const currentYear = new Date().getFullYear();
+    const timestamp = Date.now().toString().slice(-6); // Últimos 6 dígitos do timestamp
+    return `PGR-${currentYear}-${timestamp}`;
+  };
+
   const loadInitialData = async () => {
     try {
       const [functionsResponse, sectorsResponse, equipmentsData, risksData] = await Promise.all([
@@ -193,6 +201,13 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
       setSectors(sectorsResponse.data || []);
       setEquipments(equipmentsData || []);
       setRisks(risksData.data || []);
+
+      // Se não estiver editando, gerar identificador único
+      if (!editingPGR) {
+        const identifier = generateNextIdentifier();
+        setNextIdentifier(identifier);
+        console.log('🆔 [MODAL] Identificador gerado:', identifier);
+      }
     } catch (error) {
       console.error('Erro ao carregar dados:', error);
       toast({
@@ -504,6 +519,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
 
       // Preparar dados para envio
       const pgrData = {
+        identificador: editingPGR ? editingPGR.identificador : nextIdentifier,
         companyId: formData.companyId,
         dataElaboracao: formData.dataElaboracao,
         dataValidade: formData.dataValidade,
@@ -635,6 +651,24 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
                 />
                 <p className="text-xs text-muted-foreground mt-1">
                   Esta é uma seleção automática. Quer escolher outra empresa? Vá em 'Instituição'.
+                </p>
+              </div>
+
+              {/* Campo Identificador */}
+              <div>
+                <Label htmlFor="identificador">Identificador do PGR</Label>
+                <Input
+                  id="identificador"
+                  value={editingPGR ? editingPGR.identificador : nextIdentifier || "Carregando..."}
+                  readOnly
+                  className="bg-gray-50 cursor-not-allowed font-mono"
+                  placeholder="Ex: PGR-2025-001"
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  {editingPGR
+                    ? "Identificador único deste PGR para rastreabilidade e vinculação com PCMSO"
+                    : "Este será o identificador único do seu PGR para rastreabilidade e vinculação com PCMSO"
+                  }
                 </p>
               </div>
 

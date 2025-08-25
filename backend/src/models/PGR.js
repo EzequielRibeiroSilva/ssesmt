@@ -7,6 +7,16 @@ module.exports = (sequelize) => {
     primaryKey: true,
     autoIncrement: true
   },
+  identificador: {
+    type: DataTypes.STRING(20),
+    allowNull: false,
+    unique: true,
+    validate: {
+      notEmpty: true,
+      len: [8, 20]
+    },
+    comment: 'Identificador único do PGR (ex: PGR-2025-001)'
+  },
   companyId: {
     type: DataTypes.UUID,
     allowNull: false,
@@ -80,6 +90,10 @@ module.exports = (sequelize) => {
   tableName: 'PGRs',
   timestamps: true,
   indexes: [
+    {
+      fields: ['identificador'],
+      unique: true
+    },
     {
       fields: ['companyId']
     },

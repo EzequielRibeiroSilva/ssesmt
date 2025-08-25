@@ -208,6 +208,7 @@ const ProgramasSst = () => {
                   <Table>
                     <TableHeader>
                       <TableRow>
+                        <TableHead className="font-semibold text-foreground">Identificador</TableHead>
                         <TableHead className="font-semibold text-foreground">Data de Elaboração</TableHead>
                         <TableHead className="font-semibold text-foreground">Data de Validade</TableHead>
                         <TableHead className="font-semibold text-foreground">Responsável Técnico</TableHead>
@@ -219,7 +220,7 @@ const ProgramasSst = () => {
                     <TableBody>
                       {pgrs.length === 0 ? (
                         <TableRow>
-                          <TableCell colSpan={6} className="py-12 text-center">
+                          <TableCell colSpan={7} className="py-12 text-center">
                             <div className="text-muted-foreground mb-4">
                               <FileText className="mx-auto h-12 w-12" />
                             </div>
@@ -236,6 +237,12 @@ const ProgramasSst = () => {
                       ) : (
                         pgrs.map((pgr) => (
                           <TableRow key={pgr.id}>
+                            <TableCell className="font-medium">
+                              <div className="flex items-center gap-2">
+                                <FileText className="h-4 w-4 text-muted-foreground" />
+                                <span className="font-mono text-sm">{pgr.identificador || 'N/A'}</span>
+                              </div>
+                            </TableCell>
                             <TableCell className="font-medium">
                               {new Date(pgr.dataElaboracao).toLocaleDateString('pt-BR')}
                             </TableCell>

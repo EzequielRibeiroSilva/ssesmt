@@ -7,13 +7,54 @@ const {
   Company,
   Function,
   Sector,
-  Equipment
+  Equipment,
+  Employee
 } = require('../models');
 const { Op } = require('sequelize');
 const path = require('path');
 const fs = require('fs').promises;
 
 class PGRController {
+  // Gerar identificador único para PGR
+  async generatePGRIdentifier(companyId) {
+    try {
+      const currentYear = new Date().getFullYear();
+      const prefix = `PGR-${currentYear}`;
+
+      // Buscar o último PGR da empresa no ano atual
+      const lastPGR = await PGR.findOne({
+        where: {
+          companyId,
+          identificador: {
+            [require('sequelize').Op.like]: `${prefix}-%`
+          }
+        },
+        order: [['identificador', 'DESC']]
+      });
+
+      let nextNumber = 1;
+
+      if (lastPGR && lastPGR.identificador) {
+        // Extrair o número do último identificador (ex: PGR-2025-003 → 003)
+        const lastNumber = parseInt(lastPGR.identificador.split('-')[2]) || 0;
+        nextNumber = lastNumber + 1;
+      }
+
+      // Formatar com zeros à esquerda (001, 002, 003...)
+      const formattedNumber = nextNumber.toString().padStart(3, '0');
+      const identifier = `${prefix}-${formattedNumber}`;
+
+      console.log(`🆔 [PGR ID] Gerado identificador: ${identifier} para empresa ${companyId}`);
+
+      return identifier;
+    } catch (error) {
+      console.error('Erro ao gerar identificador PGR:', error);
+      // Fallback: usar timestamp
+      const timestamp = Date.now().toString().slice(-6);
+      return `PGR-${new Date().getFullYear()}-${timestamp}`;
+    }
+  }
+
   // Calcular colaboradores expostos aos riscos do PGR
   async calculateExposedEmployees(pgrId, companyId) {
     try {
@@ -273,8 +314,13 @@ class PGRController {
         });
       }
 
+      // O identificador vem do frontend
+      const { identificador } = req.body;
+      console.log('🆔 [PGR DEBUG] Identificador recebido:', identificador);
+
       // Criar o PGR
       const pgr = await PGR.create({
+        identificador,
         companyId,
         dataElaboracao,
         dataValidade,
