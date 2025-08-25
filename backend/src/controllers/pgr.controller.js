@@ -121,8 +121,10 @@ class PGRController {
   // Listar PGRs da empresa
   async index(req, res) {
     try {
+      console.log('🔍 [PGR INDEX] === INICIANDO LISTAGEM DE PGRs ===');
       const { companyId } = req.query;
-      
+      console.log('🔍 [PGR INDEX] companyId:', companyId);
+
       if (!companyId) {
         return res.status(400).json({
           success: false,
@@ -130,6 +132,7 @@ class PGRController {
         });
       }
 
+      console.log('🔍 [PGR INDEX] Buscando PGRs no banco...');
       const pgrs = await PGR.findAll({
         where: { companyId },
         include: [
@@ -158,24 +161,43 @@ class PGRController {
         order: [['dataElaboracao', 'DESC']]
       });
 
-      // Calcular total de colaboradores expostos para cada PGR
-      const controller = this; // Preservar contexto
-      const pgrsWithCounts = await Promise.all(pgrs.map(async (pgr) => {
-        const pgrData = pgr.toJSON();
-        pgrData.totalFuncoes = pgrData.pgrFunctions ? pgrData.pgrFunctions.length : 0;
+      console.log('🔍 [PGR INDEX] PGRs encontrados:', pgrs.length);
 
-        // Calcular colaboradores expostos baseado em setores e funções do PGR
-        pgrData.totalExpostos = await controller.calculateExposedEmployees(pgr.id, companyId);
+      // Processar cada PGR individualmente para evitar problemas de contexto
+      const pgrsWithCounts = [];
 
-        return pgrData;
-      }));
+      for (const pgr of pgrs) {
+        try {
+          console.log('🔍 [PGR INDEX] Processando PGR ID:', pgr.id);
+
+          const pgrData = pgr.toJSON();
+          pgrData.totalFuncoes = pgrData.pgrFunctions ? pgrData.pgrFunctions.length : 0;
+
+          // Calcular colaboradores expostos de forma segura
+          try {
+            pgrData.totalExpostos = await this.calculateExposedEmployees(pgr.id, companyId);
+            console.log('🔍 [PGR INDEX] Total expostos calculado:', pgrData.totalExpostos);
+          } catch (calcError) {
+            console.error('🚨 [PGR INDEX] Erro ao calcular expostos para PGR', pgr.id, ':', calcError);
+            pgrData.totalExpostos = 0; // Fallback
+          }
+
+          pgrsWithCounts.push(pgrData);
+        } catch (pgrError) {
+          console.error('🚨 [PGR INDEX] Erro ao processar PGR', pgr.id, ':', pgrError);
+          // Continuar com próximo PGR
+        }
+      }
+
+      console.log('🔍 [PGR INDEX] === RESULTADO FINAL ===');
+      console.log('🔍 [PGR INDEX] Total PGRs processados:', pgrsWithCounts.length);
 
       res.json({
         success: true,
         data: pgrsWithCounts
       });
     } catch (error) {
-      console.error('Erro ao listar PGRs:', error);
+      console.error('🚨 [PGR INDEX] Erro ao listar PGRs:', error);
       res.status(500).json({
         success: false,
         message: 'Erro interno do servidor',
