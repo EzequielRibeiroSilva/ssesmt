@@ -10,12 +10,15 @@ import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import pgrService from "@/services/pgr.service";
 import CreatePGRModal from "@/components/pgr/CreatePGRModal";
+import PGRInfoModal from "@/components/pgr/PGRInfoModal";
 
 const ProgramasSst = () => {
   const [activeTab, setActiveTab] = useState('pgr');
   const [pgrs, setPgrs] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showInfoModal, setShowInfoModal] = useState(false);
+  const [selectedPGRId, setSelectedPGRId] = useState(null);
   const [editingPGR, setEditingPGR] = useState(null); // PGR sendo editado
   const { selectedUnit } = useUnit();
   const { user } = useAuth();
@@ -96,8 +99,9 @@ const ProgramasSst = () => {
   };
 
   const handleViewDetails = (pgr) => {
-    // TODO: Abrir modal de detalhes
-    console.log('Ver detalhes do PGR:', pgr);
+    console.log('📋 [PGR] Abrindo modal de informações para PGR:', pgr.id);
+    setSelectedPGRId(pgr.id);
+    setShowInfoModal(true);
   };
 
   const handleDownload = async (pgr) => {
@@ -362,6 +366,16 @@ const ProgramasSst = () => {
         onSuccess={handlePGRSuccess}
         companyId={getCompanyId()}
         editingPGR={editingPGR}
+      />
+
+      {/* Modal de Informações do PGR */}
+      <PGRInfoModal
+        isOpen={showInfoModal}
+        onClose={() => {
+          setShowInfoModal(false);
+          setSelectedPGRId(null);
+        }}
+        pgrId={selectedPGRId}
       />
     </div>
   );

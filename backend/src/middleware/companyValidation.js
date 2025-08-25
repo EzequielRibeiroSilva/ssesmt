@@ -1,0 +1,142 @@
+const { Company } = require('../models');
+
+/**
+ * Middleware para validar se o usuário tem acesso à empresa
+ * Adiciona a empresa do usuário ao req.userCompany
+ */
+const validateUserCompany = async (req, res, next) => {
+  try {
+    // Buscar empresa do usuário autenticado
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'Empresa não encontrada para este usuário'
+      });
+    }
+
+    // Adicionar empresa ao request para uso nos controllers
+    req.userCompany = company;
+    next();
+  } catch (error) {
+    console.error('Erro na validação de empresa:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno na validação de empresa'
+    });
+  }
+};
+
+/**
+ * Middleware para validar se o companyId da query/body pertence ao usuário
+ * Usado quando o frontend envia companyId explicitamente
+ */
+const validateCompanyAccess = async (req, res, next) => {
+  try {
+    // Buscar empresa do usuário
+    const userCompany = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!userCompany) {
+      return res.status(404).json({
+        success: false,
+        message: 'Empresa não encontrada para este usuário'
+      });
+    }
+
+    // Extrair companyId da query ou body
+    const requestedCompanyId = req.query.companyId || req.body.companyId;
+
+    // Se companyId foi fornecido, validar se pertence ao usuário
+    if (requestedCompanyId && requestedCompanyId !== userCompany.id) {
+      return res.status(403).json({
+        success: false,
+        message: 'Acesso negado. Você não tem permissão para acessar dados desta empresa.'
+      });
+    }
+
+    // Forçar uso da empresa do usuário (segurança adicional)
+    req.query.companyId = userCompany.id;
+    req.body.companyId = userCompany.id;
+    req.userCompany = userCompany;
+
+    next();
+  } catch (error) {
+    console.error('Erro na validação de acesso à empresa:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno na validação de acesso'
+    });
+  }
+};
+
+/**
+ * Middleware para validar ownership de recursos
+ * Verifica se um recurso (PGR, Employee, etc.) pertence à empresa do usuário
+ */
+const validateResourceOwnership = (Model, resourceIdParam = 'id', companyField = 'companyId') => {
+  return async (req, res, next) => {
+    try {
+      const resourceId = req.params[resourceIdParam];
+      
+      if (!resourceId) {
+        return res.status(400).json({
+          success: false,
+          message: 'ID do recurso é obrigatório'
+        });
+      }
+
+      // Buscar empresa do usuário
+      const userCompany = await Company.findOne({
+        where: { UserId: req.user.id }
+      });
+
+      if (!userCompany) {
+        return res.status(404).json({
+          success: false,
+          message: 'Empresa não encontrada para este usuário'
+        });
+      }
+
+      // Buscar recurso
+      const resource = await Model.findByPk(resourceId);
+      
+      if (!resource) {
+        return res.status(404).json({
+          success: false,
+          message: 'Recurso não encontrado'
+        });
+      }
+
+      // Validar ownership
+      if (resource[companyField] !== userCompany.id) {
+        return res.status(403).json({
+          success: false,
+          message: 'Acesso negado. Você não tem permissão para acessar este recurso.'
+        });
+      }
+
+      // Adicionar dados ao request
+      req.userCompany = userCompany;
+      req.resource = resource;
+
+      next();
+    } catch (error) {
+      console.error('Erro na validação de ownership:', error);
+      return res.status(500).json({
+        success: false,
+        message: 'Erro interno na validação de ownership'
+      });
+    }
+  };
+};
+
+module.exports = {
+  validateUserCompany,
+  validateCompanyAccess,
+  validateResourceOwnership
+};

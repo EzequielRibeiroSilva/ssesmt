@@ -7,6 +7,7 @@ const fs = require('fs');
 const pgrController = require('../controllers/pgr.controller');
 const riskController = require('../controllers/risk.controller');
 const { authenticate } = require('../middleware/auth');
+const { validateUserCompany, validateCompanyAccess } = require('../middleware/companyValidation');
 
 // Configuração do multer para upload de documentos
 const storage = multer.diskStorage({
@@ -57,22 +58,25 @@ router.use(authenticate);
 // === ROTAS DE PGR ===
 
 // Listar PGRs da empresa
-router.get('/', pgrController.index);
+router.get('/', validateCompanyAccess, pgrController.index);
 
 // Buscar PGR por ID
-router.get('/:id', pgrController.show);
+router.get('/:id', validateUserCompany, pgrController.show);
 
 // Criar novo PGR
-router.post('/', upload.single('documento'), pgrController.store);
+router.post('/', upload.single('documento'), validateUserCompany, pgrController.store);
 
 // Atualizar PGR (edição limitada)
-router.put('/:id', upload.single('documento'), pgrController.update);
+router.put('/:id', upload.single('documento'), validateUserCompany, pgrController.update);
 
 // Excluir PGR
-router.delete('/:id', pgrController.destroy);
+router.delete('/:id', validateUserCompany, pgrController.destroy);
 
 // Download do documento
-router.get('/:id/download', pgrController.download);
+router.get('/:id/download', validateUserCompany, pgrController.download);
+
+// Visualizar documento (preview)
+router.get('/:id/document', validateUserCompany, pgrController.viewDocument);
 
 // === ROTAS DE RISCOS ===
 

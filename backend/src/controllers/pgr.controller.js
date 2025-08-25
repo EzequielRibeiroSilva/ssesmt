@@ -122,15 +122,10 @@ class PGRController {
   async index(req, res) {
     try {
       console.log('🔍 [PGR INDEX] === INICIANDO LISTAGEM DE PGRs ===');
-      const { companyId } = req.query;
-      console.log('🔍 [PGR INDEX] companyId:', companyId);
 
-      if (!companyId) {
-        return res.status(400).json({
-          success: false,
-          message: 'ID da empresa é obrigatório'
-        });
-      }
+      // A empresa já foi validada pelo middleware validateCompanyAccess
+      const companyId = req.userCompany.id;
+      console.log('🔍 [PGR INDEX] companyId validado:', companyId);
 
       console.log('🔍 [PGR INDEX] Buscando PGRs no banco...');
       const pgrs = await PGR.findAll({
@@ -206,7 +201,12 @@ class PGRController {
     try {
       const { id } = req.params;
 
-      const pgr = await PGR.findByPk(id, {
+      // Validar se o PGR pertence à empresa do usuário
+      const pgr = await PGR.findOne({
+        where: {
+          id,
+          companyId: req.userCompany.id
+        },
         include: [
           {
             model: Company,
@@ -267,7 +267,7 @@ class PGRController {
       if (!pgr) {
         return res.status(404).json({
           success: false,
-          message: 'PGR não encontrado'
+          message: 'PGR não encontrado ou você não tem permissão para acessá-lo'
         });
       }
 
@@ -326,12 +326,15 @@ class PGRController {
       console.log('🔍 [PGR DEBUG] equipments:', equipments);
 
       // Validações básicas
-      if (!companyId || !dataElaboracao || !dataValidade || !responsavelTecnico || !cargoResponsavel) {
+      if (!dataElaboracao || !dataValidade || !responsavelTecnico || !cargoResponsavel) {
         return res.status(400).json({
           success: false,
-          message: 'Campos obrigatórios: companyId, dataElaboracao, dataValidade, responsavelTecnico, cargoResponsavel'
+          message: 'Campos obrigatórios: dataElaboracao, dataValidade, responsavelTecnico, cargoResponsavel'
         });
       }
+
+      // Usar empresa do usuário autenticado (segurança)
+      const validatedCompanyId = req.userCompany.id;
 
       // O identificador vem do frontend
       const { identificador } = req.body;
@@ -340,7 +343,7 @@ class PGRController {
       // Criar o PGR
       const pgr = await PGR.create({
         identificador,
-        companyId,
+        companyId: validatedCompanyId,
         dataElaboracao,
         dataValidade,
         responsavelTecnico,
@@ -438,9 +441,23 @@ class PGRController {
       console.log('🔄 [PGR UPDATE] ID:', id);
       console.log('🔄 [PGR UPDATE] req.body:', JSON.stringify(req.body, null, 2));
 
+      // Buscar PGR e validar ownership
+      const pgr = await PGR.findOne({
+        where: {
+          id,
+          companyId: req.userCompany.id
+        }
+      });
+
+      if (!pgr) {
+        return res.status(404).json({
+          success: false,
+          message: 'PGR não encontrado ou você não tem permissão para editá-lo'
+        });
+      }
+
       // Extrair dados básicos
       const {
-        companyId,
         dataElaboracao,
         dataValidade,
         responsavelTecnico,
@@ -465,17 +482,11 @@ class PGRController {
         equipments = [];
       }
 
-      const pgr = await PGR.findByPk(id);
-      if (!pgr) {
-        return res.status(404).json({
-          success: false,
-          message: 'PGR não encontrado'
-        });
-      }
+      // PGR já foi validado acima
 
       // Preparar dados para atualização
       const updateData = {
-        companyId,
+        companyId: req.userCompany.id, // Usar empresa validada
         dataElaboracao,
         dataValidade,
         responsavelTecnico,
@@ -553,11 +564,18 @@ class PGRController {
     try {
       const { id } = req.params;
 
-      const pgr = await PGR.findByPk(id);
+      // Buscar PGR e validar ownership
+      const pgr = await PGR.findOne({
+        where: {
+          id,
+          companyId: req.userCompany.id
+        }
+      });
+
       if (!pgr) {
         return res.status(404).json({
           success: false,
-          message: 'PGR não encontrado'
+          message: 'PGR não encontrado ou você não tem permissão para excluí-lo'
         });
       }
 
@@ -591,16 +609,23 @@ class PGRController {
     try {
       const { id } = req.params;
 
-      const pgr = await PGR.findByPk(id);
+      // Buscar PGR e validar ownership
+      const pgr = await PGR.findOne({
+        where: {
+          id,
+          companyId: req.userCompany.id
+        }
+      });
+
       if (!pgr || !pgr.documentoPath) {
         return res.status(404).json({
           success: false,
-          message: 'Documento não encontrado'
+          message: 'Documento não encontrado ou você não tem permissão para acessá-lo'
         });
       }
 
       const filePath = path.resolve(pgr.documentoPath);
-      
+
       // Verificar se o arquivo existe
       try {
         await fs.access(filePath);
@@ -614,6 +639,64 @@ class PGRController {
       res.download(filePath, pgr.documentoNome || 'documento-pgr.pdf');
     } catch (error) {
       console.error('Erro ao fazer download:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Erro interno do servidor',
+        error: error.message
+      });
+    }
+  }
+
+  // Visualizar documento (preview)
+  async viewDocument(req, res) {
+    try {
+      const { id } = req.params;
+
+      // Buscar PGR e validar ownership
+      const pgr = await PGR.findOne({
+        where: {
+          id,
+          companyId: req.userCompany.id
+        }
+      });
+
+      if (!pgr || !pgr.documentoPath) {
+        return res.status(404).json({
+          success: false,
+          message: 'Documento não encontrado ou você não tem permissão para acessá-lo'
+        });
+      }
+
+      const filePath = path.resolve(pgr.documentoPath);
+
+      // Verificar se o arquivo existe
+      try {
+        await fs.access(filePath);
+      } catch (error) {
+        return res.status(404).json({
+          success: false,
+          message: 'Arquivo não encontrado no servidor'
+        });
+      }
+
+      // Definir content-type baseado na extensão
+      const ext = path.extname(filePath).toLowerCase();
+      let contentType = 'application/octet-stream';
+
+      if (ext === '.pdf') {
+        contentType = 'application/pdf';
+      } else if (ext === '.doc' || ext === '.docx') {
+        contentType = 'application/msword';
+      }
+
+      // Enviar arquivo para visualização inline
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Content-Disposition', 'inline; filename="' + (pgr.documentoNome || 'documento-pgr.pdf') + '"');
+
+      const fileStream = require('fs').createReadStream(filePath);
+      fileStream.pipe(res);
+    } catch (error) {
+      console.error('Erro ao visualizar documento:', error);
       res.status(500).json({
         success: false,
         message: 'Erro interno do servidor',
