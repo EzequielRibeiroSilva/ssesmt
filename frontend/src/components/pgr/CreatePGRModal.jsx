@@ -547,6 +547,9 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
         return;
       }
 
+      // Calcular total de expostos
+      const totalExpostos = calculateEmployeeCount();
+
       // Preparar dados para envio
       const pgrData = {
         identificador: editingPGR ? editingPGR.identificador : nextIdentifier,
@@ -557,10 +560,11 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
         cargoResponsavel: formData.cargoResponsavel,
         observacoes: formData.observacoes,
         dataProximaRevisao: formData.dataProximaRevisao,
+        totalExpostos: totalExpostos, // 🔥 CORREÇÃO CRÍTICA: Enviar total de expostos
         functions: formData.selectedFunctions.map(functionId => ({
           functionId,
           sectorId: formData.selectedSectors[0] || null, // Por simplicidade, usar primeiro setor
-          numeroColaboradores: calculateEmployeeCount()
+          numeroColaboradores: totalExpostos // Usar o total calculado
         })),
         risks: formData.selectedRisks.map(riskId => ({
           riskId,

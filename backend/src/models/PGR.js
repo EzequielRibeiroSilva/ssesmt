@@ -85,6 +85,15 @@ module.exports = (sequelize) => {
     type: DataTypes.ENUM('ativo', 'vencendo', 'vencido'),
     allowNull: false,
     defaultValue: 'ativo'
+  },
+  totalExpostos: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    defaultValue: 0,
+    validate: {
+      min: 0
+    },
+    comment: 'Total de colaboradores expostos aos riscos do PGR'
   }
 }, {
   tableName: 'PGRs',
