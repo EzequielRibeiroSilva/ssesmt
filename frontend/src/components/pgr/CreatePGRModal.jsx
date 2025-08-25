@@ -182,10 +182,37 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
   }, [open, user, selectedUnit]);
 
   // Gerar identificador único no frontend
-  const generateNextIdentifier = () => {
+  const generateNextIdentifier = async () => {
     const currentYear = new Date().getFullYear();
-    const timestamp = Date.now().toString().slice(-6); // Últimos 6 dígitos do timestamp
-    return `PGR-${currentYear}-${timestamp}`;
+    let attempts = 0;
+    const maxAttempts = 10;
+
+    while (attempts < maxAttempts) {
+      const timestamp = Date.now().toString().slice(-6);
+      const identifier = `PGR-${currentYear}-${timestamp}`;
+
+      try {
+        // Verificar se identificador já existe
+        const response = await pgrService.getPGRsByCompany(companyId);
+        const existingPGRs = response.data || [];
+        const exists = existingPGRs.some(pgr => pgr.identificador === identifier);
+
+        if (!exists) {
+          return identifier;
+        }
+
+        // Se existe, aguardar 1ms e tentar novamente
+        await new Promise(resolve => setTimeout(resolve, 1));
+        attempts++;
+      } catch (error) {
+        console.error('Erro ao verificar identificador:', error);
+        // Em caso de erro, usar timestamp mais longo
+        return `PGR-${currentYear}-${Date.now().toString().slice(-8)}`;
+      }
+    }
+
+    // Fallback: usar timestamp completo
+    return `PGR-${currentYear}-${Date.now()}`;
   };
 
   const loadInitialData = async () => {
@@ -204,7 +231,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
 
       // Se não estiver editando, gerar identificador único
       if (!editingPGR) {
-        const identifier = generateNextIdentifier();
+        const identifier = await generateNextIdentifier();
         setNextIdentifier(identifier);
         console.log('🆔 [MODAL] Identificador gerado:', identifier);
       }

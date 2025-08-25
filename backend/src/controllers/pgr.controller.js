@@ -159,12 +159,13 @@ class PGRController {
       });
 
       // Calcular total de colaboradores expostos para cada PGR
+      const controller = this; // Preservar contexto
       const pgrsWithCounts = await Promise.all(pgrs.map(async (pgr) => {
         const pgrData = pgr.toJSON();
         pgrData.totalFuncoes = pgrData.pgrFunctions ? pgrData.pgrFunctions.length : 0;
 
         // Calcular colaboradores expostos baseado em setores e funções do PGR
-        pgrData.totalExpostos = await this.calculateExposedEmployees(pgr.id, companyId);
+        pgrData.totalExpostos = await controller.calculateExposedEmployees(pgr.id, companyId);
 
         return pgrData;
       }));
