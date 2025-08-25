@@ -175,7 +175,8 @@ class PGRController {
 
           // Calcular colaboradores expostos de forma segura
           try {
-            pgrData.totalExpostos = await this.calculateExposedEmployees(pgr.id, companyId);
+            // Usar método direto em vez de this para evitar problemas de contexto
+            pgrData.totalExpostos = await this.calculateExposedEmployeesStatic(pgr.id, companyId);
             console.log('🔍 [PGR INDEX] Total expostos calculado:', pgrData.totalExpostos);
           } catch (calcError) {
             console.error('🚨 [PGR INDEX] Erro ao calcular expostos para PGR', pgr.id, ':', calcError);
@@ -622,6 +623,78 @@ class PGRController {
         message: 'Erro interno do servidor',
         error: error.message
       });
+    }
+  }
+
+  // Método estático para calcular colaboradores expostos (sem dependência de contexto)
+  async calculateExposedEmployeesStatic(pgrId, companyId) {
+    try {
+      console.log('🔍 [CALC STATIC] Calculando expostos para PGR:', pgrId, 'Empresa:', companyId);
+
+      // Buscar funções e setores vinculados ao PGR
+      const pgrFunctions = await PGRFunction.findAll({
+        where: { pgrId },
+        include: [
+          {
+            model: Function,
+            as: 'function',
+            attributes: ['id', 'name']
+          },
+          {
+            model: Sector,
+            as: 'sector',
+            attributes: ['id', 'name']
+          }
+        ]
+      });
+
+      console.log('🔍 [CALC STATIC] PGRFunctions encontradas:', pgrFunctions.length);
+
+      if (!pgrFunctions || pgrFunctions.length === 0) {
+        console.log('🔍 [CALC STATIC] Nenhuma função encontrada para o PGR');
+        return 0;
+      }
+
+      // Extrair IDs únicos de funções e setores
+      const functionIds = [...new Set(pgrFunctions.map(pf => pf.functionId).filter(Boolean))];
+      const sectorIds = [...new Set(pgrFunctions.map(pf => pf.sectorId).filter(Boolean))];
+
+      console.log('🔍 [CALC STATIC] functionIds:', functionIds);
+      console.log('🔍 [CALC STATIC] sectorIds:', sectorIds);
+
+      // Contar colaboradores únicos que atendem aos critérios
+      const whereConditions = {
+        CompanyId: companyId,
+        status: 'ativo' // Apenas colaboradores ativos
+      };
+
+      // Adicionar condições OR para funções e setores
+      const orConditions = [];
+
+      if (functionIds.length > 0) {
+        orConditions.push({ functionId: { [require('sequelize').Op.in]: functionIds } });
+      }
+
+      if (sectorIds.length > 0) {
+        orConditions.push({ sectorId: { [require('sequelize').Op.in]: sectorIds } });
+      }
+
+      if (orConditions.length > 0) {
+        whereConditions[require('sequelize').Op.or] = orConditions;
+      }
+
+      console.log('🔍 [CALC STATIC] whereConditions:', JSON.stringify(whereConditions, null, 2));
+
+      const exposedCount = await Employee.count({
+        where: whereConditions,
+        distinct: true // Evitar duplicatas
+      });
+
+      console.log('🔍 [CALC STATIC] exposedCount final:', exposedCount);
+      return exposedCount;
+    } catch (error) {
+      console.error('🚨 [CALC STATIC] Erro ao calcular colaboradores expostos:', error);
+      return 0;
     }
   }
 }

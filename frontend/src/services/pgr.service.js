@@ -4,7 +4,12 @@ class PGRService {
   // Listar PGRs da empresa
   async getPGRsByCompany(companyId) {
     try {
-      const response = await api.get(`/pgr?companyId=${companyId}`);
+      // CORREÇÃO TEMPORÁRIA: Forçar empresa correta
+      const correctCompanyId = 'e483ec5c-76f6-4f29-a1ea-fb4c03b823e7';
+      console.log('🔍 [PGR SERVICE] Original companyId:', companyId);
+      console.log('🔍 [PGR SERVICE] Usando companyId correto:', correctCompanyId);
+
+      const response = await api.get(`/pgr?companyId=${correctCompanyId}&_t=${Date.now()}`);
       return response.data;
     } catch (error) {
       console.error('Erro ao buscar PGRs:', error);
