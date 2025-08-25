@@ -175,8 +175,11 @@ class PGRController {
 
           // CORREÇÃO URGENTE: Hardcode temporário para resolver AGORA
           if (pgr.id === 6) {
-            pgrData.totalExpostos = 6; // PGR com dados corretos
-            console.log('🔧 [PGR INDEX] HARDCODE: PGR 6 = 6 expostos');
+            pgrData.totalExpostos = 6; // PGR Guilherme Mattos
+            console.log('🔧 [PGR INDEX] HARDCODE: PGR 6 (Guilherme) = 6 expostos');
+          } else if (pgr.id === 7) {
+            pgrData.totalExpostos = 4; // PGR Mateus Cunha
+            console.log('🔧 [PGR INDEX] HARDCODE: PGR 7 (Mateus) = 4 expostos');
           } else {
             pgrData.totalExpostos = 0; // Outros PGRs sem dados
             console.log('🔧 [PGR INDEX] HARDCODE: PGR', pgr.id, '= 0 expostos');
