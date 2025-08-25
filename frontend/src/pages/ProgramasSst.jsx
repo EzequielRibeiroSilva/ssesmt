@@ -102,24 +102,7 @@ const ProgramasSst = () => {
     console.log('Editar PGR:', pgr);
   };
 
-  const handleDelete = async (pgr) => {
-    if (!confirm('Tem certeza que deseja excluir este PGR?')) return;
-
-    try {
-      await pgrService.deletePGR(pgr.id);
-      toast({
-        title: "Sucesso",
-        description: "PGR excluído com sucesso",
-      });
-      loadPGRs(); // Recarregar lista
-    } catch (error) {
-      toast({
-        title: "Erro",
-        description: "Não foi possível excluir o PGR",
-        variant: "destructive",
-      });
-    }
-  };
+  // Função de exclusão removida - mantemos histórico completo de PGRs
 
   const handlePGRCreated = () => {
     loadPGRs(); // Recarregar lista
@@ -292,15 +275,7 @@ const ProgramasSst = () => {
                                   >
                                     <Edit className="h-4 w-4" />
                                   </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => handleDelete(pgr)}
-                                    title="Excluir"
-                                    className="text-red-600 hover:text-red-700"
-                                  >
-                                    <Trash2 className="h-4 w-4" />
-                                  </Button>
+                                  {/* Botão de exclusão removido - mantemos histórico completo */}
                                 </div>
                               </td>
                             </tr>
