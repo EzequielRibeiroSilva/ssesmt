@@ -180,7 +180,7 @@ const ProgramasSst = () => {
                         <TableHead className="font-semibold text-foreground">Data de Validade</TableHead>
                         <TableHead className="font-semibold text-foreground">Responsável Técnico</TableHead>
                         <TableHead className="font-semibold text-foreground">Status</TableHead>
-                        <TableHead className="font-semibold text-foreground">Funções</TableHead>
+                        <TableHead className="font-semibold text-foreground">Expostos</TableHead>
                         <TableHead className="w-[120px] font-semibold text-foreground text-center">Ações</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -222,7 +222,7 @@ const ProgramasSst = () => {
                               </Badge>
                             </TableCell>
                             <TableCell>
-                              <span className="font-medium">{pgr.totalFuncoes || 0}</span> função(ões)
+                              <span className="font-medium">{pgr.totalExpostos || 0}</span> colaborador(es)
                             </TableCell>
                             <TableCell className="text-center">
                               <div className="flex items-center justify-center space-x-1">

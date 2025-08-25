@@ -353,27 +353,36 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
     setShowRiskModal(false);
   };
 
-  // Calcular número de colaboradores automaticamente
+  // Calcular número de colaboradores expostos (lógica corrigida)
   const calculateEmployeeCount = () => {
-    let totalEmployees = 0;
+    // ⚠️ NOTA: Esta é uma estimativa para preview
+    // O cálculo real será feito no backend para evitar duplicatas
 
-    // Somar colaboradores dos setores selecionados
-    formData.selectedSectors.forEach(sectorId => {
-      const sector = sectors.find(s => s.id === sectorId);
-      if (sector && sector.employeeCount) {
-        totalEmployees += sector.employeeCount;
-      }
-    });
+    const selectedFunctionIds = new Set(formData.selectedFunctions);
+    const selectedSectorIds = new Set(formData.selectedSectors);
 
-    // Somar colaboradores das funções selecionadas
-    formData.selectedFunctions.forEach(functionId => {
-      const func = functions.find(f => f.id === functionId);
-      if (func && func.employeeCount) {
-        totalEmployees += func.employeeCount;
-      }
-    });
+    // Estimar colaboradores únicos baseado em funções e setores
+    let estimatedEmployees = 0;
 
-    return totalEmployees;
+    // Priorizar contagem por funções (mais específico)
+    if (selectedFunctionIds.size > 0) {
+      formData.selectedFunctions.forEach(functionId => {
+        const func = functions.find(f => f.id === functionId);
+        if (func && func.employeeCount) {
+          estimatedEmployees += func.employeeCount;
+        }
+      });
+    } else if (selectedSectorIds.size > 0) {
+      // Se não há funções, usar setores
+      formData.selectedSectors.forEach(sectorId => {
+        const sector = sectors.find(s => s.id === sectorId);
+        if (sector && sector.employeeCount) {
+          estimatedEmployees += sector.employeeCount;
+        }
+      });
+    }
+
+    return estimatedEmployees;
   };
 
   // Filtrar funções por busca

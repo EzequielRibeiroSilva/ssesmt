@@ -14,6 +14,69 @@ const path = require('path');
 const fs = require('fs').promises;
 
 class PGRController {
+  // Calcular colaboradores expostos aos riscos do PGR
+  async calculateExposedEmployees(pgrId, companyId) {
+    try {
+      // Buscar funções e setores vinculados ao PGR
+      const pgrFunctions = await PGRFunction.findAll({
+        where: { pgrId },
+        include: [
+          {
+            model: Function,
+            as: 'function',
+            attributes: ['id', 'name']
+          },
+          {
+            model: Sector,
+            as: 'sector',
+            attributes: ['id', 'name']
+          }
+        ]
+      });
+
+      if (!pgrFunctions || pgrFunctions.length === 0) {
+        return 0;
+      }
+
+      // Extrair IDs únicos de funções e setores
+      const functionIds = [...new Set(pgrFunctions.map(pf => pf.functionId).filter(Boolean))];
+      const sectorIds = [...new Set(pgrFunctions.map(pf => pf.sectorId).filter(Boolean))];
+
+      // Contar colaboradores únicos que atendem aos critérios
+      const { Op } = require('sequelize');
+
+      const whereConditions = {
+        CompanyId: companyId,
+        status: 'ativo' // Apenas colaboradores ativos
+      };
+
+      // Adicionar condições OR para funções e setores
+      const orConditions = [];
+
+      if (functionIds.length > 0) {
+        orConditions.push({ functionId: { [Op.in]: functionIds } });
+      }
+
+      if (sectorIds.length > 0) {
+        orConditions.push({ sectorId: { [Op.in]: sectorIds } });
+      }
+
+      if (orConditions.length > 0) {
+        whereConditions[Op.or] = orConditions;
+      }
+
+      const exposedCount = await Employee.count({
+        where: whereConditions,
+        distinct: true // Evitar duplicatas
+      });
+
+      return exposedCount;
+    } catch (error) {
+      console.error('Erro ao calcular colaboradores expostos:', error);
+      return 0;
+    }
+  }
+
   // Listar PGRs da empresa
   async index(req, res) {
     try {
@@ -54,12 +117,16 @@ class PGRController {
         order: [['dataElaboracao', 'DESC']]
       });
 
-      // Calcular total de funções vinculadas para cada PGR
-      const pgrsWithCounts = pgrs.map(pgr => {
+      // Calcular total de colaboradores expostos para cada PGR
+      const pgrsWithCounts = await Promise.all(pgrs.map(async (pgr) => {
         const pgrData = pgr.toJSON();
         pgrData.totalFuncoes = pgrData.pgrFunctions ? pgrData.pgrFunctions.length : 0;
+
+        // Calcular colaboradores expostos baseado em setores e funções do PGR
+        pgrData.totalExpostos = await this.calculateExposedEmployees(pgr.id, companyId);
+
         return pgrData;
-      });
+      }));
 
       res.json({
         success: true,
