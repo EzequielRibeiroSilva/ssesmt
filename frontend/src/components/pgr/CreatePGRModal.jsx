@@ -118,7 +118,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
   // Estados para filtros e busca
   const [functionSearch, setFunctionSearch] = useState('');
   const [sectorSearch, setSectorSearch] = useState('');
-  const [riskFilter, setRiskFilter] = useState('todos');
+  const [selectedRiskTypes, setSelectedRiskTypes] = useState([]); // Mudança: array para múltiplos tipos
   const [riskSearch, setRiskSearch] = useState('');
   const [equipmentSearch, setEquipmentSearch] = useState('');
 
@@ -228,6 +228,31 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
         ? prev[field].filter(item => item !== id)
         : [...prev[field], id]
     }));
+  };
+
+  // Função para alternar tipos de risco selecionados
+  const toggleRiskType = (type) => {
+    setSelectedRiskTypes(prev => {
+      const isSelected = prev.includes(type);
+      return isSelected
+        ? prev.filter(item => item !== type)
+        : [...prev, type];
+    });
+  };
+
+  // Função para remover tipo de risco
+  const removeRiskType = (type) => {
+    setSelectedRiskTypes(prev => prev.filter(item => item !== type));
+  };
+
+  // Mapeamento de tipos de risco para exibição
+  const riskTypeLabels = {
+    'fisico': 'Físico',
+    'quimico': 'Químico',
+    'biologico': 'Biológico',
+    'ergonomico': 'Ergonômico',
+    'psicossocial': 'Psicossocial',
+    'acidente': 'Acidente'
   };
 
   const removeSelection = (field, id) => {
@@ -378,13 +403,13 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
     );
   };
 
-  // Filtrar riscos por busca e tipo
+  // Filtrar riscos por busca e tipos selecionados
   const getFilteredRisks = () => {
     let filtered = risks;
 
-    // Filtrar por tipo
-    if (riskFilter !== 'todos') {
-      filtered = filtered.filter(risk => risk.tipo === riskFilter);
+    // Filtrar por tipos selecionados (múltiplos)
+    if (selectedRiskTypes.length > 0) {
+      filtered = filtered.filter(risk => selectedRiskTypes.includes(risk.tipo));
     }
 
     // Filtrar por busca
@@ -812,6 +837,22 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
                     )}
                   </div>
 
+                  {/* Tipos de Risco Selecionados para Filtro */}
+                  <div className="flex flex-wrap gap-2 min-h-[40px] p-2 border border-dashed border-blue-300 rounded bg-blue-50">
+                    {selectedRiskTypes.map(type => (
+                      <Badge key={type} variant="outline" className="flex items-center gap-1 border-blue-400 text-blue-700">
+                        {riskTypeLabels[type]}
+                        <X
+                          className="h-3 w-3 cursor-pointer hover:text-red-600"
+                          onClick={() => removeRiskType(type)}
+                        />
+                      </Badge>
+                    ))}
+                    {selectedRiskTypes.length === 0 && (
+                      <span className="text-blue-600 text-sm">Nenhum tipo filtrado - mostrando todos os tipos</span>
+                    )}
+                  </div>
+
                   <div className="space-y-4">
                     <div>
                       <Label>Buscar Risco</Label>
@@ -824,18 +865,18 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId }) => {
 
                     <div>
                       <Label>Filtrar por Tipo</Label>
-                      <Select value={riskFilter} onValueChange={setRiskFilter}>
+                      <Select onValueChange={(value) => toggleRiskType(value)}>
                         <SelectTrigger>
-                          <SelectValue placeholder="Todos os tipos" />
+                          <SelectValue placeholder="Escolha tipos para filtrar..." />
                         </SelectTrigger>
                         <SelectContent className="max-h-[200px]">
-                          <SelectItem value="todos">Todos os tipos</SelectItem>
-                          <SelectItem value="fisico">Físico</SelectItem>
-                          <SelectItem value="quimico">Químico</SelectItem>
-                          <SelectItem value="biologico">Biológico</SelectItem>
-                          <SelectItem value="ergonomico">Ergonômico</SelectItem>
-                          <SelectItem value="psicossocial">Psicossocial</SelectItem>
-                          <SelectItem value="acidente">Acidente</SelectItem>
+                          {Object.entries(riskTypeLabels)
+                            .filter(([type]) => !selectedRiskTypes.includes(type))
+                            .map(([type, label]) => (
+                              <SelectItem key={type} value={type}>
+                                {label}
+                              </SelectItem>
+                            ))}
                         </SelectContent>
                       </Select>
                     </div>
