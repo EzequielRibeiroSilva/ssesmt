@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -24,46 +24,102 @@ const ProgramasSst = () => {
   const { user } = useAuth();
   const { toast } = useToast();
 
-  // Obter ID da empresa
-  const getCompanyId = () => {
-    console.log('🔍 [DEBUG COMPANY] === VERIFICANDO EMPRESA ===');
-    console.log('🔍 [DEBUG COMPANY] user.type:', user?.type);
-    console.log('🔍 [DEBUG COMPANY] user.company:', user?.company);
-    console.log('🔍 [DEBUG COMPANY] selectedUnit:', selectedUnit);
+  // Obter ID da empresa (memoizado para evitar re-renderizações)
+  const getCompanyId = useMemo(() => {
+    // 🔍 AUDITORIA LOG 1: Determinação do Company ID
+    console.log('🔍 [AUDIT] Determinando Company ID:', {
+      userEmail: user?.email,
+      userType: user?.type,
+      userCompanyId: user?.company?.id,
+      selectedUnitId: selectedUnit?.id,
+      selectedUnitCompanyId: selectedUnit?.CompanyId,
+      selectedUnitName: selectedUnit?.name,
+      hasValidSelectedUnit: !!(selectedUnit?.id && selectedUnit?.CompanyId)
+    });
 
-    // CORREÇÃO TEMPORÁRIA: Forçar empresa correta para usuário apple@gmail.com
-    if (user?.email === 'apple@gmail.com') {
-      console.log('🔍 [DEBUG COMPANY] CORREÇÃO: Forçando empresa Apple Norte');
-      return 'e483ec5c-76f6-4f29-a1ea-fb4c03b823e7';
+    // 🔧 CORREÇÃO CRÍTICA: Verificar se há unidade selecionada válida primeiro
+    const hasValidSelectedUnit = selectedUnit?.id && selectedUnit?.CompanyId;
+
+    // Para usuários common, usar o CompanyId da unidade selecionada se disponível e válida
+    if (user?.type === 'common' && hasValidSelectedUnit) {
+      console.log('🔍 [AUDIT] Usuário common - usando Company ID da unidade selecionada:', selectedUnit.CompanyId);
+      return selectedUnit.CompanyId;
     }
 
-    // Para usuários common, usar o ID da empresa do usuário
-    if (user?.type === 'common' && user?.company?.id) {
-      console.log('🔍 [DEBUG COMPANY] Usando company do user:', user.company.id);
+    // Para usuários master, usar o CompanyId da unidade selecionada se disponível e válida
+    if (user?.type === 'master' && hasValidSelectedUnit) {
+      console.log('🔍 [AUDIT] Usuário master - usando Company ID da unidade selecionada:', selectedUnit.CompanyId);
+      return selectedUnit.CompanyId;
+    }
+
+    // Fallback: usar o ID da empresa do usuário apenas se não há unidade selecionada
+    if (user?.company?.id) {
+      console.log('🔍 [AUDIT] FALLBACK - usando Company ID do usuário:', user.company.id);
       return user.company.id;
     }
 
-    // Para usuários master, usar o companyId da unidade selecionada
-    if (selectedUnit?.companyId) {
-      console.log('🔍 [DEBUG COMPANY] Usando companyId da unit:', selectedUnit.companyId);
-      return selectedUnit.companyId;
-    }
-
-    console.log('🔍 [DEBUG COMPANY] Nenhuma empresa encontrada');
+    console.log('🔍 [AUDIT] ERRO - Nenhum Company ID encontrado');
     return null;
-  };
+  }, [user?.email, user?.type, user?.company?.id, selectedUnit?.CompanyId, selectedUnit?.id]);
 
-  // Carregar PGRs da empresa
-  const loadPGRs = async () => {
-    const companyId = getCompanyId();
-    if (!companyId) return;
+  // Carregar PGRs da unidade selecionada (memoizado para evitar re-criações)
+  const loadPGRs = useCallback(async () => {
+    // 🔍 AUDITORIA LOG 2: Carregamento de PGRs
+    console.log('🔍 [AUDIT] Iniciando carregamento de PGRs:', {
+      selectedUnitId: selectedUnit?.id,
+      selectedUnitName: selectedUnit?.name,
+      selectedUnitIdType: typeof selectedUnit?.id,
+      fallbackCompanyId: getCompanyId,
+      fallbackCompanyIdType: typeof getCompanyId,
+      hasValidSelectedUnit: !!(selectedUnit?.id && selectedUnit?.CompanyId),
+      timestamp: new Date().toISOString()
+    });
+
+    // 🔧 GUARD CLAUSE: Validação rigorosa de parâmetros
+    const unitId = selectedUnit?.id;
+    const companyId = getCompanyId;
+
+    const isValidUnitId = unitId && unitId !== 'undefined' && unitId !== 'null' && typeof unitId === 'string';
+    const isValidCompanyId = companyId && companyId !== 'undefined' && companyId !== 'null' && typeof companyId === 'string';
+
+    if (!isValidUnitId && !isValidCompanyId) {
+      console.error('🔍 [AUDIT] ERRO: Nenhum identificador válido para buscar PGRs:', {
+        unitId,
+        companyId,
+        unitIdValid: isValidUnitId,
+        companyIdValid: isValidCompanyId
+      });
+      setPgrs([]); // Limpar lista
+      return;
+    }
 
     try {
       setLoading(true);
-      const response = await pgrService.getPGRsByCompany(companyId);
-      setPgrs(response.data || []);
+
+      let response;
+      // 🎯 PRIORIDADE: Sempre tentar filtrar por unidade primeiro se disponível
+      if (isValidUnitId) {
+        console.log('🔍 [AUDIT] PRIORIDADE - Chamando API getPGRsByUnit com Unit ID:', unitId);
+        response = await pgrService.getPGRsByUnit(unitId);
+      } else if (isValidCompanyId) {
+        console.log('🔍 [AUDIT] FALLBACK - Chamando API getPGRsByCompany com Company ID:', companyId);
+        response = await pgrService.getPGRsByCompany(companyId);
+      }
+
+      console.log('🔍 [AUDIT] Resposta da API recebida:', {
+        success: response?.success,
+        dataLength: response?.data?.length || 0,
+        filtradoPor: isValidUnitId ? 'unitId' : 'companyId',
+        unitIdUsed: isValidUnitId ? unitId : null,
+        companyIdUsed: !isValidUnitId ? companyId : null,
+        data: response?.data
+      });
+
+      setPgrs(response?.data || []);
+      console.log('🔍 [AUDIT] Estado PGRs atualizado com', response?.data?.length || 0, 'registros');
     } catch (error) {
-      console.error('Erro ao carregar PGRs:', error);
+      console.error('🔍 [AUDIT] Erro ao carregar PGRs:', error);
+      setPgrs([]); // Limpar lista em caso de erro
       toast({
         title: "Erro",
         description: "Não foi possível carregar os PGRs",
@@ -71,13 +127,15 @@ const ProgramasSst = () => {
       });
     } finally {
       setLoading(false);
+      console.log('🔍 [AUDIT] Carregamento de PGRs finalizado');
     }
-  };
+  }, [selectedUnit?.id, selectedUnit?.CompanyId, getCompanyId, toast]);
 
   // Carregar PGRs quando a empresa mudar
   useEffect(() => {
+    console.log('🔍 [AUDIT] useEffect disparado - recarregando PGRs devido a mudança de dependências');
     loadPGRs();
-  }, [user?.company?.id, selectedUnit?.companyId]);
+  }, [loadPGRs]);
 
   // Handlers
   const handleCreatePGR = () => {
@@ -86,10 +144,15 @@ const ProgramasSst = () => {
 
   // Handler para sucesso na criação/edição de PGR
   const handlePGRSuccess = () => {
+    // 🔍 AUDITORIA LOG 4: Sucesso na operação de PGR
+    console.log('🔍 [AUDIT] PGR salvo com sucesso - recarregando lista e limpando estado de edição');
+
     // Recarregar lista de PGRs em tempo real
     loadPGRs();
     // Limpar estado de edição
     setEditingPGR(null);
+
+    console.log('🔍 [AUDIT] Lista recarregada e estado de edição limpo');
   };
 
   // Handler para fechar modal
@@ -125,13 +188,32 @@ const ProgramasSst = () => {
   };
 
   const handleEdit = async (pgr) => {
+    // 🔍 AUDITORIA LOG 3: Edição de PGR
+    console.log('🔍 [AUDIT] Iniciando edição de PGR:', {
+      pgrId: pgr.id,
+      pgrIdentificador: pgr.identificador,
+      companyId: pgr.companyId,
+      timestamp: new Date().toISOString()
+    });
+
     try {
       setLoading(true);
 
       // Buscar PGR completo com todas as associações
+      console.log('🔍 [AUDIT] Chamando API getPGRById para ID:', pgr.id);
       const response = await pgrService.getPGRById(pgr.id);
 
+      console.log('🔍 [AUDIT] Resposta da API getPGRById:', {
+        success: response.success,
+        hasData: !!response.data,
+        dataKeys: response.data ? Object.keys(response.data) : [],
+        pgrFunctionsCount: response.data?.pgrFunctions?.length || 0,
+        pgrRisksCount: response.data?.pgrRisks?.length || 0,
+        pgrEquipmentsCount: response.data?.pgrEquipments?.length || 0
+      });
+
       if (response.success) {
+        console.log('🔍 [AUDIT] Setando PGR para edição e abrindo modal');
         setEditingPGR(response.data);
         setShowCreateModal(true);
 
@@ -139,9 +221,11 @@ const ProgramasSst = () => {
           title: "Carregando PGR",
           description: "Dados carregados para edição",
         });
+      } else {
+        console.log('🔍 [AUDIT] API retornou success: false');
       }
     } catch (error) {
-      console.error('Erro ao carregar PGR para edição:', error);
+      console.error('🔍 [AUDIT] Erro ao carregar PGR para edição:', error);
       toast({
         title: "Erro",
         description: "Não foi possível carregar os dados do PGR",
@@ -149,6 +233,7 @@ const ProgramasSst = () => {
       });
     } finally {
       setLoading(false);
+      console.log('🔍 [AUDIT] Processo de edição finalizado');
     }
   };
 
@@ -166,7 +251,7 @@ const ProgramasSst = () => {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Programas SST</h1>
           <p className="text-muted-foreground">
-            Gestão integrada de PGR, PCMSO e ASO para compliance em Segurança e Saúde do Trabalho
+            Gestão integrada de PGR e PCMSO para Segurança e Saúde do Trabalho
           </p>
         </div>
       </div>
@@ -194,7 +279,7 @@ const ProgramasSst = () => {
           </div>
 
           {/* Verificar se há empresa selecionada */}
-          {!getCompanyId() ? (
+          {!getCompanyId ? (
             <Card className="border-0 shadow-sm">
               <CardContent className="text-center py-12">
                 <div className="text-gray-400 mb-4">
@@ -226,10 +311,10 @@ const ProgramasSst = () => {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="font-semibold text-foreground">Identificador</TableHead>
-                        <TableHead className="font-semibold text-foreground">Data de Elaboração</TableHead>
-                        <TableHead className="font-semibold text-foreground">Data de Validade</TableHead>
-                        <TableHead className="font-semibold text-foreground">Responsável Técnico</TableHead>
+                        <TableHead className="font-semibold text-foreground">Id</TableHead>
+                        <TableHead className="font-semibold text-foreground">Elaboração</TableHead>
+                        <TableHead className="font-semibold text-foreground">Validade</TableHead>
+                        <TableHead className="font-semibold text-foreground">Responsável</TableHead>
                         <TableHead className="font-semibold text-foreground">Status</TableHead>
                         <TableHead className="font-semibold text-foreground">Expostos</TableHead>
                         <TableHead className="w-[120px] font-semibold text-foreground text-center">Ações</TableHead>
@@ -364,7 +449,7 @@ const ProgramasSst = () => {
         open={showCreateModal}
         onClose={handleCloseModal}
         onSuccess={handlePGRSuccess}
-        companyId={getCompanyId()}
+        companyId={getCompanyId}
         editingPGR={editingPGR}
       />
 
