@@ -34,12 +34,10 @@ const ViewPCMSOModal = ({ open, onClose, onSuccess, pcmsoId }) => {
   const [editData, setEditData] = useState({
     identificador: '',
     dataElaboracao: '',
-    dataValidade: '',
     responsavelTecnico: '',
-    cargoResponsavel: '',
+    cargoResponsavel: 'Médico do Trabalho',
     crmResponsavel: '',
     observacoes: '',
-    dataProximaRevisao: '',
     totalColaboradores: 0,
     periodicidadeExames: 'anual'
   });
@@ -65,12 +63,10 @@ const ViewPCMSOModal = ({ open, onClose, onSuccess, pcmsoId }) => {
         setEditData({
           identificador: response.data.identificador || '',
           dataElaboracao: response.data.dataElaboracao ? new Date(response.data.dataElaboracao).toISOString().split('T')[0] : '',
-          dataValidade: response.data.dataValidade ? new Date(response.data.dataValidade).toISOString().split('T')[0] : '',
           responsavelTecnico: response.data.responsavelTecnico || '',
-          cargoResponsavel: response.data.cargoResponsavel || '',
+          cargoResponsavel: response.data.cargoResponsavel || 'Médico do Trabalho',
           crmResponsavel: response.data.crmResponsavel || '',
           observacoes: response.data.observacoes || '',
-          dataProximaRevisao: response.data.dataProximaRevisao ? new Date(response.data.dataProximaRevisao).toISOString().split('T')[0] : '',
           totalColaboradores: response.data.totalColaboradores || 0,
           periodicidadeExames: response.data.periodicidadeExames || 'anual'
         });
@@ -135,12 +131,10 @@ const ViewPCMSOModal = ({ open, onClose, onSuccess, pcmsoId }) => {
       setEditData({
         identificador: pcmso.identificador || '',
         dataElaboracao: pcmso.dataElaboracao ? new Date(pcmso.dataElaboracao).toISOString().split('T')[0] : '',
-        dataValidade: pcmso.dataValidade ? new Date(pcmso.dataValidade).toISOString().split('T')[0] : '',
         responsavelTecnico: pcmso.responsavelTecnico || '',
-        cargoResponsavel: pcmso.cargoResponsavel || '',
+        cargoResponsavel: pcmso.cargoResponsavel || 'Médico do Trabalho',
         crmResponsavel: pcmso.crmResponsavel || '',
         observacoes: pcmso.observacoes || '',
-        dataProximaRevisao: pcmso.dataProximaRevisao ? new Date(pcmso.dataProximaRevisao).toISOString().split('T')[0] : '',
         totalColaboradores: pcmso.totalColaboradores || 0,
         periodicidadeExames: pcmso.periodicidadeExames || 'anual'
       });
@@ -304,7 +298,7 @@ const ViewPCMSOModal = ({ open, onClose, onSuccess, pcmsoId }) => {
                     <Button variant="outline" size="sm" onClick={handleCancelEdit} disabled={loading}>
                       Cancelar
                     </Button>
-                    <Button size="sm" onClick={handleSave} disabled={loading} className="bg-[#1D493C] hover:bg-[#1D493C]/90">
+                    <Button size="sm" onClick={handleSave} disabled={loading} style={{ backgroundColor: '#1D493C' }} className="hover:opacity-90">
                       <Save className="h-4 w-4 mr-2" />
                       {loading ? "Salvando..." : "Salvar"}
                     </Button>

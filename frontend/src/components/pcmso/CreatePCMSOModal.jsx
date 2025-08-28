@@ -24,12 +24,10 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
   const [formData, setFormData] = useState({
     identificador: '',
     dataElaboracao: '',
-    dataValidade: '',
     responsavelTecnico: '',
-    cargoResponsavel: '',
+    cargoResponsavel: 'Médico do Trabalho',
     crmResponsavel: '',
     observacoes: '',
-    dataProximaRevisao: '',
     totalColaboradores: 0,
     periodicidadeExames: 'anual'
   });
@@ -42,9 +40,8 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
       setFormData(prev => ({
         ...prev,
         dataElaboracao: new Date().toISOString().split('T')[0],
-        dataValidade: pgr.dataValidade ? new Date(pgr.dataValidade).toISOString().split('T')[0] : '',
         responsavelTecnico: pgr.responsavelTecnico || '',
-        cargoResponsavel: pgr.cargoResponsavel || '',
+        cargoResponsavel: 'Médico do Trabalho', // Fixar para médico
         totalColaboradores: pgr.totalExpostos || 0
       }));
     }
@@ -139,7 +136,8 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
         ...formData,
         pgrId: pgr.id,
         companyId: pgr.companyId,
-        unitId: pgr.unitId
+        unitId: pgr.unitId,
+        dataValidade: pgr.dataValidade // Herdar validade do PGR
       };
 
       console.log('🔍 [CREATE PCMSO] Enviando dados:', {
@@ -160,12 +158,10 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
         setFormData({
           identificador: '',
           dataElaboracao: '',
-          dataValidade: '',
           responsavelTecnico: '',
-          cargoResponsavel: '',
+          cargoResponsavel: 'Médico do Trabalho',
           crmResponsavel: '',
           observacoes: '',
-          dataProximaRevisao: '',
           totalColaboradores: 0,
           periodicidadeExames: 'anual'
         });
@@ -195,12 +191,10 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
       setFormData({
         identificador: '',
         dataElaboracao: '',
-        dataValidade: '',
         responsavelTecnico: '',
-        cargoResponsavel: '',
+        cargoResponsavel: 'Médico do Trabalho',
         crmResponsavel: '',
         observacoes: '',
-        dataProximaRevisao: '',
         totalColaboradores: 0,
         periodicidadeExames: 'anual'
       });
@@ -214,7 +208,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="fixed inset-0 bg-black/50" onClick={handleClose} />
-      <Card className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto mx-4">
+      <Card className="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto mx-4">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
           <div>
             <CardTitle className="flex items-center gap-2">
@@ -231,36 +225,48 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
         </CardHeader>
 
         <CardContent>
-          {/* Informações do PGR */}
+          {/* Informações do PGR Vinculado */}
           <div className="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
-            <div className="flex items-center gap-2 mb-2">
+            <div className="flex items-center gap-2 mb-3">
               <FileText className="h-4 w-4 text-blue-600" />
-              <span className="font-medium text-blue-900">PGR Vinculado</span>
+              <span className="font-medium text-blue-900">PGR Vinculado (Somente Leitura)</span>
             </div>
-            <div className="grid grid-cols-2 gap-4 text-sm">
+            <div className="grid grid-cols-3 gap-4 text-sm">
               <div>
-                <span className="text-gray-600">Identificador:</span>
+                <span className="text-gray-600">Identificador PGR:</span>
                 <span className="ml-2 font-medium">{pgr?.identificador}</span>
               </div>
               <div>
-                <span className="text-gray-600">Validade:</span>
+                <span className="text-gray-600">Unidade/Filial:</span>
+                <span className="ml-2 font-medium">{pgr?.unit?.name || selectedUnit?.name || 'N/A'}</span>
+              </div>
+              <div>
+                <span className="text-gray-600">Validade do PGR:</span>
                 <span className="ml-2 font-medium">
                   {pgr?.dataValidade ? new Date(pgr.dataValidade).toLocaleDateString('pt-BR') : 'N/A'}
                 </span>
               </div>
               <div>
-                <span className="text-gray-600">Responsável:</span>
+                <span className="text-gray-600">Responsável PGR:</span>
                 <span className="ml-2 font-medium">{pgr?.responsavelTecnico}</span>
               </div>
               <div>
-                <span className="text-gray-600">Total Expostos:</span>
+                <span className="text-gray-600">Total Colaboradores:</span>
                 <span className="ml-2 font-medium">{pgr?.totalExpostos || 0}</span>
+              </div>
+              <div>
+                <span className="text-gray-600">Status:</span>
+                <span className="ml-2">
+                  <Badge variant="default" style={{ backgroundColor: '#1D493C' }} className="text-xs">
+                    Ativo
+                  </Badge>
+                </span>
               </div>
             </div>
             <div className="mt-3 flex items-center gap-2">
               <AlertCircle className="h-4 w-4 text-amber-600" />
               <span className="text-sm text-amber-800">
-                O PCMSO herdará automaticamente a validade e dados do PGR
+                O PCMSO herdará automaticamente a validade do PGR ({pgr?.dataValidade ? new Date(pgr.dataValidade).toLocaleDateString('pt-BR') : 'N/A'})
               </span>
             </div>
           </div>
@@ -269,10 +275,10 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
             {/* Dados Básicos */}
             <div className="space-y-4">
               <h3 className="text-lg font-medium">Dados Básicos</h3>
-              
+
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="identificador">Identificador *</Label>
+                  <Label htmlFor="identificador">Identificador PCMSO *</Label>
                   <Input
                     id="identificador"
                     value={formData.identificador}
@@ -280,6 +286,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
                     placeholder="Ex: PCMSO-2025-001"
                     required
                   />
+                  <p className="text-xs text-gray-500 mt-1">Gerado automaticamente, mas pode ser editado</p>
                 </div>
                 <div>
                   <Label htmlFor="periodicidadeExames">Periodicidade dos Exames *</Label>
@@ -311,81 +318,82 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
                   />
                 </div>
                 <div>
-                  <Label htmlFor="dataValidade">Data de Validade *</Label>
+                  <Label htmlFor="dataValidade">Data de Validade (Herdada do PGR)</Label>
                   <Input
                     id="dataValidade"
                     type="date"
-                    value={formData.dataValidade}
-                    onChange={(e) => handleInputChange('dataValidade', e.target.value)}
-                    required
+                    value={pgr?.dataValidade ? new Date(pgr.dataValidade).toISOString().split('T')[0] : ''}
+                    disabled
+                    className="bg-gray-50 text-gray-600"
                   />
+                  <p className="text-xs text-gray-500 mt-1">Automaticamente herdada do PGR vinculado</p>
                 </div>
               </div>
             </div>
 
             {/* Responsável Técnico */}
             <div className="space-y-4">
-              <h3 className="text-lg font-medium">Responsável Técnico</h3>
-              
+              <h3 className="text-lg font-medium">Responsável Técnico (Médico)</h3>
+
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="responsavelTecnico">Nome do Responsável *</Label>
+                  <Label htmlFor="responsavelTecnico">Nome do Médico Responsável *</Label>
                   <Input
                     id="responsavelTecnico"
                     value={formData.responsavelTecnico}
                     onChange={(e) => handleInputChange('responsavelTecnico', e.target.value)}
-                    placeholder="Nome completo"
+                    placeholder="Nome completo do médico"
                     required
                   />
                 </div>
                 <div>
-                  <Label htmlFor="cargoResponsavel">Cargo *</Label>
-                  <Input
-                    id="cargoResponsavel"
+                  <Label htmlFor="cargoResponsavel">Cargo/Função *</Label>
+                  <Select
                     value={formData.cargoResponsavel}
-                    onChange={(e) => handleInputChange('cargoResponsavel', e.target.value)}
-                    placeholder="Ex: Médico do Trabalho"
-                    required
-                  />
+                    onValueChange={(value) => handleInputChange('cargoResponsavel', value)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Médico do Trabalho">Médico do Trabalho</SelectItem>
+                      <SelectItem value="Médico Coordenador">Médico Coordenador</SelectItem>
+                      <SelectItem value="Médico Ocupacional">Médico Ocupacional</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="crmResponsavel">CRM (opcional)</Label>
+                  <Label htmlFor="crmResponsavel">CRM *</Label>
                   <Input
                     id="crmResponsavel"
                     value={formData.crmResponsavel}
                     onChange={(e) => handleInputChange('crmResponsavel', e.target.value)}
                     placeholder="Ex: CRM/SP 123456"
+                    required
                   />
+                  <p className="text-xs text-gray-500 mt-1">Formato: CRM/UF número</p>
                 </div>
                 <div>
-                  <Label htmlFor="totalColaboradores">Total de Colaboradores</Label>
+                  <Label htmlFor="totalColaboradores">Total de Colaboradores (Herdado)</Label>
                   <Input
                     id="totalColaboradores"
                     type="number"
                     min="0"
                     value={formData.totalColaboradores}
                     onChange={(e) => handleInputChange('totalColaboradores', parseInt(e.target.value) || 0)}
+                    className="bg-gray-50"
                   />
+                  <p className="text-xs text-gray-500 mt-1">Valor herdado do PGR, pode ser ajustado</p>
                 </div>
               </div>
             </div>
 
-            {/* Informações Complementares */}
+            {/* Observações Gerais */}
             <div className="space-y-4">
-              <h3 className="text-lg font-medium">Informações Complementares</h3>
-              
-              <div>
-                <Label htmlFor="dataProximaRevisao">Data da Próxima Revisão</Label>
-                <Input
-                  id="dataProximaRevisao"
-                  type="date"
-                  value={formData.dataProximaRevisao}
-                  onChange={(e) => handleInputChange('dataProximaRevisao', e.target.value)}
-                />
-              </div>
+              <h3 className="text-lg font-medium">Observações Gerais</h3>
 
               <div>
                 <Label htmlFor="observacoes">Observações</Label>
@@ -393,9 +401,10 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
                   id="observacoes"
                   value={formData.observacoes}
                   onChange={(e) => handleInputChange('observacoes', e.target.value)}
-                  placeholder="Observações gerais sobre o PCMSO..."
-                  rows={3}
+                  placeholder="Observações gerais sobre o PCMSO, diretrizes específicas, particularidades da empresa..."
+                  rows={4}
                 />
+                <p className="text-xs text-gray-500 mt-1">Campo opcional para registrar informações complementares</p>
               </div>
             </div>
 
@@ -436,7 +445,8 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
               <Button
                 type="submit"
                 disabled={loading}
-                className="bg-[#1D493C] hover:bg-[#1D493C]/90"
+                style={{ backgroundColor: '#1D493C' }}
+                className="hover:opacity-90"
               >
                 {loading ? "Criando..." : "Criar PCMSO"}
               </Button>

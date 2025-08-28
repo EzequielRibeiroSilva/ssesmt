@@ -267,13 +267,15 @@ class PCMSOService {
       errors.push('Cargo do responsável é obrigatório');
     }
 
-    // Validar datas
-    if (pcmsoData.dataElaboracao && pcmsoData.dataValidade) {
-      const dataElaboracao = new Date(pcmsoData.dataElaboracao);
-      const dataValidade = new Date(pcmsoData.dataValidade);
-      
-      if (dataValidade <= dataElaboracao) {
-        errors.push('Data de validade deve ser posterior à data de elaboração');
+    if (!pcmsoData.crmResponsavel) {
+      errors.push('CRM é obrigatório');
+    }
+
+    // Validar formato do CRM (CRM/UF + número)
+    if (pcmsoData.crmResponsavel) {
+      const crmPattern = /^CRM\/[A-Z]{2}\s*\d+$/;
+      if (!crmPattern.test(pcmsoData.crmResponsavel)) {
+        errors.push('CRM deve estar no formato: CRM/UF 123456');
       }
     }
 
