@@ -22,6 +22,10 @@ exports.getAllUnits = async (req, res, next) => {
     // Buscar todas as unidades desta empresa
     const units = await Unit.findAll({
       where: { CompanyId: company.id },
+      attributes: [
+        'id', 'name', 'cnpj', 'address', 'phone', 'email', 'status',
+        'isMainUnit', 'CompanyId', 'createdAt', 'updatedAt'  // 🔧 INCLUIR CompanyId
+      ],
       include: [
         {
           model: Employee,

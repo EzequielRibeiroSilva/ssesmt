@@ -5,10 +5,12 @@ const {
   PGRRisk,
   PGREquipment,
   Company,
+  Unit,
   Function,
   Sector,
   Equipment,
-  Employee
+  Employee,
+  PCMSO
 } = require('../models');
 const { Op } = require('sequelize');
 const path = require('path');
@@ -44,7 +46,7 @@ class PGRController {
       const formattedNumber = nextNumber.toString().padStart(3, '0');
       const identifier = `${prefix}-${formattedNumber}`;
 
-      console.log(`🆔 [PGR ID] Gerado identificador: ${identifier} para empresa ${companyId}`);
+      // Identificador gerado com sucesso
 
       return identifier;
     } catch (error) {
@@ -118,23 +120,116 @@ class PGRController {
     }
   }
 
-  // Listar PGRs da empresa
+  // Listar PGRs da unidade selecionada
   async index(req, res) {
     try {
-      console.log('🔍 [PGR INDEX] === INICIANDO LISTAGEM DE PGRs ===');
+      // 🔍 AUDITORIA LOG 7: Listagem de PGRs
+      console.log('🔍 [AUDIT] Backend - Listando PGRs:', {
+        userCompanyId: req.userCompany.id,
+        userCompanyName: req.userCompany.name,
+        queryParams: req.query,
+        userEmail: req.user?.email,
+        timestamp: new Date().toISOString()
+      });
 
-      // A empresa já foi validada pelo middleware validateCompanyAccess
-      const companyId = req.userCompany.id;
-      console.log('🔍 [PGR INDEX] companyId validado:', companyId);
+      // 🔧 AUDITORIA: Filtro inteligente por unitId ou companyId
+      const { unitId, companyId } = req.query;
 
-      console.log('🔍 [PGR INDEX] Buscando PGRs no banco...');
+      console.log('🔍 [AUDIT BACKEND] Parâmetros recebidos:', {
+        unitId,
+        companyId,
+        userCompanyId: req.userCompany.id,
+        timestamp: new Date().toISOString()
+      });
+
+      // Validação de parâmetros
+      if (unitId && typeof unitId !== 'string') {
+        return res.status(400).json({
+          success: false,
+          message: 'unitId deve ser uma string válida'
+        });
+      }
+
+      if (companyId && typeof companyId !== 'string') {
+        return res.status(400).json({
+          success: false,
+          message: 'companyId deve ser uma string válida'
+        });
+      }
+
+      // 🎯 LÓGICA DE FILTRO CONFORME DOCUMENTAÇÃO TÉCNICA:
+      // 1. Se unitId fornecido → validar permissão e filtrar por unidade específica
+      // 2. Se apenas companyId → filtrar por empresa (todos PGRs da empresa)
+      // 3. Fallback → usar empresa do usuário
+      let whereClause;
+      let filtroTipo;
+
+      if (unitId && unitId !== 'undefined' && unitId !== 'null') {
+        // 🔒 VALIDAÇÃO DE SEGURANÇA: Verificar se a unidade pertence à empresa do usuário
+        const unit = await Unit.findOne({
+          where: {
+            id: unitId,
+            CompanyId: req.userCompany.id
+          }
+        });
+
+        if (!unit) {
+          console.log('🔍 [AUDIT BACKEND] ERRO DE SEGURANÇA - Unidade não pertence à empresa do usuário:', {
+            unitId,
+            userCompanyId: req.userCompany.id
+          });
+          return res.status(403).json({
+            success: false,
+            message: 'Você não tem permissão para acessar esta unidade'
+          });
+        }
+
+        whereClause = { unitId };
+        filtroTipo = 'unitId';
+        console.log('🔍 [AUDIT BACKEND] Filtrando por UNIDADE (validada):', unitId);
+      } else if (companyId && companyId !== 'undefined' && companyId !== 'null') {
+        // 🔒 VALIDAÇÃO DE SEGURANÇA: Garantir que só acesse PGRs da própria empresa
+        if (companyId !== req.userCompany.id) {
+          console.log('🔍 [AUDIT BACKEND] ERRO DE SEGURANÇA - Tentativa de acessar empresa diferente:', {
+            requestedCompanyId: companyId,
+            userCompanyId: req.userCompany.id
+          });
+          return res.status(403).json({
+            success: false,
+            message: 'Você não tem permissão para acessar esta empresa'
+          });
+        }
+
+        whereClause = { companyId };
+        filtroTipo = 'companyId';
+        console.log('🔍 [AUDIT BACKEND] Filtrando por EMPRESA (validada):', companyId);
+      } else {
+        // Fallback: usar empresa do usuário
+        whereClause = { companyId: req.userCompany.id };
+        filtroTipo = 'fallback-userCompany';
+        console.log('🔍 [AUDIT BACKEND] FALLBACK - usando empresa do usuário:', req.userCompany.id);
+      }
+
+      console.log('🔍 [AUDIT BACKEND] Filtro final aplicado:', {
+        whereClause,
+        filtroTipo,
+        timestamp: new Date().toISOString()
+      });
+
+      console.log('🔍 [AUDIT BACKEND] Executando query PGR.findAll...');
       const pgrs = await PGR.findAll({
-        where: { companyId },
+        where: whereClause,
         include: [
           {
             model: Company,
             as: 'company',
             attributes: ['id', 'name']
+          },
+          {
+            model: Unit,
+            as: 'unit',
+            attributes: ['id', 'name', 'cnpj'],
+            required: false // LEFT JOIN para permitir PGRs sem unidade
           },
           {
             model: PGRFunction,
@@ -151,26 +246,27 @@ class PGRController {
                 attributes: ['id', 'name']
               }
             ]
+          },
+          {
+            model: PCMSO,
+            as: 'pcmso',
+            attributes: ['id', 'identificador', 'status', 'dataValidade'],
+            required: false // LEFT JOIN para permitir PGRs sem PCMSO
           }
         ],
-        order: [['dataElaboracao', 'DESC']]
+        order: [['createdAt', 'DESC']] // 🔥 CORREÇÃO CRONOLÓGICA: Ordenar por data/hora de criação
       });
-
-      console.log('🔍 [PGR INDEX] PGRs encontrados:', pgrs.length);
 
       // Processar cada PGR individualmente para evitar problemas de contexto
       const pgrsWithCounts = [];
 
       for (const pgr of pgrs) {
         try {
-          console.log('🔍 [PGR INDEX] Processando PGR ID:', pgr.id);
-
           const pgrData = pgr.toJSON();
           pgrData.totalFuncoes = pgrData.pgrFunctions ? pgrData.pgrFunctions.length : 0;
 
-          // 🔥 CORREÇÃO DEFINITIVA: Usar dados reais do banco
+          // Usar dados reais do banco
           pgrData.totalExpostos = pgr.totalExpostos || 0;
-          console.log('✅ [PGR INDEX] Total expostos do banco:', pgrData.totalExpostos);
 
           pgrsWithCounts.push(pgrData);
         } catch (pgrError) {
@@ -179,19 +275,41 @@ class PGRController {
         }
       }
 
-      console.log('🔍 [PGR INDEX] === RESULTADO FINAL ===');
-      console.log('🔍 [PGR INDEX] Total PGRs processados:', pgrsWithCounts.length);
+      // Resultado processado com sucesso
+      console.log('🔍 [AUDIT] Backend - PGRs encontrados:', {
+        totalPGRs: pgrsWithCounts.length,
+        filtro: whereClause,
+        ordenacao: 'createdAt DESC (cronológica)',
+        pgrIds: pgrsWithCounts.map(p => p.id),
+        pgrIdentificadores: pgrsWithCounts.map(p => p.identificador),
+        primeiroCreatedAt: pgrsWithCounts[0]?.createdAt,
+        ultimoCreatedAt: pgrsWithCounts[pgrsWithCounts.length - 1]?.createdAt
+      });
 
       res.json({
         success: true,
         data: pgrsWithCounts
       });
     } catch (error) {
-      console.error('🚨 [PGR INDEX] Erro ao listar PGRs:', error);
+      console.error('🚨 [AUDIT BACKEND] ERRO CRÍTICO ao listar PGRs:', {
+        message: error.message,
+        stack: error.stack,
+        name: error.name,
+        sql: error.sql || 'N/A',
+        original: error.original || 'N/A',
+        whereClause,
+        filtroTipo,
+        timestamp: new Date().toISOString()
+      });
+
       res.status(500).json({
         success: false,
         message: 'Erro interno do servidor',
-        error: error.message
+        debug: process.env.NODE_ENV === 'development' ? {
+          error: error.message,
+          sql: error.sql,
+          filtro: whereClause
+        } : undefined
       });
     }
   }
@@ -200,6 +318,15 @@ class PGRController {
   async show(req, res) {
     try {
       const { id } = req.params;
+
+      // � AUDITORIA LOG 8: Busca de PGR por ID
+      console.log('🔍 [AUDIT] Backend - Buscando PGR por ID:', {
+        pgrId: id,
+        userCompanyId: req.userCompany.id,
+        userCompanyName: req.userCompany.name,
+        userEmail: req.user?.email,
+        timestamp: new Date().toISOString()
+      });
 
       // Validar se o PGR pertence à empresa do usuário
       const pgr = await PGR.findOne({
@@ -260,6 +387,11 @@ class PGRController {
                 attributes: ['id', 'name']
               }
             ]
+          },
+          {
+            model: PCMSO,
+            as: 'pcmso',
+            required: false // LEFT JOIN para permitir PGRs sem PCMSO
           }
         ]
       });
@@ -270,6 +402,15 @@ class PGRController {
           message: 'PGR não encontrado ou você não tem permissão para acessá-lo'
         });
       }
+
+      // 📦 QA LOG 5: PGR encontrado com relacionamentos
+      console.log('📦 [QA] PGR encontrado:', {
+        id: pgr.id,
+        identificador: pgr.identificador,
+        functionsCount: pgr.pgrFunctions?.length || 0,
+        risksCount: pgr.pgrRisks?.length || 0,
+        equipmentsCount: pgr.pgrEquipments?.length || 0
+      });
 
       res.json({
         success: true,
@@ -288,13 +429,12 @@ class PGRController {
   // Criar novo PGR
   async store(req, res) {
     try {
-      console.log('🔍 [PGR DEBUG] === DADOS RECEBIDOS ===');
-      console.log('🔍 [PGR DEBUG] req.body:', JSON.stringify(req.body, null, 2));
-      console.log('🔍 [PGR DEBUG] req.file:', req.file ? req.file.originalname : 'Nenhum arquivo');
+      // Processar dados recebidos
 
       // Extrair dados básicos
       const {
         companyId,
+        unitId, // 🔥 CORREÇÃO CRÍTICA: Extrair unitId
         dataElaboracao,
         dataValidade,
         responsavelTecnico,
@@ -303,6 +443,15 @@ class PGRController {
         dataProximaRevisao,
         totalExpostos // 🔥 CORREÇÃO CRÍTICA: Receber total de expostos
       } = req.body;
+
+      // 🔍 DEBUG LOG: Verificar dados recebidos
+      console.log('🔍 [PGR STORE] Dados recebidos:', {
+        companyId,
+        unitId,
+        responsavelTecnico,
+        totalExpostos,
+        hasUnitId: !!unitId
+      });
 
       // Parse dos arrays que vêm como JSON strings do FormData
       let functions = [];
@@ -314,16 +463,35 @@ class PGRController {
         risks = req.body.risks ? JSON.parse(req.body.risks) : [];
         equipments = req.body.equipments ? JSON.parse(req.body.equipments) : [];
       } catch (parseError) {
-        console.error('🚨 [PGR DEBUG] Erro ao fazer parse dos arrays:', parseError);
+        console.error('Erro ao fazer parse dos arrays:', parseError);
         functions = [];
         risks = [];
         equipments = [];
       }
 
-      console.log('🔍 [PGR DEBUG] === DADOS EXTRAÍDOS E PARSEADOS ===');
-      console.log('🔍 [PGR DEBUG] functions:', functions);
-      console.log('🔍 [PGR DEBUG] risks:', risks);
-      console.log('🔍 [PGR DEBUG] equipments:', equipments);
+      // 🔍 QA LOG 2: Arrays parseados
+      console.log('🔍 [QA] Arrays parseados:', {
+        functions: {
+          raw: req.body.functions,
+          parsed: functions,
+          length: functions.length,
+          type: typeof functions
+        },
+        risks: {
+          raw: req.body.risks,
+          parsed: risks,
+          length: risks.length,
+          type: typeof risks
+        },
+        equipments: {
+          raw: req.body.equipments,
+          parsed: equipments,
+          length: equipments.length,
+          type: typeof equipments
+        }
+      });
+
+      // Dados extraídos e parseados com sucesso
 
       // Validações básicas
       if (!dataElaboracao || !dataValidade || !responsavelTecnico || !cargoResponsavel) {
@@ -338,12 +506,13 @@ class PGRController {
 
       // O identificador vem do frontend
       const { identificador } = req.body;
-      console.log('🆔 [PGR DEBUG] Identificador recebido:', identificador);
+      // Identificador validado
 
       // Criar o PGR
       const pgr = await PGR.create({
         identificador,
         companyId: validatedCompanyId,
+        unitId: unitId || null, // 🔥 CORREÇÃO CRÍTICA: Incluir unitId
         dataElaboracao,
         dataValidade,
         responsavelTecnico,
@@ -355,6 +524,15 @@ class PGRController {
         documentoNome: req.file ? req.file.originalname : null
       });
 
+      // 💾 QA LOG 3: PGR criado com sucesso
+      console.log('💾 [QA] PGR criado com ID:', pgr.id);
+      console.log('💾 [QA] Dados do PGR criado:', {
+        id: pgr.id,
+        identificador: pgr.identificador,
+        companyId: pgr.companyId,
+        totalExpostos: pgr.totalExpostos
+      });
+
       // Adicionar funções se fornecidas
       if (functions && functions.length > 0) {
         const pgrFunctions = functions.map(func => ({
@@ -364,6 +542,7 @@ class PGRController {
           numeroColaboradores: func.numeroColaboradores || 0
         }));
         await PGRFunction.bulkCreate(pgrFunctions);
+      } else {
       }
 
       // Adicionar riscos se fornecidos
@@ -376,6 +555,7 @@ class PGRController {
           medidasControle: risk.medidasControle
         }));
         await PGRRisk.bulkCreate(pgrRisks);
+      } else {
       }
 
       // Adicionar equipamentos se fornecidos
@@ -388,6 +568,7 @@ class PGRController {
           observacoes: equip.observacoes
         }));
         await PGREquipment.bulkCreate(pgrEquipments);
+      } else {
       }
 
       // Buscar o PGR criado com todas as associações
@@ -437,9 +618,7 @@ class PGRController {
     try {
       const { id } = req.params;
 
-      console.log('🔄 [PGR UPDATE] === ATUALIZANDO PGR ===');
-      console.log('🔄 [PGR UPDATE] ID:', id);
-      console.log('🔄 [PGR UPDATE] req.body:', JSON.stringify(req.body, null, 2));
+      // Atualizando PGR
 
       // Buscar PGR e validar ownership
       const pgr = await PGR.findOne({
@@ -543,7 +722,7 @@ class PGRController {
         await PGREquipment.bulkCreate(pgrEquipments);
       }
 
-      console.log('✅ [PGR UPDATE] PGR atualizado com sucesso');
+      // PGR atualizado com sucesso
 
       res.json({
         success: true,
@@ -708,7 +887,7 @@ class PGRController {
   // Método estático para calcular colaboradores expostos (sem dependência de contexto)
   async calculateExposedEmployeesStatic(pgrId, companyId) {
     try {
-      console.log('🔍 [CALC STATIC] Calculando expostos para PGR:', pgrId, 'Empresa:', companyId);
+      // Calculando colaboradores expostos
 
       // Buscar funções e setores vinculados ao PGR
       const pgrFunctions = await PGRFunction.findAll({
@@ -727,19 +906,13 @@ class PGRController {
         ]
       });
 
-      console.log('🔍 [CALC STATIC] PGRFunctions encontradas:', pgrFunctions.length);
-
       if (!pgrFunctions || pgrFunctions.length === 0) {
-        console.log('🔍 [CALC STATIC] Nenhuma função encontrada para o PGR');
         return 0;
       }
 
       // Extrair IDs únicos de funções e setores
       const functionIds = [...new Set(pgrFunctions.map(pf => pf.functionId).filter(Boolean))];
       const sectorIds = [...new Set(pgrFunctions.map(pf => pf.sectorId).filter(Boolean))];
-
-      console.log('🔍 [CALC STATIC] functionIds:', functionIds);
-      console.log('🔍 [CALC STATIC] sectorIds:', sectorIds);
 
       // Contar colaboradores únicos que atendem aos critérios
       const whereConditions = {
@@ -762,18 +935,131 @@ class PGRController {
         whereConditions[require('sequelize').Op.or] = orConditions;
       }
 
-      console.log('🔍 [CALC STATIC] whereConditions:', JSON.stringify(whereConditions, null, 2));
-
       const exposedCount = await Employee.count({
         where: whereConditions,
         distinct: true // Evitar duplicatas
       });
-
-      console.log('🔍 [CALC STATIC] exposedCount final:', exposedCount);
       return exposedCount;
     } catch (error) {
-      console.error('🚨 [CALC STATIC] Erro ao calcular colaboradores expostos:', error);
+      console.error('Erro ao calcular colaboradores expostos:', error);
       return 0;
+    }
+  }
+
+  // Gerar identificador único para novo PGR
+  async generateIdentifier(req, res) {
+    try {
+      const companyId = req.userCompany.id;
+      const identifier = await this.generatePGRIdentifier(companyId);
+
+      res.json({
+        success: true,
+        data: { identifier }
+      });
+    } catch (error) {
+      console.error('Erro ao gerar identificador:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Erro interno do servidor'
+      });
+    }
+  }
+
+  // 🆕 Listar PGRs por unidade
+  async getPGRsByUnit(req, res) {
+    try {
+      const { unitId } = req.params;
+
+      console.log('🔍 [PGR UNIT] Buscando PGRs por unidade:', {
+        unitId,
+        userType: req.user?.type,
+        userCompanyId: req.userCompany?.id
+      });
+
+      // Verificar se a unidade pertence à empresa do usuário
+      const unit = await Unit.findOne({
+        where: {
+          id: unitId,
+          CompanyId: req.userCompany.id
+        }
+      });
+
+      if (!unit) {
+        return res.status(404).json({
+          success: false,
+          message: 'Unit not found or not authorized'
+        });
+      }
+
+      // Buscar PGRs da unidade
+      const pgrs = await PGR.findAll({
+        where: {
+          unitId: unitId,
+          companyId: req.userCompany.id
+        },
+        include: [
+          {
+            model: Company,
+            as: 'company',
+            attributes: ['id', 'name']
+          },
+          {
+            model: Unit,
+            as: 'unit',
+            attributes: ['id', 'name', 'cnpj']
+          },
+          {
+            model: PGRFunction,
+            as: 'pgrFunctions',
+            include: [
+              {
+                model: Function,
+                as: 'function',
+                attributes: ['id', 'name']
+              },
+              {
+                model: Sector,
+                as: 'sector',
+                attributes: ['id', 'name']
+              }
+            ]
+          },
+          {
+            model: PCMSO,
+            as: 'pcmso',
+            attributes: ['id', 'identificador', 'status', 'dataValidade'],
+            required: false // LEFT JOIN para permitir PGRs sem PCMSO
+          }
+        ],
+        order: [['createdAt', 'DESC']] // 🔥 CORREÇÃO CRONOLÓGICA: Ordenar por data/hora de criação
+      });
+
+      console.log('✅ [PGR UNIT] PGRs encontrados:', {
+        count: pgrs.length,
+        unitId,
+        ordenacao: 'createdAt DESC (cronológica)',
+        primeiroCreatedAt: pgrs[0]?.createdAt,
+        ultimoCreatedAt: pgrs[pgrs.length - 1]?.createdAt
+      });
+
+      return res.status(200).json({
+        success: true,
+        count: pgrs.length,
+        data: pgrs,
+        unit: {
+          id: unit.id,
+          name: unit.name,
+          cnpj: unit.cnpj
+        }
+      });
+
+    } catch (error) {
+      console.error('🚨 [PGR UNIT] Erro ao buscar PGRs por unidade:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Erro interno do servidor',
+        error: error.message
+      });
     }
   }
 }

@@ -34,7 +34,7 @@ const generateTokens = (user) => {
     unitId: user.unitId || null // Incluir unitId se existir
   };
 
-  console.log('🔑 Gerando token com payload:', payload);
+  // Token gerado com sucesso
 
   const accessToken = jwt.sign(
     payload,

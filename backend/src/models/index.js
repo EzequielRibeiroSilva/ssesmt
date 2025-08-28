@@ -92,6 +92,8 @@ const PGR = require('./PGR')(sequelize);
 const PGRFunction = require('./PGRFunction')(sequelize);
 const PGRRisk = require('./PGRRisk')(sequelize);
 const PGREquipment = require('./PGREquipment')(sequelize);
+// MODELO PARA SISTEMA PCMSO
+const PCMSO = require('./PCMSO')(sequelize);
 
 // Define associations
 User.hasOne(Company);
@@ -285,6 +287,10 @@ KeyRotation.belongsTo(User, { foreignKey: 'executedBy', as: 'executor' });
 PGR.belongsTo(Company, { foreignKey: 'companyId', as: 'company' });
 Company.hasMany(PGR, { foreignKey: 'companyId', as: 'pgrs' });
 
+// PGR → Unit (N:1) - REATIVADO: Campo unitId existe no banco
+PGR.belongsTo(Unit, { foreignKey: 'unitId', as: 'unit' });
+Unit.hasMany(PGR, { foreignKey: 'unitId', as: 'pgrs' });
+
 // PGR → Functions (N:M através de PGRFunction)
 PGR.belongsToMany(Function, { through: PGRFunction, foreignKey: 'pgrId', as: 'functions' });
 Function.belongsToMany(PGR, { through: PGRFunction, foreignKey: 'functionId', as: 'pgrs' });
@@ -312,6 +318,19 @@ PGR.hasMany(PGREquipment, { foreignKey: 'pgrId', as: 'pgrEquipments' });
 PGREquipment.belongsTo(PGR, { foreignKey: 'pgrId', as: 'pgr' });
 PGREquipment.belongsTo(Equipment, { foreignKey: 'equipmentId', as: 'equipment' });
 PGREquipment.belongsTo(Function, { foreignKey: 'functionId', as: 'function' });
+
+// === ASSOCIAÇÕES PCMSO ===
+// PGR → PCMSO (1:1) - Relacionamento principal
+PGR.hasOne(PCMSO, { foreignKey: 'pgrId', as: 'pcmso' });
+PCMSO.belongsTo(PGR, { foreignKey: 'pgrId', as: 'pgr' });
+
+// PCMSO → Company (N:1) - Herdado do PGR
+PCMSO.belongsTo(Company, { foreignKey: 'companyId', as: 'company' });
+Company.hasMany(PCMSO, { foreignKey: 'companyId', as: 'pcmsos' });
+
+// PCMSO → Unit (N:1) - Herdado do PGR
+PCMSO.belongsTo(Unit, { foreignKey: 'unitId', as: 'unit' });
+Unit.hasMany(PCMSO, { foreignKey: 'unitId', as: 'pcmsos' });
 
 // Export models and sequelize instance
 module.exports = {
@@ -351,5 +370,7 @@ module.exports = {
   PGR,
   PGRFunction,
   PGRRisk,
-  PGREquipment
+  PGREquipment,
+  // MODELO PARA SISTEMA PCMSO
+  PCMSO
 };

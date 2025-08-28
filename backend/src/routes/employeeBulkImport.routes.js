@@ -94,34 +94,10 @@ router.get('/template', authenticate, apiLimiter, (req, res) => {
  * @desc Upload e validação inicial do arquivo
  * @access Private
  */
-// Rota de upload com debug extremo
+// Rota de upload
 router.post('/upload',
-  (req, res, next) => {
-    console.log('🚀 ROTA /upload chamada');
-    console.log('📋 Headers:', req.headers);
-    console.log('📋 Method:', req.method);
-    console.log('📋 URL:', req.url);
-    next();
-  },
   authenticate,
-  (req, res, next) => {
-    console.log('🔐 Após authenticate - Usuário:', req.user?.email);
-    next();
-  },
   validateBulkImportUser,
-  (req, res, next) => {
-    console.log('✅ Após validateBulkImportUser');
-    next();
-  },
-  (req, res, next) => {
-    console.log('🔍 Middleware debug - Usuário autenticado:', {
-      id: req.user?.id,
-      email: req.user?.email,
-      type: req.user?.type,
-      companyId: req.user?.companyId
-    });
-    next();
-  },
   employeeBulkImportController.uploadFile
 );
 

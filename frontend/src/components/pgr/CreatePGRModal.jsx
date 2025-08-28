@@ -138,6 +138,13 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
     if (editingPGR && open) {
       console.log('🔄 [EDIT] Preenchendo formulário com dados do PGR:', editingPGR);
 
+      // 📦 QA LOG 6: Dados recebidos do backend para edição
+      console.log("📦 [QA] Relacionamentos recebidos:", {
+        pgrFunctions: editingPGR.pgrFunctions,
+        pgrRisks: editingPGR.pgrRisks,
+        pgrEquipments: editingPGR.pgrEquipments
+      });
+
       // Extrair arrays de IDs das associações
       const selectedFunctions = editingPGR.pgrFunctions?.map(pf => pf.functionId) || [];
       const selectedSectors = [...new Set(editingPGR.pgrFunctions?.map(pf => pf.sectorId).filter(Boolean))] || [];
@@ -181,47 +188,33 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
     }
   }, [open, user, selectedUnit]);
 
-  // Gerar identificador único no frontend
+  // Gerar identificador único via API
   const generateNextIdentifier = async () => {
-    const currentYear = new Date().getFullYear();
-    let attempts = 0;
-    const maxAttempts = 10;
-
-    // CORREÇÃO: Usar empresa correta para verificação
-    const correctCompanyId = 'e483ec5c-76f6-4f29-a1ea-fb4c03b823e7';
-
-    while (attempts < maxAttempts) {
+    try {
+      const response = await pgrService.generateIdentifier();
+      return response.data.identifier;
+    } catch (error) {
+      console.error('Erro ao gerar identificador via API:', error);
+      // Fallback: usar timestamp
+      const currentYear = new Date().getFullYear();
       const timestamp = Date.now().toString().slice(-6);
-      const identifier = `PGR-${currentYear}-${timestamp}`;
-
-      try {
-        // Verificar se identificador já existe
-        const response = await pgrService.getPGRsByCompany(correctCompanyId);
-        const existingPGRs = response.data || [];
-        const exists = existingPGRs.some(pgr => pgr.identificador === identifier);
-
-        if (!exists) {
-          return identifier;
-        }
-
-        // Se existe, aguardar 1ms e tentar novamente
-        await new Promise(resolve => setTimeout(resolve, 1));
-        attempts++;
-      } catch (error) {
-        console.error('Erro ao verificar identificador:', error);
-        // Em caso de erro, usar timestamp mais longo
-        return `PGR-${currentYear}-${Date.now().toString().slice(-8)}`;
-      }
+      return `PGR-${currentYear}-${timestamp}`;
     }
-
-    // Fallback: usar timestamp completo
-    return `PGR-${currentYear}-${Date.now()}`;
   };
 
   const loadInitialData = async () => {
     try {
+      // 🔥 CORREÇÃO CRÍTICA: Enviar unitId para filtrar funções por unidade
+      const unitId = selectedUnit?.id;
+      const functionsUrl = unitId ? `/functions?unitId=${unitId}` : '/functions';
+
+      console.log('🔍 [MODAL] Carregando dados iniciais:', {
+        unitId: unitId,
+        functionsUrl: functionsUrl
+      });
+
       const [functionsResponse, sectorsResponse, equipmentsData, risksData] = await Promise.all([
-        api.get('/functions'),
+        api.get(functionsUrl),
         sectorService.getAllSectors(),
         getAllEquipment(),
         pgrService.getAllRisks()
@@ -347,7 +340,11 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
   const handleFunctionCreated = async () => {
     // Recarregar lista de funções
     try {
-      const response = await api.get('/functions');
+      // 🔥 CORREÇÃO CRÍTICA: Enviar unitId para filtrar funções por unidade
+      const unitId = selectedUnit?.id;
+      const functionsUrl = unitId ? `/functions?unitId=${unitId}` : '/functions';
+
+      const response = await api.get(functionsUrl);
       const updatedFunctions = response.data.data || [];
       setFunctions(updatedFunctions);
 
@@ -442,7 +439,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
     const selectedFunctionIds = new Set(formData.selectedFunctions);
     const selectedSectorIds = new Set(formData.selectedSectors);
 
-    // Estimar colaboradores únicos baseado em funções e setores
+    // 🔧 CORREÇÃO: Calcular total baseado nas funções selecionadas
     let estimatedEmployees = 0;
 
     // Priorizar contagem por funções (mais específico)
@@ -463,8 +460,27 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
       });
     }
 
+    // 🔍 LOG para debug
+    console.log('🔍 [CALC] Cálculo de colaboradores:', {
+      selectedFunctions: formData.selectedFunctions,
+      functionsData: formData.selectedFunctions.map(id => {
+        const func = functions.find(f => f.id === id);
+        return { id, name: func?.name, employeeCount: func?.employeeCount };
+      }),
+      totalCalculado: estimatedEmployees
+    });
+
     return estimatedEmployees;
   };
+
+  // 🔥 CORREÇÃO CRÍTICA: Estado para evitar loop infinito no cálculo
+  const [totalEmployees, setTotalEmployees] = useState(0);
+
+  // 🔥 CORREÇÃO: useEffect para atualizar total de colaboradores
+  useEffect(() => {
+    const total = calculateEmployeeCount();
+    setTotalEmployees(total);
+  }, [formData.selectedFunctions, formData.selectedSectors, functions, sectors]);
 
   // Filtrar funções por busca
   const getFilteredFunctions = () => {
@@ -537,8 +553,23 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
     try {
       setLoading(true); // 🔒 Bloqueia novas submissões
 
+      // 🔍 QA LOG 1: Estado completo do formulário antes da validação
+      console.log('🔍 [QA] Estado completo do formData antes da validação:', {
+        ...formData,
+        selectedFunctions: formData.selectedFunctions,
+        selectedSectors: formData.selectedSectors,
+        selectedRisks: formData.selectedRisks,
+        selectedEquipments: formData.selectedEquipments
+      });
+
       // Validações básicas
       if (!formData.dataElaboracao || !formData.dataValidade || !formData.responsavelTecnico || !formData.cargoResponsavel) {
+        console.log('❌ [QA] Validação falhou - campos obrigatórios:', {
+          dataElaboracao: formData.dataElaboracao,
+          dataValidade: formData.dataValidade,
+          responsavelTecnico: formData.responsavelTecnico,
+          cargoResponsavel: formData.cargoResponsavel
+        });
         toast({
           title: "Erro",
           description: "Preencha todos os campos obrigatórios",
@@ -548,12 +579,37 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
       }
 
       // Calcular total de expostos
-      const totalExpostos = calculateEmployeeCount();
+      const totalExpostos = totalEmployees;
+
+      // 🔍 QA LOG 2: Validação de arrays de relacionamentos
+      console.log('🔍 [QA] Arrays de relacionamentos:', {
+        selectedFunctions: {
+          array: formData.selectedFunctions,
+          length: formData.selectedFunctions?.length || 0,
+          type: typeof formData.selectedFunctions
+        },
+        selectedSectors: {
+          array: formData.selectedSectors,
+          length: formData.selectedSectors?.length || 0,
+          type: typeof formData.selectedSectors
+        },
+        selectedRisks: {
+          array: formData.selectedRisks,
+          length: formData.selectedRisks?.length || 0,
+          type: typeof formData.selectedRisks
+        },
+        selectedEquipments: {
+          array: formData.selectedEquipments,
+          length: formData.selectedEquipments?.length || 0,
+          type: typeof formData.selectedEquipments
+        }
+      });
 
       // Preparar dados para envio
       const pgrData = {
         identificador: editingPGR ? editingPGR.identificador : nextIdentifier,
         companyId: formData.companyId,
+        unitId: selectedUnit?.id || null, // 🔥 CORREÇÃO CRÍTICA: Adicionar unitId
         dataElaboracao: formData.dataElaboracao,
         dataValidade: formData.dataValidade,
         responsavelTecnico: formData.responsavelTecnico,
@@ -561,11 +617,17 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
         observacoes: formData.observacoes,
         dataProximaRevisao: formData.dataProximaRevisao,
         totalExpostos: totalExpostos, // 🔥 CORREÇÃO CRÍTICA: Enviar total de expostos
-        functions: formData.selectedFunctions.map(functionId => ({
-          functionId,
-          sectorId: formData.selectedSectors[0] || null, // Por simplicidade, usar primeiro setor
-          numeroColaboradores: totalExpostos // Usar o total calculado
-        })),
+        functions: formData.selectedFunctions.map(functionId => {
+          // 🔧 CORREÇÃO CRÍTICA: Calcular colaboradores específicos por função
+          const func = functions.find(f => f.id === functionId);
+          const numeroColaboradores = func?.employeeCount || 0;
+
+          return {
+            functionId,
+            sectorId: formData.selectedSectors[0] || null, // Por simplicidade, usar primeiro setor
+            numeroColaboradores: numeroColaboradores // 🔥 CORREÇÃO: Usar contagem específica da função
+          };
+        }),
         risks: formData.selectedRisks.map(riskId => ({
           riskId,
           functionId: formData.selectedFunctions[0] || null, // Por simplicidade, usar primeira função
@@ -580,34 +642,48 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
         }))
       };
 
+      // 🚀 QA LOG 3: Payload final enviado para API
+      console.log("🚀 [QA] Payload enviado para API [Novo PGR]:", pgrData);
+      console.log("🚀 [QA] Payload stringified:", JSON.stringify(pgrData, null, 2));
+      console.log("🔍 [UNIT DEBUG] selectedUnit:", selectedUnit);
+      console.log("🔍 [UNIT DEBUG] unitId no payload:", pgrData.unitId);
+
       if (editingPGR) {
         // Editar PGR existente
-        await pgrService.updatePGR(editingPGR.id, pgrData, formData.documento);
+        const response = await pgrService.updatePGR(editingPGR.id, pgrData, formData.documento);
 
-        // Fecha o formulário primeiro
-        onClose();
+        if (response.success) {
+          // Fecha o formulário primeiro
+          onClose();
 
-        // Mostra mensagem de sucesso
-        toast({
-          title: "Sucesso",
-          description: "PGR atualizado com sucesso",
-        });
+          // Mostra mensagem de sucesso
+          toast({
+            title: "Sucesso",
+            description: "PGR atualizado com sucesso",
+          });
+
+          // Atualiza lista em tempo real
+          onSuccess();
+        }
       } else {
         // Criar novo PGR
-        await pgrService.createPGR(pgrData, formData.documento);
+        const response = await pgrService.createPGR(pgrData, formData.documento);
 
-        // Fecha o formulário primeiro
-        onClose();
+        if (response.success) {
+          // Fecha o formulário primeiro
+          onClose();
 
-        // Mostra mensagem de sucesso
-        toast({
-          title: "Sucesso",
-          description: "PGR criado com sucesso",
-        });
+          // Mostra mensagem de sucesso
+          toast({
+            title: "Sucesso",
+            description: "PGR criado com sucesso",
+          });
+
+          // Atualiza lista em tempo real
+          onSuccess();
+        }
       }
 
-      // Atualiza lista em tempo real
-      onSuccess();
     } catch (error) {
       console.error('Erro ao criar PGR:', error);
       toast({
@@ -616,7 +692,8 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
         variant: "destructive",
       });
     } finally {
-      setLoading(false); // 🔓 Libera para próximas submissões
+      // Sempre libera loading, independente do resultado
+      setLoading(false);
     }
   };
 
@@ -1145,7 +1222,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
 
                     <div className="text-right">
                       <div className="text-3xl font-bold text-gray-900">
-                        {calculateEmployeeCount()}
+                        {totalEmployees}
                       </div>
                       <div className="text-xs text-gray-500">colaboradores</div>
                     </div>

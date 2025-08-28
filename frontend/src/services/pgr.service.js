@@ -1,19 +1,74 @@
 import api from './api';
 
 class PGRService {
-  // Listar PGRs da empresa
-  async getPGRsByCompany(companyId) {
+  // Listar PGRs da unidade
+  async getPGRsByUnit(unitId) {
     try {
-      console.log('🔍 [PGR SERVICE] Buscando PGRs para empresa:', companyId);
+      // 🔍 AUDITORIA LOG 5: Chamada API getPGRsByUnit
+      console.log('🔍 [AUDIT] PGRService.getPGRsByUnit chamado:', {
+        unitId,
+        unitIdType: typeof unitId,
+        isValidUnitId: unitId && unitId !== 'undefined' && unitId !== 'null',
+        timestamp: new Date().toISOString()
+      });
 
-      if (!companyId) {
-        throw new Error('ID da empresa é obrigatório');
+      // 🔧 VALIDAÇÃO MELHORADA
+      if (!unitId || unitId === 'undefined' || unitId === 'null' || typeof unitId !== 'string') {
+        console.log('🔍 [AUDIT] Erro: Unit ID inválido:', { unitId, type: typeof unitId });
+        throw new Error('ID da unidade é obrigatório e deve ser válido');
       }
 
-      const response = await api.get(`/pgr?companyId=${companyId}&_t=${Date.now()}`);
+      const url = `/pgr/unit/${encodeURIComponent(unitId)}?_t=${Date.now()}`;
+      console.log('🔍 [AUDIT] Fazendo requisição GET para:', url);
+
+      const response = await api.get(url);
+
+      console.log('🔍 [AUDIT] Resposta recebida:', {
+        status: response.status,
+        dataSuccess: response.data?.success,
+        dataLength: response.data?.data?.length || 0,
+        fullResponse: response.data
+      });
+
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar PGRs:', error);
+      console.error('🔍 [AUDIT] Erro ao buscar PGRs por unidade:', error);
+      throw error;
+    }
+  }
+
+  // Método para buscar por empresa (fallback)
+  async getPGRsByCompany(companyId) {
+    try {
+      // 🔍 AUDITORIA LOG 5B: Chamada API getPGRsByCompany
+      console.log('🔍 [AUDIT] PGRService.getPGRsByCompany chamado:', {
+        companyId,
+        companyIdType: typeof companyId,
+        isValidCompanyId: companyId && companyId !== 'undefined' && companyId !== 'null',
+        timestamp: new Date().toISOString()
+      });
+
+      // 🔧 VALIDAÇÃO MELHORADA
+      if (!companyId || companyId === 'undefined' || companyId === 'null' || typeof companyId !== 'string') {
+        console.log('🔍 [AUDIT] Erro: Company ID inválido:', { companyId, type: typeof companyId });
+        throw new Error('ID da empresa é obrigatório e deve ser válido');
+      }
+
+      const url = `/pgr?companyId=${encodeURIComponent(companyId)}&_t=${Date.now()}`;
+      console.log('🔍 [AUDIT] Fazendo requisição GET para:', url);
+
+      const response = await api.get(url);
+
+      console.log('🔍 [AUDIT] Resposta recebida:', {
+        status: response.status,
+        dataSuccess: response.data?.success,
+        dataLength: response.data?.data?.length || 0,
+        fullResponse: response.data
+      });
+
+      return response.data;
+    } catch (error) {
+      console.error('🔍 [AUDIT] Erro ao buscar PGRs por empresa:', error);
       throw error;
     }
   }
@@ -21,10 +76,31 @@ class PGRService {
   // Buscar PGR por ID
   async getPGRById(id) {
     try {
-      const response = await api.get(`/pgr/${id}`);
+      // 🔍 AUDITORIA LOG 6: Chamada API getPGRById
+      console.log('🔍 [AUDIT] PGRService.getPGRById chamado:', {
+        pgrId: id,
+        timestamp: new Date().toISOString()
+      });
+
+      const url = `/pgr/${id}`;
+      console.log('🔍 [AUDIT] Fazendo requisição GET para:', url);
+
+      const response = await api.get(url);
+
+      console.log('🔍 [AUDIT] Resposta getPGRById recebida:', {
+        status: response.status,
+        dataSuccess: response.data?.success,
+        hasData: !!response.data?.data,
+        pgrId: response.data?.data?.id,
+        pgrIdentificador: response.data?.data?.identificador,
+        pgrFunctionsCount: response.data?.data?.pgrFunctions?.length || 0,
+        pgrRisksCount: response.data?.data?.pgrRisks?.length || 0,
+        pgrEquipmentsCount: response.data?.data?.pgrEquipments?.length || 0
+      });
+
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar PGR:', error);
+      console.error('🔍 [AUDIT] Erro ao buscar PGR por ID:', error);
       throw error;
     }
   }
@@ -130,6 +206,17 @@ class PGRService {
       return response.data;
     } catch (error) {
       console.error('Erro ao buscar riscos:', error);
+      throw error;
+    }
+  }
+
+  // Gerar identificador único para novo PGR
+  async generateIdentifier() {
+    try {
+      const response = await api.get('/pgr/generate-identifier');
+      return response.data;
+    } catch (error) {
+      console.error('Erro ao gerar identificador:', error);
       throw error;
     }
   }

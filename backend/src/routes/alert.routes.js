@@ -11,11 +11,25 @@ router.get(
   alertController.getAllAlerts
 );
 
-// Get pending alerts for the current user's company
+// Get pending alerts for the current user's company (EPI + PGR)
 router.get(
   '/pending',
   authenticate,
   alertController.getPendingAlerts
+);
+
+// 🆕 Get pending PGR alerts specifically
+router.get(
+  '/pgr/pending',
+  authenticate,
+  alertController.getPendingPGRAlerts
+);
+
+// 🆕 Get PGR alert statistics
+router.get(
+  '/pgr/stats',
+  authenticate,
+  alertController.getPGRAlertStats
 );
 
 // Get alert by ID

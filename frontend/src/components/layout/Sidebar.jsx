@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { useState, useEffect, useCallback } from "react";
-import { getPendingAlerts } from "@/services/alert.service";
+import { getPendingAlerts, getPendingPGRAlerts } from "@/services/alert.service";
 import {
   Shield,
   Users,
@@ -46,6 +46,7 @@ const Sidebar = ({ open, setOpen }) => {
   const { user, logout } = useAuth();
   const { selectedUnit, selectUnit, units, isMultiUnit, loading } = useUnit();
   const [hasPendingAlerts, setHasPendingAlerts] = useState(false);
+  const [hasPendingPGRAlerts, setHasPendingPGRAlerts] = useState(false);
   const [expandedMenus, setExpandedMenus] = useState({
     'Analytics': location.pathname.startsWith('/analytics')
   });
@@ -79,7 +80,7 @@ const Sidebar = ({ open, setOpen }) => {
     }
   };
 
-  // Função para verificar pendências de EPIs (próximos do vencimento)
+  // Função para verificar pendências de EPIs e PGRs (próximos do vencimento)
   const checkPendingAlerts = useCallback(async () => {
     try {
       if (!user) {
@@ -94,8 +95,9 @@ const Sidebar = ({ open, setOpen }) => {
       }
 
       // Buscar alertas pendentes usando o serviço com filtro de unidade
+      // 🆕 Agora inclui tanto EPIs quanto PGRs
       const unitId = selectedUnit?.id || null;
-      const alerts = await getPendingAlerts(unitId);
+      const alerts = await getPendingAlerts(unitId, 'all'); // 'all' inclui EPI + PGR
 
       if (!alerts || alerts.length === 0) {
         setHasPendingAlerts(false);
@@ -107,7 +109,18 @@ const Sidebar = ({ open, setOpen }) => {
 
       // Filtrar alertas que estão próximos do vencimento (7 dias ou menos)
       const urgentAlerts = alerts.filter(alert => {
-        if ((alert.status !== 'pendente' && alert.status !== 'pending') || !alert.dueDate) {
+        // 🔧 Lógica atualizada para suportar diferentes tipos de alerta
+        if (!alert.dueDate) {
+          return false;
+        }
+
+        // Para alertas de EPI (formato original)
+        if (alert.type !== 'pgr' && (alert.status !== 'pendente' && alert.status !== 'pending')) {
+          return false;
+        }
+
+        // Para alertas de PGR (novo formato)
+        if (alert.type === 'pgr' && alert.status !== 'pending') {
           return false;
         }
 
@@ -122,9 +135,76 @@ const Sidebar = ({ open, setOpen }) => {
       // Define o estado com base no resultado da consulta
       const hasPending = urgentAlerts.length > 0;
       setHasPendingAlerts(hasPending);
+
+      // 🔍 Log para debug
+      console.log('🔍 [SIDEBAR] Verificação de alertas:', {
+        totalAlerts: alerts.length,
+        urgentAlerts: urgentAlerts.length,
+        hasPending,
+        alertTypes: alerts.map(a => a.type || 'epi')
+      });
+
     } catch (error) {
-      console.error("Erro ao verificar pendências de EPIs:", error);
+      console.error("Erro ao verificar pendências de EPIs e PGRs:", error);
       setHasPendingAlerts(false);
+    }
+  }, [user, selectedUnit]);
+
+  // 🆕 Função específica para verificar alertas de PGR (para Programas SST)
+  const checkPendingPGRAlerts = useCallback(async () => {
+    try {
+      if (!user) {
+        setHasPendingPGRAlerts(false);
+        return;
+      }
+
+      // Para usuários master, não verificamos alertas de unidades específicas
+      if (user.type === 'master') {
+        setHasPendingPGRAlerts(false);
+        return;
+      }
+
+      // Buscar apenas alertas de PGR
+      const unitId = selectedUnit?.id || null;
+      const pgrAlerts = await getPendingPGRAlerts(unitId);
+
+      if (!pgrAlerts || pgrAlerts.length === 0) {
+        setHasPendingPGRAlerts(false);
+        return;
+      }
+
+      // Data atual
+      const today = new Date();
+
+      // Filtrar alertas de PGR que estão próximos do vencimento (7 dias ou menos)
+      const urgentPGRAlerts = pgrAlerts.filter(alert => {
+        if (!alert.dueDate || alert.status !== 'pending') {
+          return false;
+        }
+
+        const dueDate = new Date(alert.dueDate);
+        const diffTime = dueDate.getTime() - today.getTime();
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+        // Considera urgente se vence em 7 dias ou menos (incluindo vencidos)
+        return diffDays <= 7;
+      });
+
+      // Define o estado com base no resultado da consulta
+      const hasPendingPGR = urgentPGRAlerts.length > 0;
+      setHasPendingPGRAlerts(hasPendingPGR);
+
+      // 🔍 Log para debug
+      console.log('🔍 [SIDEBAR PGR] Verificação de alertas de PGR:', {
+        totalPGRAlerts: pgrAlerts.length,
+        urgentPGRAlerts: urgentPGRAlerts.length,
+        hasPendingPGR,
+        unitId
+      });
+
+    } catch (error) {
+      console.error("Erro ao verificar pendências de PGRs:", error);
+      setHasPendingPGRAlerts(false);
     }
   }, [user, selectedUnit]);
 
@@ -132,18 +212,20 @@ const Sidebar = ({ open, setOpen }) => {
   useEffect(() => {
     if (user) {
       checkPendingAlerts();
+      checkPendingPGRAlerts(); // 🆕 Verificar também alertas específicos de PGR
 
-      // Verificar pendências a cada 5 minutos apenas para usuários comuns
+      // Verificar pendências de EPIs e PGRs a cada 5 minutos apenas para usuários comuns
       if (user.type === 'common') {
         const interval = setInterval(() => {
           checkPendingAlerts();
+          checkPendingPGRAlerts(); // 🆕 Verificar também alertas específicos de PGR
         }, 5 * 60 * 1000); // 5 minutos
 
         // Cleanup do interval quando o componente for desmontado
         return () => clearInterval(interval);
       }
     }
-  }, [user, selectedUnit, checkPendingAlerts]);
+  }, [user, selectedUnit, checkPendingAlerts, checkPendingPGRAlerts]);
 
   // Navegação baseada no tipo de usuário
   const getNavigationSections = () => {
@@ -217,7 +299,9 @@ const Sidebar = ({ open, setOpen }) => {
         name: 'Programas SST',
         href: '/programas-sst',
         icon: ClipboardList,
-        current: location.pathname === '/programas-sst'
+        current: location.pathname === '/programas-sst',
+        badge: hasPendingPGRAlerts ? 'Pendente' : null,
+        badgeVariant: hasPendingPGRAlerts ? 'destructive' : null
       },
       {
         name: 'Confirmações Digitais',
@@ -467,7 +551,8 @@ const Sidebar = ({ open, setOpen }) => {
                             variant={item.badgeVariant || "secondary"}
                             className={cn(
                               "ml-2 text-xs",
-                              item.name === 'Alertas' && hasPendingAlerts && "blink-animation"
+                              item.name === 'Alertas' && hasPendingAlerts && "blink-animation",
+                              item.name === 'Programas SST' && hasPendingPGRAlerts && "blink-animation"
                             )}
                           >
                             {item.badge}
@@ -516,7 +601,8 @@ const Sidebar = ({ open, setOpen }) => {
                                   variant={item.badgeVariant || "secondary"}
                                   className={cn(
                                     "mr-2 text-xs",
-                                    item.name === 'Alertas' && hasPendingAlerts && "blink-animation"
+                                    item.name === 'Alertas' && hasPendingAlerts && "blink-animation",
+                                    item.name === 'Programas SST' && hasPendingPGRAlerts && "blink-animation"
                                   )}
                                 >
                                   {item.badge}
@@ -548,7 +634,8 @@ const Sidebar = ({ open, setOpen }) => {
                                 variant={item.badgeVariant || "secondary"}
                                 className={cn(
                                   "ml-2 text-xs",
-                                  item.name === 'Alertas' && hasPendingAlerts && "blink-animation"
+                                  item.name === 'Alertas' && hasPendingAlerts && "blink-animation",
+                                  item.name === 'Programas SST' && hasPendingPGRAlerts && "blink-animation"
                                 )}
                               >
                                 {item.badge}
@@ -802,7 +889,8 @@ const Sidebar = ({ open, setOpen }) => {
                             variant={item.badgeVariant || "secondary"}
                             className={cn(
                               "ml-2 text-xs",
-                              item.name === 'Alertas' && hasPendingAlerts && "blink-animation"
+                              item.name === 'Alertas' && hasPendingAlerts && "blink-animation",
+                              item.name === 'Programas SST' && hasPendingPGRAlerts && "blink-animation"
                             )}
                           >
                             {item.badge}
@@ -851,7 +939,8 @@ const Sidebar = ({ open, setOpen }) => {
                                   variant={item.badgeVariant || "secondary"}
                                   className={cn(
                                     "mr-2 text-xs",
-                                    item.name === 'Alertas' && hasPendingAlerts && "blink-animation"
+                                    item.name === 'Alertas' && hasPendingAlerts && "blink-animation",
+                                    item.name === 'Programas SST' && hasPendingPGRAlerts && "blink-animation"
                                   )}
                                 >
                                   {item.badge}
@@ -884,7 +973,8 @@ const Sidebar = ({ open, setOpen }) => {
                                 variant={item.badgeVariant || "secondary"}
                                 className={cn(
                                   "ml-2 text-xs",
-                                  item.name === 'Alertas' && hasPendingAlerts && "blink-animation"
+                                  item.name === 'Alertas' && hasPendingAlerts && "blink-animation",
+                                  item.name === 'Programas SST' && hasPendingPGRAlerts && "blink-animation"
                                 )}
                               >
                                 {item.badge}

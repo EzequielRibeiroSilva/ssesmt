@@ -2,7 +2,7 @@ import { useState, useCallback } from 'react';
 import api from '@/services/api';
 import { useToast } from '@/hooks/use-toast';
 
-export const useFunctions = () => {
+export const useFunctions = (unitId = null) => {
   const [functions, setFunctions] = useState([]);
   const [loading, setLoading] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -11,10 +11,21 @@ export const useFunctions = () => {
   const loadFunctions = useCallback(async () => {
     try {
       setLoading(true);
-      
-      // Forçar uma nova requisição sem cache usando timestamp
-      const timestamp = Date.now();
-      const response = await api.get(`/functions?_t=${timestamp}`);
+
+      // 🔥 CORREÇÃO CRÍTICA: Construir URL com unitId se fornecido
+      let url = '/functions';
+      const params = [];
+
+      if (unitId) params.push(`unitId=${unitId}`);
+      params.push(`_t=${Date.now()}`); // Timestamp para evitar cache
+
+      if (params.length > 0) {
+        url += `?${params.join('&')}`;
+      }
+
+      console.log('🔍 [useFunctions] Carregando funções:', { unitId, url });
+
+      const response = await api.get(url);
       
       console.log('🔍 Carregando funções:', response.data.data);
       
@@ -35,7 +46,7 @@ export const useFunctions = () => {
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [toast, unitId]);
 
   const refreshFunctions = useCallback(() => {
     return loadFunctions();

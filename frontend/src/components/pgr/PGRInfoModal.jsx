@@ -133,7 +133,7 @@ const PGRInfoModal = ({ isOpen, onClose, pgrId }) => {
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col">
+      <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col" aria-describedby="pgr-info-description">
         <DialogHeader className="flex-shrink-0">
           <DialogTitle className="flex items-center space-x-2">
             <FileText className="h-5 w-5 text-muted-foreground" />
@@ -145,6 +145,10 @@ const PGRInfoModal = ({ isOpen, onClose, pgrId }) => {
             )}
           </DialogTitle>
         </DialogHeader>
+
+        <div id="pgr-info-description" className="sr-only">
+          Modal com informações detalhadas do Programa de Gerenciamento de Riscos (PGR)
+        </div>
 
         <div className="flex-1 overflow-y-auto space-y-6 pr-2">
           {loading && (

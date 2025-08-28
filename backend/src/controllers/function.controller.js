@@ -19,6 +19,15 @@ exports.getAllFunctions = async (req, res, next) => {
       });
     }
 
+    // 🔥 CORREÇÃO CRÍTICA: Obter unitId da query string
+    const { unitId } = req.query;
+
+    console.log('🔍 [FUNCTIONS] Parâmetros recebidos:', {
+      companyId: company.id,
+      unitId: unitId,
+      userId: req.user.id
+    });
+
     // Buscar funções da empresa
     const functions = await Function.findAll({
       where: {
@@ -30,10 +39,22 @@ exports.getAllFunctions = async (req, res, next) => {
           model: Employee,
           as: 'employees',
           attributes: ['id', 'name'],
-          required: false
+          required: false,
+          // 🔥 CORREÇÃO CRÍTICA: Filtrar colaboradores por unidade se unitId fornecido
+          where: unitId ? { UnitId: unitId } : undefined
         }
       ],
       order: [['name', 'ASC']]
+    });
+
+    console.log('🔍 [FUNCTIONS] Funções encontradas:', {
+      totalFunctions: functions.length,
+      functionsWithEmployees: functions.map(f => ({
+        id: f.id,
+        name: f.name,
+        employeeCount: f.employees?.length || 0,
+        employees: f.employees?.map(e => ({ id: e.id, name: e.name })) || []
+      }))
     });
 
     // Adicionar contagem de EPIs para cada função

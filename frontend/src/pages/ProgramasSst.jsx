@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -9,17 +8,26 @@ import { useUnit } from "@/context/UnitContext";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import pgrService from "@/services/pgr.service";
+import pcmsoService from "@/services/pcmso.service";
 import CreatePGRModal from "@/components/pgr/CreatePGRModal";
 import PGRInfoModal from "@/components/pgr/PGRInfoModal";
+import CreatePCMSOModal from "@/components/pcmso/CreatePCMSOModal";
+import ViewPCMSOModal from "@/components/pcmso/ViewPCMSOModal";
 
 const ProgramasSst = () => {
-  const [activeTab, setActiveTab] = useState('pgr');
   const [pgrs, setPgrs] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showInfoModal, setShowInfoModal] = useState(false);
   const [selectedPGRId, setSelectedPGRId] = useState(null);
   const [editingPGR, setEditingPGR] = useState(null); // PGR sendo editado
+
+  // Estados para PCMSO
+  const [showCreatePCMSOModal, setShowCreatePCMSOModal] = useState(false);
+  const [showViewPCMSOModal, setShowViewPCMSOModal] = useState(false);
+  const [selectedPGRForPCMSO, setSelectedPGRForPCMSO] = useState(null);
+  const [selectedPCMSOId, setSelectedPCMSOId] = useState(null);
+
   const { selectedUnit } = useUnit();
   const { user } = useAuth();
   const { toast } = useToast();
@@ -115,8 +123,21 @@ const ProgramasSst = () => {
         data: response?.data
       });
 
-      setPgrs(response?.data || []);
-      console.log('🔍 [AUDIT] Estado PGRs atualizado com', response?.data?.length || 0, 'registros');
+      // 🔥 CORREÇÃO CRONOLÓGICA: Garantir ordenação por createdAt DESC no frontend
+      const sortedPgrs = (response?.data || []).sort((a, b) => {
+        const dateA = new Date(a.createdAt);
+        const dateB = new Date(b.createdAt);
+        return dateB - dateA; // DESC: mais recente primeiro
+      });
+
+      setPgrs(sortedPgrs);
+      console.log('🔍 [AUDIT] Estado PGRs atualizado com', sortedPgrs.length, 'registros');
+      console.log('🔍 [AUDIT] Ordenação cronológica aplicada:', {
+        totalPgrs: sortedPgrs.length,
+        primeiroCreatedAt: sortedPgrs[0]?.createdAt,
+        ultimoCreatedAt: sortedPgrs[sortedPgrs.length - 1]?.createdAt,
+        ordenacao: 'createdAt DESC (mais recente primeiro)'
+      });
     } catch (error) {
       console.error('🔍 [AUDIT] Erro ao carregar PGRs:', error);
       setPgrs([]); // Limpar lista em caso de erro
@@ -237,6 +258,65 @@ const ProgramasSst = () => {
     }
   };
 
+  // === FUNÇÕES PCMSO ===
+
+  const handleCreatePCMSO = (pgr) => {
+    console.log('🔍 [PCMSO] Iniciando criação de PCMSO para PGR:', pgr.identificador);
+    setSelectedPGRForPCMSO(pgr);
+    setShowCreatePCMSOModal(true);
+  };
+
+  const handleViewPCMSO = async (pgr) => {
+    try {
+      console.log('🔍 [PCMSO] Visualizando PCMSO do PGR:', pgr.identificador);
+
+      // Verificar se o PGR já tem PCMSO carregado
+      if (pgr.pcmso && pgr.pcmso.id) {
+        setSelectedPCMSOId(pgr.pcmso.id);
+        setShowViewPCMSOModal(true);
+      } else {
+        // Buscar PCMSO por PGR ID
+        const response = await pcmsoService.getPCMSOByPGR(pgr.id);
+        if (response.success && response.data) {
+          setSelectedPCMSOId(response.data.id);
+          setShowViewPCMSOModal(true);
+        } else {
+          toast({
+            title: "Aviso",
+            description: "PCMSO não encontrado para este PGR",
+            variant: "destructive",
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Erro ao buscar PCMSO:', error);
+      toast({
+        title: "Erro",
+        description: "Erro ao carregar PCMSO",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handlePCMSOSuccess = (pcmsoData) => {
+    console.log('🔍 [PCMSO] PCMSO criado/atualizado com sucesso:', pcmsoData.identificador);
+
+    // Recarregar lista de PGRs para atualizar status do PCMSO
+    loadPGRs();
+
+    toast({
+      title: "Sucesso",
+      description: `PCMSO ${pcmsoData.identificador} processado com sucesso`,
+    });
+  };
+
+  const closePCMSOModals = () => {
+    setShowCreatePCMSOModal(false);
+    setShowViewPCMSOModal(false);
+    setSelectedPGRForPCMSO(null);
+    setSelectedPCMSOId(null);
+  };
+
   // Função de exclusão removida - mantemos histórico completo de PGRs
 
   const handlePGRCreated = () => {
@@ -256,14 +336,8 @@ const ProgramasSst = () => {
         </div>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="pgr">PGR</TabsTrigger>
-          <TabsTrigger value="pcmso">PCMSO</TabsTrigger>
-        </TabsList>
-
-        {/* Aba PGR */}
-        <TabsContent value="pgr" className="space-y-6">
+      {/* Conteúdo Principal - PGR com PCMSO integrado */}
+      <div className="space-y-6">
           {/* Header da aba */}
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
@@ -311,19 +385,23 @@ const ProgramasSst = () => {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="font-semibold text-foreground">Id</TableHead>
+                        <TableHead className="font-semibold text-foreground">
+                          Id
+                          <span className="text-xs text-muted-foreground ml-1">(↓ Mais recente)</span>
+                        </TableHead>
                         <TableHead className="font-semibold text-foreground">Elaboração</TableHead>
                         <TableHead className="font-semibold text-foreground">Validade</TableHead>
                         <TableHead className="font-semibold text-foreground">Responsável</TableHead>
                         <TableHead className="font-semibold text-foreground">Status</TableHead>
                         <TableHead className="font-semibold text-foreground">Expostos</TableHead>
+                        <TableHead className="font-semibold text-foreground text-center">PCMSO</TableHead>
                         <TableHead className="w-[120px] font-semibold text-foreground text-center">Ações</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {pgrs.length === 0 ? (
                         <TableRow>
-                          <TableCell colSpan={7} className="py-12 text-center">
+                          <TableCell colSpan={8} className="py-12 text-center">
                             <div className="text-muted-foreground mb-4">
                               <FileText className="mx-auto h-12 w-12" />
                             </div>
@@ -367,6 +445,30 @@ const ProgramasSst = () => {
                               <span className="font-medium">{pgr.totalExpostos || 0}</span> colaborador(es)
                             </TableCell>
                             <TableCell className="text-center">
+                              {/* Coluna PCMSO - Ação condicional */}
+                              {pgr.pcmso ? (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleViewPCMSO(pgr)}
+                                  title="Visualizar PCMSO"
+                                  className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                                >
+                                  <Eye className="h-4 w-4" />
+                                </Button>
+                              ) : (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleCreatePCMSO(pgr)}
+                                  title="Cadastrar PCMSO"
+                                  className="text-green-600 hover:text-green-700 hover:bg-green-50"
+                                >
+                                  <Plus className="h-4 w-4" />
+                                </Button>
+                              )}
+                            </TableCell>
+                            <TableCell className="text-center">
                               <div className="flex items-center justify-center space-x-1">
                                 <Button
                                   variant="ghost"
@@ -405,44 +507,7 @@ const ProgramasSst = () => {
               </CardContent>
             </Card>
           )}
-        </TabsContent>
-
-        {/* Aba PCMSO */}
-        <TabsContent value="pcmso" className="space-y-6">
-          {/* Header da aba */}
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <div>
-              <h2 className="text-xl font-semibold">Programa de Controle Médico de Saúde Ocupacional</h2>
-              <p className="text-sm text-muted-foreground">
-                Gerencie os documentos PCMSO e controle os exames médicos ocupacionais
-              </p>
-            </div>
-          </div>
-
-          <Card className="border-0 shadow-sm">
-            <CardHeader>
-              <CardTitle className="flex items-center space-x-2">
-                <Stethoscope className="h-5 w-5" />
-                <span>PCMSO - Programa de Controle Médico de Saúde Ocupacional</span>
-              </CardTitle>
-              <CardDescription>
-                Documentos que estabelecem diretrizes para controle médico e exames ocupacionais dos colaboradores
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center py-12">
-                <div className="text-gray-400 mb-4">
-                  <Stethoscope className="mx-auto h-12 w-12" />
-                </div>
-                <h3 className="text-lg font-medium text-gray-900 mb-2">Em Desenvolvimento</h3>
-                <p className="text-gray-500">
-                  A funcionalidade de PCMSO estará disponível em breve.
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+        </div>
 
       {/* Modal de Criação de PGR */}
       <CreatePGRModal
@@ -461,6 +526,22 @@ const ProgramasSst = () => {
           setSelectedPGRId(null);
         }}
         pgrId={selectedPGRId}
+      />
+
+      {/* Modal de Criação de PCMSO */}
+      <CreatePCMSOModal
+        open={showCreatePCMSOModal}
+        onClose={closePCMSOModals}
+        onSuccess={handlePCMSOSuccess}
+        pgr={selectedPGRForPCMSO}
+      />
+
+      {/* Modal de Visualização de PCMSO */}
+      <ViewPCMSOModal
+        open={showViewPCMSOModal}
+        onClose={closePCMSOModals}
+        onSuccess={handlePCMSOSuccess}
+        pcmsoId={selectedPCMSOId}
       />
     </div>
   );

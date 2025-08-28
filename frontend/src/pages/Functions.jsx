@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
+import { useUnit } from '@/context/UnitContext';
 import FunctionDialog from '@/components/functions/FunctionDialog';
 import FunctionEquipmentsDialog from '@/components/functions/FunctionEquipmentsDialog';
 import DeleteConfirmDialog from '@/components/ui/DeleteConfirmDialog';
@@ -23,6 +24,7 @@ const Functions = () => {
   const [lastUpdate, setLastUpdate] = useState(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const { toast } = useToast();
+  const { selectedUnit } = useUnit();
 
   // Carregar funções com proteção contra múltiplas chamadas
   const loadFunctions = async (forceRefresh = false) => {
@@ -39,11 +41,25 @@ const Functions = () => {
         setLoading(true);
       }
 
-      // Adicionar timestamp para evitar cache apenas quando necessário
-      const timestamp = forceRefresh ? `?t=${Date.now()}` : '';
-      console.log(`📡 Carregando funções... ${forceRefresh ? '(forçado)' : ''}`);
+      // 🔥 CORREÇÃO CRÍTICA: Adicionar unitId para filtrar por unidade
+      const unitId = selectedUnit?.id;
+      let url = '/functions';
 
-      const response = await api.get(`/functions${timestamp}`);
+      // Construir URL com parâmetros
+      const params = [];
+      if (unitId) params.push(`unitId=${unitId}`);
+      if (forceRefresh) params.push(`t=${Date.now()}`);
+
+      if (params.length > 0) {
+        url += `?${params.join('&')}`;
+      }
+
+      console.log(`📡 Carregando funções... ${forceRefresh ? '(forçado)' : ''}`, {
+        unitId: unitId,
+        url: url
+      });
+
+      const response = await api.get(url);
 
       const functionsData = response.data.data || [];
       setFunctions(functionsData);

@@ -81,8 +81,7 @@ exports.getAuditLogs = async (req, res, next) => {
     // Calcular offset
     const offset = (page - 1) * limit;
 
-    // Debug: Log da query construída
-    console.log('🔍 WhereClause construída:', JSON.stringify(whereClause, null, 2));
+    // Query construída com sucesso
 
     // Buscar logs com informações do usuário
     const { count, rows: auditLogs } = await AuditLog.findAndCountAll({

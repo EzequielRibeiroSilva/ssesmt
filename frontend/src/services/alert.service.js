@@ -9,17 +9,50 @@ export const getAllAlerts = async () => {
   }
 };
 
-export const getPendingAlerts = async (unitId = null) => {
+export const getPendingAlerts = async (unitId = null, includeTypes = 'all') => {
   try {
     const params = {};
     if (unitId) {
       params.unitId = unitId;
+    }
+    if (includeTypes !== 'all') {
+      params.includeTypes = includeTypes;
     }
 
     const response = await api.get('/alerts/pending', { params });
     return response.data.data;
   } catch (error) {
     throw error.response?.data?.message || error.message || 'Failed to fetch pending alerts';
+  }
+};
+
+// 🆕 Buscar apenas alertas de PGR
+export const getPendingPGRAlerts = async (unitId = null) => {
+  try {
+    const params = {};
+    if (unitId) {
+      params.unitId = unitId;
+    }
+
+    const response = await api.get('/alerts/pgr/pending', { params });
+    return response.data.data;
+  } catch (error) {
+    throw error.response?.data?.message || error.message || 'Failed to fetch pending PGR alerts';
+  }
+};
+
+// 🆕 Buscar estatísticas de alertas de PGR
+export const getPGRAlertStats = async (unitId = null) => {
+  try {
+    const params = {};
+    if (unitId) {
+      params.unitId = unitId;
+    }
+
+    const response = await api.get('/alerts/pgr/stats', { params });
+    return response.data.data;
+  } catch (error) {
+    throw error.response?.data?.message || error.message || 'Failed to fetch PGR alert stats';
   }
 };
 

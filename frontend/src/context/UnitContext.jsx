@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { getAllUnits } from '../services/unit.service';
 import { getMyUnits } from '../services/auxiliarService';
 import { useAuth } from './AuthContext';
@@ -109,8 +109,8 @@ export const UnitProvider = ({ children }) => {
     }
   };
 
-  // Recuperar unidade selecionada do localStorage
-  const getSelectedUnit = () => {
+  // Recuperar unidade selecionada do localStorage (memoizada)
+  const getSelectedUnit = useCallback(() => {
     if (selectedUnit) return selectedUnit;
 
     const stored = localStorage.getItem('selectedUnit');
@@ -133,7 +133,7 @@ export const UnitProvider = ({ children }) => {
     }
 
     return null;
-  };
+  }, [selectedUnit, user, units]);
 
   // Atualizar lista de unidades (após criar/editar/deletar)
   const refreshUnits = async () => {
@@ -162,7 +162,8 @@ export const UnitProvider = ({ children }) => {
     };
   };
 
-  const value = {
+  // Memoizar o valor do contexto para evitar re-renders desnecessários
+  const value = useMemo(() => ({
     selectedUnit: getSelectedUnit(),
     units,
     loading,
@@ -173,7 +174,7 @@ export const UnitProvider = ({ children }) => {
     // Informações úteis
     isMultiUnit: user?.accountType === 'multi',
     hasUnits: units.length > 0
-  };
+  }), [getSelectedUnit, units, loading, selectUnit, refreshUnits, canCreateMoreUnits, getUnitLimitInfo, user?.accountType]);
 
   return (
     <UnitContext.Provider value={value}>

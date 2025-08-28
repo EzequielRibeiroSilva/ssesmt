@@ -119,13 +119,7 @@ passport.use(
           unitId: decodedPayload.unitId || null
         };
 
-        console.log('🔍 Usuário autenticado:', {
-          id: userWithCompanyId.id,
-          email: userWithCompanyId.email,
-          type: userWithCompanyId.type,
-          companyId: userWithCompanyId.companyId,
-          unitId: userWithCompanyId.unitId
-        });
+        // Usuário autenticado com sucesso
 
         return done(null, userWithCompanyId);
       } catch (error) {

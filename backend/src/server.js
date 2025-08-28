@@ -198,6 +198,7 @@ app.use('/api/super-admin', require('./routes/superAdmin.routes'));
 app.use('/api/caepi', caepiRoutes);
 app.use('/api/planning', planningRoutes);
 app.use('/api/pgr', pgrRoutes);
+app.use('/api/pcmso', require('./routes/pcmso.routes'));
 
 // Rota de teste do Sentry
 app.get('/debug-sentry', function mainHandler(req, res) {

@@ -25,6 +25,15 @@ module.exports = (sequelize) => {
       isUUID: 4
     }
   },
+  unitId: {
+    type: DataTypes.UUID,
+    allowNull: true, // Permitir null para compatibilidade com PGRs antigos
+    validate: {
+      isUUID: 4
+    },
+    comment: 'ID da unidade específica (filial) do PGR'
+  },
+
   dataElaboracao: {
     type: DataTypes.DATE,
     allowNull: false,

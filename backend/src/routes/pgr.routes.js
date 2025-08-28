@@ -60,6 +60,9 @@ router.use(authenticate);
 // Listar PGRs da empresa
 router.get('/', validateCompanyAccess, pgrController.index);
 
+// 🆕 Listar PGRs por unidade
+router.get('/unit/:unitId', validateUserCompany, pgrController.getPGRsByUnit);
+
 // Buscar PGR por ID
 router.get('/:id', validateUserCompany, pgrController.show);
 
@@ -74,6 +77,9 @@ router.delete('/:id', validateUserCompany, pgrController.destroy);
 
 // Download do documento
 router.get('/:id/download', validateUserCompany, pgrController.download);
+
+// 🔥 CORREÇÃO CRÍTICA: Gerar identificador único para novo PGR (DEVE VIR ANTES DAS ROTAS COM :id)
+router.get('/generate-identifier', authenticate, validateUserCompany, pgrController.generateIdentifier);
 
 // Visualizar documento (preview)
 router.get('/:id/document', validateUserCompany, pgrController.viewDocument);

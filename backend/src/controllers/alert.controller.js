@@ -1,4 +1,5 @@
 const { Alert, Employee, EquipmentDelivery, Equipment, Company, Unit } = require('../models');
+const PGRAlertService = require('../services/pgrAlertService');
 const AuditService = require('../services/auditService');
 
 // Get all alerts for the current user's company
@@ -42,10 +43,10 @@ exports.getAllAlerts = async (req, res, next) => {
   }
 };
 
-// Get pending alerts for the current user's company
+// Get pending alerts for the current user's company (EPI + PGR)
 exports.getPendingAlerts = async (req, res, next) => {
   try {
-    const { unitId } = req.query; // Novo parâmetro para filtrar por unidade
+    const { unitId, includeTypes = 'all' } = req.query; // Novo parâmetro para tipos de alerta
 
     // Find the company associated with the current user
     const company = await Company.findOne({
@@ -59,12 +60,109 @@ exports.getPendingAlerts = async (req, res, next) => {
       });
     }
 
-    // Construir filtros para Employee
-    const employeeWhere = { CompanyId: company.id };
+    let allAlerts = [];
 
-    // Se unitId foi fornecido, filtrar por unidade
+    // 🔧 ALERTAS DE EPI (lógica original)
+    if (includeTypes === 'all' || includeTypes === 'epi') {
+      // Construir filtros para Employee
+      const employeeWhere = { CompanyId: company.id };
+
+      // Se unitId foi fornecido, filtrar por unidade
+      if (unitId) {
+        // Verificar se a unidade pertence à empresa do usuário
+        const unit = await Unit.findOne({
+          where: {
+            id: unitId,
+            CompanyId: company.id
+          }
+        });
+
+        if (!unit) {
+          return res.status(404).json({
+            success: false,
+            message: 'Unit not found or not authorized'
+          });
+        }
+
+        employeeWhere.UnitId = unitId;
+      }
+
+      // Get pending EPI alerts for employees in this company/unit
+      const epiAlerts = await Alert.findAll({
+        where: { status: 'pending' },
+        include: [
+          {
+            model: Employee,
+            where: employeeWhere,
+            attributes: ['id', 'name', 'matricula', 'setor', 'funcao', 'UnitId'],
+            include: [
+              {
+                model: Unit,
+                as: 'unit',
+                attributes: ['id', 'name', 'cnpj', 'isMainUnit'],
+                required: false
+              }
+            ]
+          },
+          {
+            model: EquipmentDelivery,
+            include: [{
+              model: Equipment,
+              attributes: ['id', 'ca', 'description'],
+              required: false
+            }]
+          }
+        ],
+        order: [['dueDate', 'ASC']]
+      });
+
+      allAlerts = [...allAlerts, ...epiAlerts];
+    }
+
+    // 🆕 ALERTAS DE PGR (nova funcionalidade)
+    if (includeTypes === 'all' || includeTypes === 'pgr') {
+      try {
+        const pgrAlerts = await PGRAlertService.getPendingPGRAlerts(company.id, unitId);
+        allAlerts = [...allAlerts, ...pgrAlerts];
+      } catch (pgrError) {
+        console.error('❌ Erro ao buscar alertas de PGR:', pgrError);
+        // Não falhar a requisição se apenas os alertas de PGR falharem
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      count: allAlerts.length,
+      data: allAlerts,
+      filters: {
+        unitId: unitId || null,
+        includeTypes
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// 🆕 Get pending PGR alerts specifically
+exports.getPendingPGRAlerts = async (req, res, next) => {
+  try {
+    const { unitId } = req.query;
+
+    // Find the company associated with the current user
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'No company found for this user'
+      });
+    }
+
+    // Validar unidade se fornecida
     if (unitId) {
-      // Verificar se a unidade pertence à empresa do usuário
       const unit = await Unit.findOne({
         where: {
           id: unitId,
@@ -78,43 +176,64 @@ exports.getPendingAlerts = async (req, res, next) => {
           message: 'Unit not found or not authorized'
         });
       }
-
-      employeeWhere.UnitId = unitId;
     }
 
-    // Get pending alerts for employees in this company/unit
-    const alerts = await Alert.findAll({
-      where: { status: 'pending' },
-      include: [
-        {
-          model: Employee,
-          where: employeeWhere,
-          attributes: ['id', 'name', 'matricula', 'setor', 'funcao', 'UnitId'],
-          include: [
-            {
-              model: Unit,
-              as: 'unit',
-              attributes: ['id', 'name', 'cnpj', 'isMainUnit'],
-              required: false
-            }
-          ]
-        },
-        {
-          model: EquipmentDelivery,
-          include: [{
-            model: Equipment,
-            attributes: ['id', 'ca', 'description'],
-            required: false
-          }]
-        }
-      ],
-      order: [['dueDate', 'ASC']]
-    });
+    // Buscar alertas de PGR
+    const pgrAlerts = await PGRAlertService.getPendingPGRAlerts(company.id, unitId);
 
     return res.status(200).json({
       success: true,
-      count: alerts.length,
-      data: alerts,
+      count: pgrAlerts.length,
+      data: pgrAlerts,
+      filters: {
+        unitId: unitId || null
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// 🆕 Get PGR alert statistics
+exports.getPGRAlertStats = async (req, res, next) => {
+  try {
+    const { unitId } = req.query;
+
+    // Find the company associated with the current user
+    const company = await Company.findOne({
+      where: { UserId: req.user.id }
+    });
+
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'No company found for this user'
+      });
+    }
+
+    // Validar unidade se fornecida
+    if (unitId) {
+      const unit = await Unit.findOne({
+        where: {
+          id: unitId,
+          CompanyId: company.id
+        }
+      });
+
+      if (!unit) {
+        return res.status(404).json({
+          success: false,
+          message: 'Unit not found or not authorized'
+        });
+      }
+    }
+
+    // Buscar estatísticas de alertas de PGR
+    const stats = await PGRAlertService.getPGRAlertStats(company.id, unitId);
+
+    return res.status(200).json({
+      success: true,
+      data: stats,
       filters: {
         unitId: unitId || null
       }
