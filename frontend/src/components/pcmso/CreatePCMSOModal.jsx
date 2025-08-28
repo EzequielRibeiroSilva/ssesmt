@@ -19,7 +19,8 @@ import {
   ChevronRight,
   ClipboardList,
   Settings,
-  CheckCircle
+  CheckCircle,
+  Trash2
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import pcmsoService from "@/services/pcmso.service";
@@ -44,7 +45,8 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
     crmResponsavel: '',
     observacoes: '',
     totalColaboradores: 0,
-    periodicidadeExames: 'anual'
+    periodicidadeExames: 'anual',
+    dataProximaRevisao: ''
   });
 
   // Estado para exames por função
@@ -113,7 +115,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
 
   // Funções de navegação
   const nextStep = () => {
-    if (currentStep < 4) {
+    if (currentStep < 3) {
       setCurrentStep(currentStep + 1);
     }
   };
@@ -230,6 +232,15 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
     }
   };
 
+  const handleRemoveFile = () => {
+    setDocumentFile(null);
+    // Limpar o input file
+    const fileInput = document.getElementById('documento');
+    if (fileInput) {
+      fileInput.value = '';
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     
@@ -294,7 +305,8 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
           crmResponsavel: '',
           observacoes: '',
           totalColaboradores: 0,
-          periodicidadeExames: 'anual'
+          periodicidadeExames: 'anual',
+          dataProximaRevisao: ''
         });
         setExamsByFunction({});
         setDocumentFile(null);
@@ -329,7 +341,8 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
         crmResponsavel: '',
         observacoes: '',
         totalColaboradores: 0,
-        periodicidadeExames: 'anual'
+        periodicidadeExames: 'anual',
+        dataProximaRevisao: ''
       });
       setExamsByFunction({});
       setDocumentFile(null);
@@ -347,13 +360,12 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
           <div>
             <CardTitle className="flex items-center gap-2">
               <Stethoscope className="h-5 w-5" />
-              Novo PCMSO - Etapa {currentStep} de 4
+              Novo PCMSO - Etapa {currentStep} de 3
             </CardTitle>
             <CardDescription>
-              {currentStep === 1 && "Dados administrativos do PCMSO"}
-              {currentStep === 2 && "Definição de exames por função/setor"}
-              {currentStep === 3 && "Configurações complementares"}
-              {currentStep === 4 && "Revisão e finalização"}
+              {currentStep === 1 && "Dados gerais do PCMSO"}
+              {currentStep === 2 && "Definição de exames por função"}
+              {currentStep === 3 && "Informações complementares"}
             </CardDescription>
           </div>
           <Button variant="ghost" size="sm" onClick={handleClose} disabled={loading}>
@@ -365,7 +377,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Indicador de progresso */}
             <div className="flex items-center justify-center space-x-4 mb-6">
-            {[1, 2, 3, 4].map((step) => (
+            {[1, 2, 3].map((step) => (
               <div key={step} className="flex items-center">
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
                   step === currentStep
@@ -376,9 +388,9 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
                 }`} style={{
                   backgroundColor: step <= currentStep ? '#1D493C' : undefined
                 }}>
-                  {step < currentStep ? <CheckCircle className="h-4 w-4" /> : step}
+                  {step}
                 </div>
-                {step < 4 && (
+                {step < 3 && (
                   <div className={`w-12 h-1 mx-2 ${
                     step < currentStep ? 'bg-gray-200' : 'bg-gray-200'
                   }`} style={{
@@ -393,10 +405,10 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
           {currentStep === 1 && (
             <div className="space-y-6">
               {/* Informações do PGR Vinculado */}
-              <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
+              <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
                 <div className="flex items-center gap-2 mb-3">
-                  <FileText className="h-4 w-4 text-blue-600" />
-                  <span className="font-medium text-blue-900">PGR Vinculado (Somente Leitura)</span>
+                  <FileText className="h-4 w-4" style={{ color: '#1D493C' }} />
+                  <span className="font-medium" style={{ color: '#1D493C' }}>PGR Vinculado</span>
                 </div>
                 <div className="grid grid-cols-3 gap-4 text-sm">
                   <div>
@@ -431,8 +443,8 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
                   </div>
                 </div>
                 <div className="mt-3 flex items-center gap-2">
-                  <AlertCircle className="h-4 w-4 text-amber-600" />
-                  <span className="text-sm text-amber-800">
+                  <AlertCircle className="h-4 w-4 text-gray-500" />
+                  <span className="text-sm text-gray-600">
                     O PCMSO herdará automaticamente a validade do PGR ({pgr?.dataValidade ? new Date(pgr.dataValidade).toLocaleDateString('pt-BR') : 'N/A'})
                   </span>
                 </div>
@@ -555,28 +567,81 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
                     <p className="text-xs text-gray-500 mt-1">Valor herdado do PGR, pode ser ajustado</p>
                   </div>
                 </div>
+
+                {/* Upload de Documento */}
+                <div>
+                  <Label htmlFor="documento">Documento Digital (PDF)</Label>
+                  <div className="mt-2 space-y-3">
+                    {!documentFile ? (
+                      <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-gray-400 transition-colors">
+                        <Input
+                          id="documento"
+                          type="file"
+                          accept=".pdf"
+                          onChange={handleFileChange}
+                          className="hidden"
+                        />
+                        <label
+                          htmlFor="documento"
+                          className="cursor-pointer flex flex-col items-center space-y-2"
+                        >
+                          <Upload className="h-8 w-8 text-gray-400" />
+                          <span className="text-sm font-medium text-gray-700">
+                            Clique para selecionar um arquivo PDF
+                          </span>
+                          <span className="text-xs text-gray-500">
+                            Máximo 10MB
+                          </span>
+                        </label>
+                      </div>
+                    ) : (
+                      <div className="border border-gray-300 rounded-lg p-4 bg-gray-50">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center space-x-3">
+                            <FileText className="h-5 w-5 text-red-600" />
+                            <div>
+                              <p className="text-sm font-medium text-gray-900">
+                                {documentFile.name}
+                              </p>
+                              <p className="text-xs text-gray-500">
+                                {(documentFile.size / 1024 / 1024).toFixed(2)} MB
+                              </p>
+                            </div>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={handleRemoveFile}
+                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
           )}
 
           {/* Etapa 2 - Definição de Exames por Função */}
           {currentStep === 2 && (
-            <div className="space-y-6">
-              <div className="text-center mb-6">
-                <ClipboardList className="h-12 w-12 text-[#1D493C] mx-auto mb-4" />
-                <h3 className="text-xl font-semibold">Definição de Exames por Função</h3>
-                <p className="text-gray-600">Configure os exames médicos obrigatórios para cada função do PGR</p>
-              </div>
+            <div className="space-y-8">
 
-              {pgr?.pgrFunctions && pgr.pgrFunctions.length > 0 ? (
-                <div className="space-y-6">
-                  {pgr.pgrFunctions.map((pgrFunction) => (
-                    <div key={pgrFunction.functionId} className="border rounded-lg p-4">
-                      <div className="flex items-center gap-2 mb-4">
-                        <User className="h-5 w-5 text-[#1D493C]" />
-                        <h4 className="text-lg font-medium">{pgrFunction.function?.name}</h4>
-                        <Badge variant="outline">{pgrFunction.sector?.name}</Badge>
-                      </div>
+              {/* Exames por Função */}
+              <div className="space-y-4">
+                <Label className="text-base font-medium">Exames Médicos por Função</Label>
+
+                {pgr?.pgrFunctions && pgr.pgrFunctions.length > 0 ? (
+                  <div className="space-y-6">
+                    {pgr.pgrFunctions.map((pgrFunction) => (
+                      <div key={pgrFunction.functionId} className="border rounded-lg p-4">
+                        <div className="flex items-center gap-2 mb-4">
+                          <h4 className="text-base font-medium">{pgrFunction.function?.name}</h4>
+                          <Badge variant="outline">{pgrFunction.sector?.name}</Badge>
+                        </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {availableExams.map((exam) => {
@@ -625,100 +690,41 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
                             </div>
                           );
                         })}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-8">
-                  <AlertCircle className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                  <p className="text-gray-600">Nenhuma função encontrada no PGR vinculado</p>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Etapa 3 - Configurações Complementares */}
-          {currentStep === 3 && (
-            <div className="space-y-6">
-              <div className="text-center mb-6">
-                <Settings className="h-12 w-12 text-[#1D493C] mx-auto mb-4" />
-                <h3 className="text-xl font-semibold">Configurações Complementares</h3>
-                <p className="text-gray-600">Informações adicionais e observações sobre o PCMSO</p>
-              </div>
-
-              <div className="space-y-4">
-                <div>
-                  <Label htmlFor="observacoes">Observações Gerais</Label>
-                  <Textarea
-                    id="observacoes"
-                    value={formData.observacoes}
-                    onChange={(e) => handleInputChange('observacoes', e.target.value)}
-                    placeholder="Observações gerais sobre o PCMSO, diretrizes específicas, particularidades da empresa..."
-                    rows={6}
-                  />
-                  <p className="text-xs text-gray-500 mt-1">Campo opcional para registrar informações complementares</p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Etapa 4 - Revisão e Finalização */}
-          {currentStep === 4 && (
-            <div className="space-y-6">
-              <div className="text-center mb-6">
-                <CheckCircle className="h-12 w-12 text-[#1D493C] mx-auto mb-4" />
-                <h3 className="text-xl font-semibold">Revisão e Finalização</h3>
-                <p className="text-gray-600">Revise os dados e faça o upload do documento final</p>
-              </div>
-
-              {/* Resumo dos dados */}
-              <div className="space-y-4">
-                <div className="p-4 bg-gray-50 rounded-lg">
-                  <h4 className="font-medium mb-2">Resumo do PCMSO</h4>
-                  <div className="grid grid-cols-2 gap-4 text-sm">
-                    <div>
-                      <span className="text-gray-600">Identificador:</span>
-                      <span className="ml-2 font-medium">{formData.identificador}</span>
-                    </div>
-                    <div>
-                      <span className="text-gray-600">Responsável:</span>
-                      <span className="ml-2 font-medium">{formData.responsavelTecnico}</span>
-                    </div>
-                    <div>
-                      <span className="text-gray-600">CRM:</span>
-                      <span className="ml-2 font-medium">{formData.crmResponsavel}</span>
-                    </div>
-                    <div>
-                      <span className="text-gray-600">Periodicidade:</span>
-                      <span className="ml-2 font-medium capitalize">{formData.periodicidadeExames}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Upload de Documento */}
-                <div className="space-y-4">
-                  <h4 className="font-medium">Documento PCMSO</h4>
-
-                  <div>
-                    <Label htmlFor="documento">Documento PDF (opcional)</Label>
-                    <div className="mt-2">
-                      <Input
-                        id="documento"
-                        type="file"
-                        accept=".pdf"
-                        onChange={handleFileChange}
-                        className="file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-                      />
-                      {documentFile && (
-                        <div className="mt-2 flex items-center gap-2">
-                          <Upload className="h-4 w-4 text-green-600" />
-                          <span className="text-sm text-green-600">{documentFile.name}</span>
                         </div>
-                      )}
-                    </div>
+                      </div>
+                    ))}
                   </div>
-                </div>
+                ) : (
+                  <div className="text-center py-8">
+                    <p className="text-gray-600">Nenhuma função encontrada no PGR vinculado</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Etapa 3 - Informações Complementares */}
+          {currentStep === 3 && (
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="observacoes">Observações Gerais</Label>
+                <Textarea
+                  id="observacoes"
+                  value={formData.observacoes}
+                  onChange={(e) => handleInputChange('observacoes', e.target.value)}
+                  placeholder="Observações sobre o PCMSO..."
+                  rows={4}
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="dataProximaRevisao">Data da Próxima Revisão Planejada</Label>
+                <Input
+                  id="dataProximaRevisao"
+                  type="date"
+                  value={formData.dataProximaRevisao || ''}
+                  onChange={(e) => handleInputChange('dataProximaRevisao', e.target.value)}
+                />
               </div>
             </div>
           )}
@@ -739,14 +745,14 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
                 Cancelar
               </Button>
 
-              {currentStep < 4 ? (
-                <Button onClick={nextStep} style={{ backgroundColor: '#1D493C' }} className="hover:opacity-90">
+              {currentStep < 3 ? (
+                <Button onClick={nextStep}>
                   Próximo
                   <ChevronRight className="h-4 w-4 ml-2" />
                 </Button>
               ) : (
-                <Button onClick={handleSubmit} disabled={loading} style={{ backgroundColor: '#1D493C' }} className="hover:opacity-90">
-                  {loading ? "Criando..." : "Criar PCMSO"}
+                <Button onClick={handleSubmit} disabled={loading}>
+                  {loading ? "Salvando..." : "Salvar PCMSO"}
                 </Button>
               )}
             </div>
