@@ -362,8 +362,9 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
         </CardHeader>
 
         <CardContent className="space-y-6">
-          {/* Indicador de progresso */}
-          <div className="flex items-center justify-center space-x-4 mb-6">
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Indicador de progresso */}
+            <div className="flex items-center justify-center space-x-4 mb-6">
             {[1, 2, 3, 4].map((step) => (
               <div key={step} className="flex items-center">
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
@@ -437,7 +438,6 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
               {/* Dados Básicos */}
               <div className="space-y-4">
                 <h3 className="text-lg font-medium">Dados Básicos</h3>
