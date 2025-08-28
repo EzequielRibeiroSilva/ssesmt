@@ -6,13 +6,28 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { X, Stethoscope, Upload, Calendar, User, FileText, AlertCircle } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  X,
+  Stethoscope,
+  Upload,
+  Calendar,
+  User,
+  FileText,
+  AlertCircle,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardList,
+  Settings,
+  CheckCircle
+} from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import pcmsoService from "@/services/pcmso.service";
 import { useAuth } from "@/context/AuthContext";
 import { useUnit } from "@/context/UnitContext";
 
 const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
+  const [currentStep, setCurrentStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [documentFile, setDocumentFile] = useState(null);
   const [nextIdentifier, setNextIdentifier] = useState('');
@@ -32,10 +47,32 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
     periodicidadeExames: 'anual'
   });
 
+  // Estado para exames por função
+  const [examsByFunction, setExamsByFunction] = useState({});
+
+  // Lista de exames médicos disponíveis
+  const availableExams = [
+    { id: 'admissional', name: 'Exame Admissional', required: true },
+    { id: 'periodico', name: 'Exame Periódico', required: true },
+    { id: 'retorno_trabalho', name: 'Retorno ao Trabalho', required: true },
+    { id: 'mudanca_funcao', name: 'Mudança de Função', required: true },
+    { id: 'demissional', name: 'Exame Demissional', required: true },
+    { id: 'audiometria', name: 'Audiometria', required: false },
+    { id: 'espirometria', name: 'Espirometria', required: false },
+    { id: 'acuidade_visual', name: 'Acuidade Visual', required: false },
+    { id: 'eletrocardiograma', name: 'Eletrocardiograma', required: false },
+    { id: 'hemograma', name: 'Hemograma Completo', required: false },
+    { id: 'glicemia', name: 'Glicemia de Jejum', required: false },
+    { id: 'colesterol', name: 'Colesterol Total e Frações', required: false },
+    { id: 'raio_x_torax', name: 'Raio-X de Tórax', required: false },
+    { id: 'aso', name: 'Atestado de Saúde Ocupacional (ASO)', required: true }
+  ];
+
   // Carregar próximo identificador quando modal abrir
   useEffect(() => {
     if (open && pgr) {
       loadNextIdentifier();
+      initializeExamsByFunction();
       // Herdar dados do PGR
       setFormData(prev => ({
         ...prev,
@@ -46,6 +83,46 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
       }));
     }
   }, [open, pgr]);
+
+  // Inicializar exames por função baseado no PGR
+  const initializeExamsByFunction = () => {
+    if (pgr && pgr.pgrFunctions) {
+      const initialExams = {};
+      pgr.pgrFunctions.forEach(pgrFunction => {
+        const functionId = pgrFunction.functionId;
+        const functionName = pgrFunction.function?.name || 'Função não identificada';
+
+        // Inicializar com exames obrigatórios marcados
+        initialExams[functionId] = {
+          functionName,
+          selectedExams: availableExams
+            .filter(exam => exam.required)
+            .reduce((acc, exam) => {
+              acc[exam.id] = {
+                selected: true,
+                periodicity: 'anual',
+                observations: ''
+              };
+              return acc;
+            }, {})
+        };
+      });
+      setExamsByFunction(initialExams);
+    }
+  };
+
+  // Funções de navegação
+  const nextStep = () => {
+    if (currentStep < 4) {
+      setCurrentStep(currentStep + 1);
+    }
+  };
+
+  const prevStep = () => {
+    if (currentStep > 1) {
+      setCurrentStep(currentStep - 1);
+    }
+  };
 
   const loadNextIdentifier = async () => {
     try {
@@ -71,6 +148,58 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
     setFormData(prev => ({
       ...prev,
       [field]: value
+    }));
+  };
+
+  // Manipular seleção de exames por função
+  const handleExamSelection = (functionId, examId, checked) => {
+    setExamsByFunction(prev => ({
+      ...prev,
+      [functionId]: {
+        ...prev[functionId],
+        selectedExams: {
+          ...prev[functionId].selectedExams,
+          [examId]: checked ? {
+            selected: true,
+            periodicity: 'anual',
+            observations: ''
+          } : undefined
+        }
+      }
+    }));
+  };
+
+  // Atualizar periodicidade de exame
+  const handleExamPeriodicityChange = (functionId, examId, periodicity) => {
+    setExamsByFunction(prev => ({
+      ...prev,
+      [functionId]: {
+        ...prev[functionId],
+        selectedExams: {
+          ...prev[functionId].selectedExams,
+          [examId]: {
+            ...prev[functionId].selectedExams[examId],
+            periodicity
+          }
+        }
+      }
+    }));
+  };
+
+  // Atualizar observações de exame
+  const handleExamObservationsChange = (functionId, examId, observations) => {
+    setExamsByFunction(prev => ({
+      ...prev,
+      [functionId]: {
+        ...prev[functionId],
+        selectedExams: {
+          ...prev[functionId].selectedExams,
+          [examId]: {
+            ...prev[functionId].selectedExams[examId],
+            observations
+          }
+        }
+      }
     }));
   };
 
@@ -137,7 +266,8 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
         pgrId: pgr.id,
         companyId: pgr.companyId,
         unitId: pgr.unitId,
-        dataValidade: pgr.dataValidade // Herdar validade do PGR
+        dataValidade: pgr.dataValidade, // Herdar validade do PGR
+        examsByFunction: examsByFunction // Incluir exames por função
       };
 
       console.log('🔍 [CREATE PCMSO] Enviando dados:', {
@@ -155,6 +285,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
         });
 
         // Resetar formulário
+        setCurrentStep(1);
         setFormData({
           identificador: '',
           dataElaboracao: '',
@@ -165,6 +296,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
           totalColaboradores: 0,
           periodicidadeExames: 'anual'
         });
+        setExamsByFunction({});
         setDocumentFile(null);
 
         // Chamar callback de sucesso
@@ -188,6 +320,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
 
   const handleClose = () => {
     if (!loading) {
+      setCurrentStep(1);
       setFormData({
         identificador: '',
         dataElaboracao: '',
@@ -198,6 +331,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
         totalColaboradores: 0,
         periodicidadeExames: 'anual'
       });
+      setExamsByFunction({});
       setDocumentFile(null);
       onClose();
     }
@@ -213,10 +347,13 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
           <div>
             <CardTitle className="flex items-center gap-2">
               <Stethoscope className="h-5 w-5" />
-              Novo PCMSO
+              Novo PCMSO - Etapa {currentStep} de 4
             </CardTitle>
             <CardDescription>
-              Criar PCMSO vinculado ao PGR: {pgr?.identificador}
+              {currentStep === 1 && "Dados administrativos do PCMSO"}
+              {currentStep === 2 && "Definição de exames por função/setor"}
+              {currentStep === 3 && "Configurações complementares"}
+              {currentStep === 4 && "Revisão e finalização"}
             </CardDescription>
           </div>
           <Button variant="ghost" size="sm" onClick={handleClose} disabled={loading}>
@@ -224,9 +361,38 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
           </Button>
         </CardHeader>
 
-        <CardContent>
-          {/* Informações do PGR Vinculado */}
-          <div className="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+        <CardContent className="space-y-6">
+          {/* Indicador de progresso */}
+          <div className="flex items-center justify-center space-x-4 mb-6">
+            {[1, 2, 3, 4].map((step) => (
+              <div key={step} className="flex items-center">
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
+                  step === currentStep
+                    ? 'text-white'
+                    : step < currentStep
+                      ? 'text-white'
+                      : 'bg-gray-200 text-gray-600'
+                }`} style={{
+                  backgroundColor: step <= currentStep ? '#1D493C' : undefined
+                }}>
+                  {step < currentStep ? <CheckCircle className="h-4 w-4" /> : step}
+                </div>
+                {step < 4 && (
+                  <div className={`w-12 h-1 mx-2 ${
+                    step < currentStep ? 'bg-gray-200' : 'bg-gray-200'
+                  }`} style={{
+                    backgroundColor: step < currentStep ? '#1D493C' : undefined
+                  }} />
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Etapa 1 - Dados Administrativos */}
+          {currentStep === 1 && (
+            <div className="space-y-6">
+              {/* Informações do PGR Vinculado */}
+              <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
             <div className="flex items-center gap-2 mb-3">
               <FileText className="h-4 w-4 text-blue-600" />
               <span className="font-medium text-blue-900">PGR Vinculado (Somente Leitura)</span>
@@ -272,9 +438,9 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Dados Básicos */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-medium">Dados Básicos</h3>
+              {/* Dados Básicos */}
+              <div className="space-y-4">
+                <h3 className="text-lg font-medium">Dados Básicos</h3>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -390,68 +556,200 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
                 </div>
               </div>
             </div>
+          )}
 
-            {/* Observações Gerais */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-medium">Observações Gerais</h3>
-
-              <div>
-                <Label htmlFor="observacoes">Observações</Label>
-                <Textarea
-                  id="observacoes"
-                  value={formData.observacoes}
-                  onChange={(e) => handleInputChange('observacoes', e.target.value)}
-                  placeholder="Observações gerais sobre o PCMSO, diretrizes específicas, particularidades da empresa..."
-                  rows={4}
-                />
-                <p className="text-xs text-gray-500 mt-1">Campo opcional para registrar informações complementares</p>
+          {/* Etapa 2 - Definição de Exames por Função */}
+          {currentStep === 2 && (
+            <div className="space-y-6">
+              <div className="text-center mb-6">
+                <ClipboardList className="h-12 w-12 text-[#1D493C] mx-auto mb-4" />
+                <h3 className="text-xl font-semibold">Definição de Exames por Função</h3>
+                <p className="text-gray-600">Configure os exames médicos obrigatórios para cada função do PGR</p>
               </div>
-            </div>
 
-            {/* Upload de Documento */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-medium">Documento</h3>
-              
-              <div>
-                <Label htmlFor="documento">Documento PDF (opcional)</Label>
-                <div className="mt-2">
-                  <Input
-                    id="documento"
-                    type="file"
-                    accept=".pdf"
-                    onChange={handleFileChange}
-                    className="file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-                  />
-                  {documentFile && (
-                    <div className="mt-2 flex items-center gap-2">
-                      <Upload className="h-4 w-4 text-green-600" />
-                      <span className="text-sm text-green-600">{documentFile.name}</span>
+              {pgr?.pgrFunctions && pgr.pgrFunctions.length > 0 ? (
+                <div className="space-y-6">
+                  {pgr.pgrFunctions.map((pgrFunction) => (
+                    <div key={pgrFunction.functionId} className="border rounded-lg p-4">
+                      <div className="flex items-center gap-2 mb-4">
+                        <User className="h-5 w-5 text-[#1D493C]" />
+                        <h4 className="text-lg font-medium">{pgrFunction.function?.name}</h4>
+                        <Badge variant="outline">{pgrFunction.sector?.name}</Badge>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {availableExams.map((exam) => {
+                          const isSelected = examsByFunction[pgrFunction.functionId]?.selectedExams?.[exam.id]?.selected;
+                          const periodicity = examsByFunction[pgrFunction.functionId]?.selectedExams?.[exam.id]?.periodicity || 'anual';
+
+                          return (
+                            <div key={exam.id} className="flex items-start space-x-3 p-3 border rounded-lg">
+                              <Checkbox
+                                id={`${pgrFunction.functionId}-${exam.id}`}
+                                checked={isSelected || false}
+                                onCheckedChange={(checked) => handleExamSelection(pgrFunction.functionId, exam.id, checked)}
+                                disabled={exam.required}
+                              />
+                              <div className="flex-1 space-y-2">
+                                <div className="flex items-center gap-2">
+                                  <Label
+                                    htmlFor={`${pgrFunction.functionId}-${exam.id}`}
+                                    className={`text-sm font-medium ${exam.required ? 'text-red-600' : ''}`}
+                                  >
+                                    {exam.name}
+                                  </Label>
+                                  {exam.required && (
+                                    <Badge variant="destructive" className="text-xs">Obrigatório</Badge>
+                                  )}
+                                </div>
+
+                                {isSelected && (
+                                  <Select
+                                    value={periodicity}
+                                    onValueChange={(value) => handleExamPeriodicityChange(pgrFunction.functionId, exam.id, value)}
+                                  >
+                                    <SelectTrigger className="h-8">
+                                      <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="anual">Anual</SelectItem>
+                                      <SelectItem value="semestral">Semestral</SelectItem>
+                                      <SelectItem value="trimestral">Trimestral</SelectItem>
+                                      <SelectItem value="admissional">Apenas Admissional</SelectItem>
+                                      <SelectItem value="demissional">Apenas Demissional</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
-                  )}
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-8">
+                  <AlertCircle className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                  <p className="text-gray-600">Nenhuma função encontrada no PGR vinculado</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Etapa 3 - Configurações Complementares */}
+          {currentStep === 3 && (
+            <div className="space-y-6">
+              <div className="text-center mb-6">
+                <Settings className="h-12 w-12 text-[#1D493C] mx-auto mb-4" />
+                <h3 className="text-xl font-semibold">Configurações Complementares</h3>
+                <p className="text-gray-600">Informações adicionais e observações sobre o PCMSO</p>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="observacoes">Observações Gerais</Label>
+                  <Textarea
+                    id="observacoes"
+                    value={formData.observacoes}
+                    onChange={(e) => handleInputChange('observacoes', e.target.value)}
+                    placeholder="Observações gerais sobre o PCMSO, diretrizes específicas, particularidades da empresa..."
+                    rows={6}
+                  />
+                  <p className="text-xs text-gray-500 mt-1">Campo opcional para registrar informações complementares</p>
                 </div>
               </div>
             </div>
+          )}
 
-            {/* Botões */}
-            <div className="flex justify-end space-x-4 pt-6 border-t">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleClose}
-                disabled={loading}
-              >
+          {/* Etapa 4 - Revisão e Finalização */}
+          {currentStep === 4 && (
+            <div className="space-y-6">
+              <div className="text-center mb-6">
+                <CheckCircle className="h-12 w-12 text-[#1D493C] mx-auto mb-4" />
+                <h3 className="text-xl font-semibold">Revisão e Finalização</h3>
+                <p className="text-gray-600">Revise os dados e faça o upload do documento final</p>
+              </div>
+
+              {/* Resumo dos dados */}
+              <div className="space-y-4">
+                <div className="p-4 bg-gray-50 rounded-lg">
+                  <h4 className="font-medium mb-2">Resumo do PCMSO</h4>
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <span className="text-gray-600">Identificador:</span>
+                      <span className="ml-2 font-medium">{formData.identificador}</span>
+                    </div>
+                    <div>
+                      <span className="text-gray-600">Responsável:</span>
+                      <span className="ml-2 font-medium">{formData.responsavelTecnico}</span>
+                    </div>
+                    <div>
+                      <span className="text-gray-600">CRM:</span>
+                      <span className="ml-2 font-medium">{formData.crmResponsavel}</span>
+                    </div>
+                    <div>
+                      <span className="text-gray-600">Periodicidade:</span>
+                      <span className="ml-2 font-medium capitalize">{formData.periodicidadeExames}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Upload de Documento */}
+                <div className="space-y-4">
+                  <h4 className="font-medium">Documento PCMSO</h4>
+
+                  <div>
+                    <Label htmlFor="documento">Documento PDF (opcional)</Label>
+                    <div className="mt-2">
+                      <Input
+                        id="documento"
+                        type="file"
+                        accept=".pdf"
+                        onChange={handleFileChange}
+                        className="file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                      />
+                      {documentFile && (
+                        <div className="mt-2 flex items-center gap-2">
+                          <Upload className="h-4 w-4 text-green-600" />
+                          <span className="text-sm text-green-600">{documentFile.name}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Botões de navegação */}
+          <div className="flex items-center justify-between pt-6 border-t">
+            <Button
+              variant="outline"
+              onClick={prevStep}
+              disabled={currentStep === 1}
+            >
+              <ChevronLeft className="h-4 w-4 mr-2" />
+              Anterior
+            </Button>
+
+            <div className="flex space-x-2">
+              <Button variant="outline" onClick={handleClose}>
                 Cancelar
               </Button>
-              <Button
-                type="submit"
-                disabled={loading}
-                style={{ backgroundColor: '#1D493C' }}
-                className="hover:opacity-90"
-              >
-                {loading ? "Criando..." : "Criar PCMSO"}
-              </Button>
+
+              {currentStep < 4 ? (
+                <Button onClick={nextStep} style={{ backgroundColor: '#1D493C' }} className="hover:opacity-90">
+                  Próximo
+                  <ChevronRight className="h-4 w-4 ml-2" />
+                </Button>
+              ) : (
+                <Button onClick={handleSubmit} disabled={loading} style={{ backgroundColor: '#1D493C' }} className="hover:opacity-90">
+                  {loading ? "Criando..." : "Criar PCMSO"}
+                </Button>
+              )}
             </div>
-          </form>
+          </div>
         </CardContent>
       </Card>
     </div>
