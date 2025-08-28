@@ -394,55 +394,55 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
             <div className="space-y-6">
               {/* Informações do PGR Vinculado */}
               <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
-            <div className="flex items-center gap-2 mb-3">
-              <FileText className="h-4 w-4 text-blue-600" />
-              <span className="font-medium text-blue-900">PGR Vinculado (Somente Leitura)</span>
-            </div>
-            <div className="grid grid-cols-3 gap-4 text-sm">
-              <div>
-                <span className="text-gray-600">Identificador PGR:</span>
-                <span className="ml-2 font-medium">{pgr?.identificador}</span>
+                <div className="flex items-center gap-2 mb-3">
+                  <FileText className="h-4 w-4 text-blue-600" />
+                  <span className="font-medium text-blue-900">PGR Vinculado (Somente Leitura)</span>
+                </div>
+                <div className="grid grid-cols-3 gap-4 text-sm">
+                  <div>
+                    <span className="text-gray-600">Identificador PGR:</span>
+                    <span className="ml-2 font-medium">{pgr?.identificador}</span>
+                  </div>
+                  <div>
+                    <span className="text-gray-600">Unidade/Filial:</span>
+                    <span className="ml-2 font-medium">{pgr?.unit?.name || selectedUnit?.name || 'N/A'}</span>
+                  </div>
+                  <div>
+                    <span className="text-gray-600">Validade do PGR:</span>
+                    <span className="ml-2 font-medium">
+                      {pgr?.dataValidade ? new Date(pgr.dataValidade).toLocaleDateString('pt-BR') : 'N/A'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-gray-600">Responsável PGR:</span>
+                    <span className="ml-2 font-medium">{pgr?.responsavelTecnico}</span>
+                  </div>
+                  <div>
+                    <span className="text-gray-600">Total Colaboradores:</span>
+                    <span className="ml-2 font-medium">{pgr?.totalExpostos || 0}</span>
+                  </div>
+                  <div>
+                    <span className="text-gray-600">Status:</span>
+                    <span className="ml-2">
+                      <Badge variant="default" style={{ backgroundColor: '#1D493C' }} className="text-xs">
+                        Ativo
+                      </Badge>
+                    </span>
+                  </div>
+                </div>
+                <div className="mt-3 flex items-center gap-2">
+                  <AlertCircle className="h-4 w-4 text-amber-600" />
+                  <span className="text-sm text-amber-800">
+                    O PCMSO herdará automaticamente a validade do PGR ({pgr?.dataValidade ? new Date(pgr.dataValidade).toLocaleDateString('pt-BR') : 'N/A'})
+                  </span>
+                </div>
               </div>
-              <div>
-                <span className="text-gray-600">Unidade/Filial:</span>
-                <span className="ml-2 font-medium">{pgr?.unit?.name || selectedUnit?.name || 'N/A'}</span>
-              </div>
-              <div>
-                <span className="text-gray-600">Validade do PGR:</span>
-                <span className="ml-2 font-medium">
-                  {pgr?.dataValidade ? new Date(pgr.dataValidade).toLocaleDateString('pt-BR') : 'N/A'}
-                </span>
-              </div>
-              <div>
-                <span className="text-gray-600">Responsável PGR:</span>
-                <span className="ml-2 font-medium">{pgr?.responsavelTecnico}</span>
-              </div>
-              <div>
-                <span className="text-gray-600">Total Colaboradores:</span>
-                <span className="ml-2 font-medium">{pgr?.totalExpostos || 0}</span>
-              </div>
-              <div>
-                <span className="text-gray-600">Status:</span>
-                <span className="ml-2">
-                  <Badge variant="default" style={{ backgroundColor: '#1D493C' }} className="text-xs">
-                    Ativo
-                  </Badge>
-                </span>
-              </div>
-            </div>
-            <div className="mt-3 flex items-center gap-2">
-              <AlertCircle className="h-4 w-4 text-amber-600" />
-              <span className="text-sm text-amber-800">
-                O PCMSO herdará automaticamente a validade do PGR ({pgr?.dataValidade ? new Date(pgr.dataValidade).toLocaleDateString('pt-BR') : 'N/A'})
-              </span>
-            </div>
-          </div>
 
               {/* Dados Básicos */}
               <div className="space-y-4">
                 <h3 className="text-lg font-medium">Dados Básicos</h3>
 
-              <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="identificador">Identificador PCMSO *</Label>
                   <Input
@@ -497,62 +497,63 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
               </div>
             </div>
 
-            {/* Responsável Técnico */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-medium">Responsável Técnico (Médico)</h3>
+              {/* Responsável Técnico */}
+              <div className="space-y-4">
+                <h3 className="text-lg font-medium">Responsável Técnico (Médico)</h3>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="responsavelTecnico">Nome do Médico Responsável *</Label>
-                  <Input
-                    id="responsavelTecnico"
-                    value={formData.responsavelTecnico}
-                    onChange={(e) => handleInputChange('responsavelTecnico', e.target.value)}
-                    placeholder="Nome completo do médico"
-                    required
-                  />
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="responsavelTecnico">Nome do Médico Responsável *</Label>
+                    <Input
+                      id="responsavelTecnico"
+                      value={formData.responsavelTecnico}
+                      onChange={(e) => handleInputChange('responsavelTecnico', e.target.value)}
+                      placeholder="Nome completo do médico"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="cargoResponsavel">Cargo/Função *</Label>
+                    <Select
+                      value={formData.cargoResponsavel}
+                      onValueChange={(value) => handleInputChange('cargoResponsavel', value)}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Médico do Trabalho">Médico do Trabalho</SelectItem>
+                        <SelectItem value="Médico Coordenador">Médico Coordenador</SelectItem>
+                        <SelectItem value="Médico Ocupacional">Médico Ocupacional</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
-                <div>
-                  <Label htmlFor="cargoResponsavel">Cargo/Função *</Label>
-                  <Select
-                    value={formData.cargoResponsavel}
-                    onValueChange={(value) => handleInputChange('cargoResponsavel', value)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Médico do Trabalho">Médico do Trabalho</SelectItem>
-                      <SelectItem value="Médico Coordenador">Médico Coordenador</SelectItem>
-                      <SelectItem value="Médico Ocupacional">Médico Ocupacional</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="crmResponsavel">CRM *</Label>
-                  <Input
-                    id="crmResponsavel"
-                    value={formData.crmResponsavel}
-                    onChange={(e) => handleInputChange('crmResponsavel', e.target.value)}
-                    placeholder="Ex: CRM/SP 123456"
-                    required
-                  />
-                  <p className="text-xs text-gray-500 mt-1">Formato: CRM/UF número</p>
-                </div>
-                <div>
-                  <Label htmlFor="totalColaboradores">Total de Colaboradores (Herdado)</Label>
-                  <Input
-                    id="totalColaboradores"
-                    type="number"
-                    min="0"
-                    value={formData.totalColaboradores}
-                    onChange={(e) => handleInputChange('totalColaboradores', parseInt(e.target.value) || 0)}
-                    className="bg-gray-50"
-                  />
-                  <p className="text-xs text-gray-500 mt-1">Valor herdado do PGR, pode ser ajustado</p>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="crmResponsavel">CRM *</Label>
+                    <Input
+                      id="crmResponsavel"
+                      value={formData.crmResponsavel}
+                      onChange={(e) => handleInputChange('crmResponsavel', e.target.value)}
+                      placeholder="Ex: CRM/SP 123456"
+                      required
+                    />
+                    <p className="text-xs text-gray-500 mt-1">Formato: CRM/UF número</p>
+                  </div>
+                  <div>
+                    <Label htmlFor="totalColaboradores">Total de Colaboradores (Herdado)</Label>
+                    <Input
+                      id="totalColaboradores"
+                      type="number"
+                      min="0"
+                      value={formData.totalColaboradores}
+                      onChange={(e) => handleInputChange('totalColaboradores', parseInt(e.target.value) || 0)}
+                      className="bg-gray-50"
+                    />
+                    <p className="text-xs text-gray-500 mt-1">Valor herdado do PGR, pode ser ajustado</p>
+                  </div>
                 </div>
               </div>
             </div>
