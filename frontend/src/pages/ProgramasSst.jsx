@@ -391,7 +391,6 @@ const ProgramasSst = () => {
                         </TableHead>
                         <TableHead className="font-semibold text-foreground">Elaboração</TableHead>
                         <TableHead className="font-semibold text-foreground">Validade</TableHead>
-                        <TableHead className="font-semibold text-foreground">Responsável</TableHead>
                         <TableHead className="font-semibold text-foreground">Status</TableHead>
                         <TableHead className="font-semibold text-foreground">Expostos</TableHead>
                         <TableHead className="font-semibold text-foreground text-center">PCMSO</TableHead>
@@ -401,7 +400,7 @@ const ProgramasSst = () => {
                     <TableBody>
                       {pgrs.length === 0 ? (
                         <TableRow>
-                          <TableCell colSpan={8} className="py-12 text-center">
+                          <TableCell colSpan={7} className="py-12 text-center">
                             <div className="text-muted-foreground mb-4">
                               <FileText className="mx-auto h-12 w-12" />
                             </div>
@@ -419,22 +418,13 @@ const ProgramasSst = () => {
                         pgrs.map((pgr) => (
                           <TableRow key={pgr.id}>
                             <TableCell className="font-medium">
-                              <div className="flex items-center gap-2">
-                                <FileText className="h-4 w-4 text-muted-foreground" />
-                                <span className="font-mono text-sm">{pgr.identificador || 'N/A'}</span>
-                              </div>
+                              <span className="font-mono text-sm">{pgr.identificador || 'N/A'}</span>
                             </TableCell>
                             <TableCell className="font-medium">
                               {new Date(pgr.dataElaboracao).toLocaleDateString('pt-BR')}
                             </TableCell>
                             <TableCell>
                               {new Date(pgr.dataValidade).toLocaleDateString('pt-BR')}
-                            </TableCell>
-                            <TableCell>
-                              <div>
-                                <div className="font-medium">{pgr.responsavelTecnico}</div>
-                                <div className="text-xs text-muted-foreground">{pgr.cargoResponsavel}</div>
-                              </div>
                             </TableCell>
                             <TableCell>
                               <Badge variant="default" style={{ backgroundColor: '#1D493C' }} className="hover:opacity-90">
@@ -445,27 +435,27 @@ const ProgramasSst = () => {
                               <span className="font-medium">{pgr.totalExpostos || 0}</span> colaborador(es)
                             </TableCell>
                             <TableCell className="text-center">
-                              {/* Coluna PCMSO - Ação condicional */}
+                              {/* Coluna PCMSO - Badge com ação */}
                               {pgr.pcmso ? (
-                                <Button
+                                <Badge
                                   variant="outline"
-                                  size="sm"
+                                  className="cursor-pointer hover:opacity-80 transition-opacity"
+                                  style={{ backgroundColor: '#FDFDFD', color: '#000000', borderColor: '#e5e7eb' }}
                                   onClick={() => handleViewPCMSO(pgr)}
-                                  title="Visualizar PCMSO"
-                                  className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                                  title="Clique para visualizar PCMSO"
                                 >
-                                  <Eye className="h-4 w-4" />
-                                </Button>
+                                  Ativo
+                                </Badge>
                               ) : (
-                                <Button
+                                <Badge
                                   variant="outline"
-                                  size="sm"
+                                  className="cursor-pointer hover:opacity-80 transition-opacity"
+                                  style={{ backgroundColor: '#FDFDFD', color: '#000000', borderColor: '#e5e7eb' }}
                                   onClick={() => handleCreatePCMSO(pgr)}
-                                  title="Cadastrar PCMSO"
-                                  className="text-green-600 hover:text-green-700 hover:bg-green-50"
+                                  title="Clique para cadastrar PCMSO"
                                 >
-                                  <Plus className="h-4 w-4" />
-                                </Button>
+                                  Cadastrar
+                                </Badge>
                               )}
                             </TableCell>
                             <TableCell className="text-center">
