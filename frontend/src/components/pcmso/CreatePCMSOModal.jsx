@@ -750,6 +750,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
               )}
             </div>
           </div>
+          </form>
         </CardContent>
       </Card>
     </div>
