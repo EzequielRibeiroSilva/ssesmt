@@ -6,12 +6,25 @@ const { Company } = require('../models');
  */
 const validateUserCompany = async (req, res, next) => {
   try {
+    console.log('🔍 [DEBUG] validateUserCompany - req.user:', req.user?.id);
+
+    if (!req.user || !req.user.id) {
+      console.error('❌ [ERROR] Usuário não encontrado no request');
+      return res.status(401).json({
+        success: false,
+        message: 'Usuário não autenticado'
+      });
+    }
+
     // Buscar empresa do usuário autenticado
     const company = await Company.findOne({
       where: { UserId: req.user.id }
     });
 
+    console.log('🔍 [DEBUG] validateUserCompany - company found:', company?.id);
+
     if (!company) {
+      console.error('❌ [ERROR] Empresa não encontrada para usuário:', req.user.id);
       return res.status(404).json({
         success: false,
         message: 'Empresa não encontrada para este usuário'
@@ -20,9 +33,10 @@ const validateUserCompany = async (req, res, next) => {
 
     // Adicionar empresa ao request para uso nos controllers
     req.userCompany = company;
+    console.log('✅ [SUCCESS] validateUserCompany - empresa adicionada ao request:', company.id);
     next();
   } catch (error) {
-    console.error('Erro na validação de empresa:', error);
+    console.error('❌ [ERROR] Erro na validação de empresa:', error);
     return res.status(500).json({
       success: false,
       message: 'Erro interno na validação de empresa'

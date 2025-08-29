@@ -436,7 +436,7 @@ const Sidebar = ({ open, setOpen }) => {
             </DropdownMenu>
           </div>
           <div className="text-xs font-medium text-sidebar-foreground/60 ml-4 mb-2 px-2">
-                      Instituição
+                      Unidade/Filial
                     </div>
           {/* Área Scrollável - Unit Selector + Navigation */}
           <div className="flex-1 flex flex-col min-h-0">
@@ -801,7 +801,7 @@ const Sidebar = ({ open, setOpen }) => {
                 ) : (
                   <div>
                     <div className="text-xs font-medium text-sidebar-foreground/60 mb-2 px-2">
-                      Instituição
+                      Unidade/Filial
                     </div>
                     <Select value={selectedUnit?.id || ''} onValueChange={handleUnitChange}>
                       <SelectTrigger className="bg-sidebar border-sidebar-border hover:bg-sidebar-accent/50 transition-colors">

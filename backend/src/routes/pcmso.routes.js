@@ -118,4 +118,18 @@ router.post('/generate-identifier', pcmsoController.generateIdentifier);
  */
 router.get('/alerts/pending', pcmsoController.getPendingAlerts);
 
+/**
+ * @route   POST /api/pcmso/:pcmsoId/sector-exams
+ * @desc    Adicionar exames a um setor no PCMSO
+ * @access  Private
+ */
+router.post('/:pcmsoId/sector-exams', pcmsoController.addSectorExams);
+
+/**
+ * @route   POST /api/pcmso/:pcmsoId/function-exams
+ * @desc    Adicionar exames a uma função no PCMSO
+ * @access  Private
+ */
+router.post('/:pcmsoId/function-exams', pcmsoController.addFunctionExams);
+
 module.exports = router;

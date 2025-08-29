@@ -92,8 +92,11 @@ const PGR = require('./PGR')(sequelize);
 const PGRFunction = require('./PGRFunction')(sequelize);
 const PGRRisk = require('./PGRRisk')(sequelize);
 const PGREquipment = require('./PGREquipment')(sequelize);
-// MODELO PARA SISTEMA PCMSO
+// MODELOS PARA SISTEMA PCMSO
 const PCMSO = require('./PCMSO')(sequelize);
+const ExamType = require('./ExamType')(sequelize);
+const PCMSOSectorExam = require('./PCMSOSectorExam')(sequelize);
+const PCMSOFunctionExam = require('./PCMSOFunctionExam')(sequelize);
 
 // Define associations
 User.hasOne(Company);
@@ -328,6 +331,37 @@ PCMSO.belongsTo(PGR, { foreignKey: 'pgrId', as: 'pgr' });
 PCMSO.belongsTo(Company, { foreignKey: 'companyId', as: 'company' });
 Company.hasMany(PCMSO, { foreignKey: 'companyId', as: 'pcmsos' });
 
+// === ASSOCIAÇÕES EXAM TYPES ===
+// ExamType → Company (N:1) - Para exames customizados
+ExamType.belongsTo(Company, { foreignKey: 'companyId', as: 'company' });
+Company.hasMany(ExamType, { foreignKey: 'companyId', as: 'examTypes' });
+
+// === ASSOCIAÇÕES PCMSO SECTOR EXAMS ===
+// PCMSOSectorExam → PCMSO (N:1)
+PCMSOSectorExam.belongsTo(PCMSO, { foreignKey: 'pcmsoId', as: 'pcmso' });
+PCMSO.hasMany(PCMSOSectorExam, { foreignKey: 'pcmsoId', as: 'sectorExams' });
+
+// PCMSOSectorExam → Sector (N:1)
+PCMSOSectorExam.belongsTo(Sector, { foreignKey: 'sectorId', as: 'sector' });
+Sector.hasMany(PCMSOSectorExam, { foreignKey: 'sectorId', as: 'pcmsoExams' });
+
+// PCMSOSectorExam → ExamType (N:1)
+PCMSOSectorExam.belongsTo(ExamType, { foreignKey: 'examTypeId', as: 'examType' });
+ExamType.hasMany(PCMSOSectorExam, { foreignKey: 'examTypeId', as: 'sectorExams' });
+
+// === ASSOCIAÇÕES PCMSO FUNCTION EXAMS ===
+// PCMSOFunctionExam → PCMSO (N:1)
+PCMSOFunctionExam.belongsTo(PCMSO, { foreignKey: 'pcmsoId', as: 'pcmso' });
+PCMSO.hasMany(PCMSOFunctionExam, { foreignKey: 'pcmsoId', as: 'functionExams' });
+
+// PCMSOFunctionExam → Function (N:1)
+PCMSOFunctionExam.belongsTo(Function, { foreignKey: 'functionId', as: 'function' });
+Function.hasMany(PCMSOFunctionExam, { foreignKey: 'functionId', as: 'pcmsoExams' });
+
+// PCMSOFunctionExam → ExamType (N:1)
+PCMSOFunctionExam.belongsTo(ExamType, { foreignKey: 'examTypeId', as: 'examType' });
+ExamType.hasMany(PCMSOFunctionExam, { foreignKey: 'examTypeId', as: 'functionExams' });
+
 // PCMSO → Unit (N:1) - Herdado do PGR
 PCMSO.belongsTo(Unit, { foreignKey: 'unitId', as: 'unit' });
 Unit.hasMany(PCMSO, { foreignKey: 'unitId', as: 'pcmsos' });
@@ -371,6 +405,9 @@ module.exports = {
   PGRFunction,
   PGRRisk,
   PGREquipment,
-  // MODELO PARA SISTEMA PCMSO
-  PCMSO
+  // MODELOS PARA SISTEMA PCMSO
+  PCMSO,
+  ExamType,
+  PCMSOSectorExam,
+  PCMSOFunctionExam
 };

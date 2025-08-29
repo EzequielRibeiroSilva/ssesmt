@@ -11,7 +11,7 @@ class PCMSOService {
       // Adicionar dados do PCMSO
       Object.keys(pcmsoData).forEach(key => {
         if (pcmsoData[key] !== null && pcmsoData[key] !== undefined) {
-          if (Array.isArray(pcmsoData[key])) {
+          if (Array.isArray(pcmsoData[key]) || typeof pcmsoData[key] === 'object') {
             formData.append(key, JSON.stringify(pcmsoData[key]));
           } else {
             formData.append(key, pcmsoData[key]);

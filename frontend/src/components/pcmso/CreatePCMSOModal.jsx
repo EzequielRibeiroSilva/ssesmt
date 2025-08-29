@@ -20,12 +20,15 @@ import {
   ClipboardList,
   Settings,
   CheckCircle,
-  Trash2
+  Trash2,
+  Plus,
+  Edit
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import pcmsoService from "@/services/pcmso.service";
 import { useAuth } from "@/context/AuthContext";
 import { useUnit } from "@/context/UnitContext";
+import ExamConfigurationPanel from "./ExamConfigurationPanel";
 
 const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
   const [currentStep, setCurrentStep] = useState(1);
@@ -49,32 +52,30 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
     dataProximaRevisao: ''
   });
 
-  // Estado para exames por função
-  const [examsByFunction, setExamsByFunction] = useState({});
+  // Estado para múltiplos exames por setor e função
+  const [examsPorSetor, setExamsPorSetor] = useState({});
+  const [examsPorFuncao, setExamsPorFuncao] = useState({});
 
-  // Lista de exames médicos disponíveis
-  const availableExams = [
-    { id: 'admissional', name: 'Exame Admissional', required: true },
-    { id: 'periodico', name: 'Exame Periódico', required: true },
-    { id: 'retorno_trabalho', name: 'Retorno ao Trabalho', required: true },
-    { id: 'mudanca_funcao', name: 'Mudança de Função', required: true },
-    { id: 'demissional', name: 'Exame Demissional', required: true },
-    { id: 'audiometria', name: 'Audiometria', required: false },
-    { id: 'espirometria', name: 'Espirometria', required: false },
-    { id: 'acuidade_visual', name: 'Acuidade Visual', required: false },
-    { id: 'eletrocardiograma', name: 'Eletrocardiograma', required: false },
-    { id: 'hemograma', name: 'Hemograma Completo', required: false },
-    { id: 'glicemia', name: 'Glicemia de Jejum', required: false },
-    { id: 'colesterol', name: 'Colesterol Total e Frações', required: false },
-    { id: 'raio_x_torax', name: 'Raio-X de Tórax', required: false },
-    { id: 'aso', name: 'Atestado de Saúde Ocupacional (ASO)', required: true }
-  ];
+  // Funções para gerenciar exames por setor
+  const handleSectorExamsChange = (sectorId, exams) => {
+    setExamsPorSetor(prev => ({
+      ...prev,
+      [sectorId]: exams
+    }));
+  };
+
+  // Funções para gerenciar exames por função
+  const handleFunctionExamsChange = (functionId, exams) => {
+    setExamsPorFuncao(prev => ({
+      ...prev,
+      [functionId]: exams
+    }));
+  };
 
   // Carregar próximo identificador quando modal abrir
   useEffect(() => {
     if (open && pgr) {
       loadNextIdentifier();
-      initializeExamsByFunction();
       // Herdar dados do PGR
       setFormData(prev => ({
         ...prev,
@@ -83,35 +84,13 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
         cargoResponsavel: 'Médico do Trabalho', // Fixar para médico
         totalColaboradores: pgr.totalExpostos || 0
       }));
+      // Limpar exames ao abrir modal
+      setExamsPorSetor({});
+      setExamsPorFuncao({});
     }
   }, [open, pgr]);
 
-  // Inicializar exames por função baseado no PGR
-  const initializeExamsByFunction = () => {
-    if (pgr && pgr.pgrFunctions) {
-      const initialExams = {};
-      pgr.pgrFunctions.forEach(pgrFunction => {
-        const functionId = pgrFunction.functionId;
-        const functionName = pgrFunction.function?.name || 'Função não identificada';
 
-        // Inicializar com exames obrigatórios marcados
-        initialExams[functionId] = {
-          functionName,
-          selectedExams: availableExams
-            .filter(exam => exam.required)
-            .reduce((acc, exam) => {
-              acc[exam.id] = {
-                selected: true,
-                periodicity: 'anual',
-                observations: ''
-              };
-              return acc;
-            }, {})
-        };
-      });
-      setExamsByFunction(initialExams);
-    }
-  };
 
   // Funções de navegação
   const nextStep = () => {
@@ -153,57 +132,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
     }));
   };
 
-  // Manipular seleção de exames por função
-  const handleExamSelection = (functionId, examId, checked) => {
-    setExamsByFunction(prev => ({
-      ...prev,
-      [functionId]: {
-        ...prev[functionId],
-        selectedExams: {
-          ...prev[functionId].selectedExams,
-          [examId]: checked ? {
-            selected: true,
-            periodicity: 'anual',
-            observations: ''
-          } : undefined
-        }
-      }
-    }));
-  };
 
-  // Atualizar periodicidade de exame
-  const handleExamPeriodicityChange = (functionId, examId, periodicity) => {
-    setExamsByFunction(prev => ({
-      ...prev,
-      [functionId]: {
-        ...prev[functionId],
-        selectedExams: {
-          ...prev[functionId].selectedExams,
-          [examId]: {
-            ...prev[functionId].selectedExams[examId],
-            periodicity
-          }
-        }
-      }
-    }));
-  };
-
-  // Atualizar observações de exame
-  const handleExamObservationsChange = (functionId, examId, observations) => {
-    setExamsByFunction(prev => ({
-      ...prev,
-      [functionId]: {
-        ...prev[functionId],
-        selectedExams: {
-          ...prev[functionId].selectedExams,
-          [examId]: {
-            ...prev[functionId].selectedExams[examId],
-            observations
-          }
-        }
-      }
-    }));
-  };
 
   const handleFileChange = (event) => {
     const file = event.target.files[0];
@@ -240,6 +169,9 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
       fileInput.value = '';
     }
   };
+
+  // Funções para gerenciar exames por setor e função
+
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -278,7 +210,8 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
         companyId: pgr.companyId,
         unitId: pgr.unitId,
         dataValidade: pgr.dataValidade, // Herdar validade do PGR
-        examsByFunction: examsByFunction // Incluir exames por função
+        examsPorSetor: examsPorSetor, // Incluir exames por setor
+        examsPorFuncao: examsPorFuncao // Incluir exames por função
       };
 
       console.log('🔍 [CREATE PCMSO] Enviando dados:', {
@@ -308,7 +241,8 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
           periodicidadeExames: 'anual',
           dataProximaRevisao: ''
         });
-        setExamsByFunction({});
+        setExamsPorSetor({});
+        setExamsPorFuncao({});
         setDocumentFile(null);
 
         // Chamar callback de sucesso
@@ -344,7 +278,8 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
         periodicidadeExames: 'anual',
         dataProximaRevisao: ''
       });
-      setExamsByFunction({});
+      setExamsPorSetor({});
+      setExamsPorFuncao({});
       setDocumentFile(null);
       onClose();
     }
@@ -626,72 +561,75 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
             </div>
           )}
 
-          {/* Etapa 2 - Definição de Exames por Função */}
+          {/* Etapa 2 - Definição de Exames por Setor e Função */}
           {currentStep === 2 && (
-            <div className="space-y-8">
+            <div className="space-y-6">
+              <div>
+                <Label className="text-base font-medium">Exames Médicos por Setor e Função</Label>
+                <p className="text-sm text-gray-600 mt-1">Configure os exames obrigatórios baseados nos riscos ambientais (setores) e atividades específicas (funções)</p>
+              </div>
 
-              {/* Exames por Função */}
+              {/* SEÇÃO 1: EXAMES POR SETOR */}
               <div className="space-y-4">
-                <Label className="text-base font-medium">Exames Médicos por Função</Label>
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-800">Exames por Setor</h3>
+                  <p className="text-sm text-gray-600">Baseados nos riscos ambientais de cada setor</p>
+                </div>
 
                 {pgr?.pgrFunctions && pgr.pgrFunctions.length > 0 ? (
-                  <div className="space-y-6">
+                  <div className="space-y-4">
+                    {(() => {
+                      // Verificar se há dados válidos
+                      if (!pgr.pgrFunctions || pgr.pgrFunctions.length === 0) {
+                        return <div className="text-center py-4 text-gray-500">Nenhuma função/setor configurado no PGR</div>;
+                      }
+
+                      // Extrair todos os setores únicos das pgrFunctions
+                      const setoresUnicos = pgr.pgrFunctions
+                        .map(pf => pf.sector)
+                        .filter(sector => sector && sector.id)
+                        .reduce((acc, sector) => {
+                          acc.set(sector.id, sector);
+                          return acc;
+                        }, new Map());
+
+                      if (setoresUnicos.size === 0) {
+                        return <div className="text-center py-4 text-gray-500">Nenhum setor válido encontrado no PGR</div>;
+                      }
+
+                      return Array.from(setoresUnicos.values()).map(sector => (
+                        <ExamConfigurationPanel
+                          key={sector.id}
+                          title={`Exames para Setor: ${sector.name}`}
+                          selectedExams={examsPorSetor[sector.id] || []}
+                          onExamsChange={(exams) => handleSectorExamsChange(sector.id, exams)}
+                          entityType="sector"
+                          entityId={sector.id}
+                        />
+                      ));
+                    })()}
+                  </div>
+                ) : null}
+              </div>
+
+              {/* SEÇÃO 2: EXAMES POR FUNÇÃO */}
+              <div className="space-y-4">
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-800">Exames por Função</h3>
+                  <p className="text-sm text-gray-600">Baseados nas atividades específicas de cada função</p>
+                </div>
+
+                {pgr?.pgrFunctions && pgr.pgrFunctions.length > 0 ? (
+                  <div className="space-y-4">
                     {pgr.pgrFunctions.map((pgrFunction) => (
-                      <div key={pgrFunction.functionId} className="border rounded-lg p-4">
-                        <div className="flex items-center gap-2 mb-4">
-                          <h4 className="text-base font-medium">{pgrFunction.function?.name}</h4>
-                          <Badge variant="outline">{pgrFunction.sector?.name}</Badge>
-                        </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {availableExams.map((exam) => {
-                          const isSelected = examsByFunction[pgrFunction.functionId]?.selectedExams?.[exam.id]?.selected;
-                          const periodicity = examsByFunction[pgrFunction.functionId]?.selectedExams?.[exam.id]?.periodicity || 'anual';
-
-                          return (
-                            <div key={exam.id} className="flex items-start space-x-3 p-3 border rounded-lg">
-                              <Checkbox
-                                id={`${pgrFunction.functionId}-${exam.id}`}
-                                checked={isSelected || false}
-                                onCheckedChange={(checked) => handleExamSelection(pgrFunction.functionId, exam.id, checked)}
-                                disabled={exam.required}
-                              />
-                              <div className="flex-1 space-y-2">
-                                <div className="flex items-center gap-2">
-                                  <Label
-                                    htmlFor={`${pgrFunction.functionId}-${exam.id}`}
-                                    className={`text-sm font-medium ${exam.required ? 'text-red-600' : ''}`}
-                                  >
-                                    {exam.name}
-                                  </Label>
-                                  {exam.required && (
-                                    <Badge variant="destructive" className="text-xs">Obrigatório</Badge>
-                                  )}
-                                </div>
-
-                                {isSelected && (
-                                  <Select
-                                    value={periodicity}
-                                    onValueChange={(value) => handleExamPeriodicityChange(pgrFunction.functionId, exam.id, value)}
-                                  >
-                                    <SelectTrigger className="h-8">
-                                      <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      <SelectItem value="anual">Anual</SelectItem>
-                                      <SelectItem value="semestral">Semestral</SelectItem>
-                                      <SelectItem value="trimestral">Trimestral</SelectItem>
-                                      <SelectItem value="admissional">Apenas Admissional</SelectItem>
-                                      <SelectItem value="demissional">Apenas Demissional</SelectItem>
-                                    </SelectContent>
-                                  </Select>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
-                        </div>
-                      </div>
+                      <ExamConfigurationPanel
+                        key={pgrFunction.functionId}
+                        title={`Exames para Função: ${pgrFunction.function?.name} (${pgrFunction.sector?.name})`}
+                        selectedExams={examsPorFuncao[pgrFunction.functionId] || []}
+                        onExamsChange={(exams) => handleFunctionExamsChange(pgrFunction.functionId, exams)}
+                        entityType="function"
+                        entityId={pgrFunction.functionId}
+                      />
                     ))}
                   </div>
                 ) : (
@@ -760,8 +698,12 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
           </form>
         </CardContent>
       </Card>
+
+
     </div>
   );
 };
+
+
 
 export default CreatePCMSOModal;

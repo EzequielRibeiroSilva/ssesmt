@@ -617,15 +617,20 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
         observacoes: formData.observacoes,
         dataProximaRevisao: formData.dataProximaRevisao,
         totalExpostos: totalExpostos, // 🔥 CORREÇÃO CRÍTICA: Enviar total de expostos
-        functions: formData.selectedFunctions.map(functionId => {
+        functions: formData.selectedFunctions.map((functionId, index) => {
           // 🔧 CORREÇÃO CRÍTICA: Calcular colaboradores específicos por função
           const func = functions.find(f => f.id === functionId);
           const numeroColaboradores = func?.employeeCount || 0;
 
+          // 🔥 CORREÇÃO CRÍTICA: Associar setor correspondente à função
+          // Se há setores suficientes, usar o índice correspondente
+          // Senão, usar o primeiro setor disponível
+          const sectorId = formData.selectedSectors[index] || formData.selectedSectors[0] || null;
+
           return {
             functionId,
-            sectorId: formData.selectedSectors[0] || null, // Por simplicidade, usar primeiro setor
-            numeroColaboradores: numeroColaboradores // 🔥 CORREÇÃO: Usar contagem específica da função
+            sectorId: sectorId,
+            numeroColaboradores: numeroColaboradores
           };
         }),
         risks: formData.selectedRisks.map(riskId => ({

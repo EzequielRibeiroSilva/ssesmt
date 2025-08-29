@@ -199,6 +199,7 @@ app.use('/api/caepi', caepiRoutes);
 app.use('/api/planning', planningRoutes);
 app.use('/api/pgr', pgrRoutes);
 app.use('/api/pcmso', require('./routes/pcmso.routes'));
+app.use('/api/exam-types', require('./routes/examType.routes'));
 
 // Rota de teste do Sentry
 app.get('/debug-sentry', function mainHandler(req, res) {

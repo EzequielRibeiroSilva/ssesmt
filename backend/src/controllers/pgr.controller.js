@@ -949,18 +949,36 @@ class PGRController {
   // Gerar identificador único para novo PGR
   async generateIdentifier(req, res) {
     try {
+      console.log('🔍 [DEBUG] generateIdentifier - req.user:', req.user?.id);
+      console.log('🔍 [DEBUG] generateIdentifier - req.userCompany:', req.userCompany?.id);
+
+      if (!req.userCompany || !req.userCompany.id) {
+        console.error('❌ [ERROR] userCompany não encontrada no request');
+        return res.status(400).json({
+          success: false,
+          message: 'Empresa do usuário não encontrada'
+        });
+      }
+
       const companyId = req.userCompany.id;
-      const identifier = await this.generatePGRIdentifier(companyId);
+
+      // Gerar identificador único
+      const currentYear = new Date().getFullYear();
+      const randomNumber = Math.floor(Math.random() * 900000) + 100000; // 6 dígitos
+      const identifier = `PGR-${currentYear}-${randomNumber}`;
+
+      console.log('✅ [SUCCESS] Identificador gerado:', identifier);
 
       res.json({
         success: true,
         data: { identifier }
       });
     } catch (error) {
-      console.error('Erro ao gerar identificador:', error);
+      console.error('❌ [ERROR] Erro ao gerar identificador:', error);
       res.status(500).json({
         success: false,
-        message: 'Erro interno do servidor'
+        message: 'Erro interno do servidor',
+        debug: process.env.NODE_ENV === 'development' ? error.message : undefined
       });
     }
   }
