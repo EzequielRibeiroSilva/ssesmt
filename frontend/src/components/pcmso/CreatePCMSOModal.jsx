@@ -25,24 +25,30 @@ import {
   Edit
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import api from "@/services/api";
 import pcmsoService from "@/services/pcmso.service";
 import { useAuth } from "@/context/AuthContext";
 import { useUnit } from "@/context/UnitContext";
 import ExamConfigurationPanel from "./ExamConfigurationPanel";
+import { trace } from "@/lib/trace";
 
-const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
+const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }) => {
   const [currentStep, setCurrentStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [documentFile, setDocumentFile] = useState(null);
   const [nextIdentifier, setNextIdentifier] = useState('');
+  const [isEditing, setIsEditing] = useState(false);
   const { toast } = useToast();
   const { user } = useAuth();
   const { selectedUnit } = useUnit();
+
+  // Log de debug removido para evitar loop infinito
 
   // Estado do formulário
   const [formData, setFormData] = useState({
     identificador: '',
     dataElaboracao: '',
+    dataValidade: '', // ADICIONADO: Campo obrigatório que estava faltando
     responsavelTecnico: '',
     cargoResponsavel: 'Médico do Trabalho',
     crmResponsavel: '',
@@ -55,6 +61,163 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
   // Estado para múltiplos exames por setor e função
   const [examsPorSetor, setExamsPorSetor] = useState({});
   const [examsPorFuncao, setExamsPorFuncao] = useState({});
+  const [examTypes, setExamTypes] = useState([]);
+  const [loadingExamTypes, setLoadingExamTypes] = useState(false);
+  const [canSubmit, setCanSubmit] = useState(false);
+
+  // Função para resetar formulário
+  const resetForm = () => {
+    setCurrentStep(1);
+    setFormData({
+      identificador: '',
+      dataElaboracao: '',
+      dataValidade: '',
+      responsavelTecnico: '',
+      cargoResponsavel: 'Médico do Trabalho',
+      crmResponsavel: '',
+      observacoes: '',
+      totalColaboradores: 0,
+      periodicidadeExames: 'anual',
+      dataProximaRevisao: ''
+    });
+    setExamsPorSetor({});
+    setExamsPorFuncao({});
+    setDocumentFile(null);
+  };
+
+  // Reset quando modal fechar
+  useEffect(() => {
+    if (!open) {
+      resetForm();
+    }
+  }, [open]);
+
+  // Carregar tipos de exames uma única vez
+  const loadExamTypes = async () => {
+    try {
+      setLoadingExamTypes(true);
+      const response = await api.get('/exam-types');
+      const examTypesData = response.data.data || [];
+
+      // Remover duplicatas baseado no nome
+      const uniqueExamTypes = examTypesData.filter((exam, index, self) =>
+        index === self.findIndex(e => e.nome === exam.nome)
+      );
+
+      setExamTypes(uniqueExamTypes);
+    } catch (error) {
+      console.error('Erro ao buscar tipos de exames:', error);
+      toast({
+        title: "Erro",
+        description: "Não foi possível carregar os tipos de exames",
+        variant: "destructive",
+      });
+    } finally {
+      setLoadingExamTypes(false);
+    }
+  };
+
+  // Inicializar dados quando modal abrir
+  useEffect(() => {
+    if (open) {
+      loadExamTypes(); // Carregar tipos de exames uma única vez
+      if (editingPCMSO) {
+        // MODO EDIÇÃO: Carregar dados do PCMSO existente
+        console.log('🔧 [PCMSO] Modo EDIÇÃO - Carregando dados:', editingPCMSO);
+        loadPCMSOData(editingPCMSO.id);
+      } else if (pgr?.dataValidade) {
+        // MODO CRIAÇÃO: Inicializar com dados do PGR
+        console.log('🔧 [PCMSO] Modo CRIAÇÃO - Inicializando dataValidade do PGR:', pgr.dataValidade);
+        setFormData(prev => ({
+          ...prev,
+          dataValidade: pgr.dataValidade.split('T')[0] // Converter para formato YYYY-MM-DD
+        }));
+      }
+    }
+  }, [open, editingPCMSO, pgr?.dataValidade]);
+
+  // Função para carregar dados do PCMSO em edição
+  const loadPCMSOData = async (pcmsoId) => {
+    try {
+      setLoading(true);
+      console.log('🔍 [PCMSO] Carregando dados para edição, ID:', pcmsoId);
+
+      const response = await pcmsoService.getPCMSOById(pcmsoId);
+      const pcmsoData = response.data;
+
+      console.log('📋 [PCMSO] Dados carregados:', pcmsoData);
+
+      // Preencher formulário com dados existentes
+      setFormData({
+        identificador: pcmsoData.identificador || '',
+        dataElaboracao: pcmsoData.dataElaboracao ? pcmsoData.dataElaboracao.split('T')[0] : '',
+        dataValidade: pcmsoData.dataValidade ? pcmsoData.dataValidade.split('T')[0] : '',
+        responsavelTecnico: pcmsoData.responsavelTecnico || '',
+        cargoResponsavel: pcmsoData.cargoResponsavel || 'Médico do Trabalho',
+        crmResponsavel: pcmsoData.crmResponsavel || '',
+        observacoes: pcmsoData.observacoes || '',
+        totalColaboradores: pcmsoData.totalColaboradores || 0,
+        periodicidadeExames: pcmsoData.periodicidadeExames || 'anual',
+        dataProximaRevisao: pcmsoData.dataProximaRevisao ? pcmsoData.dataProximaRevisao.split('T')[0] : ''
+      });
+
+      // Carregar exames por setor (backend retorna como sectorExams)
+      if (pcmsoData.sectorExams && Array.isArray(pcmsoData.sectorExams)) {
+        const examsBySector = {};
+        pcmsoData.sectorExams.forEach(exam => {
+          if (!examsBySector[exam.sectorId]) {
+            examsBySector[exam.sectorId] = [];
+          }
+          examsBySector[exam.sectorId].push({
+            examTypeId: exam.examTypeId,
+            nome: exam.examType?.nome,
+            periodicidade: exam.periodicidade,
+            obrigatorio: exam.obrigatorio,
+            tiposASO: exam.tiposASOAplicaveis || ['admissional', 'periodico', 'demissional'],
+            observacoes: exam.observacoes
+          });
+        });
+        setExamsPorSetor(examsBySector);
+        console.log('✅ [PCMSO] Exames por setor carregados:', examsBySector);
+      } else {
+        console.log('⚠️ [PCMSO] Nenhum exame por setor encontrado');
+        setExamsPorSetor({});
+      }
+
+      // Carregar exames por função (backend retorna como functionExams)
+      if (pcmsoData.functionExams && Array.isArray(pcmsoData.functionExams)) {
+        const examsByFunction = {};
+        pcmsoData.functionExams.forEach(exam => {
+          if (!examsByFunction[exam.functionId]) {
+            examsByFunction[exam.functionId] = [];
+          }
+          examsByFunction[exam.functionId].push({
+            examTypeId: exam.examTypeId,
+            nome: exam.examType?.nome,
+            periodicidade: exam.periodicidade,
+            obrigatorio: exam.obrigatorio,
+            tiposASO: exam.tiposASOAplicaveis || ['admissional', 'periodico', 'demissional'],
+            observacoes: exam.observacoes
+          });
+        });
+        setExamsPorFuncao(examsByFunction);
+        console.log('✅ [PCMSO] Exames por função carregados:', examsByFunction);
+      } else {
+        console.log('⚠️ [PCMSO] Nenhum exame por função encontrado');
+        setExamsPorFuncao({});
+      }
+
+    } catch (error) {
+      console.error('❌ [PCMSO] Erro ao carregar dados:', error);
+      toast({
+        variant: "destructive",
+        title: "Erro ao carregar dados",
+        description: "Não foi possível carregar os dados do PCMSO para edição."
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Funções para gerenciar exames por setor
   const handleSectorExamsChange = (sectorId, exams) => {
@@ -75,12 +238,20 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
   // Carregar próximo identificador quando modal abrir
   useEffect(() => {
     if (open && pgr) {
+      console.log('🔍 [PCMSO MODAL] PGR recebido:', {
+        id: pgr.id,
+        identificador: pgr.identificador,
+        pgrFunctionsCount: pgr.pgrFunctions?.length || 0,
+        pgrFunctions: pgr.pgrFunctions,
+        hasValidFunctions: pgr.pgrFunctions?.some(pf => pf.function && pf.sector)
+      });
+
       loadNextIdentifier();
-      // Herdar dados do PGR
+      // Herdar dados do PGR (CORRIGIDO: Não herdar responsavelTecnico)
       setFormData(prev => ({
         ...prev,
         dataElaboracao: new Date().toISOString().split('T')[0],
-        responsavelTecnico: pgr.responsavelTecnico || '',
+        responsavelTecnico: '', // ✅ CORRIGIDO: Campo vazio para médico
         cargoResponsavel: 'Médico do Trabalho', // Fixar para médico
         totalColaboradores: pgr.totalExpostos || 0
       }));
@@ -94,12 +265,23 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
 
   // Funções de navegação
   const nextStep = () => {
+    console.log('🔍 [PCMSO] nextStep chamado', { currentStep, nextStep: currentStep + 1 });
     if (currentStep < 3) {
       setCurrentStep(currentStep + 1);
+
+      // Se indo para etapa 3, habilitar submit após delay
+      if (currentStep + 1 === 3) {
+        setCanSubmit(false);
+        setTimeout(() => {
+          console.log('🔍 [PCMSO] Habilitando submit na etapa 3');
+          setCanSubmit(true);
+        }, 1000); // 1 segundo de delay
+      }
     }
   };
 
   const prevStep = () => {
+    console.log('🔍 [PCMSO] prevStep chamado', { currentStep, prevStep: currentStep - 1 });
     if (currentStep > 1) {
       setCurrentStep(currentStep - 1);
     }
@@ -174,9 +356,34 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
 
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
-    
-    if (!pgr) {
+    e?.preventDefault();
+
+    // PROTEÇÃO: Só permitir submit na etapa 3 E após delay E com click manual
+    if (currentStep !== 3) {
+      console.error('🚨 [PCMSO] handleSubmit bloqueado - não está na etapa 3!', { currentStep });
+      return;
+    }
+
+    if (!canSubmit) {
+      console.error('🚨 [PCMSO] handleSubmit bloqueado - delay não concluído!', { canSubmit });
+      return;
+    }
+
+    // PROTEÇÃO ADICIONAL: Verificar se foi um click real
+    if (!e || e.type !== 'click') {
+      console.error('🚨 [PCMSO] handleSubmit bloqueado - não foi um click manual!', {
+        eventType: e?.type,
+        hasEvent: !!e
+      });
+      return;
+    }
+
+    const isEditing = !!editingPCMSO;
+    const mode = isEditing ? 'EDIÇÃO' : 'CRIAÇÃO';
+
+    // Para edição, não precisamos do PGR obrigatoriamente
+    if (!isEditing && !pgr) {
+      console.error('❌ [PCMSO] PGR não encontrado para criação');
       toast({
         title: "Erro",
         description: "PGR não encontrado",
@@ -186,12 +393,14 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
     }
 
     // Validar dados
-    const validation = pcmsoService.validatePCMSOData({
-      ...formData,
-      pgrId: pgr.id
-    });
+    const validationData = isEditing
+      ? { ...formData, id: editingPCMSO.id }
+      : { ...formData, pgrId: pgr.id };
+
+    const validation = pcmsoService.validatePCMSOData(validationData, isEditing);
 
     if (!validation.isValid) {
+      console.error('❌ [PCMSO] Validação falhou:', validation.errors);
       toast({
         title: "Erro de Validação",
         description: validation.errors.join(', '),
@@ -201,75 +410,146 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
     }
 
     try {
+      console.log(`🚀 [PCMSO] Iniciando ${isEditing ? 'edição' : 'criação'}...`);
       setLoading(true);
 
       // Preparar dados para envio
       const pcmsoData = {
         ...formData,
-        pgrId: pgr.id,
-        companyId: pgr.companyId,
-        unitId: pgr.unitId,
-        dataValidade: pgr.dataValidade, // Herdar validade do PGR
         examsPorSetor: examsPorSetor, // Incluir exames por setor
         examsPorFuncao: examsPorFuncao // Incluir exames por função
       };
 
-      console.log('🔍 [CREATE PCMSO] Enviando dados:', {
-        pgrId: pgr.id,
+      // Adicionar dados específicos do modo
+      if (isEditing) {
+        pcmsoData.id = editingPCMSO.id;
+      } else {
+        pcmsoData.pgrId = pgr.id;
+        pcmsoData.companyId = pgr.companyId;
+        pcmsoData.unitId = pgr.unitId;
+        pcmsoData.dataValidade = pgr.dataValidade || formData.dataValidade; // Herdar validade do PGR ou usar do form
+      }
+
+      console.log(`🔍 [${isEditing ? 'EDIT' : 'CREATE'} PCMSO] Dados preparados:`, pcmsoData);
+      console.log(`🔍 [${isEditing ? 'EDIT' : 'CREATE'} PCMSO] Enviando dados:`, {
+        id: isEditing ? editingPCMSO.id : undefined,
+        pgrId: isEditing ? undefined : pgr.id,
         identificador: formData.identificador,
         hasDocument: !!documentFile
       });
 
-      const response = await pcmsoService.createPCMSO(pcmsoData, documentFile);
+
+
+      // Salvar dados enviados para debug
+      localStorage.setItem('lastPCMSOUpdate', JSON.stringify({
+        timestamp: new Date().toISOString(),
+        pcmsoId: isEditing ? editingPCMSO.id : 'novo',
+        examsPorSetor: examsPorSetor,
+        examsPorFuncao: examsPorFuncao,
+        totalSetores: Object.keys(examsPorSetor).length,
+        totalFuncoes: Object.keys(examsPorFuncao).length
+      }));
+
+      let response;
+      if (isEditing) {
+        console.log('📤 [PCMSO] Chamando pcmsoService.updatePCMSO...');
+        response = await pcmsoService.updatePCMSO(editingPCMSO.id, pcmsoData, documentFile);
+      } else {
+        console.log('📤 [PCMSO] Chamando pcmsoService.createPCMSO...');
+        response = await pcmsoService.createPCMSO(pcmsoData, documentFile);
+      }
+      console.log('📥 [PCMSO] Resposta recebida:', response);
 
       if (response.success) {
-        toast({
-          title: "Sucesso",
-          description: `PCMSO ${response.data.identificador} criado com sucesso`,
-        });
+        trace.info(`✅ [PCMSO] ${mode} bem-sucedido:`, response.data.identificador);
 
-        // Resetar formulário
-        setCurrentStep(1);
-        setFormData({
-          identificador: '',
-          dataElaboracao: '',
-          responsavelTecnico: '',
-          cargoResponsavel: 'Médico do Trabalho',
-          crmResponsavel: '',
-          observacoes: '',
-          totalColaboradores: 0,
-          periodicidadeExames: 'anual',
-          dataProximaRevisao: ''
-        });
-        setExamsPorSetor({});
-        setExamsPorFuncao({});
-        setDocumentFile(null);
+        // ✅ CORREÇÃO: Toast removido daqui para evitar conflito
+        // O toast será exibido pela página principal via handlePCMSOSuccess
 
-        // Chamar callback de sucesso
+        // Resetar formulário apenas se for criação
+        if (!isEditing) {
+          setCurrentStep(1);
+          setFormData({
+            identificador: '',
+            dataElaboracao: '',
+            dataValidade: '', // ADICIONADO: Campo obrigatório
+            responsavelTecnico: '',
+            cargoResponsavel: 'Médico do Trabalho',
+            crmResponsavel: '',
+            observacoes: '',
+            totalColaboradores: 0,
+            periodicidadeExames: 'anual',
+            dataProximaRevisao: ''
+          });
+          setExamsPorSetor({});
+          setExamsPorFuncao({});
+          setDocumentFile(null);
+        }
+
+        // Chamar callback de sucesso ANTES de fechar modal
         if (onSuccess) {
           onSuccess(response.data);
         }
 
-        onClose();
+        // ✅ CORREÇÃO: Delay para garantir que toast seja exibido antes de fechar
+        setTimeout(() => {
+          trace.info(`🔄 [PCMSO] Fechando modal após sucesso`);
+          onClose();
+        }, 500);
       }
     } catch (error) {
-      console.error('Erro ao criar PCMSO:', error);
+      console.error('🚨 [PCMSO] ERRO CAPTURADO NO CATCH PRINCIPAL:', error);
+      console.error('🚨 [PCMSO] Stack trace:', error.stack);
+      trace.error(`❌ [PCMSO] Erro ao ${mode}:`, error.response?.data || error.message);
+      console.error(`Erro ao ${isEditing ? 'editar' : 'criar'} PCMSO:`, error);
+
+      // Verificar se é erro de PCMSO já existente
+      if (error.response?.status === 409 && error.response?.data?.action === 'update') {
+        trace.warn(`⚠️ [PCMSO] PCMSO já existe, carregando para edição`);
+        console.log('🔄 [PCMSO] PCMSO já existe, carregando para edição...');
+
+        const existingPCMSO = error.response.data.existingPCMSO;
+
+        toast({
+          title: "PCMSO já existe",
+          description: `Carregando ${existingPCMSO.identificador} para edição...`,
+          variant: "default",
+        });
+
+        // Carregar PCMSO existente para edição
+        await loadPCMSOData(existingPCMSO.id);
+
+        // Chamar callback de sucesso para recarregar a lista
+        if (onSuccess) {
+          onSuccess({ id: existingPCMSO.id, identificador: existingPCMSO.identificador });
+        }
+
+        // Fechar o modal após carregar para edição
+        setIsEditing(true);
+        trace.info(`🔄 [PCMSO] Fechando modal após fallback 409`);
+        onClose();
+        return;
+      }
+
       toast({
         title: "Erro",
-        description: error.response?.data?.message || "Erro ao criar PCMSO",
+        description: error.response?.data?.message || `Erro ao ${isEditing ? 'editar' : 'criar'} PCMSO`,
         variant: "destructive",
       });
     } finally {
       setLoading(false);
+      trace.end();
     }
   };
 
   const handleClose = () => {
+    console.log('🔍 [PCMSO] handleClose chamado', { loading, currentStep });
     if (!loading) {
       setCurrentStep(1);
       setFormData({
         identificador: '',
         dataElaboracao: '',
+        dataValidade: '', // ADICIONADO: Campo obrigatório
         responsavelTecnico: '',
         cargoResponsavel: 'Médico do Trabalho',
         crmResponsavel: '',
@@ -295,7 +575,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
           <div>
             <CardTitle className="flex items-center gap-2">
               <Stethoscope className="h-5 w-5" />
-              Novo PCMSO - Etapa {currentStep} de 3
+              {editingPCMSO ? `Editar PCMSO - Etapa ${currentStep} de 3` : `Novo PCMSO - Etapa ${currentStep} de 3`}
             </CardTitle>
             <CardDescription>
               {currentStep === 1 && "Dados gerais do PCMSO"}
@@ -309,7 +589,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
         </CardHeader>
 
         <CardContent className="space-y-6">
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={(e) => e.preventDefault()} className="space-y-6">
             {/* Indicador de progresso */}
             <div className="flex items-center justify-center space-x-4 mb-6">
             {[1, 2, 3].map((step) => (
@@ -397,7 +677,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
                     value={formData.identificador}
                     onChange={(e) => handleInputChange('identificador', e.target.value)}
                     placeholder="Ex: PCMSO-2025-001"
-                    required
+
                   />
                   <p className="text-xs text-gray-500 mt-1">Gerado automaticamente, mas pode ser editado</p>
                 </div>
@@ -427,7 +707,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
                     type="date"
                     value={formData.dataElaboracao}
                     onChange={(e) => handleInputChange('dataElaboracao', e.target.value)}
-                    required
+
                   />
                 </div>
                 <div>
@@ -456,7 +736,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
                       value={formData.responsavelTecnico}
                       onChange={(e) => handleInputChange('responsavelTecnico', e.target.value)}
                       placeholder="Nome completo do médico"
-                      required
+
                     />
                   </div>
                   <div>
@@ -485,7 +765,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
                       value={formData.crmResponsavel}
                       onChange={(e) => handleInputChange('crmResponsavel', e.target.value)}
                       placeholder="Ex: CRM/SP 123456"
-                      required
+
                     />
                     <p className="text-xs text-gray-500 mt-1">Formato: CRM/UF número</p>
                   </div>
@@ -605,6 +885,9 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
                           onExamsChange={(exams) => handleSectorExamsChange(sector.id, exams)}
                           entityType="sector"
                           entityId={sector.id}
+                          examTypes={examTypes}
+                          loadingExamTypes={loadingExamTypes}
+                          onExamTypesUpdate={setExamTypes}
                         />
                       ));
                     })()}
@@ -629,6 +912,9 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
                         onExamsChange={(exams) => handleFunctionExamsChange(pgrFunction.functionId, exams)}
                         entityType="function"
                         entityId={pgrFunction.functionId}
+                        examTypes={examTypes}
+                        loadingExamTypes={loadingExamTypes}
+                        onExamTypesUpdate={setExamTypes}
                       />
                     ))}
                   </div>
@@ -667,9 +953,12 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
             </div>
           )}
 
-          {/* Botões de navegação */}
+          </form>
+
+          {/* Botões de navegação - FORA DO FORM */}
           <div className="flex items-center justify-between pt-6 border-t">
             <Button
+              type="button"
               variant="outline"
               onClick={prevStep}
               disabled={currentStep === 1}
@@ -679,23 +968,26 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
             </Button>
 
             <div className="flex space-x-2">
-              <Button variant="outline" onClick={handleClose}>
+              <Button type="button" variant="outline" onClick={handleClose}>
                 Cancelar
               </Button>
 
               {currentStep < 3 ? (
-                <Button onClick={nextStep}>
+                <Button type="button" onClick={nextStep}>
                   Próximo
                   <ChevronRight className="h-4 w-4 ml-2" />
                 </Button>
               ) : (
-                <Button onClick={handleSubmit} disabled={loading}>
-                  {loading ? "Salvando..." : "Salvar PCMSO"}
+                <Button
+                  type="button"
+                  onClick={handleSubmit}
+                  disabled={loading || !canSubmit}
+                >
+                  {loading ? "Salvando..." : canSubmit ? "Salvar PCMSO" : "Aguarde..."}
                 </Button>
               )}
             </div>
           </div>
-          </form>
         </CardContent>
       </Card>
 

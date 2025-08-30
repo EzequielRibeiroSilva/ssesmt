@@ -11,18 +11,28 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Plus, Settings, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import api from '@/services/api';
+import { trace } from '@/lib/trace';
 
-const ExamConfigurationPanel = ({ 
+const ExamConfigurationPanel = ({
   title,
-  selectedExams = [], 
+  selectedExams = [],
   onExamsChange,
   entityType = 'sector', // 'sector' ou 'function'
-  entityId
+  entityId,
+  examTypes = [], // Receber examTypes como prop
+  loadingExamTypes = false, // Receber loading como prop
+  onExamTypesUpdate // Callback para atualizar examTypes no componente pai
 }) => {
-  const [examTypes, setExamTypes] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
-  const [newExamType, setNewExamType] = useState({ nome: '', descricao: '' });
+  const [newExamType, setNewExamType] = useState({
+    nome: '',
+    descricao: '',
+    categoria: 'clinico',
+    obrigatorio: false,
+    periodicidadePadrao: 'anual',
+    tiposASOAplicaveis: ['admissional', 'periodico', 'demissional']
+  });
 
   // Opções de periodicidade
   const periodicidadeOptions = [
@@ -43,10 +53,7 @@ const ExamConfigurationPanel = ({
     { value: 'demissional', label: 'Demissional' }
   ];
 
-  useEffect(() => {
-    fetchExamTypes();
-  }, []);
-
+  // Função para recarregar tipos de exames após criar um novo
   const fetchExamTypes = async () => {
     try {
       setLoading(true);
@@ -58,7 +65,10 @@ const ExamConfigurationPanel = ({
         index === self.findIndex(e => e.nome === exam.nome)
       );
 
-      setExamTypes(uniqueExamTypes);
+      // Notificar o componente pai para atualizar os examTypes
+      if (onExamTypesUpdate) {
+        onExamTypesUpdate(uniqueExamTypes);
+      }
     } catch (error) {
       console.error('Erro ao buscar tipos de exames:', error);
       toast.error('Erro ao carregar tipos de exames');
@@ -77,7 +87,7 @@ const ExamConfigurationPanel = ({
         tiposASO: ['admissional', 'periodico', 'demissional'],
         observacoes: ''
       };
-      
+
       const updatedExams = [...selectedExams, newExam];
       onExamsChange(updatedExams);
     } else {
@@ -123,27 +133,57 @@ const ExamConfigurationPanel = ({
   };
 
   const handleCreateExamType = async () => {
+    trace.group('[EXAM-TYPE] createType', newExamType);
+
     try {
       if (!newExamType.nome.trim()) {
+        trace.warn('Nome do exame é obrigatório');
         toast.error('Nome do exame é obrigatório');
         return;
       }
 
+      trace.info('📤 Enviando payload para criação de exame:', newExamType);
+      console.log('🔍 [EXAM TYPE] Payload sendo enviado:', newExamType);
       const response = await api.post('/exam-types', newExamType);
       
       if (response.data.success) {
+        trace.info('✅ Tipo de exame criado com sucesso:', response.data.data.nome);
         toast.success('Tipo de exame criado com sucesso');
-        setNewExamType({ nome: '', descricao: '' });
+        setNewExamType({
+          nome: '',
+          descricao: '',
+          categoria: 'clinico',
+          obrigatorio: false,
+          periodicidadePadrao: 'anual',
+          tiposASOAplicaveis: ['admissional', 'periodico', 'demissional']
+        });
         setShowCreateDialog(false);
         fetchExamTypes();
       }
     } catch (error) {
+      trace.error('❌ Erro ao criar tipo de exame:', error.response?.data || error.message);
       console.error('Erro ao criar tipo de exame:', error);
-      toast.error('Erro ao criar tipo de exame');
+
+      // Tratamento específico para erro 409 (duplicidade)
+      if (error.response?.status === 409) {
+        const existingExam = error.response.data.existingExam;
+        trace.warn('⚠️ Exame já existe, selecionando automaticamente:', existingExam?.nome);
+        toast.info('Tipo de exame já existe. Selecionado automaticamente.');
+
+        // Fechar dialog e selecionar o exame existente se possível
+        setShowCreateDialog(false);
+        if (existingExam && onExamSelect) {
+          onExamSelect(existingExam);
+        }
+      } else {
+        toast.error('Erro ao criar tipo de exame');
+      }
+    } finally {
+      trace.end();
     }
   };
 
-  if (loading) {
+  if (loadingExamTypes || loading) {
     return (
       <Card>
         <CardHeader>

@@ -63,9 +63,13 @@ module.exports = (sequelize) => {
       validate: {
         isDate: true,
         notEmpty: true,
-        isAfter: function(value) {
-          if (new Date(value) <= this.dataElaboracao) {
-            throw new Error('Data de validade deve ser posterior à data de elaboração');
+        isAfterOrEqual: function(value) {
+          // Converter para strings de data para comparação mais confiável
+          const dataValidade = new Date(value).toDateString();
+          const dataElaboracao = new Date(this.dataElaboracao).toDateString();
+
+          if (new Date(dataValidade) < new Date(dataElaboracao)) {
+            throw new Error('Data de validade deve ser igual ou posterior à data de elaboração');
           }
         }
       },
@@ -116,7 +120,16 @@ module.exports = (sequelize) => {
       type: DataTypes.DATE,
       allowNull: true,
       validate: {
-        isDate: true
+        isDateOrEmpty: function(value) {
+          // Permitir valores vazios, null ou undefined
+          if (value === null || value === undefined || value === '') {
+            return true;
+          }
+          // Se tem valor, deve ser uma data válida
+          if (isNaN(Date.parse(value))) {
+            throw new Error('Data de próxima revisão deve ser uma data válida');
+          }
+        }
       },
       comment: 'Data prevista para próxima revisão'
     },

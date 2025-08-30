@@ -26,6 +26,10 @@ const api = axios.create({
 // Add a request interceptor to include the auth token in requests
 api.interceptors.request.use(
   (config) => {
+    // Gerar ID único para correlação
+    const id = crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substr(2, 9);
+    (config.headers ||= {})['x-request-id'] = id;
+
     // SEMPRE obter o token mais recente do storage
     const token = secureStorage.getAccessToken();
     if (token) {
@@ -45,6 +49,14 @@ api.interceptors.request.use(
       };
     }
 
+    // Log detalhado apenas se DEBUG_SST=true
+    if (import.meta.env.VITE_DEBUG_SST === 'true') {
+      console.groupCollapsed(`➡️ ${config.method?.toUpperCase()} ${config.url} [${id}]`);
+      console.log('headers', config.headers);
+      console.log('data', config.data);
+      console.groupEnd();
+    }
+
     // Log para debug em desenvolvimento
     if (config.DEBUG && config.headers.Authorization) {
       // Log removido para produção
@@ -62,8 +74,25 @@ export const setLoggingOut = (status) => {
 
 // Add a response interceptor to handle token expiration
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    // Log detalhado apenas se DEBUG_SST=true
+    const requestId = response.config.headers['x-request-id'];
+    if (import.meta.env.VITE_DEBUG_SST === 'true') {
+      console.groupCollapsed(`⬅️ ${response.config.method?.toUpperCase()} ${response.config.url} [${response.status}] [${requestId}]`);
+      console.log('data', response.data);
+      console.groupEnd();
+    }
+    return response;
+  },
   async (error) => {
+    // Log detalhado apenas se DEBUG_SST=true
+    const requestId = error.config?.headers['x-request-id'];
+    if (import.meta.env.VITE_DEBUG_SST === 'true') {
+      console.groupCollapsed(`❌ ${error.config?.method?.toUpperCase()} ${error.config?.url} [${error.response?.status}] [${requestId}]`);
+      console.log('request data', error.config?.data);
+      console.log('response data', error.response?.data);
+      console.groupEnd();
+    }
     const originalRequest = error.config;
 
     // Se estamos fazendo logout, não tentar renovar tokens

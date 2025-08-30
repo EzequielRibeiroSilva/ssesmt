@@ -55,6 +55,14 @@ const getExamTypes = async (req, res) => {
  */
 const createExamType = async (req, res) => {
   try {
+    const debugSST = process.env.DEBUG_SST === 'true';
+
+    if (debugSST) {
+      console.log(`🔍 [${req.id}] [EXAM-TYPE][CREATE] Payload recebido:`, req.body);
+    } else {
+      console.log('🔍 [EXAM TYPE CONTROLLER] Payload recebido:', req.body);
+    }
+
     const { companyId } = req.user;
     const {
       nome,
@@ -65,18 +73,58 @@ const createExamType = async (req, res) => {
       tiposASOAplicaveis
     } = req.body;
 
-    // Verificar se já existe um exame com o mesmo nome na empresa
-    const existingExam = await ExamType.findOne({
-      where: {
-        nome: nome.trim(),
-        companyId: companyId
+    // Validação de campos obrigatórios
+    if (!nome || !nome.trim()) {
+      if (debugSST) {
+        console.log(`❌ [${req.id}] [EXAM-TYPE][CREATE] Nome do exame é obrigatório`);
       }
+      return res.status(400).json({
+        success: false,
+        message: 'Nome do exame é obrigatório'
+      });
+    }
+
+    // 🔍 Validação de empresa - usuários master podem criar tipos padrão
+    const isMaster = req.user.type === 'master';
+
+    if (!companyId && !isMaster) {
+      if (debugSST) {
+        console.log(`❌ [${req.id}] [EXAM-TYPE][CREATE] ID da empresa é obrigatório para usuários não-master`);
+      }
+      return res.status(400).json({
+        success: false,
+        message: 'ID da empresa é obrigatório'
+      });
+    }
+
+    // Verificar se já existe um exame com o mesmo nome na empresa/padrão
+    const whereCondition = {
+      nome: nome.trim()
+    };
+
+    if (companyId) {
+      whereCondition.companyId = companyId;
+    } else {
+      // Para tipos padrão (master), verificar se não existe um padrão com mesmo nome
+      whereCondition.companyId = null;
+    }
+
+    const existingExam = await ExamType.findOne({
+      where: whereCondition
     });
 
     if (existingExam) {
-      return res.status(400).json({
+      if (debugSST) {
+        console.log(`⚠️ [${req.id}] [EXAM-TYPE][CREATE] Exame já existe: ${existingExam.nome} (ID: ${existingExam.id})`);
+      }
+      return res.status(409).json({
         success: false,
-        message: 'Já existe um exame com este nome na sua empresa'
+        message: 'Já existe um exame com este nome na sua empresa',
+        examTypeId: existingExam.id,
+        existingExam: {
+          id: existingExam.id,
+          nome: existingExam.nome
+        }
       });
     }
 
@@ -88,8 +136,8 @@ const createExamType = async (req, res) => {
       periodicidadePadrao: periodicidadePadrao || 'anual',
       tiposASOAplicaveis: tiposASOAplicaveis || ['admissional', 'periodico', 'retorno_trabalho', 'mudanca_funcao', 'demissional'],
       ativo: true,
-      customizado: true,
-      companyId: companyId
+      customizado: companyId ? true : false, // Tipos padrão não são customizados
+      companyId: companyId || null
     });
 
     // Buscar o exame criado com as associações
@@ -103,11 +151,15 @@ const createExamType = async (req, res) => {
       ]
     });
 
-    logger.info(`Tipo de exame customizado criado: ${examType.nome}`, {
-      examTypeId: examType.id,
-      companyId: companyId,
-      userId: req.user.id
-    });
+    if (debugSST) {
+      console.log(`✅ [${req.id}] [EXAM-TYPE][CREATE] Exame criado com sucesso: ${examType.nome} (ID: ${examType.id})`);
+    } else {
+      logger.info(`Tipo de exame customizado criado: ${examType.nome}`, {
+        examTypeId: examType.id,
+        companyId: companyId,
+        userId: req.user.id
+      });
+    }
 
     res.status(201).json({
       success: true,
@@ -116,10 +168,20 @@ const createExamType = async (req, res) => {
     });
 
   } catch (error) {
-    logger.error('Erro ao criar tipo de exame:', error);
-    res.status(500).json({
+    if (process.env.DEBUG_SST === 'true') {
+      console.log(`❌ [${req.id}] [EXAM-TYPE][CREATE] Erro:`, error.message);
+    } else {
+      logger.error('Erro ao criar tipo de exame:', error);
+    }
+
+    // Nunca retornar 500 para validação/duplicidade
+    const isValidationError = error.name === 'SequelizeValidationError' ||
+                             error.name === 'SequelizeUniqueConstraintError';
+    const statusCode = isValidationError ? 400 : 500;
+
+    res.status(statusCode).json({
       success: false,
-      message: 'Erro interno do servidor'
+      message: isValidationError ? 'Dados inválidos' : 'Erro interno do servidor'
     });
   }
 };

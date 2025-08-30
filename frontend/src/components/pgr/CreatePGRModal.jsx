@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { X, FileText, Upload, Plus, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+
 import pgrService from "@/services/pgr.service";
 import api from "@/services/api";
 import sectorService from "@/services/sector.service";
@@ -543,6 +544,36 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
     }
   };
 
+  // ✅ CORREÇÃO: Função para resetar completamente o modal
+  const resetModal = () => {
+    setCurrentStep(1);
+    setFormData({
+      // Bloco 1 - Dados Gerais
+      companyId: companyId || '',
+      dataElaboracao: '',
+      dataValidade: '',
+      responsavelTecnico: '',
+      cargoResponsavel: '',
+      // Bloco 2 - Seleções
+      selectedFunctions: [],
+      selectedSectors: [],
+      selectedRisks: [],
+      selectedEquipments: [],
+      // Bloco 3 - Finalizações
+      totalExpostos: 0,
+      observacoes: '',
+      dataProximaRevisao: ''
+    });
+    setTotalEmployees(0);
+    setLoading(false);
+  };
+
+  // ✅ CORREÇÃO: Resetar modal quando fechar
+  const handleClose = () => {
+    resetModal();
+    onClose();
+  };
+
   const handleSubmit = async () => {
     // 🚨 PROTEÇÃO CRÍTICA: Previne múltiplas submissões
     if (loading) {
@@ -658,34 +689,33 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
         const response = await pgrService.updatePGR(editingPGR.id, pgrData, formData.documento);
 
         if (response.success) {
-          // Fecha o formulário primeiro
-          onClose();
-
-          // Mostra mensagem de sucesso
+          // Mostra mensagem de sucesso ANTES de fechar
           toast({
             title: "Sucesso",
             description: "PGR atualizado com sucesso",
           });
 
-          // Atualiza lista em tempo real
-          onSuccess();
+          // Atualiza lista em tempo real E chama toast na página pai
+          onSuccess(response.data);
+
+          // Fecha o formulário com delay para garantir que toast seja exibido
+          setTimeout(() => {
+            handleClose();
+          }, 500);
         }
       } else {
         // Criar novo PGR
         const response = await pgrService.createPGR(pgrData, formData.documento);
 
         if (response.success) {
-          // Fecha o formulário primeiro
-          onClose();
 
-          // Mostra mensagem de sucesso
-          toast({
-            title: "Sucesso",
-            description: "PGR criado com sucesso",
-          });
+          // Atualiza lista em tempo real E chama toast na página pai
+          onSuccess(response.data);
 
-          // Atualiza lista em tempo real
-          onSuccess();
+          // Fecha o formulário com delay para garantir que toast seja exibido
+          setTimeout(() => {
+            handleClose();
+          }, 500);
         }
       }
 
@@ -706,7 +736,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="fixed inset-0 bg-black/50" onClick={onClose} />
+      <div className="fixed inset-0 bg-black/50" onClick={handleClose} />
       <Card className="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto mx-4">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
           <div>
@@ -720,7 +750,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
               {currentStep === 3 && "Informações complementares"}
             </CardDescription>
           </div>
-          <Button variant="ghost" size="sm" onClick={onClose}>
+          <Button variant="ghost" size="sm" onClick={handleClose}>
             <X className="h-4 w-4" />
           </Button>
         </CardHeader>
@@ -1282,7 +1312,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
             </Button>
 
             <div className="flex space-x-2">
-              <Button variant="outline" onClick={onClose}>
+              <Button variant="outline" onClick={handleClose}>
                 Cancelar
               </Button>
               

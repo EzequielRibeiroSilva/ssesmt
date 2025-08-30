@@ -132,7 +132,7 @@ class PCMSOService {
       // Adicionar dados do PCMSO
       Object.keys(pcmsoData).forEach(key => {
         if (pcmsoData[key] !== null && pcmsoData[key] !== undefined) {
-          if (Array.isArray(pcmsoData[key])) {
+          if (Array.isArray(pcmsoData[key]) || (typeof pcmsoData[key] === 'object' && key.includes('exams'))) {
             formData.append(key, JSON.stringify(pcmsoData[key]));
           } else {
             formData.append(key, pcmsoData[key]);
@@ -240,10 +240,11 @@ class PCMSOService {
   /**
    * Validar dados do PCMSO antes do envio
    */
-  validatePCMSOData(pcmsoData) {
+  validatePCMSOData(pcmsoData, isEditing = false) {
     const errors = [];
 
-    if (!pcmsoData.pgrId) {
+    // 🎯 CORREÇÃO: PGR só é obrigatório na criação, não na edição
+    if (!isEditing && !pcmsoData.pgrId) {
       errors.push('PGR é obrigatório');
     }
 
@@ -271,11 +272,11 @@ class PCMSOService {
       errors.push('CRM é obrigatório');
     }
 
-    // Validar formato do CRM (CRM/UF + número)
+    // Validar formato do CRM (aceitar apenas números ou formato completo)
     if (pcmsoData.crmResponsavel) {
-      const crmPattern = /^CRM\/[A-Z]{2}\s*\d+$/;
-      if (!crmPattern.test(pcmsoData.crmResponsavel)) {
-        errors.push('CRM deve estar no formato: CRM/UF 123456');
+      const crmPattern = /^(CRM\/[A-Z]{2}\s*\d+|\d+)$/;
+      if (!crmPattern.test(pcmsoData.crmResponsavel.trim())) {
+        errors.push('CRM deve conter apenas números ou estar no formato: CRM/UF 123456');
       }
     }
 

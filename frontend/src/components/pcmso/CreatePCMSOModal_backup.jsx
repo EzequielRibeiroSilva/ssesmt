@@ -89,11 +89,11 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr }) => {
     if (open && pgr) {
       loadNextIdentifier();
       initializeExamsByFunction();
-      // Herdar dados do PGR
+      // Herdar dados do PGR (CORRIGIDO: Não herdar responsavelTecnico)
       setFormData(prev => ({
         ...prev,
         dataElaboracao: new Date().toISOString().split('T')[0],
-        responsavelTecnico: pgr.responsavelTecnico || '',
+        responsavelTecnico: '', // ✅ CORRIGIDO: Campo vazio para médico
         cargoResponsavel: 'Médico do Trabalho', // Fixar para médico
         totalColaboradores: pgr.totalExpostos || 0
       }));

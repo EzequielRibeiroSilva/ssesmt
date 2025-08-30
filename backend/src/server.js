@@ -5,6 +5,7 @@ const morgan = require('morgan');
 const dotenv = require('dotenv');
 const passport = require('passport');
 const cookieParser = require('cookie-parser');
+const { randomUUID } = require('crypto');
 
 // Import rate limiting middleware
 const { relaxedApiLimiter } = require('./middleware/rateLimiting');
@@ -104,7 +105,8 @@ const corsOptions = {
     'Expires',
     'X-Requested-With',
     'Accept',
-    'Origin'
+    'Origin',
+    'x-request-id'  // ✅ ADICIONADO PARA DEBUG_SST
   ],
   optionsSuccessStatus: 200
 };
@@ -114,6 +116,33 @@ const { sanitizeInput } = require('./middleware/validation');
 const { suspiciousActivityDetector } = require('./middleware/rateLimiting');
 
 app.use(cors(corsOptions));
+
+// Middleware de correlação de requests para DEBUG_SST
+app.use((req, res, next) => {
+  req.id = req.headers['x-request-id'] || randomUUID();
+  req.startTime = Date.now();
+
+  // Log detalhado apenas se DEBUG_SST=true
+  if (process.env.DEBUG_SST === 'true') {
+    console.log(`🔍 [${req.id}] ${req.method} ${req.url}`);
+    if (req.body && Object.keys(req.body).length > 0) {
+      console.log(`📥 [${req.id}] Body:`, req.body);
+    }
+  }
+
+  // Override res.json para logar responses
+  const originalJson = res.json;
+  res.json = function(data) {
+    if (process.env.DEBUG_SST === 'true') {
+      const duration = Date.now() - req.startTime;
+      console.log(`📤 [${req.id}] Response [${res.statusCode}] (${duration}ms):`, data);
+    }
+    return originalJson.call(this, data);
+  };
+
+  next();
+});
+
 app.use(morgan('dev'));
 
 // Configurar cookie parser para cookies seguros

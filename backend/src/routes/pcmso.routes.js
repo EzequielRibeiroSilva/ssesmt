@@ -4,6 +4,7 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const { authenticateToken } = require('../middleware/auth');
+const { validateUserCompany } = require('../middleware/companyValidation');
 const pcmsoController = require('../controllers/pcmso.controller');
 
 // Configuração do multer para upload de documentos PCMSO
@@ -105,6 +106,13 @@ router.delete('/:id', pcmsoController.deletePCMSO);
 router.get('/:id/download', pcmsoController.downloadPCMSO);
 
 /**
+ * @route   GET /api/pcmso/:id/document
+ * @desc    Visualizar documento PCMSO (preview)
+ * @access  Private
+ */
+router.get('/:id/document', validateUserCompany, pcmsoController.viewDocument);
+
+/**
  * @route   POST /api/pcmso/generate-identifier
  * @desc    Gerar próximo identificador único para PCMSO
  * @access  Private
@@ -131,5 +139,12 @@ router.post('/:pcmsoId/sector-exams', pcmsoController.addSectorExams);
  * @access  Private
  */
 router.post('/:pcmsoId/function-exams', pcmsoController.addFunctionExams);
+
+/**
+ * @route   GET /api/pcmso/:id/debug-exams
+ * @desc    DEBUG: Verificar exames no banco de dados
+ * @access  Private
+ */
+router.get('/:id/debug-exams', pcmsoController.debugPCMSOExams);
 
 module.exports = router;

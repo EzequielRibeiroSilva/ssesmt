@@ -9,6 +9,15 @@ const logger = require('../utils/logger');
  */
 const createPCMSO = async (req, res) => {
   try {
+    const debugSST = process.env.DEBUG_SST === 'true';
+
+    if (debugSST) {
+      console.log(`🚀 [${req.id}] [PCMSO][CREATE] Iniciando criação de PCMSO`);
+      console.log(`📥 [${req.id}] [PCMSO][CREATE] Dados recebidos:`, req.body);
+    } else {
+      console.log('🚀 [PCMSO CONTROLLER] Iniciando criação de PCMSO');
+      console.log('📥 [PCMSO CONTROLLER] Dados recebidos:', req.body);
+    }
     const {
       pgrId,
       identificador,
@@ -45,7 +54,20 @@ const createPCMSO = async (req, res) => {
       console.error('Erro ao fazer parse de examsPorFuncao:', e);
     }
 
+    if (process.env.DEBUG_SST === 'true') {
+      console.log(`🔍 [${req.id}] [PCMSO][CREATE] Exames por setor:`, examsPorSetor);
+      console.log(`🔍 [${req.id}] [PCMSO][CREATE] Exames por função:`, examsPorFuncao);
+    }
+
+    console.log('🔍 [PCMSO CONTROLLER] Exames recebidos:', {
+      examsPorSetor,
+      examsPorFuncao,
+      examsPorSetorKeys: Object.keys(examsPorSetor),
+      examsPorFuncaoKeys: Object.keys(examsPorFuncao)
+    });
+
     // Validar se PGR existe e buscar dados
+    console.log('🔍 [PCMSO CONTROLLER] Buscando PGR:', pgrId);
     const pgr = await PGR.findByPk(pgrId, {
       include: [
         { model: Company, as: 'company' },
@@ -54,24 +76,40 @@ const createPCMSO = async (req, res) => {
     });
 
     if (!pgr) {
+      console.log('❌ [PCMSO CONTROLLER] PGR não encontrado:', pgrId);
       return res.status(404).json({
         success: false,
         message: 'PGR não encontrado'
       });
     }
 
+    console.log('✅ [PCMSO CONTROLLER] PGR encontrado:', pgr.identificador);
+
     // Verificar se já existe PCMSO para este PGR
+    console.log('🔍 [PCMSO CONTROLLER] Verificando PCMSO existente para PGR:', pgrId);
     const existingPCMSO = await PCMSO.findOne({ where: { pgrId } });
     if (existingPCMSO) {
-      return res.status(400).json({
+      console.log('⚠️ [PCMSO CONTROLLER] PCMSO já existe para este PGR:', existingPCMSO.identificador);
+      console.log('🔄 [PCMSO CONTROLLER] Redirecionando para atualização...');
+
+      // Redirecionar para atualização em vez de criar novo
+      return res.status(409).json({
         success: false,
-        message: 'Já existe um PCMSO vinculado a este PGR'
+        message: 'PCMSO já existe para este PGR',
+        action: 'update',
+        pcmsoId: existingPCMSO.id,
+        existingPCMSO: {
+          id: existingPCMSO.id,
+          identificador: existingPCMSO.identificador
+        }
       });
     }
 
     // Verificar se identificador já existe
+    console.log('🔍 [PCMSO CONTROLLER] Verificando identificador:', identificador);
     const existingIdentifier = await PCMSO.findOne({ where: { identificador } });
     if (existingIdentifier) {
+      console.log('❌ [PCMSO CONTROLLER] Identificador já existe:', identificador);
       return res.status(400).json({
         success: false,
         message: 'Identificador já existe'
@@ -90,7 +128,7 @@ const createPCMSO = async (req, res) => {
       cargoResponsavel,
       crmResponsavel,
       observacoes,
-      dataProximaRevisao,
+      dataProximaRevisao: dataProximaRevisao && dataProximaRevisao.trim() !== '' ? dataProximaRevisao : null,
       totalColaboradores: totalColaboradores || 0,
       periodicidadeExames: periodicidadeExames || 'anual'
     };
@@ -102,47 +140,74 @@ const createPCMSO = async (req, res) => {
     }
 
     // Criar PCMSO
+    console.log('🚀 [PCMSO CONTROLLER] Criando PCMSO com dados:', pcmsoData);
     const pcmso = await PCMSO.create(pcmsoData);
+    console.log('✅ [PCMSO CONTROLLER] PCMSO criado com ID:', pcmso.id);
 
     // Processar exames por setor se fornecidos
+    console.log('🔍 [PCMSO CONTROLLER] Processando exames por setor...');
     if (examsPorSetor && Object.keys(examsPorSetor).length > 0) {
+      console.log('✅ [PCMSO CONTROLLER] Exames por setor encontrados:', Object.keys(examsPorSetor).length);
       for (const [sectorId, exams] of Object.entries(examsPorSetor)) {
+        console.log(`🔍 [PCMSO CONTROLLER] Processando setor ${sectorId} com ${exams?.length || 0} exames`);
         if (exams && exams.length > 0) {
           for (const exam of exams) {
-            await PCMSOSectorExam.create({
-              pcmsoId: pcmso.id,
-              sectorId: sectorId,
-              examTypeId: exam.examTypeId,
-              periodicidade: exam.periodicidade || 'anual',
-              obrigatorio: exam.obrigatorio || false,
-              tiposASOAplicaveis: exam.tiposASO || ['admissional', 'periodico', 'retorno_trabalho', 'mudanca_funcao', 'demissional'],
-              observacoes: exam.observacoes || ''
-            });
+            console.log('🔍 [PCMSO CONTROLLER] Criando exame por setor:', exam);
+            try {
+              const sectorExam = await PCMSOSectorExam.create({
+                pcmsoId: pcmso.id,
+                sectorId: sectorId,
+                examTypeId: exam.examTypeId,
+                periodicidade: exam.periodicidade || 'anual',
+                obrigatorio: exam.obrigatorio || false,
+                tiposASOAplicaveis: Array.isArray(exam.tiposASO) ? exam.tiposASO : ['admissional', 'periodico', 'retorno_trabalho', 'mudanca_funcao', 'demissional'],
+                observacoes: exam.observacoes || ''
+              });
+              console.log('✅ [PCMSO CONTROLLER] Exame por setor criado com sucesso:', sectorExam.id);
+            } catch (examError) {
+              console.error('❌ [PCMSO CONTROLLER] Erro ao criar exame por setor:', examError);
+              throw examError;
+            }
           }
         }
       }
+    } else {
+      console.log('⚠️ [PCMSO CONTROLLER] Nenhum exame por setor fornecido');
     }
 
     // Processar exames por função se fornecidos
+    console.log('🔍 [PCMSO CONTROLLER] Processando exames por função...');
     if (examsPorFuncao && Object.keys(examsPorFuncao).length > 0) {
+      console.log('✅ [PCMSO CONTROLLER] Exames por função encontrados:', Object.keys(examsPorFuncao).length);
       for (const [functionId, exams] of Object.entries(examsPorFuncao)) {
+        console.log(`🔍 [PCMSO CONTROLLER] Processando função ${functionId} com ${exams?.length || 0} exames`);
         if (exams && exams.length > 0) {
           for (const exam of exams) {
-            await PCMSOFunctionExam.create({
-              pcmsoId: pcmso.id,
-              functionId: functionId,
-              examTypeId: exam.examTypeId,
-              periodicidade: exam.periodicidade || 'anual',
-              obrigatorio: exam.obrigatorio || false,
-              tiposASOAplicaveis: exam.tiposASO || ['admissional', 'periodico', 'retorno_trabalho', 'mudanca_funcao', 'demissional'],
-              observacoes: exam.observacoes || ''
-            });
+            console.log('🔍 [PCMSO CONTROLLER] Criando exame por função:', exam);
+            try {
+              const functionExam = await PCMSOFunctionExam.create({
+                pcmsoId: pcmso.id,
+                functionId: functionId,
+                examTypeId: exam.examTypeId,
+                periodicidade: exam.periodicidade || 'anual',
+                obrigatorio: exam.obrigatorio || false,
+                tiposASOAplicaveis: Array.isArray(exam.tiposASO) ? exam.tiposASO : ['admissional', 'periodico', 'retorno_trabalho', 'mudanca_funcao', 'demissional'],
+                observacoes: exam.observacoes || ''
+              });
+              console.log('✅ [PCMSO CONTROLLER] Exame por função criado com sucesso:', functionExam.id);
+            } catch (examError) {
+              console.error('❌ [PCMSO CONTROLLER] Erro ao criar exame por função:', examError);
+              throw examError;
+            }
           }
         }
       }
+    } else {
+      console.log('⚠️ [PCMSO CONTROLLER] Nenhum exame por função fornecido');
     }
 
-    // Buscar PCMSO criado com associações
+    // Buscar PCMSO criado com associações completas (incluindo exames)
+    console.log('🔍 [PCMSO CONTROLLER] Buscando PCMSO criado com associações...');
     const pcmsoCompleto = await PCMSO.findByPk(pcmso.id, {
       include: [
         { model: PGR, as: 'pgr' },
@@ -152,23 +217,41 @@ const createPCMSO = async (req, res) => {
           model: PCMSOSectorExam,
           as: 'sectorExams',
           include: [
-            { model: ExamType, as: 'examType' },
-            { model: Sector, as: 'sector' }
+            {
+              model: ExamType,
+              as: 'examType',
+              attributes: ['id', 'nome', 'descricao', 'categoria']
+            },
+            {
+              model: Sector,
+              as: 'sector',
+              attributes: ['id', 'name']
+            }
           ]
         },
         {
           model: PCMSOFunctionExam,
           as: 'functionExams',
           include: [
-            { model: ExamType, as: 'examType' },
-            { model: Function, as: 'function' }
+            {
+              model: ExamType,
+              as: 'examType',
+              attributes: ['id', 'nome', 'descricao', 'categoria']
+            },
+            {
+              model: Function,
+              as: 'function',
+              attributes: ['id', 'name']
+            }
           ]
         }
       ]
     });
+    console.log('✅ [PCMSO CONTROLLER] PCMSO completo recuperado com exames');
 
     logger.info(`PCMSO criado: ${pcmso.identificador} para PGR: ${pgr.identificador}`);
 
+    console.log('📤 [PCMSO CONTROLLER] Enviando resposta de sucesso');
     res.status(201).json({
       success: true,
       message: 'PCMSO criado com sucesso',
@@ -234,14 +317,68 @@ const getPCMSOByPGR = async (req, res) => {
 const getPCMSOById = async (req, res) => {
   try {
     const { id } = req.params;
+    console.log('🔍 [DEBUG] getPCMSOById chamado para ID:', id);
 
     const pcmso = await PCMSO.findByPk(id, {
       include: [
         { model: PGR, as: 'pgr' },
         { model: Company, as: 'company' },
-        { model: Unit, as: 'unit' }
+        { model: Unit, as: 'unit' },
+        {
+          model: PCMSOSectorExam,
+          as: 'sectorExams',
+          include: [
+            {
+              model: ExamType,
+              as: 'examType',
+              attributes: ['id', 'nome', 'descricao', 'categoria']
+            },
+            {
+              model: Sector,
+              as: 'sector',
+              attributes: ['id', 'name']
+            }
+          ]
+        },
+        {
+          model: PCMSOFunctionExam,
+          as: 'functionExams',
+          include: [
+            {
+              model: ExamType,
+              as: 'examType',
+              attributes: ['id', 'nome', 'descricao', 'categoria']
+            },
+            {
+              model: Function,
+              as: 'function',
+              attributes: ['id', 'name']
+            }
+          ]
+        }
       ]
     });
+
+    // DEBUG DETALHADO DO RETORNO
+    console.log('🔍 [DEBUG] PCMSO encontrado:', !!pcmso);
+    if (pcmso) {
+      console.log('🔍 [DEBUG] PCMSO ID:', pcmso.id);
+      console.log('🔍 [DEBUG] PCMSO identificador:', pcmso.identificador);
+      console.log('🔍 [DEBUG] sectorExams count:', pcmso.sectorExams?.length || 0);
+      console.log('🔍 [DEBUG] functionExams count:', pcmso.functionExams?.length || 0);
+
+      if (pcmso.sectorExams?.length > 0) {
+        console.log('🔍 [DEBUG] sectorExams detalhado:', JSON.stringify(pcmso.sectorExams, null, 2));
+      } else {
+        console.log('🔍 [DEBUG] Nenhum sectorExam encontrado');
+      }
+
+      if (pcmso.functionExams?.length > 0) {
+        console.log('🔍 [DEBUG] functionExams detalhado:', JSON.stringify(pcmso.functionExams, null, 2));
+      } else {
+        console.log('🔍 [DEBUG] Nenhum functionExam encontrado');
+      }
+    }
 
     if (!pcmso) {
       return res.status(404).json({
@@ -377,6 +514,63 @@ const updatePCMSO = async (req, res) => {
       periodicidadeExames
     } = req.body;
 
+    // Parse dos objetos JSON de exames se vieram como string
+    let examsPorSetor = {};
+    let examsPorFuncao = {};
+
+    try {
+      console.log('🔍 [DEBUG] examsPorSetor raw:', req.body.examsPorSetor);
+      console.log('🔍 [DEBUG] examsPorSetor type:', typeof req.body.examsPorSetor);
+
+      if (req.body.examsPorSetor) {
+        if (typeof req.body.examsPorSetor === 'string') {
+          examsPorSetor = JSON.parse(req.body.examsPorSetor);
+        } else if (typeof req.body.examsPorSetor === 'object') {
+          examsPorSetor = req.body.examsPorSetor;
+        } else {
+          console.log('🔍 [DEBUG] examsPorSetor toString:', req.body.examsPorSetor.toString());
+          examsPorSetor = {};
+        }
+      } else {
+        examsPorSetor = {};
+      }
+    } catch (e) {
+      console.error('Erro ao fazer parse de examsPorSetor:', e);
+      examsPorSetor = {};
+    }
+
+    try {
+      console.log('🔍 [DEBUG] examsPorFuncao raw:', req.body.examsPorFuncao);
+      console.log('🔍 [DEBUG] examsPorFuncao type:', typeof req.body.examsPorFuncao);
+
+      if (req.body.examsPorFuncao) {
+        if (typeof req.body.examsPorFuncao === 'string') {
+          examsPorFuncao = JSON.parse(req.body.examsPorFuncao);
+        } else if (typeof req.body.examsPorFuncao === 'object') {
+          examsPorFuncao = req.body.examsPorFuncao;
+        } else {
+          console.log('🔍 [DEBUG] examsPorFuncao toString:', req.body.examsPorFuncao.toString());
+          examsPorFuncao = {};
+        }
+      } else {
+        examsPorFuncao = {};
+      }
+    } catch (e) {
+      console.error('Erro ao fazer parse de examsPorFuncao:', e);
+      examsPorFuncao = {};
+    }
+
+    console.log('🔍 [UPDATE PCMSO] Exames recebidos:', {
+      examsPorSetor,
+      examsPorFuncao,
+      examsPorSetorKeys: Object.keys(examsPorSetor),
+      examsPorFuncaoKeys: Object.keys(examsPorFuncao)
+    });
+
+    // DEBUG DETALHADO DOS EXAMES RECEBIDOS
+    console.log('🔍 [DEBUG] examsPorSetor detalhado:', JSON.stringify(examsPorSetor, null, 2));
+    console.log('🔍 [DEBUG] examsPorFuncao detalhado:', JSON.stringify(examsPorFuncao, null, 2));
+
     // Buscar PCMSO existente
     const pcmso = await PCMSO.findByPk(id);
     if (!pcmso) {
@@ -430,14 +624,121 @@ const updatePCMSO = async (req, res) => {
     // Atualizar PCMSO
     await pcmso.update(updateData);
 
+    // Atualizar exames se fornecidos
+    if (Object.keys(examsPorSetor).length > 0 || Object.keys(examsPorFuncao).length > 0) {
+      console.log('🔍 [UPDATE PCMSO] Atualizando exames...');
+
+      // Remover exames existentes
+      await PCMSOSectorExam.destroy({ where: { pcmsoId: id } });
+      await PCMSOFunctionExam.destroy({ where: { pcmsoId: id } });
+
+      // Processar exames por setor
+      if (examsPorSetor && Object.keys(examsPorSetor).length > 0) {
+        console.log('✅ [UPDATE PCMSO] Processando exames por setor...');
+        for (const [sectorId, exams] of Object.entries(examsPorSetor)) {
+          console.log(`🔍 [DEBUG] Processando setor ${sectorId} com exames:`, exams);
+          if (exams && exams.length > 0) {
+            for (const exam of exams) {
+              console.log(`🔍 [DEBUG] Criando exame por setor:`, {
+                pcmsoId: id,
+                sectorId: sectorId,
+                examTypeId: exam.examTypeId,
+                periodicidade: exam.periodicidade || 'anual',
+                obrigatorio: exam.obrigatorio || false,
+                tiposASOAplicaveis: Array.isArray(exam.tiposASO) ? exam.tiposASO : ['admissional', 'periodico'],
+                observacoes: exam.observacoes || ''
+              });
+
+              const createdSectorExam = await PCMSOSectorExam.create({
+                pcmsoId: id,
+                sectorId: sectorId,
+                examTypeId: exam.examTypeId,
+                periodicidade: exam.periodicidade || 'anual',
+                obrigatorio: exam.obrigatorio || false,
+                tiposASOAplicaveis: Array.isArray(exam.tiposASO) ? exam.tiposASO : ['admissional', 'periodico'],
+                observacoes: exam.observacoes || ''
+              });
+
+              console.log(`✅ [DEBUG] Exame por setor criado:`, createdSectorExam.toJSON());
+            }
+          }
+        }
+      }
+
+      // Processar exames por função
+      if (examsPorFuncao && Object.keys(examsPorFuncao).length > 0) {
+        console.log('✅ [UPDATE PCMSO] Processando exames por função...');
+        for (const [functionId, exams] of Object.entries(examsPorFuncao)) {
+          console.log(`🔍 [DEBUG] Processando função ${functionId} com exames:`, exams);
+          if (exams && exams.length > 0) {
+            for (const exam of exams) {
+              console.log(`🔍 [DEBUG] Criando exame por função:`, {
+                pcmsoId: id,
+                functionId: functionId,
+                examTypeId: exam.examTypeId,
+                periodicidade: exam.periodicidade || 'anual',
+                obrigatorio: exam.obrigatorio || false,
+                tiposASOAplicaveis: Array.isArray(exam.tiposASO) ? exam.tiposASO : ['admissional', 'periodico'],
+                observacoes: exam.observacoes || ''
+              });
+
+              const createdFunctionExam = await PCMSOFunctionExam.create({
+                pcmsoId: id,
+                functionId: functionId,
+                examTypeId: exam.examTypeId,
+                periodicidade: exam.periodicidade || 'anual',
+                obrigatorio: exam.obrigatorio || false,
+                tiposASOAplicaveis: Array.isArray(exam.tiposASO) ? exam.tiposASO : ['admissional', 'periodico'],
+                observacoes: exam.observacoes || ''
+              });
+
+              console.log(`✅ [DEBUG] Exame por função criado:`, createdFunctionExam.toJSON());
+            }
+          }
+        }
+      }
+    }
+
     // Buscar PCMSO atualizado com associações
+    console.log('🔍 [DEBUG] Buscando PCMSO atualizado com associações...');
     const pcmsoAtualizado = await PCMSO.findByPk(id, {
       include: [
         { model: PGR, as: 'pgr' },
         { model: Company, as: 'company' },
-        { model: Unit, as: 'unit' }
+        { model: Unit, as: 'unit' },
+        {
+          model: PCMSOSectorExam,
+          as: 'sectorExams',
+          include: [
+            { model: ExamType, as: 'examType' },
+            { model: Sector, as: 'sector' }
+          ]
+        },
+        {
+          model: PCMSOFunctionExam,
+          as: 'functionExams',
+          include: [
+            { model: ExamType, as: 'examType' },
+            { model: Function, as: 'function' }
+          ]
+        }
       ]
     });
+
+    // DEBUG DETALHADO DO RETORNO
+    console.log('🔍 [DEBUG] PCMSO atualizado encontrado:', !!pcmsoAtualizado);
+    if (pcmsoAtualizado) {
+      console.log('🔍 [DEBUG] sectorExams encontrados:', pcmsoAtualizado.sectorExams?.length || 0);
+      console.log('🔍 [DEBUG] functionExams encontrados:', pcmsoAtualizado.functionExams?.length || 0);
+
+      if (pcmsoAtualizado.sectorExams?.length > 0) {
+        console.log('🔍 [DEBUG] Detalhes sectorExams:', JSON.stringify(pcmsoAtualizado.sectorExams, null, 2));
+      }
+
+      if (pcmsoAtualizado.functionExams?.length > 0) {
+        console.log('🔍 [DEBUG] Detalhes functionExams:', JSON.stringify(pcmsoAtualizado.functionExams, null, 2));
+      }
+    }
 
     logger.info(`PCMSO atualizado: ${pcmso.identificador}`);
 
@@ -532,6 +833,75 @@ const downloadPCMSO = async (req, res) => {
 
   } catch (error) {
     logger.error('Erro ao fazer download do PCMSO:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor'
+    });
+  }
+};
+
+/**
+ * Visualizar documento PCMSO (preview)
+ */
+const viewDocument = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    console.log('🔍 [PCMSO VIEW] Tentando visualizar documento PCMSO ID:', id);
+    console.log('🔍 [PCMSO VIEW] User Company ID:', req.userCompany?.id);
+
+    // Primeiro, verificar se o PCMSO existe (sem filtro de empresa)
+    const pcmsoExists = await PCMSO.findByPk(id);
+    console.log('🔍 [PCMSO VIEW] PCMSO existe?', !!pcmsoExists);
+    if (pcmsoExists) {
+      console.log('🔍 [PCMSO VIEW] PCMSO Company ID:', pcmsoExists.companyId);
+      console.log('🔍 [PCMSO VIEW] Documento Path:', pcmsoExists.documentoPath);
+    }
+
+    // Buscar PCMSO e validar ownership (igual ao PGR)
+    const pcmso = await PCMSO.findOne({
+      where: {
+        id,
+        companyId: req.userCompany.id
+      }
+    });
+
+    if (!pcmso) {
+      console.log('❌ [PCMSO VIEW] PCMSO não encontrado ou sem permissão');
+      return res.status(404).json({
+        success: false,
+        message: 'PCMSO não encontrado ou você não tem permissão para acessá-lo'
+      });
+    }
+
+    if (!pcmso.documentoPath || !fs.existsSync(pcmso.documentoPath)) {
+      return res.status(404).json({
+        success: false,
+        message: 'Documento não encontrado'
+      });
+    }
+
+    const filePath = path.resolve(pcmso.documentoPath);
+
+    // Definir content-type baseado na extensão
+    const ext = path.extname(filePath).toLowerCase();
+    let contentType = 'application/octet-stream';
+
+    if (ext === '.pdf') {
+      contentType = 'application/pdf';
+    } else if (ext === '.doc' || ext === '.docx') {
+      contentType = 'application/msword';
+    }
+
+    // Enviar arquivo para visualização inline
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Disposition', 'inline; filename="' + (pcmso.documentoNome || 'documento-pcmso.pdf') + '"');
+
+    const fileStream = fs.createReadStream(filePath);
+    fileStream.pipe(res);
+
+  } catch (error) {
+    logger.error('Erro ao visualizar documento PCMSO:', error);
     res.status(500).json({
       success: false,
       message: 'Erro interno do servidor'
@@ -804,6 +1174,77 @@ const addFunctionExams = async (req, res) => {
   }
 };
 
+/**
+ * DEBUG: Verificar exames no banco de dados
+ */
+const debugPCMSOExams = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    console.log('🔍 [DEBUG ENDPOINT] Verificando exames para PCMSO ID:', id);
+
+    // Buscar exames por setor
+    const sectorExams = await PCMSOSectorExam.findAll({
+      where: { pcmsoId: id },
+      include: [
+        { model: ExamType, as: 'examType' },
+        { model: Sector, as: 'sector' }
+      ]
+    });
+
+    // Buscar exames por função
+    const functionExams = await PCMSOFunctionExam.findAll({
+      where: { pcmsoId: id },
+      include: [
+        { model: ExamType, as: 'examType' },
+        { model: Function, as: 'function' }
+      ]
+    });
+
+    console.log('🔍 [DEBUG ENDPOINT] Exames encontrados:', {
+      sectorExamsCount: sectorExams.length,
+      functionExamsCount: functionExams.length
+    });
+
+    res.json({
+      success: true,
+      data: {
+        pcmsoId: id,
+        sectorExams: sectorExams.map(exam => ({
+          id: exam.id,
+          sectorId: exam.sectorId,
+          sectorName: exam.sector?.name,
+          examTypeId: exam.examTypeId,
+          examTypeName: exam.examType?.nome,
+          periodicidade: exam.periodicidade,
+          obrigatorio: exam.obrigatorio,
+          tiposASOAplicaveis: exam.tiposASOAplicaveis,
+          observacoes: exam.observacoes
+        })),
+        functionExams: functionExams.map(exam => ({
+          id: exam.id,
+          functionId: exam.functionId,
+          functionName: exam.function?.name,
+          examTypeId: exam.examTypeId,
+          examTypeName: exam.examType?.nome,
+          periodicidade: exam.periodicidade,
+          obrigatorio: exam.obrigatorio,
+          tiposASOAplicaveis: exam.tiposASOAplicaveis,
+          observacoes: exam.observacoes
+        }))
+      }
+    });
+
+  } catch (error) {
+    console.error('Erro no debug de exames:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erro interno do servidor',
+      error: error.message
+    });
+  }
+};
+
 module.exports = {
   createPCMSO,
   getPCMSOByPGR,
@@ -813,8 +1254,10 @@ module.exports = {
   updatePCMSO,
   deletePCMSO,
   downloadPCMSO,
+  viewDocument,
   generateIdentifier,
   getPendingAlerts,
   addSectorExams,
-  addFunctionExams
+  addFunctionExams,
+  debugPCMSOExams
 };
