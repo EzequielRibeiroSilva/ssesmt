@@ -12,6 +12,8 @@ const router = express.Router();
 router.get(
   '/equipment',
   authenticate,
+  authorizeAuxiliar(['view_equipment']),
+  filterByAuxiliarUnits,
   apiLimiter,
   sanitizeInput,
   epiController.getAllEquipment
@@ -56,6 +58,8 @@ router.delete(
 router.post(
   '/delivery',
   authenticate,
+  authorizeAuxiliar(['register_epi_delivery']),
+  filterByAuxiliarUnits,
   criticalLimiter,
   sanitizeInput,
   epiDeliveryValidation.create,

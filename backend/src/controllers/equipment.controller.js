@@ -5,23 +5,41 @@ const AuditService = require('../services/auditService');
 // Buscar todos os EPIs da empresa
 const getAllEquipments = async (req, res) => {
   try {
-    // SEGURANÇA: Buscar empresa do usuário logado
-    const company = await Company.findOne({
-      where: { UserId: req.user.id }
-    });
+    let equipments;
 
-    if (!company) {
-      return res.status(404).json({
-        success: false,
-        message: 'Empresa não encontrada para este usuário'
+    // Check authorization based on user type
+    if (req.user.type === 'auxiliar') {
+      // Para auxiliares, buscar EPIs das empresas das unidades permitidas
+      if (!req.allowedCompanyIds || req.allowedCompanyIds.length === 0) {
+        return res.status(403).json({
+          success: false,
+          message: 'Auxiliar não possui acesso a nenhuma unidade'
+        });
+      }
+
+      equipments = await Equipment.findAll({
+        where: { CompanyId: req.allowedCompanyIds },
+        order: [['createdAt', 'DESC']]
+      });
+    } else {
+      // Para usuários comuns, buscar empresa do usuário logado
+      const company = await Company.findOne({
+        where: { UserId: req.user.id }
+      });
+
+      if (!company) {
+        return res.status(404).json({
+          success: false,
+          message: 'Empresa não encontrada para este usuário'
+        });
+      }
+
+      // FILTRAR APENAS EPIs DA EMPRESA DO USUÁRIO
+      equipments = await Equipment.findAll({
+        where: { CompanyId: company.id },
+        order: [['createdAt', 'DESC']]
       });
     }
-
-    // FILTRAR APENAS EPIs DA EMPRESA DO USUÁRIO
-    const equipments = await Equipment.findAll({
-      where: { CompanyId: company.id },
-      order: [['createdAt', 'DESC']]
-    });
 
     res.json(equipments);
   } catch (error) {

@@ -7,7 +7,7 @@ import CreatePGRModal from "@/components/pgr/CreatePGRModal";
 import CreatePCMSOModal from "@/components/pcmso/CreatePCMSOModal";
 import PGRInfoModal from "@/components/pgr/PGRInfoModal";
 import PCMSOInfoModal from "@/components/pcmso/PCMSOInfoModal";
-import { pgrService } from "@/services/pgr.service";
+import pgrService from "@/services/pgr.service";
 import { useUnit } from "@/context/UnitContext";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/hooks/use-toast";

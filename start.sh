@@ -116,7 +116,7 @@ echo -e "   Ver logs backend: ${YELLOW}tail -f logs/backend.log${NC}"
 echo -e "   Ver logs frontend: ${YELLOW}tail -f logs/frontend.log${NC}"
 echo
 echo "📖 Credenciais de Acesso:"
-echo -e "   Email: ${YELLOW}behringer@example.com${NC}"
+echo -e "   Email: ${YELLOW}behringer@gmail.com${NC}"
 echo -e "   Senha: ${YELLOW}123456${NC}"
 echo
 echo "═══════════════════════════════════════════════════════════"

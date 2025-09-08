@@ -94,6 +94,9 @@ backend/*.sql
 
 # Arquivos de token e configuração sensível
 backend/token.txt
+backend/login_prod.json
+backend/login_response.json
+backend/test_auxiliar_*.js
 
 # Dockerfiles e configurações de container (manter apenas se usar Docker em produção)
 Dockerfile*
