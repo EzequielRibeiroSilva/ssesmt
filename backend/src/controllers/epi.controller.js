@@ -372,7 +372,7 @@ exports.getEmployeeDeliveries = async (req, res, next) => {
   try {
     const { employeeId } = req.params;
 
-    // Check if employee exists and belongs to user's company
+    // Check if employee exists
     const employee = await Employee.findByPk(employeeId);
     if (!employee) {
       return res.status(404).json({
@@ -381,15 +381,35 @@ exports.getEmployeeDeliveries = async (req, res, next) => {
       });
     }
 
-    const company = await Company.findOne({
-      where: { UserId: req.user.id }
-    });
+    // Check authorization based on user type
+    if (req.user.type === 'auxiliar') {
+      // Para auxiliares, verificar se o colaborador está em uma unidade permitida
+      if (!req.allowedUnitIds || req.allowedUnitIds.length === 0) {
+        return res.status(403).json({
+          success: false,
+          message: 'Auxiliar não possui acesso a nenhuma unidade'
+        });
+      }
 
-    if (!company || employee.CompanyId !== company.id) {
-      return res.status(403).json({
-        success: false,
-        message: 'You are not authorized to view deliveries for this employee'
+      // Verificar se o colaborador pertence a uma das unidades permitidas
+      if (!req.allowedUnitIds.includes(employee.UnitId)) {
+        return res.status(403).json({
+          success: false,
+          message: 'Você não tem autorização para visualizar as entregas deste colaborador'
+        });
+      }
+    } else {
+      // Para usuários comuns, verificar se o colaborador pertence à empresa do usuário
+      const company = await Company.findOne({
+        where: { UserId: req.user.id }
       });
+
+      if (!company || employee.CompanyId !== company.id) {
+        return res.status(403).json({
+          success: false,
+          message: 'You are not authorized to view deliveries for this employee'
+        });
+      }
     }
 
     // Get all deliveries for this employee - HISTÓRICO COMPLETO (entregas E devoluções)
@@ -515,15 +535,35 @@ exports.downloadEmployeeEPIForm = async (req, res, next) => {
       });
     }
 
-    const company = await Company.findOne({
-      where: { UserId: req.user.id }
-    });
+    // Check authorization based on user type
+    if (req.user.type === 'auxiliar') {
+      // Para auxiliares, verificar se o colaborador está em uma unidade permitida
+      if (!req.allowedUnitIds || req.allowedUnitIds.length === 0) {
+        return res.status(403).json({
+          success: false,
+          message: 'Auxiliar não possui acesso a nenhuma unidade'
+        });
+      }
 
-    if (!company || employee.CompanyId !== company.id) {
-      return res.status(403).json({
-        success: false,
-        message: 'You are not authorized to download EPI form for this employee'
+      // Verificar se o colaborador pertence a uma das unidades permitidas
+      if (!req.allowedUnitIds.includes(employee.UnitId)) {
+        return res.status(403).json({
+          success: false,
+          message: 'Você não tem autorização para baixar a ficha de EPI deste colaborador'
+        });
+      }
+    } else {
+      // Para usuários comuns, verificar se o colaborador pertence à empresa do usuário
+      const company = await Company.findOne({
+        where: { UserId: req.user.id }
       });
+
+      if (!company || employee.CompanyId !== company.id) {
+        return res.status(403).json({
+          success: false,
+          message: 'You are not authorized to download EPI form for this employee'
+        });
+      }
     }
 
     // Get all deliveries for this employee - HISTÓRICO COMPLETO (entregas E devoluções)
@@ -639,15 +679,35 @@ exports.generateEmployeeEPIFormPDF = async (req, res, next) => {
       });
     }
 
-    const company = await Company.findOne({
-      where: { UserId: req.user.id }
-    });
+    // Check authorization based on user type
+    if (req.user.type === 'auxiliar') {
+      // Para auxiliares, verificar se o colaborador está em uma unidade permitida
+      if (!req.allowedUnitIds || req.allowedUnitIds.length === 0) {
+        return res.status(403).json({
+          success: false,
+          message: 'Auxiliar não possui acesso a nenhuma unidade'
+        });
+      }
 
-    if (!company || employee.CompanyId !== company.id) {
-      return res.status(403).json({
-        success: false,
-        message: 'You are not authorized to generate EPI form for this employee'
+      // Verificar se o colaborador pertence a uma das unidades permitidas
+      if (!req.allowedUnitIds.includes(employee.UnitId)) {
+        return res.status(403).json({
+          success: false,
+          message: 'Você não tem autorização para gerar a ficha de EPI deste colaborador'
+        });
+      }
+    } else {
+      // Para usuários comuns, verificar se o colaborador pertence à empresa do usuário
+      const company = await Company.findOne({
+        where: { UserId: req.user.id }
       });
+
+      if (!company || employee.CompanyId !== company.id) {
+        return res.status(403).json({
+          success: false,
+          message: 'You are not authorized to generate EPI form for this employee'
+        });
+      }
     }
 
     // Get employee deliveries - HISTÓRICO COMPLETO (entregas E devoluções)
@@ -833,6 +893,37 @@ exports.getEmployeeEPIFormData = async (req, res, next) => {
       });
     }
 
+    // Check authorization based on user type
+    if (req.user.type === 'auxiliar') {
+      // Para auxiliares, verificar se o colaborador está em uma unidade permitida
+      if (!req.allowedUnitIds || req.allowedUnitIds.length === 0) {
+        return res.status(403).json({
+          success: false,
+          message: 'Auxiliar não possui acesso a nenhuma unidade'
+        });
+      }
+
+      // Verificar se o colaborador pertence a uma das unidades permitidas
+      if (!req.allowedUnitIds.includes(employee.UnitId)) {
+        return res.status(403).json({
+          success: false,
+          message: 'Você não tem autorização para acessar os dados da ficha deste colaborador'
+        });
+      }
+    } else {
+      // Para usuários comuns, verificar se o colaborador pertence à empresa do usuário
+      const company = await Company.findOne({
+        where: { UserId: req.user.id }
+      });
+
+      if (!company || employee.CompanyId !== company.id) {
+        return res.status(403).json({
+          success: false,
+          message: 'You are not authorized to access this employee\'s form data'
+        });
+      }
+    }
+
     // Buscar EPIs do funcionário
     const epis = await EPIDelivery.findAll({
       where: { employeeId },
@@ -925,15 +1016,35 @@ exports.generateEmployeeEPIFormPDFSimple = async (req, res, next) => {
       });
     }
 
-    const company = await Company.findOne({
-      where: { UserId: req.user.id }
-    });
+    // Check authorization based on user type
+    if (req.user.type === 'auxiliar') {
+      // Para auxiliares, verificar se o colaborador está em uma unidade permitida
+      if (!req.allowedUnitIds || req.allowedUnitIds.length === 0) {
+        return res.status(403).json({
+          success: false,
+          message: 'Auxiliar não possui acesso a nenhuma unidade'
+        });
+      }
 
-    if (!company || employee.CompanyId !== company.id) {
-      return res.status(403).json({
-        success: false,
-        message: 'You are not authorized to generate EPI form for this employee'
+      // Verificar se o colaborador pertence a uma das unidades permitidas
+      if (!req.allowedUnitIds.includes(employee.UnitId)) {
+        return res.status(403).json({
+          success: false,
+          message: 'Você não tem autorização para gerar a ficha de EPI deste colaborador'
+        });
+      }
+    } else {
+      // Para usuários comuns, verificar se o colaborador pertence à empresa do usuário
+      const company = await Company.findOne({
+        where: { UserId: req.user.id }
       });
+
+      if (!company || employee.CompanyId !== company.id) {
+        return res.status(403).json({
+          success: false,
+          message: 'You are not authorized to generate EPI form for this employee'
+        });
+      }
     }
 
     // Buscar informações da unidade separadamente

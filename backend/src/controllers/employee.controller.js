@@ -237,16 +237,35 @@ exports.getEmployeeById = async (req, res, next) => {
       });
     }
 
-    // Check if user is authorized to view this employee
-    const company = await Company.findOne({
-      where: { UserId: req.user.id }
-    });
+    // Check authorization based on user type
+    if (req.user.type === 'auxiliar') {
+      // Para auxiliares, verificar se o colaborador está em uma unidade permitida
+      if (!req.allowedUnitIds || req.allowedUnitIds.length === 0) {
+        return res.status(403).json({
+          success: false,
+          message: 'Auxiliar não possui acesso a nenhuma unidade'
+        });
+      }
 
-    if (!company || employee.CompanyId !== company.id) {
-      return res.status(403).json({
-        success: false,
-        message: 'You are not authorized to view this employee'
+      // Verificar se o colaborador pertence a uma das unidades permitidas
+      if (!req.allowedUnitIds.includes(employee.UnitId)) {
+        return res.status(403).json({
+          success: false,
+          message: 'Você não tem autorização para visualizar os detalhes deste colaborador'
+        });
+      }
+    } else {
+      // Para usuários comuns, verificar se o colaborador pertence à empresa do usuário
+      const company = await Company.findOne({
+        where: { UserId: req.user.id }
       });
+
+      if (!company || employee.CompanyId !== company.id) {
+        return res.status(403).json({
+          success: false,
+          message: 'You are not authorized to view this employee'
+        });
+      }
     }
 
     return res.status(200).json({
@@ -900,7 +919,7 @@ exports.getEmployeeHistory = async (req, res, next) => {
 
     // Find the employee
     const employee = await Employee.findByPk(employeeId);
-    
+
     if (!employee) {
       return res.status(404).json({
         success: false,
@@ -908,16 +927,35 @@ exports.getEmployeeHistory = async (req, res, next) => {
       });
     }
 
-    // Check if user is authorized to view this employee's history
-    const company = await Company.findOne({
-      where: { UserId: req.user.id }
-    });
+    // Check authorization based on user type
+    if (req.user.type === 'auxiliar') {
+      // Para auxiliares, verificar se o colaborador está em uma unidade permitida
+      if (!req.allowedUnitIds || req.allowedUnitIds.length === 0) {
+        return res.status(403).json({
+          success: false,
+          message: 'Auxiliar não possui acesso a nenhuma unidade'
+        });
+      }
 
-    if (!company || employee.CompanyId !== company.id) {
-      return res.status(403).json({
-        success: false,
-        message: 'You are not authorized to view this employee\'s history'
+      // Verificar se o colaborador pertence a uma das unidades permitidas
+      if (!req.allowedUnitIds.includes(employee.UnitId)) {
+        return res.status(403).json({
+          success: false,
+          message: 'Você não tem autorização para visualizar o histórico deste colaborador'
+        });
+      }
+    } else {
+      // Para usuários comuns, verificar se o colaborador pertence à empresa do usuário
+      const company = await Company.findOne({
+        where: { UserId: req.user.id }
       });
+
+      if (!company || employee.CompanyId !== company.id) {
+        return res.status(403).json({
+          success: false,
+          message: 'You are not authorized to view this employee\'s history'
+        });
+      }
     }
 
     // Get employee history

@@ -4,6 +4,7 @@ const { authenticate } = require('../middleware/auth');
 const { epiDeliveryValidation, equipmentValidation, sanitizeInput, queryValidation } = require('../middleware/validation');
 const { criticalLimiter, apiLimiter } = require('../middleware/rateLimiting');
 const { auditMiddleware } = require('../middleware/auditMiddleware');
+const { authorizeAuxiliar, filterByAuxiliarUnits } = require('../middleware/auxiliarAuth');
 
 const router = express.Router();
 
@@ -65,20 +66,25 @@ router.post(
 router.get(
   '/delivery/employee/:employeeId',
   authenticate,
+  authorizeAuxiliar(['view_epi_history']),
+  filterByAuxiliarUnits,
   epiController.getEmployeeDeliveries
 );
 
 router.get(
   '/delivery/employee/:employeeId/download-form',
   authenticate,
+  authorizeAuxiliar(['generate_epi_form']),
+  filterByAuxiliarUnits,
   epiController.downloadEmployeeEPIForm
 );
-
 
 router.get(
   '/delivery/employee/:employeeId/form-data',
   authenticate,
   apiLimiter,
+  authorizeAuxiliar(['generate_epi_form']),
+  filterByAuxiliarUnits,
   epiController.getEmployeeEPIFormData
 );
 
@@ -86,6 +92,8 @@ router.get(
   '/delivery/employee/:employeeId/generate-pdf',
   authenticate,
   apiLimiter,
+  authorizeAuxiliar(['generate_epi_form']),
+  filterByAuxiliarUnits,
   auditMiddleware('EPI_FORM_PDF_GENERATE', 'REPORT'),
   epiController.generateEmployeeEPIFormPDF
 );
@@ -94,6 +102,8 @@ router.get(
   '/delivery/employee/:employeeId/generate-pdf-simple',
   authenticate,
   apiLimiter,
+  authorizeAuxiliar(['generate_epi_form']),
+  filterByAuxiliarUnits,
   auditMiddleware('EPI_FORM_PDF_GENERATE', 'REPORT'),
   epiController.generateEmployeeEPIFormPDFSimple
 );
