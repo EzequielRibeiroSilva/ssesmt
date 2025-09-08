@@ -158,31 +158,52 @@ exports.createEpiConfirmation = async (req, res, next) => {
 
     console.log('✅ [EPI CONFIRMATION] WhatsApp válido');
 
-    // Obter companyId do usuário
-    console.log('🏢 [EPI CONFIRMATION] Buscando empresa do usuário:', req.user.id);
-    const { Company } = require('../models');
-    const company = await Company.findOne({
-      where: { UserId: req.user.id }
-    });
+    // Obter companyId baseado no tipo de usuário
+    console.log('🏢 [EPI CONFIRMATION] Buscando empresa do usuário:', req.user.id, 'tipo:', req.user.type);
+    const { Company, Employee } = require('../models');
 
-    if (!company) {
-      console.log('❌ [EPI CONFIRMATION] Empresa não encontrada para usuário:', req.user.id);
-      return res.status(404).json({
-        success: false,
-        message: 'Empresa não encontrada para este usuário'
+    let companyId;
+
+    if (req.user.type === 'auxiliar') {
+      // Para auxiliares, obter empresa através do colaborador
+      console.log('👤 [EPI CONFIRMATION] Usuário auxiliar - buscando empresa via colaborador');
+      const employee = await Employee.findByPk(employeeId);
+      if (!employee) {
+        console.log('❌ [EPI CONFIRMATION] Colaborador não encontrado:', employeeId);
+        return res.status(404).json({
+          success: false,
+          message: 'Colaborador não encontrado'
+        });
+      }
+      companyId = employee.CompanyId;
+      console.log('✅ [EPI CONFIRMATION] Empresa obtida via colaborador:', companyId);
+    } else {
+      // Para usuários comuns, buscar empresa diretamente
+      console.log('🏢 [EPI CONFIRMATION] Usuário comum - buscando empresa diretamente');
+      const company = await Company.findOne({
+        where: { UserId: req.user.id }
+      });
+
+      if (!company) {
+        console.log('❌ [EPI CONFIRMATION] Empresa não encontrada para usuário:', req.user.id);
+        return res.status(404).json({
+          success: false,
+          message: 'Empresa não encontrada para este usuário'
+        });
+      }
+
+      companyId = company.id;
+      console.log('✅ [EPI CONFIRMATION] Empresa encontrada:', {
+        companyId: company.id,
+        companyName: company.name
       });
     }
-
-    console.log('✅ [EPI CONFIRMATION] Empresa encontrada:', {
-      companyId: company.id,
-      companyName: company.name
-    });
 
     console.log('🚀 [EPI CONFIRMATION] Chamando serviço de confirmação com parâmetros:', {
       employeeId,
       documentId,
       whatsappNumber,
-      companyId: company.id,
+      companyId,
       unitId: req.body.unitId || null,
       expirationDays: expirationDays || 7
     });
@@ -191,7 +212,7 @@ exports.createEpiConfirmation = async (req, res, next) => {
       employeeId,
       documentId,
       whatsappNumber,
-      companyId: company.id,
+      companyId,
       unitId: req.body.unitId || null,
       expirationDays: expirationDays || 7
     });
@@ -241,24 +262,42 @@ exports.createTrainingConfirmation = async (req, res, next) => {
       });
     }
 
-    // Obter companyId do usuário
-    const { Company } = require('../models');
-    const company = await Company.findOne({
-      where: { UserId: req.user.id }
-    });
+    // Obter companyId baseado no tipo de usuário
+    const { Company, Employee } = require('../models');
 
-    if (!company) {
-      return res.status(404).json({
-        success: false,
-        message: 'Empresa não encontrada para este usuário'
+    let companyId;
+
+    if (req.user.type === 'auxiliar') {
+      // Para auxiliares, obter empresa através do colaborador
+      const employee = await Employee.findByPk(employeeId);
+      if (!employee) {
+        return res.status(404).json({
+          success: false,
+          message: 'Colaborador não encontrado'
+        });
+      }
+      companyId = employee.CompanyId;
+    } else {
+      // Para usuários comuns, buscar empresa diretamente
+      const company = await Company.findOne({
+        where: { UserId: req.user.id }
       });
+
+      if (!company) {
+        return res.status(404).json({
+          success: false,
+          message: 'Empresa não encontrada para este usuário'
+        });
+      }
+
+      companyId = company.id;
     }
 
     const result = await confirmationService.createTrainingConfirmation({
       employeeId,
       documentId,
       whatsappNumber,
-      companyId: company.id,
+      companyId,
       unitId: req.body.unitId || null,
       expirationDays: expirationDays || 7
     });
@@ -312,23 +351,41 @@ exports.createFichaConfirmation = async (req, res, next) => {
       });
     }
 
-    // Obter companyId do usuário
-    const { Company } = require('../models');
-    const company = await Company.findOne({
-      where: { UserId: req.user.id }
-    });
+    // Obter companyId baseado no tipo de usuário
+    const { Company, Employee } = require('../models');
 
-    if (!company) {
-      return res.status(404).json({
-        success: false,
-        message: 'Empresa não encontrada para este usuário'
+    let companyId;
+
+    if (req.user.type === 'auxiliar') {
+      // Para auxiliares, obter empresa através do colaborador
+      const employee = await Employee.findByPk(employeeId);
+      if (!employee) {
+        return res.status(404).json({
+          success: false,
+          message: 'Colaborador não encontrado'
+        });
+      }
+      companyId = employee.CompanyId;
+    } else {
+      // Para usuários comuns, buscar empresa diretamente
+      const company = await Company.findOne({
+        where: { UserId: req.user.id }
       });
+
+      if (!company) {
+        return res.status(404).json({
+          success: false,
+          message: 'Empresa não encontrada para este usuário'
+        });
+      }
+
+      companyId = company.id;
     }
 
     const result = await confirmationService.createFichaConfirmation({
       employeeId,
       email,
-      companyId: company.id,
+      companyId,
       unitId: req.body.unitId || null,
       expirationDays: expirationDays || 7
     });

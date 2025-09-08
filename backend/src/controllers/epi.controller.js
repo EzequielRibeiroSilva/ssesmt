@@ -8,23 +8,41 @@ const epiFormValidationService = require('../services/epiFormValidationService')
 // Get all equipment
 exports.getAllEquipment = async (req, res, next) => {
   try {
-    // SEGURANÇA: Buscar empresa do usuário logado
-    const company = await Company.findOne({
-      where: { UserId: req.user.id }
-    });
+    let equipment;
 
-    if (!company) {
-      return res.status(404).json({
-        success: false,
-        message: 'Empresa não encontrada para este usuário'
+    // Check authorization based on user type
+    if (req.user.type === 'auxiliar') {
+      // Para auxiliares, buscar EPIs das empresas das unidades permitidas
+      if (!req.allowedCompanyIds || req.allowedCompanyIds.length === 0) {
+        return res.status(403).json({
+          success: false,
+          message: 'Auxiliar não possui acesso a nenhuma unidade'
+        });
+      }
+
+      equipment = await Equipment.findAll({
+        where: { CompanyId: req.allowedCompanyIds },
+        order: [['description', 'ASC']]
+      });
+    } else {
+      // Para usuários comuns, buscar empresa do usuário logado
+      const company = await Company.findOne({
+        where: { UserId: req.user.id }
+      });
+
+      if (!company) {
+        return res.status(404).json({
+          success: false,
+          message: 'Empresa não encontrada para este usuário'
+        });
+      }
+
+      // FILTRAR APENAS EPIs DA EMPRESA DO USUÁRIO
+      equipment = await Equipment.findAll({
+        where: { CompanyId: company.id },
+        order: [['description', 'ASC']]
       });
     }
-
-    // FILTRAR APENAS EPIs DA EMPRESA DO USUÁRIO
-    const equipment = await Equipment.findAll({
-      where: { CompanyId: company.id },
-      order: [['description', 'ASC']]
-    });
 
     return res.status(200).json({
       success: true,
@@ -272,15 +290,35 @@ exports.registerDelivery = async (req, res, next) => {
       });
     }
 
-    const company = await Company.findOne({
-      where: { UserId: req.user.id }
-    });
+    // Check authorization based on user type
+    if (req.user.type === 'auxiliar') {
+      // Para auxiliares, verificar se o colaborador está em uma unidade permitida
+      if (!req.allowedUnitIds || req.allowedUnitIds.length === 0) {
+        return res.status(403).json({
+          success: false,
+          message: 'Auxiliar não possui acesso a nenhuma unidade'
+        });
+      }
 
-    if (!company || employee.CompanyId !== company.id) {
-      return res.status(403).json({
-        success: false,
-        message: 'You are not authorized to register deliveries for this employee'
+      // Verificar se o colaborador pertence a uma das unidades permitidas
+      if (!req.allowedUnitIds.includes(employee.UnitId)) {
+        return res.status(403).json({
+          success: false,
+          message: 'Você não tem autorização para registrar entregas para este colaborador'
+        });
+      }
+    } else {
+      // Para usuários comuns, verificar se o colaborador pertence à empresa do usuário
+      const company = await Company.findOne({
+        where: { UserId: req.user.id }
       });
+
+      if (!company || employee.CompanyId !== company.id) {
+        return res.status(403).json({
+          success: false,
+          message: 'You are not authorized to register deliveries for this employee'
+        });
+      }
     }
 
     // Find equipment by ID (new approach) or by CA (legacy support)
@@ -880,7 +918,6 @@ exports.getEmployeeEPIFormData = async (req, res, next) => {
       include: [
         {
           model: Company,
-          as: 'company',
           attributes: ['id', 'name', 'cnpj', 'address']
         }
       ]
@@ -925,13 +962,12 @@ exports.getEmployeeEPIFormData = async (req, res, next) => {
     }
 
     // Buscar EPIs do funcionário
-    const epis = await EPIDelivery.findAll({
-      where: { employeeId },
+    const epis = await EquipmentDelivery.findAll({
+      where: { EmployeeId: employeeId },
       include: [
         {
           model: Equipment,
-          as: 'equipment',
-          attributes: ['id', 'name', 'ca', 'type']
+          attributes: ['id', 'description', 'ca', 'protectionType']
         }
       ],
       order: [['createdAt', 'DESC']]
@@ -950,21 +986,21 @@ exports.getEmployeeEPIFormData = async (req, res, next) => {
         status: employee.status || 'ATIVO'
       },
       company: {
-        id: employee.company?.id,
-        name: employee.company?.name,
-        cnpj: employee.company?.cnpj,
-        address: employee.company?.address,
+        id: employee.Company?.id,
+        name: employee.Company?.name,
+        cnpj: employee.Company?.cnpj,
+        address: employee.Company?.address,
         unit: 'Unidade Principal' // Pode ser dinâmico se houver campo específico
       },
       epis: epis.map(epi => ({
         id: epi.id,
-        description: epi.equipment?.name,
-        ca: epi.equipment?.ca,
-        protectionType: epi.equipment?.type,
+        description: epi.Equipment?.description,
+        ca: epi.Equipment?.ca,
+        protectionType: epi.Equipment?.protectionType,
         quantity: epi.quantity || 1,
         deliveryDate: epi.deliveryDate,
         returnDate: epi.returnDate,
-        confirmationCode: epi.confirmationCode || 'Pendente',
+        confirmationCode: epi.signature || 'Pendente',
         status: epi.status
       }))
     };

@@ -24,6 +24,7 @@ const authorizeAuxiliar = (allowedActions = []) => {
       const auxiliarAllowedActions = [
         'view_employees',
         'view_epi_history',
+        'view_equipment',
         'register_epi_delivery',
         'register_epi_return',
         'generate_epi_form'
@@ -110,6 +111,10 @@ const filterByAuxiliarUnits = async (req, res, next) => {
     // Adicionar unidades permitidas ao request
     req.allowedUnits = allowedUnits.map(access => access.unit);
     req.allowedUnitIds = allowedUnits.map(access => access.unitId);
+
+    // Extrair IDs das empresas das unidades permitidas
+    const companyIds = [...new Set(allowedUnits.map(access => access.unit.CompanyId))];
+    req.allowedCompanyIds = companyIds;
 
     next();
   } catch (error) {
