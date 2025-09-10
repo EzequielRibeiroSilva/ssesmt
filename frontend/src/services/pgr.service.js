@@ -109,7 +109,7 @@ class PGRService {
   async createPGR(pgrData, documentFile = null) {
     try {
       const formData = new FormData();
-      
+
       // Adicionar dados do PGR
       Object.keys(pgrData).forEach(key => {
         if (pgrData[key] !== null && pgrData[key] !== undefined) {
@@ -131,6 +131,7 @@ class PGRService {
           'Content-Type': 'multipart/form-data',
         },
       });
+
       return response.data;
     } catch (error) {
       console.error('Erro ao criar PGR:', error);
@@ -355,6 +356,19 @@ class PGRService {
       isValid: errors.length === 0,
       errors
     };
+  }
+
+  // Download do documento PGR
+  async downloadPGR(id) {
+    try {
+      const response = await api.get(`/pgr/${id}/download`, {
+        responseType: 'blob'
+      });
+      return response.data;
+    } catch (error) {
+      console.error('Erro ao baixar PGR:', error);
+      throw error;
+    }
   }
 }
 

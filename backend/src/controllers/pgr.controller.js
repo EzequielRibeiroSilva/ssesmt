@@ -444,15 +444,6 @@ class PGRController {
         totalExpostos // 🔥 CORREÇÃO CRÍTICA: Receber total de expostos
       } = req.body;
 
-      // 🔍 DEBUG LOG: Verificar dados recebidos
-      console.log('🔍 [PGR STORE] Dados recebidos:', {
-        companyId,
-        unitId,
-        responsavelTecnico,
-        totalExpostos,
-        hasUnitId: !!unitId
-      });
-
       // Parse dos arrays que vêm como JSON strings do FormData
       let functions = [];
       let risks = [];

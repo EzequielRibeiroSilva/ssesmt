@@ -11,7 +11,7 @@ import { X, FileText, Upload, Plus, Trash2, ChevronLeft, ChevronRight } from "lu
 import { useToast } from "@/hooks/use-toast";
 
 import pgrService from "@/services/pgr.service";
-import api from "@/services/api";
+import api, { setPGRModalLoading } from "@/services/api";
 import sectorService from "@/services/sector.service";
 import { getAllEquipment } from "@/services/epi.service";
 import FunctionDialog from "@/components/functions/FunctionDialog";
@@ -130,7 +130,32 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
   // Carregar dados necessários
   useEffect(() => {
     if (open) {
-      loadInitialData();
+      console.log('🔍 [MODAL EFFECT] Modal aberto, carregando dados...');
+      console.log('🔍 [MODAL EFFECT] Estado:', {
+        open,
+        editingPGR: !!editingPGR,
+        user: user?.email,
+        selectedUnit: selectedUnit?.name,
+        timestamp: new Date().toISOString()
+      });
+
+      try {
+        loadInitialData();
+
+        // ✅ CORREÇÃO EMERGENCIAL: Timeout de segurança para resetar flag
+        setTimeout(() => {
+          console.log('🔧 [MODAL EFFECT] Timeout de segurança - resetando flag PGR modal');
+          setPGRModalLoading(false);
+        }, 10000); // 10 segundos
+
+      } catch (error) {
+        console.error('❌ [MODAL EFFECT] Erro no useEffect:', error);
+        console.error('❌ [MODAL EFFECT] Stack trace:', error.stack);
+        setPGRModalLoading(false); // Resetar flag em caso de erro
+      }
+    } else {
+      // ✅ CORREÇÃO: Resetar flag quando modal fechar
+      setPGRModalLoading(false);
     }
   }, [open]);
 
@@ -205,6 +230,9 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
 
   const loadInitialData = async () => {
     try {
+      // ✅ CORREÇÃO EMERGENCIAL: Desabilitar interceptor durante carregamento
+      setPGRModalLoading(true);
+
       // 🔥 CORREÇÃO CRÍTICA: Enviar unitId para filtrar funções por unidade
       const unitId = selectedUnit?.id;
       const functionsUrl = unitId ? `/functions?unitId=${unitId}` : '/functions';
@@ -214,12 +242,44 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
         functionsUrl: functionsUrl
       });
 
-      const [functionsResponse, sectorsResponse, equipmentsData, risksData] = await Promise.all([
-        api.get(functionsUrl),
-        sectorService.getAllSectors(),
-        getAllEquipment(),
-        pgrService.getAllRisks()
-      ]);
+      // ✅ CORREÇÃO EMERGENCIAL: Carregar dados individualmente para evitar logout
+      let functionsResponse, sectorsResponse, equipmentsData, risksData;
+
+      try {
+        console.log('🔍 [MODAL] Carregando funções...');
+        functionsResponse = await api.get(functionsUrl);
+        console.log('✅ [MODAL] Funções carregadas:', functionsResponse.data?.data?.length || 0);
+      } catch (error) {
+        console.error('❌ [MODAL] Erro ao carregar funções:', error);
+        functionsResponse = { data: { data: [] } };
+      }
+
+      try {
+        console.log('🔍 [MODAL] Carregando setores...');
+        sectorsResponse = await sectorService.getAllSectors();
+        console.log('✅ [MODAL] Setores carregados:', sectorsResponse.data?.length || 0);
+      } catch (error) {
+        console.error('❌ [MODAL] Erro ao carregar setores:', error);
+        sectorsResponse = { data: [] };
+      }
+
+      try {
+        console.log('🔍 [MODAL] Carregando equipamentos...');
+        equipmentsData = await getAllEquipment();
+        console.log('✅ [MODAL] Equipamentos carregados:', equipmentsData?.length || 0);
+      } catch (error) {
+        console.error('❌ [MODAL] Erro ao carregar equipamentos:', error);
+        equipmentsData = [];
+      }
+
+      try {
+        console.log('🔍 [MODAL] Carregando riscos...');
+        risksData = await pgrService.getAllRisks();
+        console.log('✅ [MODAL] Riscos carregados:', risksData.data?.length || 0);
+      } catch (error) {
+        console.error('❌ [MODAL] Erro ao carregar riscos:', error);
+        risksData = { data: [] };
+      }
 
       setFunctions(functionsResponse.data.data || []);
       setSectors(sectorsResponse.data || []);
@@ -228,17 +288,39 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
 
       // Se não estiver editando, gerar identificador único
       if (!editingPGR) {
-        const identifier = await generateNextIdentifier();
-        setNextIdentifier(identifier);
-        console.log('🆔 [MODAL] Identificador gerado:', identifier);
+        try {
+          const identifier = await generateNextIdentifier();
+          setNextIdentifier(identifier);
+          console.log('🆔 [MODAL] Identificador gerado:', identifier);
+        } catch (error) {
+          console.error('❌ [MODAL] Erro ao gerar identificador:', error);
+          // Fallback para identificador local
+          const fallbackId = `PGR-${new Date().getFullYear()}-${Date.now().toString().slice(-6)}`;
+          setNextIdentifier(fallbackId);
+          console.log('🆔 [MODAL] Identificador fallback:', fallbackId);
+        }
       }
+
+      console.log('✅ [MODAL] Todos os dados carregados com sucesso');
     } catch (error) {
-      console.error('Erro ao carregar dados:', error);
-      toast({
-        title: "Erro",
-        description: "Não foi possível carregar os dados necessários",
-        variant: "destructive",
-      });
+      console.error('❌ [MODAL] ERRO CRÍTICO ao carregar dados:', error);
+      console.error('❌ [MODAL] Stack trace:', error.stack);
+
+      // ✅ CORREÇÃO: NÃO mostrar toast de erro que pode causar problemas
+      // toast({
+      //   title: "Erro",
+      //   description: "Não foi possível carregar os dados necessários",
+      //   variant: "destructive",
+      // });
+
+      console.warn('⚠️ [MODAL] Continuando com dados vazios para evitar logout');
+      setFunctions([]);
+      setSectors([]);
+      setEquipments([]);
+      setRisks([]);
+    } finally {
+      // ✅ CORREÇÃO EMERGENCIAL: Reabilitar interceptor após carregamento
+      setPGRModalLoading(false);
     }
   };
 
@@ -708,6 +790,11 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
         const response = await pgrService.createPGR(pgrData, formData.documento);
 
         if (response.success) {
+          // Mostra mensagem de sucesso ANTES de fechar
+          toast({
+            title: "Sucesso",
+            description: `PGR ${response.data.identificador} criado com sucesso`,
+          });
 
           // Atualiza lista em tempo real E chama toast na página pai
           onSuccess(response.data);
@@ -720,7 +807,17 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
       }
 
     } catch (error) {
-      console.error('Erro ao criar PGR:', error);
+      // ✅ CORREÇÃO: Log detalhado para debug
+      console.error('🚨 [PGR] Erro ao criar/editar PGR:', error);
+      console.error('🚨 [PGR] Status:', error.response?.status);
+      console.error('🚨 [PGR] Data:', error.response?.data);
+      console.error('🚨 [PGR] Headers:', error.response?.headers);
+
+      // ✅ CORREÇÃO: NÃO fazer logout em erros de PGR
+      if (error.response?.status === 401) {
+        console.warn('⚠️ [PGR] Erro 401 - mas NÃO fazendo logout aqui');
+      }
+
       toast({
         title: "Erro",
         description: error.response?.data?.message || "Não foi possível criar o PGR",

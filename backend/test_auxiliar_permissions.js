@@ -12,11 +12,11 @@ const API_BASE_URL = 'http://localhost:5002/api';
 const TEST_CONFIG = {
   // Credenciais de teste - substitua pelos dados reais do seu ambiente
   auxiliarUser: {
-    email: 'auxiliar@teste.com',
-    password: 'senha123'
+    email: 'testandoquintoauxiliar@gmail.com',
+    password: '123456'
   },
   commonUser: {
-    email: 'comum@teste.com', 
+    email: 'comum@teste.com',
     password: 'senha123'
   }
 };
@@ -62,7 +62,7 @@ class AuxiliarPermissionTester {
       const response = await axios.post(`${API_BASE_URL}/auth/login`, TEST_CONFIG.auxiliarUser);
       
       if (response.data.success) {
-        this.auxiliarToken = response.data.data.accessToken;
+        this.auxiliarToken = response.data.accessToken;
         console.log('✅ Login auxiliar realizado com sucesso');
         this.addTestResult('Login Auxiliar', 'SUCESSO', 'Usuário auxiliar conseguiu fazer login');
       } else {
@@ -80,7 +80,7 @@ class AuxiliarPermissionTester {
       const response = await axios.post(`${API_BASE_URL}/auth/login`, TEST_CONFIG.commonUser);
       
       if (response.data.success) {
-        this.commonToken = response.data.data.accessToken;
+        this.commonToken = response.data.accessToken;
         console.log('✅ Login comum realizado com sucesso');
         this.addTestResult('Login Comum', 'SUCESSO', 'Usuário comum conseguiu fazer login');
       } else {

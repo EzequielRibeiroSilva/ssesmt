@@ -160,7 +160,7 @@ const createPCMSO = async (req, res) => {
                 examTypeId: exam.examTypeId,
                 periodicidade: exam.periodicidade || 'anual',
                 obrigatorio: exam.obrigatorio || false,
-                tiposASOAplicaveis: Array.isArray(exam.tiposASO) ? exam.tiposASO : ['admissional', 'periodico', 'retorno_trabalho', 'mudanca_funcao', 'demissional'],
+                tiposASO: Array.isArray(exam.tiposASO) ? exam.tiposASO : ['admissional', 'periodico', 'retorno_trabalho', 'mudanca_funcao', 'demissional'],
                 observacoes: exam.observacoes || ''
               });
               console.log('✅ [PCMSO CONTROLLER] Exame por setor criado com sucesso:', sectorExam.id);
@@ -191,7 +191,7 @@ const createPCMSO = async (req, res) => {
                 examTypeId: exam.examTypeId,
                 periodicidade: exam.periodicidade || 'anual',
                 obrigatorio: exam.obrigatorio || false,
-                tiposASOAplicaveis: Array.isArray(exam.tiposASO) ? exam.tiposASO : ['admissional', 'periodico', 'retorno_trabalho', 'mudanca_funcao', 'demissional'],
+                tiposASO: Array.isArray(exam.tiposASO) ? exam.tiposASO : ['admissional', 'periodico', 'retorno_trabalho', 'mudanca_funcao', 'demissional'],
                 observacoes: exam.observacoes || ''
               });
               console.log('✅ [PCMSO CONTROLLER] Exame por função criado com sucesso:', functionExam.id);
@@ -645,7 +645,7 @@ const updatePCMSO = async (req, res) => {
                 examTypeId: exam.examTypeId,
                 periodicidade: exam.periodicidade || 'anual',
                 obrigatorio: exam.obrigatorio || false,
-                tiposASOAplicaveis: Array.isArray(exam.tiposASO) ? exam.tiposASO : ['admissional', 'periodico'],
+                tiposASO: Array.isArray(exam.tiposASO) ? exam.tiposASO : ['admissional', 'periodico'],
                 observacoes: exam.observacoes || ''
               });
 
@@ -655,7 +655,7 @@ const updatePCMSO = async (req, res) => {
                 examTypeId: exam.examTypeId,
                 periodicidade: exam.periodicidade || 'anual',
                 obrigatorio: exam.obrigatorio || false,
-                tiposASOAplicaveis: Array.isArray(exam.tiposASO) ? exam.tiposASO : ['admissional', 'periodico'],
+                tiposASO: Array.isArray(exam.tiposASO) ? exam.tiposASO : ['admissional', 'periodico'],
                 observacoes: exam.observacoes || ''
               });
 
@@ -678,7 +678,7 @@ const updatePCMSO = async (req, res) => {
                 examTypeId: exam.examTypeId,
                 periodicidade: exam.periodicidade || 'anual',
                 obrigatorio: exam.obrigatorio || false,
-                tiposASOAplicaveis: Array.isArray(exam.tiposASO) ? exam.tiposASO : ['admissional', 'periodico'],
+                tiposASO: Array.isArray(exam.tiposASO) ? exam.tiposASO : ['admissional', 'periodico'],
                 observacoes: exam.observacoes || ''
               });
 
@@ -688,7 +688,7 @@ const updatePCMSO = async (req, res) => {
                 examTypeId: exam.examTypeId,
                 periodicidade: exam.periodicidade || 'anual',
                 obrigatorio: exam.obrigatorio || false,
-                tiposASOAplicaveis: Array.isArray(exam.tiposASO) ? exam.tiposASO : ['admissional', 'periodico'],
+                tiposASO: Array.isArray(exam.tiposASO) ? exam.tiposASO : ['admissional', 'periodico'],
                 observacoes: exam.observacoes || ''
               });
 
@@ -850,31 +850,33 @@ const viewDocument = async (req, res) => {
     console.log('🔍 [PCMSO VIEW] Tentando visualizar documento PCMSO ID:', id);
     console.log('🔍 [PCMSO VIEW] User Company ID:', req.userCompany?.id);
 
-    // Primeiro, verificar se o PCMSO existe (sem filtro de empresa)
-    const pcmsoExists = await PCMSO.findByPk(id);
-    console.log('🔍 [PCMSO VIEW] PCMSO existe?', !!pcmsoExists);
-    if (pcmsoExists) {
-      console.log('🔍 [PCMSO VIEW] PCMSO Company ID:', pcmsoExists.companyId);
-      console.log('🔍 [PCMSO VIEW] Documento Path:', pcmsoExists.documentoPath);
-    }
-
-    // Buscar PCMSO e validar ownership (igual ao PGR)
-    const pcmso = await PCMSO.findOne({
-      where: {
-        id,
-        companyId: req.userCompany.id
-      }
-    });
+    // Buscar PCMSO e validar ownership
+    const pcmso = await PCMSO.findByPk(id);
 
     if (!pcmso) {
-      console.log('❌ [PCMSO VIEW] PCMSO não encontrado ou sem permissão');
+      console.log('❌ [PCMSO VIEW] PCMSO não encontrado');
       return res.status(404).json({
         success: false,
-        message: 'PCMSO não encontrado ou você não tem permissão para acessá-lo'
+        message: 'PCMSO não encontrado'
       });
     }
 
+    // Validar ownership
+    if (pcmso.companyId !== req.userCompany.id) {
+      console.log('❌ [PCMSO VIEW] Usuário não tem permissão para acessar este PCMSO');
+      return res.status(403).json({
+        success: false,
+        message: 'Você não tem permissão para acessar este documento'
+      });
+    }
+
+    console.log('✅ [PCMSO VIEW] PCMSO encontrado e validado:', pcmso.identificador);
+
+    console.log('🔍 [PCMSO VIEW] Verificando arquivo:', pcmso.documentoPath);
+    console.log('🔍 [PCMSO VIEW] Arquivo existe?', fs.existsSync(pcmso.documentoPath));
+
     if (!pcmso.documentoPath || !fs.existsSync(pcmso.documentoPath)) {
+      console.log('❌ [PCMSO VIEW] Arquivo não encontrado no caminho:', pcmso.documentoPath);
       return res.status(404).json({
         success: false,
         message: 'Documento não encontrado'
@@ -1057,7 +1059,7 @@ const addSectorExams = async (req, res) => {
           examTypeId,
           periodicidade: periodicidade || 'anual',
           obrigatorio: obrigatorio || false,
-          tiposASOAplicaveis: tiposASO || ['admissional', 'periodico', 'retorno_trabalho', 'mudanca_funcao', 'demissional'],
+          tiposASO: tiposASO || ['admissional', 'periodico', 'retorno_trabalho', 'mudanca_funcao', 'demissional'],
           observacoes: observacoes || null,
           ativo: true
         });
@@ -1143,7 +1145,7 @@ const addFunctionExams = async (req, res) => {
           examTypeId,
           periodicidade: periodicidade || 'anual',
           obrigatorio: obrigatorio || false,
-          tiposASOAplicaveis: tiposASO || ['admissional', 'periodico', 'retorno_trabalho', 'mudanca_funcao', 'demissional'],
+          tiposASO: tiposASO || ['admissional', 'periodico', 'retorno_trabalho', 'mudanca_funcao', 'demissional'],
           observacoes: observacoes || null,
           ativo: true
         });
@@ -1218,7 +1220,7 @@ const debugPCMSOExams = async (req, res) => {
           examTypeName: exam.examType?.nome,
           periodicidade: exam.periodicidade,
           obrigatorio: exam.obrigatorio,
-          tiposASOAplicaveis: exam.tiposASOAplicaveis,
+          tiposASO: exam.tiposASO,
           observacoes: exam.observacoes
         })),
         functionExams: functionExams.map(exam => ({
@@ -1229,7 +1231,7 @@ const debugPCMSOExams = async (req, res) => {
           examTypeName: exam.examType?.nome,
           periodicidade: exam.periodicidade,
           obrigatorio: exam.obrigatorio,
-          tiposASOAplicaveis: exam.tiposASOAplicaveis,
+          tiposASO: exam.tiposASO,
           observacoes: exam.observacoes
         }))
       }

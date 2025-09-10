@@ -243,31 +243,35 @@ const PCMSOInfoModal = ({ isOpen, onClose, pcmsoId, onEdit }) => {
   };
 
   // Função para download do documento
-  const handleDownload = async () => {
-    try {
-      const response = await pcmsoService.downloadPCMSO(pcmso.id);
-      
-      // Criar URL para download
-      const url = window.URL.createObjectURL(new Blob([response]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', pcmso.documentoNome || `PCMSO-${pcmso.identificador}.pdf`);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
-      
-      toast({
-        title: "Sucesso",
-        description: "Download iniciado",
-      });
-    } catch (error) {
-      console.error('Erro no download:', error);
-      toast({
-        title: "Erro",
-        description: "Não foi possível fazer o download do documento",
-        variant: "destructive",
-      });
+  const handleDownloadDocument = async () => {
+    if (pcmso?.documentoPath) {
+      try {
+        const response = await api.get(`/pcmso/${pcmso.id}/download`, {
+          responseType: 'blob'
+        });
+
+        // Criar URL para download
+        const url = window.URL.createObjectURL(new Blob([response.data]));
+        const link = document.createElement('a');
+        link.href = url;
+        link.setAttribute('download', pcmso.documentoNome || `PCMSO-${pcmso.identificador}.pdf`);
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.URL.revokeObjectURL(url);
+
+        toast({
+          title: "Sucesso",
+          description: "Download iniciado",
+        });
+      } catch (error) {
+        console.error('Erro no download:', error);
+        toast({
+          title: "Erro",
+          description: "Não foi possível fazer o download do documento",
+          variant: "destructive",
+        });
+      }
     }
   };
 
@@ -293,7 +297,10 @@ const PCMSOInfoModal = ({ isOpen, onClose, pcmsoId, onEdit }) => {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => onEdit(pcmso)}
+                  onClick={() => {
+                    onClose(); // Fechar modal primeiro
+                    onEdit(pcmso); // Depois abrir edição
+                  }}
                   className="flex items-center space-x-2"
                 >
                   <Edit className="h-4 w-4" />
@@ -328,9 +335,9 @@ const PCMSOInfoModal = ({ isOpen, onClose, pcmsoId, onEdit }) => {
           {!loading && !error && pcmso && (
             <>
               {/* PGR Vinculado */}
-              <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
+              <div className="bg-muted/20 rounded-lg p-4 border">
                 <h3 className="text-lg font-semibold mb-4 flex items-center">
-                  <FileText className="h-5 w-5 mr-2 text-blue-600" />
+                  <FileText className="h-5 w-5 mr-2 text-muted-foreground" />
                   PGR Vinculado
                 </h3>
                 
@@ -407,7 +414,7 @@ const PCMSOInfoModal = ({ isOpen, onClose, pcmsoId, onEdit }) => {
               </div>
 
               {/* Responsável Técnico */}
-              <div className="bg-muted/10 rounded-lg p-4 border">
+              <div className="bg-muted/20 rounded-lg p-4 border">
                 <h3 className="text-lg font-semibold mb-3 flex items-center">
                   <User className="h-5 w-5 mr-2 text-muted-foreground" />
                   Responsável Técnico
@@ -430,7 +437,7 @@ const PCMSOInfoModal = ({ isOpen, onClose, pcmsoId, onEdit }) => {
               </div>
 
               {/* Colaboradores Cobertos */}
-              <div className="bg-muted/10 rounded-lg p-4 border">
+              <div className="bg-muted/20 rounded-lg p-4 border">
                 <h3 className="text-lg font-semibold mb-3 flex items-center">
                   <Users className="h-5 w-5 mr-2 text-muted-foreground" />
                   Colaboradores Cobertos
@@ -445,7 +452,7 @@ const PCMSOInfoModal = ({ isOpen, onClose, pcmsoId, onEdit }) => {
               </div>
 
               {/* Exames por Setor */}
-              <div className="bg-muted/10 rounded-lg p-4 border">
+              <div className="bg-muted/20 rounded-lg p-4 border">
                 <h3 className="text-lg font-semibold mb-3 flex items-center">
                   <TestTube className="h-5 w-5 mr-2 text-muted-foreground" />
                   Exames por Setor
@@ -521,7 +528,7 @@ const PCMSOInfoModal = ({ isOpen, onClose, pcmsoId, onEdit }) => {
               </div>
 
               {/* Exames por Função */}
-              <div className="bg-muted/10 rounded-lg p-4 border">
+              <div className="bg-muted/20 rounded-lg p-4 border">
                 <h3 className="text-lg font-semibold mb-3 flex items-center">
                   <Shield className="h-5 w-5 mr-2 text-muted-foreground" />
                   Exames por Função
@@ -598,7 +605,7 @@ const PCMSOInfoModal = ({ isOpen, onClose, pcmsoId, onEdit }) => {
 
               {/* Observações */}
               {pcmso.observacoes && (
-                <div className="bg-muted/10 rounded-lg p-4 border">
+                <div className="bg-muted/20 rounded-lg p-4 border">
                   <h3 className="text-lg font-semibold mb-3 flex items-center">
                     <AlertCircle className="h-5 w-5 mr-2 text-muted-foreground" />
                     Observações
@@ -609,19 +616,16 @@ const PCMSOInfoModal = ({ isOpen, onClose, pcmsoId, onEdit }) => {
 
               {/* Documento */}
               {pcmso.documentoPath && (
-                <div className="bg-muted/10 rounded-lg p-4 border">
+                <div className="bg-muted/20 rounded-lg p-4 border">
                   <h3 className="text-lg font-semibold mb-3 flex items-center">
                     <FileText className="h-5 w-5 mr-2 text-muted-foreground" />
                     Documento
                   </h3>
 
                   <div className="flex items-center p-3 bg-background rounded border">
-                    <div className="flex items-center space-x-3">
-                      <FileText className="h-8 w-8 text-red-500" />
-                      <div>
-                        <p className="font-medium">{pcmso.documentoNome || 'Documento PCMSO'}</p>
-                        <p className="text-sm text-muted-foreground">PDF</p>
-                      </div>
+                    <div>
+                      <p className="font-medium">{pcmso.documentoNome || 'Documento PCMSO'}</p>
+                      <p className="text-sm text-muted-foreground">PDF</p>
                     </div>
                   </div>
                 </div>
@@ -681,7 +685,7 @@ const PCMSOInfoModal = ({ isOpen, onClose, pcmsoId, onEdit }) => {
 
           {pcmso?.documentoPath ? (
             <div className="flex space-x-2">
-              <Button variant="outline" onClick={handleDownload}>
+              <Button variant="outline" onClick={handleDownloadDocument}>
                 <Download className="h-4 w-4 mr-2" />
                 Download
               </Button>

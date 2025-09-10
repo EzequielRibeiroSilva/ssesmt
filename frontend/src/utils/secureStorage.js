@@ -100,18 +100,24 @@ class SecureStorage {
    * Limpar todos os dados de autenticação
    */
   clearAuth() {
+    // ✅ CORREÇÃO: Log detalhado para debug
+    console.warn('🚨 [SECURE STORAGE] clearAuth() chamado - stack trace:');
+    console.trace();
+
     // Limpar cookies (será feito pelo servidor no logout)
     // Limpar localStorage
     localStorage.removeItem('token');
     localStorage.removeItem('refreshToken');
     localStorage.removeItem('user');
-    
+
     // Limpar sessionStorage
     sessionStorage.removeItem('user');
-    
+
     // Limpar todos os cookies relacionados à autenticação
     Cookies.remove('accessToken');
     Cookies.remove('refreshToken');
+
+    console.warn('🚨 [SECURE STORAGE] Auth data cleared');
   }
 
   /**

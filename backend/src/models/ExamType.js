@@ -40,7 +40,7 @@ module.exports = (sequelize) => {
       comment: 'Periodicidade padrão do exame'
     },
     tiposASOAplicaveis: {
-      type: DataTypes.ARRAY(DataTypes.STRING),
+      type: DataTypes.JSON,
       allowNull: false,
       defaultValue: ['admissional', 'periodico', 'retorno_trabalho', 'mudanca_funcao', 'demissional'],
       comment: 'Tipos de ASO onde este exame se aplica'

@@ -81,6 +81,10 @@ export const AuthProvider = ({ children }) => {
       return;
     }
 
+    // ✅ CORREÇÃO: Log detalhado para debug
+    console.warn('🚨 [AUTH CONTEXT] Iniciando logout - stack trace:');
+    console.trace();
+
     setIsLoggingOut(true);
 
     try {

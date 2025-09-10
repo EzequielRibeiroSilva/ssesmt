@@ -25,7 +25,7 @@ import {
   Edit
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import api from "@/services/api";
+import api, { setPCMSOModalLoading } from "@/services/api";
 import pcmsoService from "@/services/pcmso.service";
 import { useAuth } from "@/context/AuthContext";
 import { useUnit } from "@/context/UnitContext";
@@ -63,7 +63,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
   const [examsPorFuncao, setExamsPorFuncao] = useState({});
   const [examTypes, setExamTypes] = useState([]);
   const [loadingExamTypes, setLoadingExamTypes] = useState(false);
-  const [canSubmit, setCanSubmit] = useState(false);
+  const [canSubmit, setCanSubmit] = useState(true); // ✅ CORREÇÃO: Sempre permitir submit
 
   // Função para resetar formulário
   const resetForm = () => {
@@ -125,13 +125,9 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
         // MODO EDIÇÃO: Carregar dados do PCMSO existente
         console.log('🔧 [PCMSO] Modo EDIÇÃO - Carregando dados:', editingPCMSO);
         loadPCMSOData(editingPCMSO.id);
-      } else if (pgr?.dataValidade) {
-        // MODO CRIAÇÃO: Inicializar com dados do PGR
-        console.log('🔧 [PCMSO] Modo CRIAÇÃO - Inicializando dataValidade do PGR:', pgr.dataValidade);
-        setFormData(prev => ({
-          ...prev,
-          dataValidade: pgr.dataValidade.split('T')[0] // Converter para formato YYYY-MM-DD
-        }));
+      } else {
+        // MODO CRIAÇÃO: Não herdar data de validade do PGR
+        console.log('🔧 [PCMSO] Modo CRIAÇÃO - Data de validade será definida pelo usuário');
       }
     }
   }, [open, editingPCMSO, pgr?.dataValidade]);
@@ -269,13 +265,10 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
     if (currentStep < 3) {
       setCurrentStep(currentStep + 1);
 
-      // Se indo para etapa 3, habilitar submit após delay
+      // ✅ CORREÇÃO: Remover delay desnecessário
       if (currentStep + 1 === 3) {
-        setCanSubmit(false);
-        setTimeout(() => {
-          console.log('🔍 [PCMSO] Habilitando submit na etapa 3');
-          setCanSubmit(true);
-        }, 1000); // 1 segundo de delay
+        console.log('🔍 [PCMSO] Chegou na etapa 3 - submit habilitado');
+        setCanSubmit(true);
       }
     }
   };
@@ -364,19 +357,8 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
       return;
     }
 
-    if (!canSubmit) {
-      console.error('🚨 [PCMSO] handleSubmit bloqueado - delay não concluído!', { canSubmit });
-      return;
-    }
-
-    // PROTEÇÃO ADICIONAL: Verificar se foi um click real
-    if (!e || e.type !== 'click') {
-      console.error('🚨 [PCMSO] handleSubmit bloqueado - não foi um click manual!', {
-        eventType: e?.type,
-        hasEvent: !!e
-      });
-      return;
-    }
+    // ✅ CORREÇÃO: Simplificar validações - remover verificações desnecessárias
+    console.log('🔍 [PCMSO] Iniciando submit - etapa:', currentStep, 'canSubmit:', canSubmit);
 
     const isEditing = !!editingPCMSO;
     const mode = isEditing ? 'EDIÇÃO' : 'CRIAÇÃO';
@@ -411,6 +393,16 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
 
     try {
       console.log(`🚀 [PCMSO] Iniciando ${isEditing ? 'edição' : 'criação'}...`);
+
+      // ✅ CORREÇÃO EMERGENCIAL: Desabilitar interceptor durante salvamento PCMSO
+      setPCMSOModalLoading(true);
+
+      // ✅ CORREÇÃO EMERGENCIAL: Timeout de segurança para resetar flag
+      setTimeout(() => {
+        console.log('🔧 [PCMSO] Timeout de segurança - resetando flag PCMSO modal');
+        setPCMSOModalLoading(false);
+      }, 30000); // 30 segundos
+
       setLoading(true);
 
       // Preparar dados para envio
@@ -427,7 +419,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
         pcmsoData.pgrId = pgr.id;
         pcmsoData.companyId = pgr.companyId;
         pcmsoData.unitId = pgr.unitId;
-        pcmsoData.dataValidade = pgr.dataValidade || formData.dataValidade; // Herdar validade do PGR ou usar do form
+        pcmsoData.dataValidade = formData.dataValidade; // Usar data definida pelo usuário
       }
 
       console.log(`🔍 [${isEditing ? 'EDIT' : 'CREATE'} PCMSO] Dados preparados:`, pcmsoData);
@@ -437,6 +429,11 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
         identificador: formData.identificador,
         hasDocument: !!documentFile
       });
+
+      // ✅ CORREÇÃO: Log detalhado do payload JSON para debug
+      console.log(`🔍 [${isEditing ? 'EDIT' : 'CREATE'} PCMSO] Payload JSON completo:`, JSON.stringify(pcmsoData, null, 2));
+      console.log(`🔍 [${isEditing ? 'EDIT' : 'CREATE'} PCMSO] examsPorSetor:`, JSON.stringify(examsPorSetor, null, 2));
+      console.log(`🔍 [${isEditing ? 'EDIT' : 'CREATE'} PCMSO] examsPorFuncao:`, JSON.stringify(examsPorFuncao, null, 2));
 
 
 
@@ -463,8 +460,11 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
       if (response.success) {
         trace.info(`✅ [PCMSO] ${mode} bem-sucedido:`, response.data.identificador);
 
-        // ✅ CORREÇÃO: Toast removido daqui para evitar conflito
-        // O toast será exibido pela página principal via handlePCMSOSuccess
+        // Mostra mensagem de sucesso ANTES de fechar
+        toast({
+          title: "Sucesso",
+          description: `PCMSO ${response.data.identificador} ${isEditing ? 'atualizado' : 'criado'} com sucesso`,
+        });
 
         // Resetar formulário apenas se for criação
         if (!isEditing) {
@@ -491,11 +491,9 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
           onSuccess(response.data);
         }
 
-        // ✅ CORREÇÃO: Delay para garantir que toast seja exibido antes de fechar
-        setTimeout(() => {
-          trace.info(`🔄 [PCMSO] Fechando modal após sucesso`);
-          onClose();
-        }, 500);
+        // ✅ CORREÇÃO: Fechar modal imediatamente após sucesso
+        trace.info(`🔄 [PCMSO] Fechando modal após sucesso`);
+        onClose();
       }
     } catch (error) {
       console.error('🚨 [PCMSO] ERRO CAPTURADO NO CATCH PRINCIPAL:', error);
@@ -531,12 +529,20 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
         return;
       }
 
+      // ✅ CORREÇÃO: Mostrar erro específico e NÃO fechar modal
+      const errorMessage = error.response?.data?.error || error.response?.data?.message || error.message || `Erro ao ${isEditing ? 'editar' : 'criar'} PCMSO`;
+
       toast({
-        title: "Erro",
-        description: error.response?.data?.message || `Erro ao ${isEditing ? 'editar' : 'criar'} PCMSO`,
+        title: "Erro ao salvar PCMSO",
+        description: errorMessage,
         variant: "destructive",
       });
+
+      // ✅ CORREÇÃO: NÃO fechar modal em caso de erro - deixar usuário corrigir
+      console.log('⚠️ [PCMSO] Modal permanece aberto para correção do erro');
     } finally {
+      // ✅ CORREÇÃO EMERGENCIAL: Reabilitar interceptor após salvamento
+      setPCMSOModalLoading(false);
       setLoading(false);
       trace.end();
     }
@@ -657,12 +663,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
                     </span>
                   </div>
                 </div>
-                <div className="mt-3 flex items-center gap-2">
-                  <AlertCircle className="h-4 w-4 text-gray-500" />
-                  <span className="text-sm text-gray-600">
-                    O PCMSO herdará automaticamente a validade do PGR ({pgr?.dataValidade ? new Date(pgr.dataValidade).toLocaleDateString('pt-BR') : 'N/A'})
-                  </span>
-                </div>
+
               </div>
 
               {/* Dados Básicos */}
@@ -711,15 +712,15 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
                   />
                 </div>
                 <div>
-                  <Label htmlFor="dataValidade">Data de Validade (Herdada do PGR)</Label>
+                  <Label htmlFor="dataValidade">Data de Validade *</Label>
                   <Input
                     id="dataValidade"
                     type="date"
-                    value={pgr?.dataValidade ? new Date(pgr.dataValidade).toISOString().split('T')[0] : ''}
-                    disabled
-                    className="bg-gray-50 text-gray-600"
+                    value={formData.dataValidade}
+                    onChange={(e) => handleInputChange('dataValidade', e.target.value)}
+                    required
                   />
-                  <p className="text-xs text-gray-500 mt-1">Automaticamente herdada do PGR vinculado</p>
+                  <p className="text-xs text-gray-500 mt-1">Defina a data de validade do PCMSO</p>
                 </div>
               </div>
             </div>
@@ -904,9 +905,9 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
 
                 {pgr?.pgrFunctions && pgr.pgrFunctions.length > 0 ? (
                   <div className="space-y-4">
-                    {pgr.pgrFunctions.map((pgrFunction) => (
+                    {pgr.pgrFunctions.map((pgrFunction, index) => (
                       <ExamConfigurationPanel
-                        key={pgrFunction.functionId}
+                        key={`${pgrFunction.functionId}-${pgrFunction.sectorId}-${index}`}
                         title={`Exames para Função: ${pgrFunction.function?.name} (${pgrFunction.sector?.name})`}
                         selectedExams={examsPorFuncao[pgrFunction.functionId] || []}
                         onExamsChange={(exams) => handleFunctionExamsChange(pgrFunction.functionId, exams)}
@@ -981,9 +982,17 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
                 <Button
                   type="button"
                   onClick={handleSubmit}
-                  disabled={loading || !canSubmit}
+                  disabled={loading}
+                  className={loading ? "opacity-50 cursor-not-allowed" : ""}
                 >
-                  {loading ? "Salvando..." : canSubmit ? "Salvar PCMSO" : "Aguarde..."}
+                  {loading ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                      Salvando PCMSO...
+                    </>
+                  ) : (
+                    "Salvar PCMSO"
+                  )}
                 </Button>
               )}
             </div>

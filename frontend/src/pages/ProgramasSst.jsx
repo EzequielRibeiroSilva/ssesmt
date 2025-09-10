@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Plus, FileText, Eye, Download, Edit, Calendar, Users, AlertTriangle, CheckCircle } from "lucide-react";
+import { Plus, FileText, Eye, Download, Edit, Calendar, Users, CheckCircle } from "lucide-react";
 import CreatePGRModal from "@/components/pgr/CreatePGRModal";
 import CreatePCMSOModal from "@/components/pcmso/CreatePCMSOModal";
 import PGRInfoModal from "@/components/pgr/PGRInfoModal";
@@ -107,24 +107,34 @@ const ProgramasSst = () => {
 
   // Handlers
   const handleCreatePGR = () => {
-    setEditingPGR(null);
-    setShowCreateModal(true);
+    // ✅ CORREÇÃO EMERGENCIAL: Log detalhado para rastrear logout
+    console.log('🔍 [PGR BUTTON] Botão [+ Novo PGR] clicado');
+    console.log('🔍 [PGR BUTTON] Estado atual:', {
+      user: user?.email,
+      selectedUnit: selectedUnit?.name,
+      showCreateModal: showCreateModal,
+      timestamp: new Date().toISOString()
+    });
+
+    try {
+      console.log('🔍 [PGR BUTTON] Limpando estado de edição...');
+      setEditingPGR(null);
+
+      console.log('🔍 [PGR BUTTON] Abrindo modal...');
+      setShowCreateModal(true);
+
+      console.log('✅ [PGR BUTTON] Modal aberto com sucesso');
+    } catch (error) {
+      console.error('❌ [PGR BUTTON] Erro ao abrir modal:', error);
+      console.error('❌ [PGR BUTTON] Stack trace:', error.stack);
+    }
   };
 
   // Handler para sucesso na criação/edição de PGR
   const handlePGRSuccess = (pgrData) => {
-    // Toast de sucesso
-    if (pgrData?.identificador) {
-      toast({
-        title: "Sucesso",
-        description: `PGR ${pgrData.identificador} criado com sucesso`,
-      });
-    } else {
-      toast({
-        title: "Sucesso",
-        description: "PGR criado com sucesso",
-      });
-    }
+    // ✅ CORREÇÃO: Remover toast duplicado - o modal já exibe o toast
+    // Apenas recarregar lista e limpar estado
+    console.log('✅ [PGR SUCCESS] PGR criado/atualizado:', pgrData?.identificador);
 
     // Recarregar lista de PGRs
     loadPGRs();
@@ -243,14 +253,11 @@ const ProgramasSst = () => {
   };
 
   const handlePCMSOSuccess = (pcmsoData) => {
+    // ✅ CORREÇÃO: Remover toast duplicado - o modal já exibe o toast
+    console.log('✅ [PCMSO SUCCESS] PCMSO criado/atualizado:', pcmsoData?.identificador);
+
     // Recarregar lista de PGRs para atualizar status do PCMSO
     loadPGRs();
-
-    // Toast de sucesso
-    toast({
-      title: "Sucesso",
-      description: `PCMSO ${pcmsoData.identificador} processado com sucesso`,
-    });
   };
 
   const handleClosePCMSOModal = () => {
@@ -319,9 +326,9 @@ const ProgramasSst = () => {
   // Função para determinar status do PCMSO
   const getPCMSOStatus = (pgr) => {
     if (pgr.pcmso && pgr.pcmso.id) {
-      return { text: 'Criado', variant: 'success', icon: CheckCircle };
+      return { text: 'Criado', variant: 'success', icon: FileText };
     } else {
-      return { text: 'Pendente', variant: 'warning', icon: AlertTriangle };
+      return { text: 'Pendente', variant: 'warning', icon: null };
     }
   };
 
@@ -419,10 +426,23 @@ const ProgramasSst = () => {
                       </td>
                       <td className="p-4">
                         <div className="flex items-center gap-2">
-                          <StatusIcon className="h-4 w-4" />
-                          <Badge variant={pcmsoStatus.variant}>
-                            {pcmsoStatus.text}
-                          </Badge>
+                          {pcmsoStatus.text === 'Pendente' ? (
+                            <Badge
+                              variant="secondary"
+                              className="cursor-pointer hover:bg-gray-200 transition-colors"
+                              onClick={() => handleCreatePCMSO(pgr)}
+                            >
+                              {pcmsoStatus.text}
+                            </Badge>
+                          ) : (
+                            <div
+                              className="flex items-center justify-center cursor-pointer hover:bg-gray-100 p-2 rounded transition-colors"
+                              onClick={() => handleViewPCMSO(pgr)}
+                              title="Visualizar informações do PCMSO"
+                            >
+                              <FileText className="h-4 w-4" />
+                            </div>
+                          )}
                         </div>
                       </td>
                       <td className="p-4">
@@ -452,36 +472,6 @@ const ProgramasSst = () => {
                             <Edit className="h-4 w-4" />
                           </Button>
 
-                          {/* Botões PCMSO */}
-                          {pgr.pcmso && pgr.pcmso.id ? (
-                            <>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleViewPCMSO(pgr)}
-                                title="Visualizar PCMSO"
-                              >
-                                <Eye className="h-4 w-4 text-green-600" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleEditPCMSO(pgr.pcmso)}
-                                title="Editar PCMSO"
-                              >
-                                <Edit className="h-4 w-4 text-green-600" />
-                              </Button>
-                            </>
-                          ) : (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleCreatePCMSO(pgr)}
-                              title="Criar PCMSO"
-                            >
-                              <Plus className="h-4 w-4 text-blue-600" />
-                            </Button>
-                          )}
                         </div>
                       </td>
                     </tr>
@@ -503,7 +493,7 @@ const ProgramasSst = () => {
       />
 
       <PGRInfoModal
-        open={showInfoModal}
+        isOpen={showInfoModal}
         onClose={() => setShowInfoModal(false)}
         pgrId={selectedPGRId}
       />
@@ -517,9 +507,10 @@ const ProgramasSst = () => {
       />
 
       <PCMSOInfoModal
-        open={showPCMSOInfoModal}
+        isOpen={showPCMSOInfoModal}
         onClose={() => setShowPCMSOInfoModal(false)}
         pcmsoId={selectedPCMSOId}
+        onEdit={handleEditPCMSO}
       />
     </div>
   );

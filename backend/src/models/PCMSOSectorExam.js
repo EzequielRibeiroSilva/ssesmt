@@ -30,7 +30,7 @@ module.exports = (sequelize) => {
       comment: 'ID do setor'
     },
     examTypeId: {
-      type: DataTypes.UUID,
+      type: DataTypes.INTEGER,
       allowNull: false,
       references: {
         model: 'ExamTypes',
@@ -52,8 +52,8 @@ module.exports = (sequelize) => {
       defaultValue: false,
       comment: 'Se o exame é obrigatório para este setor'
     },
-    tiposASOAplicaveis: {
-      type: DataTypes.ARRAY(DataTypes.STRING),
+    tiposASO: {
+      type: DataTypes.JSONB,
       allowNull: false,
       defaultValue: ['admissional', 'periodico', 'retorno_trabalho', 'mudanca_funcao', 'demissional'],
       comment: 'Tipos de ASO onde este exame se aplica para este setor'

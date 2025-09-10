@@ -15,6 +15,12 @@ let resetTimer = null;
 // Flag para detectar se estamos em processo de logout
 let isLoggingOut = false;
 
+// ✅ CORREÇÃO EMERGENCIAL: Flag para desabilitar interceptor durante modal PGR
+let isLoadingPGRModal = false;
+
+// ✅ CORREÇÃO EMERGENCIAL: Flag para desabilitar interceptor durante modal PCMSO
+let isLoadingPCMSOModal = false;
+
 const api = axios.create({
   baseURL: API_URL,
   headers: {
@@ -72,6 +78,18 @@ export const setLoggingOut = (status) => {
   isLoggingOut = status;
 };
 
+// ✅ CORREÇÃO EMERGENCIAL: Função para controlar interceptor durante modal PGR
+export const setPGRModalLoading = (status) => {
+  isLoadingPGRModal = status;
+  console.log(`🔧 [API] PGR Modal loading: ${status}`);
+};
+
+// ✅ CORREÇÃO EMERGENCIAL: Função para controlar interceptor durante modal PCMSO
+export const setPCMSOModalLoading = (status) => {
+  isLoadingPCMSOModal = status;
+  console.log(`🔧 [API] PCMSO Modal loading: ${status}`);
+};
+
 // Add a response interceptor to handle token expiration
 api.interceptors.response.use(
   (response) => {
@@ -100,6 +118,18 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
 
+    // ✅ CORREÇÃO EMERGENCIAL: Se estamos carregando modal PGR, não tentar renovar
+    if (isLoadingPGRModal) {
+      console.warn('⚠️ [INTERCEPTOR] Modal PGR carregando - ignorando erro 401 para evitar logout');
+      return Promise.reject(error);
+    }
+
+    // ✅ CORREÇÃO EMERGENCIAL: Se estamos carregando modal PCMSO, não tentar renovar
+    if (isLoadingPCMSOModal) {
+      console.warn('⚠️ [INTERCEPTOR] Modal PCMSO carregando - ignorando erro 401 para evitar logout');
+      return Promise.reject(error);
+    }
+
     // Se é uma requisição de logout, não tentar renovar
     if (originalRequest.url?.includes('/auth/logout')) {
       return Promise.reject(error);
@@ -108,6 +138,31 @@ api.interceptors.response.use(
     // If the error is 401 and we haven't retried yet
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
+
+      // ✅ CORREÇÃO: Log detalhado para debug do logout
+      console.warn(`🔍 [INTERCEPTOR] 401 detectado em ${originalRequest.method?.toUpperCase()} ${originalRequest.url}`);
+      console.warn(`🔍 [INTERCEPTOR] Request ID: ${requestId}`);
+      console.warn(`🔍 [INTERCEPTOR] Tentativas de refresh: ${refreshAttempts + 1}/${MAX_REFRESH_ATTEMPTS}`);
+
+      // ✅ CORREÇÃO EMERGENCIAL: Proteção especial para endpoints do modal PGR
+      const isModalRequest = originalRequest.url?.includes('/functions') ||
+                            originalRequest.url?.includes('/sectors') ||
+                            originalRequest.url?.includes('/epis/equipment') ||
+                            originalRequest.url?.includes('/pgr/risks');
+
+      // ✅ CORREÇÃO EMERGENCIAL: Proteção especial para endpoints do PCMSO
+      const isPCMSORequest = originalRequest.url?.includes('/pcmso') ||
+                            originalRequest.url?.includes('/exam-types');
+
+      if (isModalRequest) {
+        console.warn(`⚠️ [INTERCEPTOR] Erro 401 em endpoint do modal PGR - NÃO fazendo refresh para evitar logout`);
+        return Promise.reject(error);
+      }
+
+      if (isPCMSORequest) {
+        console.warn(`⚠️ [INTERCEPTOR] Erro 401 em endpoint do PCMSO - NÃO fazendo refresh para evitar logout`);
+        return Promise.reject(error);
+      }
 
       // CRÍTICO: Detectar loop infinito de refresh token
       refreshAttempts++;
@@ -120,6 +175,7 @@ api.interceptors.response.use(
 
       if (refreshAttempts > MAX_REFRESH_ATTEMPTS) {
         console.error("🚨 LOOP INFINITO DETECTADO! Forçando logout...");
+        console.error(`🚨 [INTERCEPTOR] URL que causou loop: ${originalRequest.url}`);
         isLoggingOut = true; // Marcar que estamos fazendo logout
         secureStorage.clearAuth();
         window.location.href = '/';
@@ -185,9 +241,14 @@ api.interceptors.response.use(
           console.error("❌ Falha ao renovar token");
         }
 
-        // Se refresh falhar, limpa tokens mas NÃO força redirecionamento
-        // Deixa o AuthContext lidar com o logout
-        secureStorage.clearAuth();
+        // ✅ CORREÇÃO CRÍTICA: NÃO limpar auth automaticamente
+        // Apenas se for erro 401 ou 403 relacionado à autenticação
+        if (refreshError.response?.status === 401 || refreshError.response?.status === 403) {
+          console.warn("🚨 [INTERCEPTOR] Token refresh falhou com 401/403 - limpando auth");
+          secureStorage.clearAuth();
+        } else {
+          console.warn("⚠️ [INTERCEPTOR] Erro de rede no refresh - mantendo auth");
+        }
 
         // Não força redirecionamento aqui - deixa o AuthContext decidir
         // window.location.href = '/';

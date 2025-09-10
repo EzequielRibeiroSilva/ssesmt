@@ -6,7 +6,7 @@ const { Company } = require('../models');
  */
 const validateUserCompany = async (req, res, next) => {
   try {
-    console.log('🔍 [DEBUG] validateUserCompany - req.user:', req.user?.id);
+    console.log('🔍 [DEBUG] validateUserCompany - req.user:', req.user?.id, 'companyId:', req.user?.companyId);
 
     if (!req.user || !req.user.id) {
       console.error('❌ [ERROR] Usuário não encontrado no request');
@@ -16,12 +16,29 @@ const validateUserCompany = async (req, res, next) => {
       });
     }
 
-    // Buscar empresa do usuário autenticado
+    // Se o token JWT já contém companyId, usar diretamente
+    if (req.user.companyId) {
+      const company = await Company.findByPk(req.user.companyId);
+
+      if (!company) {
+        console.error('❌ [ERROR] Empresa não encontrada pelo ID:', req.user.companyId);
+        return res.status(404).json({
+          success: false,
+          message: 'Empresa não encontrada'
+        });
+      }
+
+      req.userCompany = company;
+      console.log('✅ [SUCCESS] validateUserCompany - empresa encontrada pelo token:', company.id);
+      return next();
+    }
+
+    // Fallback: Buscar empresa do usuário autenticado pela relação UserId
     const company = await Company.findOne({
       where: { UserId: req.user.id }
     });
 
-    console.log('🔍 [DEBUG] validateUserCompany - company found:', company?.id);
+    console.log('🔍 [DEBUG] validateUserCompany - company found by UserId:', company?.id);
 
     if (!company) {
       console.error('❌ [ERROR] Empresa não encontrada para usuário:', req.user.id);
