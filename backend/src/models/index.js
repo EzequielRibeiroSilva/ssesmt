@@ -97,6 +97,9 @@ const PCMSO = require('./PCMSO')(sequelize);
 const ExamType = require('./ExamType')(sequelize);
 const PCMSOSectorExam = require('./PCMSOSectorExam')(sequelize);
 const PCMSOFunctionExam = require('./PCMSOFunctionExam')(sequelize);
+// MODELOS PARA SISTEMA ASO
+const ASO = require('./ASO')(sequelize);
+const ASOExam = require('./ASOExam')(sequelize);
 
 // Define associations
 User.hasOne(Company);
@@ -366,6 +369,32 @@ ExamType.hasMany(PCMSOFunctionExam, { foreignKey: 'examTypeId', as: 'functionExa
 PCMSO.belongsTo(Unit, { foreignKey: 'unitId', as: 'unit' });
 Unit.hasMany(PCMSO, { foreignKey: 'unitId', as: 'pcmsos' });
 
+// === ASSOCIAÇÕES ASO ===
+// ASO → Employee (N:1)
+ASO.belongsTo(Employee, { foreignKey: 'employeeId', as: 'employee' });
+Employee.hasMany(ASO, { foreignKey: 'employeeId', as: 'asos' });
+
+// ASO → Company (N:1)
+ASO.belongsTo(Company, { foreignKey: 'companyId', as: 'company' });
+Company.hasMany(ASO, { foreignKey: 'companyId', as: 'asos' });
+
+// ASO → Unit (N:1)
+ASO.belongsTo(Unit, { foreignKey: 'unitId', as: 'unit' });
+Unit.hasMany(ASO, { foreignKey: 'unitId', as: 'asos' });
+
+// ASO → User (N:1) - Criado por
+ASO.belongsTo(User, { foreignKey: 'createdBy', as: 'creator' });
+User.hasMany(ASO, { foreignKey: 'createdBy', as: 'createdAsos' });
+
+// === ASSOCIAÇÕES ASO EXAMS ===
+// ASOExam → ASO (N:1)
+ASOExam.belongsTo(ASO, { foreignKey: 'asoId', as: 'aso' });
+ASO.hasMany(ASOExam, { foreignKey: 'asoId', as: 'exams' });
+
+// ASOExam → ExamType (N:1)
+ASOExam.belongsTo(ExamType, { foreignKey: 'examTypeId', as: 'examType' });
+ExamType.hasMany(ASOExam, { foreignKey: 'examTypeId', as: 'asoExams' });
+
 // Export models and sequelize instance
 module.exports = {
   sequelize,
@@ -409,5 +438,8 @@ module.exports = {
   PCMSO,
   ExamType,
   PCMSOSectorExam,
-  PCMSOFunctionExam
+  PCMSOFunctionExam,
+  // MODELOS PARA SISTEMA ASO
+  ASO,
+  ASOExam
 };
