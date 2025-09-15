@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -14,7 +14,6 @@ import { User, Stethoscope, FileText, Upload, AlertCircle, CheckCircle } from "l
 import asoService from "../../services/aso.service";
 
 const CreateASOModal = ({ isOpen, onClose, employee, onSuccess }) => {
-  const { toast } = useToast();
   
   // Estados do formulário
   const [formData, setFormData] = useState({
@@ -50,20 +49,12 @@ const CreateASOModal = ({ isOpen, onClose, employee, onSuccess }) => {
         setAvailableExams(response.data.exams);
       } else {
         setAvailableExams([]);
-        toast({
-          title: "Aviso",
-          description: response.data?.message || "Nenhum exame encontrado no PCMSO para este colaborador",
-          variant: "default"
-        });
+        toast.info(response.data?.message || "Nenhum exame encontrado no PCMSO para este colaborador");
       }
     } catch (error) {
       console.error('Erro ao buscar exames do PCMSO:', error);
       setAvailableExams([]);
-      toast({
-        title: "Erro",
-        description: "Erro ao buscar exames do PCMSO",
-        variant: "destructive"
-      });
+      toast.error("Erro ao buscar exames do PCMSO");
     } finally {
       setLoadingExams(false);
     }
@@ -108,73 +99,45 @@ const CreateASOModal = ({ isOpen, onClose, employee, onSuccess }) => {
 
     for (const field of required) {
       if (!formData[field]) {
-        toast({
-          title: "Erro de Validação",
-          description: `O campo ${getFieldLabel(field)} é obrigatório`,
-          variant: "destructive",
-        });
+        toast.error(`Erro de Validação: O campo ${getFieldLabel(field)} é obrigatório`);
         return false;
       }
     }
 
     // Validar se pelo menos um exame foi selecionado
     if (selectedExams.length === 0) {
-      toast({
-        title: "Erro de Validação",
-        description: "Selecione pelo menos um exame realizado",
-        variant: "destructive",
-      });
+      toast.error("Erro de Validação: Selecione pelo menos um exame realizado");
       return false;
     }
 
     // Validar arquivo PDF
     if (!documentFile) {
-      toast({
-        title: "Erro de Validação",
-        description: "O arquivo PDF do ASO é obrigatório",
-        variant: "destructive",
-      });
+      toast.error("Erro de Validação: O arquivo PDF do ASO é obrigatório");
       return false;
     }
 
     // Validar tipo de arquivo
     if (documentFile && !documentFile.type.includes('pdf')) {
-      toast({
-        title: "Erro de Validação",
-        description: "Apenas arquivos PDF são aceitos",
-        variant: "destructive",
-      });
+      toast.error("Erro de Validação: Apenas arquivos PDF são aceitos");
       return false;
     }
 
     // Validar tamanho do arquivo (10MB)
     if (documentFile && documentFile.size > 10 * 1024 * 1024) {
-      toast({
-        title: "Erro de Validação",
-        description: "O arquivo deve ter no máximo 10MB",
-        variant: "destructive",
-      });
+      toast.error("Erro de Validação: O arquivo deve ter no máximo 10MB");
       return false;
     }
 
     // Validar CRM
     const crmPattern = /^CRM\/[A-Z]{2}\s\d+$/;
     if (!crmPattern.test(formData.crmMedico)) {
-      toast({
-        title: "Erro de Validação",
-        description: "CRM deve estar no formato: CRM/UF NÚMERO (ex: CRM/SP 123456)",
-        variant: "destructive",
-      });
+      toast.error("Erro de Validação: CRM deve estar no formato: CRM/UF NÚMERO (ex: CRM/SP 123456)");
       return false;
     }
 
     // Validar restrições para "apto com restrições"
     if (formData.resultadoGeral === 'apto_com_restricoes' && !formData.restricoesMedicas) {
-      toast({
-        title: "Erro de Validação",
-        description: "Restrições médicas são obrigatórias quando o resultado é 'Apto com Restrições'",
-        variant: "destructive",
-      });
+      toast.error("Erro de Validação: Restrições médicas são obrigatórias quando o resultado é 'Apto com Restrições'");
       return false;
     }
 
@@ -202,26 +165,21 @@ const CreateASOModal = ({ isOpen, onClose, employee, onSuccess }) => {
       };
 
       console.log('🔍 [CREATE ASO MODAL] Dados do formulário:', asoData);
+      console.log('🔍 [CREATE ASO MODAL] Exames selecionados:', selectedExams);
+      console.log('🔍 [CREATE ASO MODAL] Exames formatados:', asoData.exams);
       console.log('🔍 [CREATE ASO MODAL] Arquivo:', documentFile);
 
       const response = await asoService.createASO(asoData, documentFile);
 
       if (response.success) {
-        toast({
-          title: "Sucesso",
-          description: "ASO cadastrado com sucesso!",
-        });
+        toast.success("ASO cadastrado com sucesso!");
         onSuccess();
         handleClose();
       }
     } catch (error) {
       console.error('❌ [CREATE ASO MODAL] Erro ao criar ASO:', error);
       console.error('❌ [CREATE ASO MODAL] Detalhes do erro:', error.response?.data);
-      toast({
-        title: "Erro",
-        description: error.response?.data?.message || "Erro ao cadastrar ASO",
-        variant: "destructive",
-      });
+      toast.error(error.response?.data?.message || "Erro ao cadastrar ASO");
     } finally {
       setLoading(false);
     }

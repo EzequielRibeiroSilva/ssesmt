@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { X, FileText, Upload, Plus, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 
 import pgrService from "@/services/pgr.service";
 import api, { setPGRModalLoading } from "@/services/api";
@@ -28,7 +28,6 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
   const [sectors, setSectors] = useState([]);
   const [equipments, setEquipments] = useState([]);
   const [risks, setRisks] = useState([]);
-  const { toast } = useToast();
   const { user } = useAuth();
   const { selectedUnit } = useUnit();
 
@@ -336,11 +335,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
     if (file) {
       // Validar tipo de arquivo - APENAS PDF
       if (file.type !== 'application/pdf') {
-        toast({
-          title: "Erro",
-          description: "Apenas arquivos PDF são permitidos",
-          variant: "destructive",
-        });
+        toast.error("Apenas arquivos PDF são permitidos");
         // Limpar o input
         e.target.value = '';
         return;
@@ -348,11 +343,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
 
       // Validar tamanho (10MB)
       if (file.size > 10 * 1024 * 1024) {
-        toast({
-          title: "Erro",
-          description: "O arquivo deve ter no máximo 10MB",
-          variant: "destructive",
-        });
+        toast.error("O arquivo deve ter no máximo 10MB");
         // Limpar o input
         e.target.value = '';
         return;
@@ -441,10 +432,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
           selectedFunctions: [...prev.selectedFunctions, newFunction.id]
         }));
 
-        toast({
-          title: "Sucesso",
-          description: `Função "${newFunction.name}" criada e adicionada ao PGR`,
-        });
+        toast.success(`Função "${newFunction.name}" criada e adicionada ao PGR`);
       }
     } catch (error) {
       console.error('Erro ao recarregar funções:', error);
@@ -471,10 +459,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
           selectedSectors: [...prev.selectedSectors, newSector.id]
         }));
 
-        toast({
-          title: "Sucesso",
-          description: `Setor "${newSector.name}" criado e adicionado ao PGR`,
-        });
+        toast.success(`Setor "${newSector.name}" criado e adicionado ao PGR`);
       }
     } catch (error) {
       console.error('Erro ao recarregar setores:', error);
@@ -501,10 +486,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
           selectedRisks: [...prev.selectedRisks, newRisk.id]
         }));
 
-        toast({
-          title: "Sucesso",
-          description: `Risco "${newRisk.nome}" criado e adicionado ao PGR`,
-        });
+        toast.success(`Risco "${newRisk.nome}" criado e adicionado ao PGR`);
       }
     } catch (error) {
       console.error('Erro ao recarregar riscos:', error);
@@ -683,11 +665,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
           responsavelTecnico: formData.responsavelTecnico,
           cargoResponsavel: formData.cargoResponsavel
         });
-        toast({
-          title: "Erro",
-          description: "Preencha todos os campos obrigatórios",
-          variant: "destructive",
-        });
+        toast.error("Preencha todos os campos obrigatórios");
         return;
       }
 
@@ -772,10 +750,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
 
         if (response.success) {
           // Mostra mensagem de sucesso ANTES de fechar
-          toast({
-            title: "Sucesso",
-            description: "PGR atualizado com sucesso",
-          });
+          toast.success("PGR atualizado com sucesso");
 
           // Atualiza lista em tempo real E chama toast na página pai
           onSuccess(response.data);
@@ -791,10 +766,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
 
         if (response.success) {
           // Mostra mensagem de sucesso ANTES de fechar
-          toast({
-            title: "Sucesso",
-            description: `PGR ${response.data.identificador} criado com sucesso`,
-          });
+          toast.success(`PGR ${response.data.identificador} criado com sucesso`);
 
           // Atualiza lista em tempo real E chama toast na página pai
           onSuccess(response.data);
@@ -818,11 +790,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
         console.warn('⚠️ [PGR] Erro 401 - mas NÃO fazendo logout aqui');
       }
 
-      toast({
-        title: "Erro",
-        description: error.response?.data?.message || "Não foi possível criar o PGR",
-        variant: "destructive",
-      });
+      toast.error(error.response?.data?.message || "Não foi possível criar o PGR");
     } finally {
       // Sempre libera loading, independente do resultado
       setLoading(false);

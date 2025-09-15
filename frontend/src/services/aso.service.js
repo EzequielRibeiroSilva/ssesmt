@@ -12,8 +12,10 @@ class ASOService {
       Object.keys(asoData).forEach(key => {
         if (asoData[key] !== null && asoData[key] !== undefined) {
           if (Array.isArray(asoData[key]) || typeof asoData[key] === 'object') {
+            console.log(`🔍 [ASO SERVICE] Adicionando ${key} como JSON:`, JSON.stringify(asoData[key]));
             formData.append(key, JSON.stringify(asoData[key]));
           } else {
+            console.log(`🔍 [ASO SERVICE] Adicionando ${key}:`, asoData[key]);
             formData.append(key, asoData[key]);
           }
         }

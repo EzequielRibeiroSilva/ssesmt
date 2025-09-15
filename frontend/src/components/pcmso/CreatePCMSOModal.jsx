@@ -24,7 +24,7 @@ import {
   Plus,
   Edit
 } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 import api, { setPCMSOModalLoading } from "@/services/api";
 import pcmsoService from "@/services/pcmso.service";
 import { useAuth } from "@/context/AuthContext";
@@ -38,7 +38,6 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
   const [documentFile, setDocumentFile] = useState(null);
   const [nextIdentifier, setNextIdentifier] = useState('');
   const [isEditing, setIsEditing] = useState(false);
-  const { toast } = useToast();
   const { user } = useAuth();
   const { selectedUnit } = useUnit();
 
@@ -107,11 +106,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
       setExamTypes(uniqueExamTypes);
     } catch (error) {
       console.error('Erro ao buscar tipos de exames:', error);
-      toast({
-        title: "Erro",
-        description: "Não foi possível carregar os tipos de exames",
-        variant: "destructive",
-      });
+      toast.error("Não foi possível carregar os tipos de exames");
     } finally {
       setLoadingExamTypes(false);
     }
@@ -205,11 +200,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
 
     } catch (error) {
       console.error('❌ [PCMSO] Erro ao carregar dados:', error);
-      toast({
-        variant: "destructive",
-        title: "Erro ao carregar dados",
-        description: "Não foi possível carregar os dados do PCMSO para edição."
-      });
+      toast.error("Não foi possível carregar os dados do PCMSO para edição");
     } finally {
       setLoading(false);
     }
@@ -292,11 +283,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
       }
     } catch (error) {
       console.error('Erro ao gerar identificador:', error);
-      toast({
-        title: "Erro",
-        description: "Não foi possível gerar identificador automático",
-        variant: "destructive",
-      });
+      toast.error("Não foi possível gerar identificador automático");
     }
   };
 
@@ -314,21 +301,13 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
     if (file) {
       // Validar tipo de arquivo
       if (file.type !== 'application/pdf') {
-        toast({
-          title: "Erro",
-          description: "Apenas arquivos PDF são permitidos",
-          variant: "destructive",
-        });
+        toast.error("Apenas arquivos PDF são permitidos");
         return;
       }
 
       // Validar tamanho (10MB)
       if (file.size > 10 * 1024 * 1024) {
-        toast({
-          title: "Erro",
-          description: "Arquivo muito grande. Máximo 10MB",
-          variant: "destructive",
-        });
+        toast.error("Arquivo muito grande. Máximo 10MB");
         return;
       }
 
@@ -366,11 +345,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
     // Para edição, não precisamos do PGR obrigatoriamente
     if (!isEditing && !pgr) {
       console.error('❌ [PCMSO] PGR não encontrado para criação');
-      toast({
-        title: "Erro",
-        description: "PGR não encontrado",
-        variant: "destructive",
-      });
+      toast.error("PGR não encontrado");
       return;
     }
 
@@ -383,11 +358,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
 
     if (!validation.isValid) {
       console.error('❌ [PCMSO] Validação falhou:', validation.errors);
-      toast({
-        title: "Erro de Validação",
-        description: validation.errors.join(', '),
-        variant: "destructive",
-      });
+      toast.error(`Erro de Validação: ${validation.errors.join(', ')}`);
       return;
     }
 
@@ -461,10 +432,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
         trace.info(`✅ [PCMSO] ${mode} bem-sucedido:`, response.data.identificador);
 
         // Mostra mensagem de sucesso ANTES de fechar
-        toast({
-          title: "Sucesso",
-          description: `PCMSO ${response.data.identificador} ${isEditing ? 'atualizado' : 'criado'} com sucesso`,
-        });
+        toast.success(`PCMSO ${response.data.identificador} ${isEditing ? 'atualizado' : 'criado'} com sucesso`);
 
         // Resetar formulário apenas se for criação
         if (!isEditing) {
@@ -508,11 +476,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
 
         const existingPCMSO = error.response.data.existingPCMSO;
 
-        toast({
-          title: "PCMSO já existe",
-          description: `Carregando ${existingPCMSO.identificador} para edição...`,
-          variant: "default",
-        });
+        toast.info(`PCMSO já existe. Carregando ${existingPCMSO.identificador} para edição...`);
 
         // Carregar PCMSO existente para edição
         await loadPCMSOData(existingPCMSO.id);
@@ -532,11 +496,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
       // ✅ CORREÇÃO: Mostrar erro específico e NÃO fechar modal
       const errorMessage = error.response?.data?.error || error.response?.data?.message || error.message || `Erro ao ${isEditing ? 'editar' : 'criar'} PCMSO`;
 
-      toast({
-        title: "Erro ao salvar PCMSO",
-        description: errorMessage,
-        variant: "destructive",
-      });
+      toast.error(`Erro ao salvar PCMSO: ${errorMessage}`);
 
       // ✅ CORREÇÃO: NÃO fechar modal em caso de erro - deixar usuário corrigir
       console.log('⚠️ [PCMSO] Modal permanece aberto para correção do erro');

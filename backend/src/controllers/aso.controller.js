@@ -33,8 +33,20 @@ const createASO = async (req, res) => {
       restricoesMedicas,
       observacoesMedicas,
       proximoExame,
-      exams // Array de exames realizados
+      exams: examsRaw // Array de exames realizados (pode vir como string JSON)
     } = req.body;
+
+    // Parse dos exames se vier como string JSON
+    let exams = [];
+    if (examsRaw) {
+      try {
+        exams = typeof examsRaw === 'string' ? JSON.parse(examsRaw) : examsRaw;
+        console.log('📋 [ASO CONTROLLER] Exames parseados:', exams);
+      } catch (error) {
+        console.error('❌ [ASO CONTROLLER] Erro ao fazer parse dos exames:', error);
+        exams = [];
+      }
+    }
 
     // Tratar campos de data vazios
     const proximoExameFormatted = proximoExame && proximoExame.trim() !== '' ? proximoExame : null;
@@ -110,24 +122,30 @@ const createASO = async (req, res) => {
 
     // Criar exames se fornecidos
     if (exams && Array.isArray(exams) && exams.length > 0) {
+      console.log('📋 [ASO CONTROLLER] Criando exames para ASO:', newASO.id);
+      console.log('📋 [ASO CONTROLLER] Exames a serem criados:', exams);
+
       const examPromises = exams.map(exam => {
         return ASOExam.create({
           asoId: newASO.id,
           examTypeId: exam.examTypeId,
-          resultado: exam.resultado,
-          valorReferencia: exam.valorReferencia,
-          observacoes: exam.observacoes,
+          resultado: exam.resultado || 'normal', // Valor padrão
+          valorReferencia: exam.valorReferencia || null,
+          observacoes: exam.observacoes || null,
           dataRealizacao: exam.dataRealizacao || dataRealizacao,
-          laboratorio: exam.laboratorio,
-          metodologia: exam.metodologia,
-          interpretacao: exam.interpretacao,
-          recomendacoes: exam.recomendacoes,
+          laboratorio: exam.laboratorio || null,
+          metodologia: exam.metodologia || null,
+          interpretacao: exam.interpretacao || null,
+          recomendacoes: exam.recomendacoes || null,
           obrigatorio: exam.obrigatorio !== false,
-          motivoNaoRealizacao: exam.motivoNaoRealizacao
+          motivoNaoRealizacao: exam.motivoNaoRealizacao || null
         });
       });
 
-      await Promise.all(examPromises);
+      const createdExams = await Promise.all(examPromises);
+      console.log('✅ [ASO CONTROLLER] Exames criados:', createdExams.length);
+    } else {
+      console.log('⚠️ [ASO CONTROLLER] Nenhum exame fornecido ou array inválido');
     }
 
     // Buscar ASO criado com relacionamentos

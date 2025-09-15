@@ -10,7 +10,7 @@ import PCMSOInfoModal from "@/components/pcmso/PCMSOInfoModal";
 import pgrService from "@/services/pgr.service";
 import { useUnit } from "@/context/UnitContext";
 import { useAuth } from "@/context/AuthContext";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 
 
 const ProgramasSst = () => {
@@ -28,7 +28,6 @@ const ProgramasSst = () => {
 
   const { selectedUnit } = useUnit();
   const { user } = useAuth();
-  const { toast } = useToast();
 
   // Obter ID da empresa (memoizado para evitar re-renderizações)
   const getCompanyId = useMemo(() => {
@@ -90,11 +89,7 @@ const ProgramasSst = () => {
       }
     } catch (error) {
       setPgrs([]);
-      toast({
-        title: "Erro",
-        description: "Não foi possível carregar os PGRs",
-        variant: "destructive",
-      });
+      toast.error("Não foi possível carregar os PGRs");
     } finally {
       setLoading(false);
     }
@@ -165,11 +160,7 @@ const ProgramasSst = () => {
       a.click();
       window.URL.revokeObjectURL(url);
     } catch (error) {
-      toast({
-        title: "Erro",
-        description: "Não foi possível baixar o PGR",
-        variant: "destructive",
-      });
+      toast.error("Não foi possível baixar o PGR");
     }
   };
 
@@ -184,17 +175,10 @@ const ProgramasSst = () => {
         setEditingPGR(response.data);
         setShowCreateModal(true);
 
-        toast({
-          title: "Carregando PGR",
-          description: "Dados carregados para edição",
-        });
+        toast.info("Dados carregados para edição");
       }
     } catch (error) {
-      toast({
-        title: "Erro",
-        description: "Não foi possível carregar os dados do PGR",
-        variant: "destructive",
-      });
+      toast.error("Não foi possível carregar os dados do PGR");
     } finally {
       setLoading(false);
     }
@@ -213,18 +197,10 @@ const ProgramasSst = () => {
         setSelectedPGRForPCMSO(response.data);
         setShowPCMSOModal(true);
       } else {
-        toast({
-          title: "Erro",
-          description: "Não foi possível carregar os dados completos do PGR",
-          variant: "destructive",
-        });
+        toast.error("Não foi possível carregar os dados completos do PGR");
       }
     } catch (error) {
-      toast({
-        title: "Erro",
-        description: "Erro ao carregar dados do PGR",
-        variant: "destructive",
-      });
+      toast.error("Erro ao carregar dados do PGR");
     } finally {
       setLoading(false);
     }
@@ -237,18 +213,10 @@ const ProgramasSst = () => {
         setSelectedPCMSOId(pgr.pcmso.id);
         setShowPCMSOInfoModal(true);
       } else {
-        toast({
-          title: "Aviso",
-          description: "Este PGR ainda não possui PCMSO associado",
-          variant: "destructive",
-        });
+        toast.info("Este PGR ainda não possui PCMSO associado");
       }
     } catch (error) {
-      toast({
-        title: "Erro",
-        description: "Erro ao carregar PCMSO",
-        variant: "destructive",
-      });
+      toast.error("Erro ao carregar PCMSO");
     }
   };
 
@@ -278,18 +246,10 @@ const ProgramasSst = () => {
         setEditingPCMSO(pcmso);
         setShowPCMSOModal(true);
       } else {
-        toast({
-          title: "Erro",
-          description: "Não foi possível carregar os dados do PGR para edição",
-          variant: "destructive",
-        });
+        toast.error("Não foi possível carregar os dados do PGR para edição");
       }
     } catch (error) {
-      toast({
-        title: "Erro",
-        description: "Erro ao carregar dados do PGR",
-        variant: "destructive",
-      });
+      toast.error("Erro ao carregar dados do PGR");
     } finally {
       setLoading(false);
     }

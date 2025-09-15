@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useToast } from "@/components/ui/use-toast";
+import { toast } from "sonner";
 import { ArrowLeft, FileText, User, Stethoscope, Plus, Download, Eye, Filter, Search, Calendar, AlertTriangle, CheckCircle, Clock, XCircle } from "lucide-react";
 import { Link } from "react-router-dom";
 import CreateASOModal from "../components/modals/CreateASOModal";
@@ -18,7 +18,6 @@ import ViewASOModal from "../components/modals/ViewASOModal";
 const EmployeesAso = () => {
   const { id } = useParams();
   const { user } = useAuth();
-  const { toast } = useToast();
 
   // Estados principais
   const [employee, setEmployee] = useState(null);
@@ -47,11 +46,7 @@ const EmployeesAso = () => {
       console.log("Dados do colaborador carregados:", employeeData);
     } catch (error) {
       console.error("Erro ao buscar dados do colaborador:", error);
-      toast({
-        title: "Erro",
-        description: "Erro ao carregar dados do colaborador",
-        variant: "destructive",
-      });
+      toast.error("Erro ao carregar dados do colaborador");
     } finally {
       setLoading(false);
     }
@@ -79,11 +74,7 @@ const EmployeesAso = () => {
       }
     } catch (error) {
       console.error("Erro ao buscar ASOs:", error);
-      toast({
-        title: "Erro",
-        description: "Erro ao carregar ASOs do colaborador",
-        variant: "destructive",
-      });
+      toast.error("Erro ao carregar ASOs do colaborador");
     } finally {
       setLoadingAsos(false);
     }
@@ -117,18 +108,11 @@ const EmployeesAso = () => {
         link.remove();
         window.URL.revokeObjectURL(url);
 
-        toast({
-          title: "Sucesso",
-          description: "Documento baixado com sucesso!",
-        });
+        toast.success("Documento baixado com sucesso!");
       }
     } catch (error) {
       console.error("Erro ao fazer download:", error);
-      toast({
-        title: "Erro",
-        description: "Erro ao fazer download do ASO",
-        variant: "destructive",
-      });
+      toast.error("Erro ao fazer download do ASO");
     }
   };
 
@@ -380,10 +364,9 @@ const EmployeesAso = () => {
                   <TableRow>
                     <TableHead>Identificador</TableHead>
                     <TableHead>Tipo</TableHead>
-                    <TableHead>Data Realização</TableHead>
+                    <TableHead>Realizado</TableHead>
                     <TableHead>Validade</TableHead>
                     <TableHead>Resultado</TableHead>
-                    <TableHead>Médico</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="text-center">Ações</TableHead>
                   </TableRow>
@@ -416,23 +399,12 @@ const EmployeesAso = () => {
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        <div>
-                          <div className="font-medium">{aso.medicoResponsavel}</div>
-                          <div className="text-sm text-gray-500">{aso.crmMedico}</div>
-                        </div>
+                        <Badge className="bg-green-100 text-green-800 hover:bg-green-100">
+                          Ativo
+                        </Badge>
                       </TableCell>
                       <TableCell>
-                        <div className="flex items-center space-x-2">
-                          {getStatusIcon(aso.status)}
-                          <Badge className={getStatusColor(aso.status)}>
-                            {aso.status === 'ativo' ? 'Ativo' :
-                             aso.status === 'vencendo' ? 'Vencendo' :
-                             aso.status === 'vencido' ? 'Vencido' : 'Cancelado'}
-                          </Badge>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center justify-center space-x-2">
+                        <div className="flex items-center justify-center">
                           <Button
                             variant="ghost"
                             size="sm"
@@ -440,15 +412,6 @@ const EmployeesAso = () => {
                           >
                             <Eye className="h-4 w-4" />
                           </Button>
-                          {aso.documentoPath && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleDownloadASO(aso)}
-                            >
-                              <Download className="h-4 w-4" />
-                            </Button>
-                          )}
                         </div>
                       </TableCell>
                     </TableRow>
@@ -498,7 +461,10 @@ const EmployeesAso = () => {
       {/* Modal de Visualizar ASO */}
       <ViewASOModal
         isOpen={showViewModal}
-        onClose={() => setShowViewModal(false)}
+        onClose={() => {
+          setShowViewModal(false);
+          setSelectedAso(null);
+        }}
         aso={selectedAso}
       />
     </div>
