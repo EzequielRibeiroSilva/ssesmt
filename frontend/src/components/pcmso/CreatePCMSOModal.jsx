@@ -20,7 +20,6 @@ import {
   ClipboardList,
   Settings,
   CheckCircle,
-  Trash2,
   Plus,
   Edit
 } from "lucide-react";
@@ -315,14 +314,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
     }
   };
 
-  const handleRemoveFile = () => {
-    setDocumentFile(null);
-    // Limpar o input file
-    const fileInput = document.getElementById('documento');
-    if (fileInput) {
-      fileInput.value = '';
-    }
-  };
+  // Função removida - layout padronizado com ASO não inclui botão de remoção
 
   // Funções para gerenciar exames por setor e função
 
@@ -747,53 +739,28 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
                 {/* Upload de Documento */}
                 <div>
                   <Label htmlFor="documento">Documento Digital (PDF)</Label>
-                  <div className="mt-2 space-y-3">
-                    {!documentFile ? (
-                      <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-gray-400 transition-colors">
-                        <Input
-                          id="documento"
-                          type="file"
-                          accept=".pdf"
-                          onChange={handleFileChange}
-                          className="hidden"
-                        />
-                        <label
-                          htmlFor="documento"
-                          className="cursor-pointer flex flex-col items-center space-y-2"
-                        >
-                          <Upload className="h-8 w-8 text-gray-400" />
-                          <span className="text-sm font-medium text-gray-700">
-                            Clique para selecionar um arquivo PDF
-                          </span>
-                          <span className="text-xs text-gray-500">
-                            Máximo 10MB
-                          </span>
-                        </label>
-                      </div>
-                    ) : (
-                      <div className="border border-gray-300 rounded-lg p-4 bg-gray-50">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center space-x-3">
-                            <FileText className="h-5 w-5 text-red-600" />
-                            <div>
-                              <p className="text-sm font-medium text-gray-900">
-                                {documentFile.name}
-                              </p>
-                              <p className="text-xs text-gray-500">
-                                {(documentFile.size / 1024 / 1024).toFixed(2)} MB
-                              </p>
-                            </div>
-                          </div>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={handleRemoveFile}
-                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
+                  <div className="space-y-2">
+                    <div className="flex items-center space-x-2">
+                      <Input
+                        id="documento"
+                        type="file"
+                        accept=".pdf"
+                        onChange={handleFileChange}
+                        className="flex-1"
+                      />
+                      <Upload className="h-4 w-4 text-gray-400" />
+                    </div>
+                    <p className="text-xs text-gray-500">
+                      Arquivo PDF com o PCMSO assinado pelo médico responsável (máximo 10MB)
+                    </p>
+
+                    {documentFile && (
+                      <div className="flex items-center space-x-2 p-2 bg-green-50 border border-green-200 rounded-md">
+                        <FileText className="h-4 w-4 text-green-600" />
+                        <span className="text-sm text-green-700">{documentFile.name}</span>
+                        <Badge variant="outline" className="text-xs">
+                          {(documentFile.size / 1024 / 1024).toFixed(2)} MB
+                        </Badge>
                       </div>
                     )}
                   </div>

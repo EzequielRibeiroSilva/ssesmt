@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { X, FileText, Upload, Plus, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
+import { FileText, Upload, Plus, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 
 import pgrService from "@/services/pgr.service";
@@ -356,17 +356,7 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
     }
   };
 
-  const handleRemoveFile = () => {
-    setFormData(prev => ({
-      ...prev,
-      documento: null
-    }));
-    // Limpar o input file
-    const fileInput = document.getElementById('documento');
-    if (fileInput) {
-      fileInput.value = '';
-    }
-  };
+  // Função removida - layout padronizado com ASO não inclui botão de remoção
 
   // Funções para gerenciar seleções múltiplas
   const toggleSelection = (field, id) => {
@@ -931,53 +921,28 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
 
               <div>
                 <Label htmlFor="documento">Documento Digital (PDF)</Label>
-                <div className="mt-2 space-y-3">
-                  {!formData.documento ? (
-                    <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-gray-400 transition-colors">
-                      <Input
-                        id="documento"
-                        type="file"
-                        accept=".pdf"
-                        onChange={handleFileChange}
-                        className="hidden"
-                      />
-                      <label
-                        htmlFor="documento"
-                        className="cursor-pointer flex flex-col items-center space-y-2"
-                      >
-                        <Upload className="h-8 w-8 text-gray-400" />
-                        <span className="text-sm font-medium text-gray-700">
-                          Clique para selecionar um arquivo PDF
-                        </span>
-                        <span className="text-xs text-gray-500">
-                          Máximo 10MB
-                        </span>
-                      </label>
-                    </div>
-                  ) : (
-                    <div className="border border-gray-300 rounded-lg p-4 bg-gray-50">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-3">
-                          <FileText className="h-5 w-5 text-red-600" />
-                          <div>
-                            <p className="text-sm font-medium text-gray-900">
-                              {formData.documento.name}
-                            </p>
-                            <p className="text-xs text-gray-500">
-                              {(formData.documento.size / 1024 / 1024).toFixed(2)} MB
-                            </p>
-                          </div>
-                        </div>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={handleRemoveFile}
-                          className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                        >
-                          <X className="h-4 w-4" />
-                        </Button>
-                      </div>
+                <div className="space-y-2">
+                  <div className="flex items-center space-x-2">
+                    <Input
+                      id="documento"
+                      type="file"
+                      accept=".pdf"
+                      onChange={handleFileChange}
+                      className="flex-1"
+                    />
+                    <Upload className="h-4 w-4 text-gray-400" />
+                  </div>
+                  <p className="text-xs text-gray-500">
+                    Arquivo PDF com o PGR assinado pelo responsável técnico (máximo 10MB)
+                  </p>
+
+                  {formData.documento && (
+                    <div className="flex items-center space-x-2 p-2 bg-green-50 border border-green-200 rounded-md">
+                      <FileText className="h-4 w-4 text-green-600" />
+                      <span className="text-sm text-green-700">{formData.documento.name}</span>
+                      <Badge variant="outline" className="text-xs">
+                        {(formData.documento.size / 1024 / 1024).toFixed(2)} MB
+                      </Badge>
                     </div>
                   )}
                 </div>
