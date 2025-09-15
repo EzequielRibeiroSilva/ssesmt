@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { FileText, Upload, Plus, ChevronLeft, ChevronRight } from "lucide-react";
+import { X, FileText, Upload, Plus, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 
 import pgrService from "@/services/pgr.service";
