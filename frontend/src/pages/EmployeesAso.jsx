@@ -37,6 +37,7 @@ const EmployeesAso = () => {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showViewModal, setShowViewModal] = useState(false);
   const [selectedAso, setSelectedAso] = useState(null);
+  const [editingAso, setEditingAso] = useState(null);
 
   // Buscar dados do colaborador
   const fetchEmployeeData = async () => {
@@ -119,6 +120,24 @@ const EmployeesAso = () => {
   const handleViewASO = (aso) => {
     setSelectedAso(aso);
     setShowViewModal(true);
+  };
+
+  const handleEditASO = async (aso) => {
+    try {
+      console.log('🔄 [EDIT ASO] Carregando ASO para edição:', aso.id);
+
+      // Buscar dados completos do ASO
+      const response = await asoService.getASOById(aso.id);
+
+      if (response.success) {
+        setEditingAso(response.data);
+        setShowCreateModal(true);
+        console.log('✅ [EDIT ASO] Dados carregados para edição:', response.data);
+      }
+    } catch (error) {
+      console.error('❌ [EDIT ASO] Erro ao carregar ASO:', error);
+      toast.error("Erro ao carregar dados do ASO para edição");
+    }
   };
 
   const getStatusIcon = (status) => {
@@ -453,9 +472,13 @@ const EmployeesAso = () => {
       {/* Modal de Criar ASO */}
       <CreateASOModal
         isOpen={showCreateModal}
-        onClose={() => setShowCreateModal(false)}
+        onClose={() => {
+          setShowCreateModal(false);
+          setEditingAso(null);
+        }}
         employee={employee}
         onSuccess={fetchAsos}
+        editingASO={editingAso}
       />
 
       {/* Modal de Visualizar ASO */}
@@ -466,6 +489,7 @@ const EmployeesAso = () => {
           setSelectedAso(null);
         }}
         aso={selectedAso}
+        onEdit={handleEditASO}
       />
     </div>
   );

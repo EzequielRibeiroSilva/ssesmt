@@ -13,8 +13,11 @@ import { Separator } from "@/components/ui/separator";
 import { User, Stethoscope, FileText, Upload, AlertCircle, CheckCircle } from "lucide-react";
 import asoService from "../../services/aso.service";
 
-const CreateASOModal = ({ isOpen, onClose, employee, onSuccess }) => {
-  
+const CreateASOModal = ({ isOpen, onClose, employee, onSuccess, editingASO = null }) => {
+
+  // Detectar modo edição
+  const isEditing = !!editingASO;
+
   // Estados do formulário
   const [formData, setFormData] = useState({
     employeeId: '',
@@ -74,6 +77,43 @@ const CreateASOModal = ({ isOpen, onClose, employee, onSuccess }) => {
     }
   }, [isOpen, employee]);
 
+  // Carregar dados do ASO em edição
+  useEffect(() => {
+    if (isOpen && editingASO) {
+      console.log('🔄 [ASO EDIT] Preenchendo formulário com dados do ASO:', editingASO);
+
+      // Preencher dados básicos
+      setFormData({
+        employeeId: editingASO.employeeId || '',
+        tipoASO: editingASO.tipoASO || '',
+        dataRealizacao: editingASO.dataRealizacao ? new Date(editingASO.dataRealizacao).toISOString().split('T')[0] : '',
+        dataValidade: editingASO.dataValidade ? new Date(editingASO.dataValidade).toISOString().split('T')[0] : '',
+        medicoResponsavel: editingASO.medicoResponsavel || '',
+        crmMedico: editingASO.crmMedico || '',
+        clinicaLocal: editingASO.clinicaLocal || '',
+        resultadoGeral: editingASO.resultadoGeral || '',
+        restricoesMedicas: editingASO.restricoesMedicas || '',
+        observacoesMedicas: editingASO.observacoesMedicas || '',
+        proximoExame: editingASO.proximoExame ? new Date(editingASO.proximoExame).toISOString().split('T')[0] : ''
+      });
+
+      // Preencher exames selecionados
+      if (editingASO.exams && Array.isArray(editingASO.exams)) {
+        const examIds = editingASO.exams.map(exam => exam.examTypeId);
+        setSelectedExams(examIds);
+        console.log('🔄 [ASO EDIT] Exames carregados:', examIds);
+      }
+
+      // Definir identificador
+      setIdentifier(editingASO.identificador || '');
+
+      console.log('✅ [ASO EDIT] Formulário preenchido com sucesso');
+    } else if (isOpen && !editingASO) {
+      // Modo criação - gerar novo identificador
+      generateNewIdentifier();
+    }
+  }, [isOpen, editingASO]);
+
   // Gerenciar seleção de exames
   const handleExamToggle = (examId) => {
     setSelectedExams(prev => {
@@ -110,8 +150,8 @@ const CreateASOModal = ({ isOpen, onClose, employee, onSuccess }) => {
       return false;
     }
 
-    // Validar arquivo PDF
-    if (!documentFile) {
+    // Validar arquivo PDF (obrigatório apenas na criação)
+    if (!isEditing && !documentFile) {
       toast.error("Erro de Validação: O arquivo PDF do ASO é obrigatório");
       return false;
     }
@@ -164,22 +204,27 @@ const CreateASOModal = ({ isOpen, onClose, employee, onSuccess }) => {
         exams: selectedExams.map(examId => ({ examTypeId: examId }))
       };
 
-      console.log('🔍 [CREATE ASO MODAL] Dados do formulário:', asoData);
-      console.log('🔍 [CREATE ASO MODAL] Exames selecionados:', selectedExams);
-      console.log('🔍 [CREATE ASO MODAL] Exames formatados:', asoData.exams);
-      console.log('🔍 [CREATE ASO MODAL] Arquivo:', documentFile);
+      console.log(`🔍 [${isEditing ? 'EDIT' : 'CREATE'} ASO MODAL] Dados do formulário:`, asoData);
+      console.log(`🔍 [${isEditing ? 'EDIT' : 'CREATE'} ASO MODAL] Exames selecionados:`, selectedExams);
+      console.log(`🔍 [${isEditing ? 'EDIT' : 'CREATE'} ASO MODAL] Exames formatados:`, asoData.exams);
+      console.log(`🔍 [${isEditing ? 'EDIT' : 'CREATE'} ASO MODAL] Arquivo:`, documentFile);
 
-      const response = await asoService.createASO(asoData, documentFile);
+      let response;
+      if (isEditing) {
+        response = await asoService.updateASO(editingASO.id, asoData, documentFile);
+      } else {
+        response = await asoService.createASO(asoData, documentFile);
+      }
 
       if (response.success) {
-        toast.success("ASO cadastrado com sucesso!");
+        toast.success(`ASO ${isEditing ? 'atualizado' : 'cadastrado'} com sucesso!`);
         onSuccess();
         handleClose();
       }
     } catch (error) {
-      console.error('❌ [CREATE ASO MODAL] Erro ao criar ASO:', error);
-      console.error('❌ [CREATE ASO MODAL] Detalhes do erro:', error.response?.data);
-      toast.error(error.response?.data?.message || "Erro ao cadastrar ASO");
+      console.error(`❌ [${isEditing ? 'EDIT' : 'CREATE'} ASO MODAL] Erro ao ${isEditing ? 'atualizar' : 'criar'} ASO:`, error);
+      console.error(`❌ [${isEditing ? 'EDIT' : 'CREATE'} ASO MODAL] Detalhes do erro:`, error.response?.data);
+      toast.error(error.response?.data?.message || `Erro ao ${isEditing ? 'atualizar' : 'cadastrar'} ASO`);
     } finally {
       setLoading(false);
     }
@@ -187,24 +232,27 @@ const CreateASOModal = ({ isOpen, onClose, employee, onSuccess }) => {
 
   // Fechar modal
   const handleClose = () => {
-    setFormData({
-      employeeId: '',
-      tipoASO: '',
-      dataRealizacao: '',
-      dataValidade: '',
-      medicoResponsavel: '',
-      crmMedico: '',
-      clinicaLocal: '',
-      resultadoGeral: '',
-      restricoesMedicas: '',
-      observacoesMedicas: '',
-      proximoExame: ''
-    });
-    setDocumentFile(null);
-    setSelectedExams([]);
-    setAvailableExams([]);
-    setStep(1);
-    setIdentifier('');
+    // Resetar formulário apenas se não estiver editando
+    if (!isEditing) {
+      setFormData({
+        employeeId: '',
+        tipoASO: '',
+        dataRealizacao: '',
+        dataValidade: '',
+        medicoResponsavel: '',
+        crmMedico: '',
+        clinicaLocal: '',
+        resultadoGeral: '',
+        restricoesMedicas: '',
+        observacoesMedicas: '',
+        proximoExame: ''
+      });
+      setDocumentFile(null);
+      setSelectedExams([]);
+      setAvailableExams([]);
+      setStep(1);
+      setIdentifier('');
+    }
     onClose();
   };
 
@@ -247,7 +295,10 @@ const CreateASOModal = ({ isOpen, onClose, employee, onSuccess }) => {
         <DialogHeader>
           <DialogTitle className="flex items-center space-x-2">
             <Stethoscope className="h-5 w-5 text-[#1D493C]" />
-            <span>Novo Atestado de Saúde Ocupacional</span>
+            <span>{isEditing ? 'Editar Atestado de Saúde Ocupacional' : 'Novo Atestado de Saúde Ocupacional'}</span>
+            {isEditing && editingASO && (
+              <Badge variant="outline" className="font-mono">{editingASO.identificador}</Badge>
+            )}
           </DialogTitle>
         </DialogHeader>
 
@@ -481,7 +532,9 @@ const CreateASOModal = ({ isOpen, onClose, employee, onSuccess }) => {
             </h3>
 
             <div className="space-y-2">
-              <Label htmlFor="documento">Arquivo PDF do ASO *</Label>
+              <Label htmlFor="documento">
+                Arquivo PDF do ASO {isEditing ? '(opcional - manterá o arquivo atual se não enviado)' : '*'}
+              </Label>
               <div className="flex items-center space-x-2">
                 <Input
                   id="documento"
@@ -494,6 +547,7 @@ const CreateASOModal = ({ isOpen, onClose, employee, onSuccess }) => {
               </div>
               <p className="text-xs text-gray-500">
                 Arquivo PDF com o ASO assinado pelo médico responsável (máximo 10MB)
+                {isEditing && ' - Deixe em branco para manter o arquivo atual'}
               </p>
 
               {documentFile && (

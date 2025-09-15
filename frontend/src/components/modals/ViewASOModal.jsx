@@ -17,13 +17,14 @@ import {
   Eye,
   Building,
   MapPin,
-  Loader2
+  Loader2,
+  Edit
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import asoService from "../../services/aso.service";
 import api from "../../services/api";
 
-const ViewASOModal = ({ isOpen, onClose, aso: initialAso }) => {
+const ViewASOModal = ({ isOpen, onClose, aso: initialAso, onEdit }) => {
   const { toast } = useToast();
   const [aso, setAso] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -194,13 +195,32 @@ const ViewASOModal = ({ isOpen, onClose, aso: initialAso }) => {
       <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center space-x-2">
-            <Stethoscope className="h-5 w-5 text-[#1D493C]" />
-            <span>Detalhes do ASO</span>
-            {aso && (
-              <Badge variant="outline" className="font-mono">{aso.identificador}</Badge>
-            )}
-          </DialogTitle>
+          <div className="flex items-center justify-between">
+            <DialogTitle className="flex items-center space-x-2">
+              <Stethoscope className="h-5 w-5 text-[#1D493C]" />
+              <span>Detalhes do ASO</span>
+              {aso && (
+                <Badge variant="outline" className="font-mono">{aso.identificador}</Badge>
+              )}
+            </DialogTitle>
+
+            <div className="flex items-center gap-2">
+              {aso && onEdit && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    onClose(); // Fechar modal primeiro
+                    onEdit(aso); // Depois abrir edição
+                  }}
+                  className="flex items-center space-x-2"
+                >
+                  <Edit className="h-4 w-4" />
+                  <span>Editar</span>
+                </Button>
+              )}
+            </div>
+          </div>
         </DialogHeader>
 
         <div className="space-y-6">
