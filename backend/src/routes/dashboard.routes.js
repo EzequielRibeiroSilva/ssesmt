@@ -25,4 +25,7 @@ router.get('/trends-insights', dashboardController.getTrendsInsights);
 router.get('/reports-data', dashboardController.getReportsData);
 router.get('/advanced-config', dashboardController.getAdvancedConfig);
 
+// Novo endpoint consolidado para dashboard redesenhado
+router.get('/consolidated', dashboardController.getConsolidatedDashboard);
+
 module.exports = router;

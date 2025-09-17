@@ -300,6 +300,21 @@ const dashboardService = {
       console.error('Erro ao buscar configurações avançadas:', error);
       throw error;
     }
+  },
+
+  // Novo endpoint consolidado para dashboard redesenhado
+  getConsolidatedDashboard: async (unitId = null, period = 30) => {
+    try {
+      const params = new URLSearchParams();
+      if (unitId) params.append('unitId', unitId);
+      params.append('period', period);
+
+      const response = await api.get(`/dashboard/consolidated?${params.toString()}`);
+      return response.data;
+    } catch (error) {
+      console.error('Erro ao buscar dashboard consolidado:', error);
+      throw error;
+    }
   }
 };
 

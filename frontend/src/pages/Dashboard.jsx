@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useUnit } from '@/context/UnitContext';
 
 // ShadCN UI Components
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -13,30 +13,18 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 // Icons
 import {
   Home,
-  Users,
-  Shield,
   AlertTriangle,
-  TrendingUp,
-  Calendar,
   RefreshCw,
-  Download,
-  FileText,
   BarChart3,
-  PieChart,
-  Clock,
-  CheckCircle,
-  XCircle,
   Building2
 } from 'lucide-react';
 
-// Components
-import OverviewCards from '@/components/dashboard/OverviewCards';
-import ComplianceChart from '@/components/dashboard/ComplianceChart';
-import SectorAnalysis from '@/components/dashboard/SectorAnalysis';
-import AlertsTable from '@/components/dashboard/AlertsTable';
-import RecentEvents from '@/components/dashboard/RecentEvents';
-import EpiRanking from '@/components/dashboard/EpiRanking';
-import KPIIndicators from '@/components/dashboard/KPIIndicators';
+// New Dashboard Components - Redesigned
+import ComplianceOverview from '@/components/dashboard/ComplianceOverview';
+import CriticalAlerts from '@/components/dashboard/CriticalAlerts';
+import PendenciesGrid from '@/components/dashboard/PendenciesGrid';
+import ComplianceTrend from '@/components/dashboard/ComplianceTrend';
+import RecentActivity from '@/components/dashboard/RecentActivity';
 import QuickActions from '@/components/dashboard/QuickActions';
 
 // Services
@@ -53,22 +41,43 @@ const Dashboard = () => {
   const [selectedPeriod, setSelectedPeriod] = useState(30);
   const [lastUpdate, setLastUpdate] = useState(null);
   
-  // Dados da dashboard
+  // Dados da dashboard - Estrutura simplificada
   const [dashboardData, setDashboardData] = useState({
-    overview: null,
-    compliance: null,
-    trends: null,
-    sectors: null,
-    epiRanking: null,
-    recentEvents: null,
+    complianceOverview: null,
     criticalAlerts: null,
-    upcomingExpirations: null,
-    kpis: null,
-    signatures: null
+    pendencies: null,
+    complianceTrend: null,
+    recentActivity: null
   });
 
+  // Função para carregar dados do novo dashboard
+  const loadNewDashboardData = async (unitId, period) => {
+    try {
+      console.log('🎯 Carregando dados consolidados do dashboard...');
+
+      // Usar o novo endpoint consolidado
+      const response = await dashboardService.getConsolidatedDashboard(unitId, period);
+
+      if (response.success) {
+        // Estruturar dados para os componentes
+        return {
+          complianceOverview: { data: response.data.complianceOverview },
+          criticalAlerts: { data: response.data.criticalAlerts },
+          pendencies: { data: response.data.pendencies },
+          complianceTrend: { data: response.data.complianceTrend },
+          recentActivity: { data: response.data.recentActivity }
+        };
+      } else {
+        throw new Error(response.message || 'Erro ao carregar dados');
+      }
+    } catch (error) {
+      console.error('Erro ao carregar dados do dashboard:', error);
+      throw error;
+    }
+  };
+
   // Função para carregar dados da dashboard
-  const loadDashboardData = async (showRefreshIndicator = false) => {
+  const loadDashboardData = useCallback(async (showRefreshIndicator = false) => {
     try {
       if (showRefreshIndicator) {
         setRefreshing(true);
@@ -80,16 +89,11 @@ const Dashboard = () => {
       // Para usuários master, não carregamos dados operacionais
       if (user?.type === 'master') {
         setDashboardData({
-          overview: null,
-          compliance: null,
-          trends: null,
-          sectors: null,
-          epiRanking: null,
-          recentEvents: null,
+          complianceOverview: null,
           criticalAlerts: null,
-          upcomingExpirations: null,
-          kpis: null,
-          signatures: null
+          pendencies: null,
+          complianceTrend: null,
+          recentActivity: null
         });
         setLoading(false);
         setRefreshing(false);
@@ -97,8 +101,10 @@ const Dashboard = () => {
       }
 
       const unitId = selectedUnit?.id || null;
-      const data = await dashboardService.getDashboardData(unitId, selectedPeriod);
-      
+
+      // Carregar dados consolidados para o novo dashboard
+      const data = await loadNewDashboardData(unitId, selectedPeriod);
+
       setDashboardData(data);
       setLastUpdate(new Date());
       
@@ -109,14 +115,14 @@ const Dashboard = () => {
       setLoading(false);
       setRefreshing(false);
     }
-  };
+  }, [user, selectedUnit, selectedPeriod]);
 
   // Carregar dados quando o componente montar ou quando a unidade/período mudar
   useEffect(() => {
     if (user) {
       loadDashboardData();
     }
-  }, [user, selectedUnit, selectedPeriod]);
+  }, [user, selectedUnit, selectedPeriod, loadDashboardData]);
 
   // Auto-refresh a cada 5 minutos
   useEffect(() => {
@@ -127,7 +133,7 @@ const Dashboard = () => {
 
       return () => clearInterval(interval);
     }
-  }, [user, selectedUnit, selectedPeriod]);
+  }, [user, selectedUnit, selectedPeriod, loadDashboardData]);
 
   // Função para refresh manual
   const handleRefresh = () => {
@@ -308,43 +314,36 @@ const Dashboard = () => {
         </div>
       ) : (
         <div className="space-y-6">
-          {/* Cards de Métricas Principais - Compacto */}
-          <OverviewCards data={dashboardData.overview} />
+          {/* 1. INDICADOR GERAL DE CONFORMIDADE */}
+          <ComplianceOverview data={dashboardData.complianceOverview} />
 
-          {/* Seção Principal: Gráficos + Alertas Críticos */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Gráfico de Conformidade - Ocupa 2 colunas */}
-            <div className="lg:col-span-2">
-              <ComplianceChart data={dashboardData.compliance} period={selectedPeriod} />
-            </div>
+          {/* 2. SEÇÃO PRINCIPAL: ALERTAS CRÍTICOS + PENDÊNCIAS */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Alertas Críticos */}
+            <CriticalAlerts data={dashboardData.criticalAlerts} />
 
-            {/* Alertas Críticos - Compacto */}
-            <div className="lg:col-span-1">
-              <AlertsTable data={dashboardData.criticalAlerts} />
-            </div>
+            {/* Pendências Consolidadas */}
+            <PendenciesGrid data={dashboardData.pendencies} />
           </div>
 
-          {/* Seção Secundária: Análises + Ações */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Análise por Setor */}
-            <div className="lg:col-span-1">
-              <SectorAnalysis data={dashboardData.sectors} />
-            </div>
+          {/* 3. SEÇÃO SECUNDÁRIA: TENDÊNCIA + ATIVIDADES */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Tendência de Conformidade */}
+            <ComplianceTrend
+              data={dashboardData.complianceTrend}
+              period={selectedPeriod}
+            />
 
-            {/* Ranking de EPIs + KPIs Consolidados */}
-            <div className="lg:col-span-1 space-y-6">
-              <EpiRanking data={dashboardData.epiRanking} />
-              <KPIIndicators data={dashboardData.kpis} />
-            </div>
+            {/* Atividades Recentes */}
+            <RecentActivity data={dashboardData.recentActivity} />
+          </div>
 
-            {/* Ações Rápidas + Eventos Recentes */}
-            <div className="lg:col-span-1 space-y-6">
-              <QuickActions
-                unitId={selectedUnit?.id}
-                onRefresh={handleRefresh}
-              />
-              <RecentEvents data={dashboardData.recentEvents} />
-            </div>
+          {/* 4. AÇÕES RÁPIDAS (Mantido do layout anterior) */}
+          <div className="max-w-md">
+            <QuickActions
+              unitId={selectedUnit?.id}
+              onRefresh={handleRefresh}
+            />
           </div>
         </div>
       )}
