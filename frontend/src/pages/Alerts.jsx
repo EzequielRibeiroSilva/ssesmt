@@ -126,22 +126,60 @@ const Alerts = () => {
                     urgencyLabel = `Vence em ${diffDays} dia(s)`;
                 }
 
-                return {
+                // Mapear dados baseado no tipo de alerta
+                let mappedAlert = {
                     ...alert,
-                    employeeName: alert.Employee?.name || "Nome não informado",
-                    employeeMatricula: alert.Employee?.matricula || "N/A",
-                    employeeRole: alert.Employee?.funcao || "Função não informada",
-                    employeeDepartment: alert.Employee?.setor || "Setor não informado",
-                    employeeUnit: alert.Employee?.unit?.name || "Unidade não informada",
-                    equipmentCA: alert.EquipmentDelivery?.Equipment?.ca || "N/A",
-                    equipmentDescription: alert.EquipmentDelivery?.Equipment?.description || "EPI não informado",
-                    quantity: alert.EquipmentDelivery?.quantity || 0,
-                    deliveryDate: alert.EquipmentDelivery?.deliveryDate || null,
-                    nextReplacement: alert.dueDate || null,
                     daysUntilDue: diffDays,
                     urgencyStatus,
                     urgencyLabel,
                 };
+
+                // Para alertas de EPI (estrutura original)
+                if (alert.type === 'epi' || alert.Employee) {
+                    mappedAlert = {
+                        ...mappedAlert,
+                        employeeName: alert.Employee?.name || "Nome não informado",
+                        employeeMatricula: alert.Employee?.matricula || "N/A",
+                        employeeRole: alert.Employee?.funcao || "Função não informada",
+                        employeeDepartment: alert.Employee?.setor || "Setor não informado",
+                        employeeUnit: alert.Employee?.unit?.name || "Unidade não informada",
+                        equipmentCA: alert.EquipmentDelivery?.Equipment?.ca || "N/A",
+                        equipmentDescription: alert.EquipmentDelivery?.Equipment?.description || "EPI não informado",
+                        quantity: alert.EquipmentDelivery?.quantity || 0,
+                        deliveryDate: alert.EquipmentDelivery?.deliveryDate || null,
+                        nextReplacement: alert.dueDate || null,
+                    };
+                }
+                // Para alertas de ASO (estrutura do ASOAlertService)
+                else if (alert.type === 'aso') {
+                    mappedAlert = {
+                        ...mappedAlert,
+                        employeeName: alert.employeeName || "Nome não informado",
+                        employeeMatricula: alert.employeeMatricula || "N/A",
+                        employeeRole: alert.employeeFuncao || "Função não informada",
+                        employeeDepartment: alert.employeeSetor || "Setor não informado",
+                        employeeUnit: alert.employeeUnidade || alert.unitName || "Unidade não informada",
+                        examType: alert.subType === 'validade' ? 'Renovação de ASO' : 'Exame Periódico',
+                        quantity: 1,
+                        nextReplacement: alert.dueDate || null,
+                    };
+                }
+                // Para alertas de Treinamento
+                else if (alert.type === 'training') {
+                    mappedAlert = {
+                        ...mappedAlert,
+                        employeeName: alert.employeeName || "Nome não informado",
+                        employeeMatricula: alert.employeeMatricula || "N/A",
+                        employeeRole: alert.employeeFuncao || "Função não informada",
+                        employeeDepartment: alert.employeeSetor || "Setor não informado",
+                        employeeUnit: alert.employeeUnidade || alert.unitName || "Unidade não informada",
+                        trainingType: alert.trainingName || "Treinamento não especificado",
+                        quantity: 1,
+                        nextReplacement: alert.dueDate || null,
+                    };
+                }
+
+                return mappedAlert;
             });
 
             // Ordenar por urgência: vencidos primeiro, depois urgentes, depois normais
@@ -560,13 +598,14 @@ const Alerts = () => {
                 </TabsList>
 
                 <TabsContent value="alertas" className="space-y-6 mt-6">
-                    {/* Cards de estatísticas - Estilo Minimalista */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    {/* Cards de estatísticas por tipo - Estilo Minimalista */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {/* Total Geral */}
                 <Card className="border-0 shadow-sm hover:shadow-md transition-shadow">
                     <CardContent className="p-6">
                         <div className="flex items-center justify-between">
                             <div className="space-y-2">
-                                <p className="text-sm font-medium text-muted-foreground">Total</p>
+                                <p className="text-sm font-medium text-muted-foreground">Total Geral</p>
                                 <p className="text-2xl font-bold text-foreground">{alerts.length}</p>
                             </div>
                             <div className="p-3 rounded-lg bg-primary/10 text-primary border-primary/20">
@@ -574,43 +613,67 @@ const Alerts = () => {
                             </div>
                         </div>
                         <p className="text-xs text-muted-foreground mt-2">
-                            Alertas registrados
+                            Todos os alertas
                         </p>
                     </CardContent>
                 </Card>
+
+                {/* EPIs */}
                 <Card className="border-0 shadow-sm hover:shadow-md transition-shadow">
                     <CardContent className="p-6">
                         <div className="flex items-center justify-between">
                             <div className="space-y-2">
-                                <p className="text-sm font-medium text-muted-foreground">Vencidos</p>
+                                <p className="text-sm font-medium text-muted-foreground">EPIs</p>
                                 <p className="text-2xl font-bold text-foreground">
-                                    {alerts.filter(a => a.urgencyStatus === 'overdue').length}
+                                    {alerts.filter(a => a.type === 'epi').length}
                                 </p>
                             </div>
-                            <div className="p-3 rounded-lg bg-destructive/10 text-destructive border-destructive/20">
+                            <div className="p-3 rounded-lg bg-blue-50 text-blue-700 border-blue-200">
                                 <AlertTriangle className="h-6 w-6" />
                             </div>
                         </div>
                         <p className="text-xs text-muted-foreground mt-2">
-                            EPIs já vencidos
+                            Equipamentos vencendo
                         </p>
                     </CardContent>
                 </Card>
+
+                {/* Treinamentos */}
                 <Card className="border-0 shadow-sm hover:shadow-md transition-shadow">
                     <CardContent className="p-6">
                         <div className="flex items-center justify-between">
                             <div className="space-y-2">
-                                <p className="text-sm font-medium text-muted-foreground">Urgentes</p>
+                                <p className="text-sm font-medium text-muted-foreground">Treinamentos</p>
                                 <p className="text-2xl font-bold text-foreground">
-                                    {alerts.filter(a => a.urgencyStatus === 'urgent').length}
+                                    {alerts.filter(a => a.type === 'training').length}
                                 </p>
                             </div>
-                            <div className="p-3 rounded-lg bg-orange-50 text-orange-700 border-orange-200">
+                            <div className="p-3 rounded-lg bg-green-50 text-green-700 border-green-200">
                                 <Clock className="h-6 w-6" />
                             </div>
                         </div>
                         <p className="text-xs text-muted-foreground mt-2">
-                            EPIs vencem em breve
+                            Renovações pendentes
+                        </p>
+                    </CardContent>
+                </Card>
+
+                {/* ASO */}
+                <Card className="border-0 shadow-sm hover:shadow-md transition-shadow">
+                    <CardContent className="p-6">
+                        <div className="flex items-center justify-between">
+                            <div className="space-y-2">
+                                <p className="text-sm font-medium text-muted-foreground">ASO</p>
+                                <p className="text-2xl font-bold text-foreground">
+                                    {alerts.filter(a => a.type === 'aso').length}
+                                </p>
+                            </div>
+                            <div className="p-3 rounded-lg bg-purple-50 text-purple-700 border-purple-200">
+                                <User className="h-6 w-6" />
+                            </div>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-2">
+                            Exames médicos
                         </p>
                     </CardContent>
                 </Card>
@@ -647,7 +710,8 @@ const Alerts = () => {
                                 <TableHead className="font-semibold text-foreground">Colaborador</TableHead>
                                 <TableHead className="font-semibold text-foreground">Matrícula</TableHead>
                                 <TableHead className="font-semibold text-foreground">Setor</TableHead>
-                                <TableHead className="font-semibold text-foreground">EPI (CA)</TableHead>
+                                <TableHead className="font-semibold text-foreground">Tipo</TableHead>
+                                <TableHead className="font-semibold text-foreground">Descrição</TableHead>
                                 <TableHead className="font-semibold text-foreground">Qtd</TableHead>
                                 <TableHead className="font-semibold text-foreground">Vencimento</TableHead>
                                 <TableHead className="font-semibold text-foreground">Status</TableHead>
@@ -664,12 +728,12 @@ const Alerts = () => {
                                             <div>
                                                 <p className="text-lg font-semibold text-foreground">
                                                     {alerts.length === 0
-                                                        ? "Nenhuma pendência de EPI encontrada!"
+                                                        ? "Nenhuma pendência encontrada!"
                                                         : "Nenhum resultado encontrado para sua busca."}
                                                 </p>
                                                 <p className="text-sm text-muted-foreground mt-1">
                                                     {alerts.length === 0
-                                                        ? "Todos os EPIs estão em dia."
+                                                        ? "Todos os itens estão em dia."
                                                         : "Tente ajustar os termos da pesquisa."}
                                                 </p>
                                             </div>
@@ -703,15 +767,37 @@ const Alerts = () => {
                                             {alert.employeeDepartment}
                                         </TableCell>
                                         <TableCell>
+                                            <Badge
+                                                variant="outline"
+                                                className={
+                                                    alert.type === 'epi' ? 'border-blue-200 text-blue-700 bg-blue-50' :
+                                                    alert.type === 'training' ? 'border-green-200 text-green-700 bg-green-50' :
+                                                    alert.type === 'aso' ? 'border-purple-200 text-purple-700 bg-purple-50' :
+                                                    'border-gray-200 text-gray-700 bg-gray-50'
+                                                }
+                                            >
+                                                {alert.type === 'epi' ? 'EPI' :
+                                                 alert.type === 'training' ? 'Treinamento' :
+                                                 alert.type === 'aso' ? 'ASO' : 'Outro'}
+                                            </Badge>
+                                        </TableCell>
+                                        <TableCell>
                                             <div className="space-y-1">
-                                                <div className="font-medium">{alert.equipmentDescription}</div>
-                                                <div className="text-xs text-muted-foreground font-mono">
-                                                    CA: {alert.equipmentCA}
+                                                <div className="font-medium">
+                                                    {alert.type === 'epi' ? alert.equipmentDescription :
+                                                     alert.type === 'training' ? alert.trainingType :
+                                                     alert.type === 'aso' ? alert.examType :
+                                                     'Não especificado'}
                                                 </div>
+                                                {alert.type === 'epi' && alert.equipmentCA && (
+                                                    <div className="text-xs text-muted-foreground font-mono">
+                                                        CA: {alert.equipmentCA}
+                                                    </div>
+                                                )}
                                             </div>
                                         </TableCell>
                                         <TableCell className="font-mono text-sm">
-                                            {alert.quantity}
+                                            {alert.quantity || '-'}
                                         </TableCell>
                                         <TableCell className="font-mono text-sm">
                                             {alert.nextReplacement
@@ -746,12 +832,12 @@ const Alerts = () => {
                                 <div className="space-y-1">
                                     <h3 className="font-medium">
                                         {alerts.length === 0
-                                            ? "Nenhuma pendência de EPI encontrada!"
+                                            ? "Nenhuma pendência encontrada!"
                                             : "Nenhum resultado encontrado para sua busca."}
                                     </h3>
                                     <p className="text-sm text-muted-foreground">
                                         {alerts.length === 0
-                                            ? "Todos os EPIs estão em dia."
+                                            ? "Todos os itens estão em dia."
                                             : "Tente ajustar os termos da pesquisa."}
                                     </p>
                                 </div>
@@ -800,25 +886,52 @@ const Alerts = () => {
                                     </div>
 
                                     {/* Details Grid */}
-                                    <div className="grid grid-cols-2 gap-3 text-sm">
+                                    <div className="grid grid-cols-3 gap-3 text-sm">
                                         <div>
                                             <p className="text-muted-foreground text-xs uppercase tracking-wide">Setor</p>
                                             <p className="font-medium">{alert.employeeDepartment}</p>
                                         </div>
                                         <div>
+                                            <p className="text-muted-foreground text-xs uppercase tracking-wide">Tipo</p>
+                                            <Badge
+                                                variant="outline"
+                                                className={`text-xs ${
+                                                    alert.type === 'epi' ? 'border-blue-200 text-blue-700 bg-blue-50' :
+                                                    alert.type === 'training' ? 'border-green-200 text-green-700 bg-green-50' :
+                                                    alert.type === 'aso' ? 'border-purple-200 text-purple-700 bg-purple-50' :
+                                                    'border-gray-200 text-gray-700 bg-gray-50'
+                                                }`}
+                                            >
+                                                {alert.type === 'epi' ? 'EPI' :
+                                                 alert.type === 'training' ? 'Treinamento' :
+                                                 alert.type === 'aso' ? 'ASO' : 'Outro'}
+                                            </Badge>
+                                        </div>
+                                        <div>
                                             <p className="text-muted-foreground text-xs uppercase tracking-wide">Quantidade</p>
-                                            <p className="font-medium font-mono">{alert.quantity}</p>
+                                            <p className="font-medium font-mono">{alert.quantity || '-'}</p>
                                         </div>
                                     </div>
 
-                                    {/* EPI Details */}
+                                    {/* Item Details */}
                                     <div>
-                                        <p className="text-muted-foreground text-xs uppercase tracking-wide">EPI</p>
+                                        <p className="text-muted-foreground text-xs uppercase tracking-wide">
+                                            {alert.type === 'epi' ? 'EPI' :
+                                             alert.type === 'training' ? 'Treinamento' :
+                                             alert.type === 'aso' ? 'Exame' : 'Item'}
+                                        </p>
                                         <div className="mt-1">
-                                            <p className="font-medium">{alert.equipmentDescription}</p>
-                                            <p className="text-xs text-muted-foreground font-mono">
-                                                CA: {alert.equipmentCA}
+                                            <p className="font-medium">
+                                                {alert.type === 'epi' ? alert.equipmentDescription :
+                                                 alert.type === 'training' ? alert.trainingType :
+                                                 alert.type === 'aso' ? alert.examType :
+                                                 'Não especificado'}
                                             </p>
+                                            {alert.type === 'epi' && alert.equipmentCA && (
+                                                <p className="text-xs text-muted-foreground font-mono">
+                                                    CA: {alert.equipmentCA}
+                                                </p>
+                                            )}
                                         </div>
                                     </div>
 

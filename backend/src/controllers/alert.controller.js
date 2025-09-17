@@ -123,7 +123,12 @@ exports.getPendingAlerts = async (req, res, next) => {
         order: [['dueDate', 'ASC']]
       });
 
-      allAlerts = [...allAlerts, ...epiAlerts];
+      // Adicionar tipo 'epi' aos alertas de EPI
+      const epiAlertsWithType = epiAlerts.map(alert => ({
+        ...alert.toJSON(),
+        type: 'epi'
+      }));
+      allAlerts = [...allAlerts, ...epiAlertsWithType];
     }
 
     // 🆕 ALERTAS DE PGR (nova funcionalidade)
@@ -163,7 +168,12 @@ exports.getPendingAlerts = async (req, res, next) => {
     if (includeTypes === 'all' || includeTypes === 'training') {
       try {
         const trainingAlerts = await TrainingAlertService.getPendingTrainingAlerts(company.id, unitId);
-        allAlerts = [...allAlerts, ...trainingAlerts];
+        // Adicionar tipo 'training' aos alertas de treinamento
+        const trainingAlertsWithType = trainingAlerts.map(alert => ({
+          ...alert,
+          type: 'training'
+        }));
+        allAlerts = [...allAlerts, ...trainingAlertsWithType];
       } catch (trainingError) {
         console.error('❌ Erro ao buscar alertas de treinamento:', trainingError);
         // Não falhar a requisição se apenas os alertas de treinamento falharem
@@ -608,7 +618,16 @@ exports.groupScheduleByDate = (schedule) => {
       };
     }
 
-    grouped[dateKey].exams.push(exam);
+    // Mapear campos para compatibilidade com frontend
+    const mappedExam = {
+      ...exam,
+      examType: exam.tipoExame, // Mapear tipoExame para examType
+      expirationDate: exam.dataVencimento, // Mapear dataVencimento para expirationDate
+      sector: exam.employeeSetor, // Mapear employeeSetor para sector
+      unitName: exam.unitName
+    };
+
+    grouped[dateKey].exams.push(mappedExam);
   });
 
   return Object.values(grouped).sort((a, b) => new Date(a.date) - new Date(b.date));

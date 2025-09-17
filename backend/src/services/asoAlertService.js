@@ -66,8 +66,16 @@ class ASOAlertService {
           {
             model: Employee,
             as: 'employee',
-            attributes: ['id', 'name', 'matricula', 'setor', 'funcao'],
-            required: true
+            attributes: ['id', 'name', 'matricula', 'setor', 'funcao', 'UnitId'],
+            required: true,
+            include: [
+              {
+                model: Unit,
+                as: 'unit',
+                attributes: ['id', 'name', 'cnpj'],
+                required: false
+              }
+            ]
           },
           {
             model: Unit,
@@ -98,10 +106,11 @@ class ASOAlertService {
             asoId: aso.id,
             identificador: aso.identificador,
             employeeId: aso.employeeId,
-            employeeName: aso.employee?.name || 'Nome não disponível',
+            employeeName: aso.employee?.name || 'Nome não informado',
             employeeMatricula: aso.employee?.matricula || 'N/A',
-            employeeSetor: aso.employee?.setor || 'N/A',
-            employeeFuncao: aso.employee?.funcao || 'N/A',
+            employeeSetor: aso.employee?.setor || 'Setor não informado',
+            employeeFuncao: aso.employee?.funcao || 'Função não informada',
+            employeeUnidade: aso.employee?.unit?.name || aso.unit?.name || 'Unidade não informada',
             unitId: aso.unitId,
             unitName: aso.unit?.name || 'Unidade não especificada',
             tipoASO: aso.tipoASO,
@@ -124,10 +133,11 @@ class ASOAlertService {
             asoId: aso.id,
             identificador: aso.identificador,
             employeeId: aso.employeeId,
-            employeeName: aso.employee?.name || 'Nome não disponível',
+            employeeName: aso.employee?.name || 'Nome não informado',
             employeeMatricula: aso.employee?.matricula || 'N/A',
-            employeeSetor: aso.employee?.setor || 'N/A',
-            employeeFuncao: aso.employee?.funcao || 'N/A',
+            employeeSetor: aso.employee?.setor || 'Setor não informado',
+            employeeFuncao: aso.employee?.funcao || 'Função não informada',
+            employeeUnidade: aso.employee?.unit?.name || aso.unit?.name || 'Unidade não informada',
             unitId: aso.unitId,
             unitName: aso.unit?.name || 'Unidade não especificada',
             tipoASO: aso.tipoASO,
@@ -315,8 +325,16 @@ class ASOAlertService {
           {
             model: Employee,
             as: 'employee',
-            attributes: ['id', 'name', 'matricula', 'setor', 'funcao', 'admissao'],
-            required: true
+            attributes: ['id', 'name', 'matricula', 'setor', 'funcao', 'admissao', 'UnitId'],
+            required: true,
+            include: [
+              {
+                model: Unit,
+                as: 'unit',
+                attributes: ['id', 'name', 'cnpj'],
+                required: false
+              }
+            ]
           },
           {
             model: Unit,
@@ -341,10 +359,12 @@ class ASOAlertService {
             new Date(aso.dataValidade) <= new Date(endDate)) {
           schedule.push({
             employeeId: aso.employeeId,
-            employeeName: aso.employee?.name || 'Nome não disponível',
-            employeeMatricula: aso.employee?.matricula || 'N/A',
-            employeeSetor: aso.employee?.setor || 'N/A',
-            employeeFuncao: aso.employee?.funcao || 'N/A',
+            employee_name: aso.employee?.name || 'Nome não informado',
+            employee_matricula: aso.employee?.matricula || 'N/A',
+            employee_setor: aso.employee?.setor || 'Setor não informado',
+            employee_unidade: aso.employee?.unit?.name || aso.unit?.name || 'Unidade não informada',
+            exam_type: 'Renovação de ASO',
+            vencimento: aso.dataValidade,
             employeeAdmissao: aso.employee?.admissao,
             unitId: aso.unitId,
             unitName: aso.unit?.name || 'Unidade não especificada',
@@ -364,10 +384,12 @@ class ASOAlertService {
             new Date(aso.proximoExame) <= new Date(endDate)) {
           schedule.push({
             employeeId: aso.employeeId,
-            employeeName: aso.employee?.name || 'Nome não disponível',
-            employeeMatricula: aso.employee?.matricula || 'N/A',
-            employeeSetor: aso.employee?.setor || 'N/A',
-            employeeFuncao: aso.employee?.funcao || 'N/A',
+            employee_name: aso.employee?.name || 'Nome não informado',
+            employee_matricula: aso.employee?.matricula || 'N/A',
+            employee_setor: aso.employee?.setor || 'Setor não informado',
+            employee_unidade: aso.employee?.unit?.name || aso.unit?.name || 'Unidade não informada',
+            exam_type: 'Exame Periódico',
+            vencimento: aso.proximoExame,
             employeeAdmissao: aso.employee?.admissao,
             unitId: aso.unitId,
             unitName: aso.unit?.name || 'Unidade não especificada',

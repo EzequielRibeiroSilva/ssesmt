@@ -1,14 +1,11 @@
-import React, { useState } from 'react';
+import React from 'react';
 import PropTypes from 'prop-types';
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
-import { CalendarIcon, Filter, RotateCcw } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Filter, RotateCcw } from "lucide-react";
 
 const PlanningFilters = ({
   filters,
@@ -17,12 +14,6 @@ const PlanningFilters = ({
   onApplyFilters,
   onResetFilters
 }) => {
-  // Estados para controlar os popovers dos calendários
-  const [startDateOpen, setStartDateOpen] = useState(false);
-  const [endDateOpen, setEndDateOpen] = useState(false);
-
-
-  
   const handleFilterChange = (key, value) => {
     onFiltersChange({
       ...filters,
@@ -30,39 +21,7 @@ const PlanningFilters = ({
     });
   };
 
-  const handleDateSelect = (key, date) => {
-    if (date) {
-      // Corrigir problema de fuso horário - usar data local
-      const year = date.getFullYear();
-      const month = String(date.getMonth() + 1).padStart(2, '0');
-      const day = String(date.getDate()).padStart(2, '0');
-      const formattedDate = `${year}-${month}-${day}`;
 
-      handleFilterChange(key, formattedDate);
-
-      // Fechar o popover correspondente
-      if (key === 'startDate') {
-        setStartDateOpen(false);
-      } else if (key === 'endDate') {
-        setEndDateOpen(false);
-      }
-    }
-  };
-
-  const formatDateForDisplay = (dateString) => {
-    if (!dateString) return 'Selecione a data';
-    // Corrigir problema de fuso horário - usar data local
-    const [year, month, day] = dateString.split('-');
-    const date = new Date(year, month - 1, day);
-    return date.toLocaleDateString('pt-BR');
-  };
-
-  const parseDate = (dateString) => {
-    if (!dateString) return undefined;
-    // Corrigir problema de fuso horário - usar data local
-    const [year, month, day] = dateString.split('-');
-    return new Date(year, month - 1, day);
-  };
 
   return (
     <Card className="border-0 shadow-sm">
@@ -82,72 +41,32 @@ const PlanningFilters = ({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
           {/* Data Início */}
           <div className="space-y-2">
-            <Label className="text-sm font-medium">
+            <Label htmlFor="startDate" className="text-sm font-medium">
               Data Início
             </Label>
-            <Popover open={startDateOpen} onOpenChange={setStartDateOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  className={cn(
-                    "w-full justify-start text-left font-normal",
-                    !filters.startDate && "text-muted-foreground"
-                  )}
-                  disabled={loading}
-                >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {formatDateForDisplay(filters.startDate)}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
-                <Calendar
-                  mode="single"
-                  selected={parseDate(filters.startDate)}
-                  onSelect={(date) => handleDateSelect('startDate', date)}
-                  initialFocus
-                  className="rounded-lg border shadow-sm"
-                  classNames={{
-                    day_selected: "bg-[#1D493C] text-white hover:bg-[#1D493C] hover:text-white focus:bg-[#1D493C] focus:text-white",
-                    day_today: "bg-[#1D493C]/10 text-[#1D493C] font-semibold"
-                  }}
-                />
-              </PopoverContent>
-            </Popover>
+            <Input
+              id="startDate"
+              type="date"
+              value={filters.startDate || ''}
+              onChange={(e) => handleFilterChange('startDate', e.target.value)}
+              disabled={loading}
+              className="w-full"
+            />
           </div>
 
           {/* Data Fim */}
           <div className="space-y-2">
-            <Label className="text-sm font-medium">
+            <Label htmlFor="endDate" className="text-sm font-medium">
               Data Fim
             </Label>
-            <Popover open={endDateOpen} onOpenChange={setEndDateOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  className={cn(
-                    "w-full justify-start text-left font-normal",
-                    !filters.endDate && "text-muted-foreground"
-                  )}
-                  disabled={loading}
-                >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {formatDateForDisplay(filters.endDate)}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
-                <Calendar
-                  mode="single"
-                  selected={parseDate(filters.endDate)}
-                  onSelect={(date) => handleDateSelect('endDate', date)}
-                  initialFocus
-                  className="rounded-lg border shadow-sm"
-                  classNames={{
-                    day_selected: "bg-[#1D493C] text-white hover:bg-[#1D493C] hover:text-white focus:bg-[#1D493C] focus:text-white",
-                    day_today: "bg-[#1D493C]/10 text-[#1D493C] font-semibold"
-                  }}
-                />
-              </PopoverContent>
-            </Popover>
+            <Input
+              id="endDate"
+              type="date"
+              value={filters.endDate || ''}
+              onChange={(e) => handleFilterChange('endDate', e.target.value)}
+              disabled={loading}
+              className="w-full"
+            />
           </div>
 
 

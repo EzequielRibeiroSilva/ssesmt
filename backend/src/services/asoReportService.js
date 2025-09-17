@@ -68,18 +68,38 @@ class ASOReportService {
     const grouped = {};
 
     asos.forEach(aso => {
-      const dateKey = new Date(aso.dueDate).toISOString().split('T')[0];
+      // Usar dataVencimento que já vem processado do ASOAlertService
+      const dueDate = aso.dataVencimento || aso.vencimento;
+      if (!dueDate) {
+        console.warn('⚠️ [ASO REPORT] ASO sem data de vencimento:', aso.asoId || aso.id);
+        return; // Pular este ASO
+      }
+
+      const dateKey = new Date(dueDate).toISOString().split('T')[0];
 
       if (!grouped[dateKey]) {
         grouped[dateKey] = {
           date: dateKey,
-          asos: [],
+          exams: [], // Mudança: usar 'exams' em vez de 'asos' para compatibilidade com frontend
           count: 0,
           employees: new Set()
         };
       }
 
-      grouped[dateKey].asos.push(aso);
+      // Estruturar dados no formato esperado pelo frontend
+      const examData = {
+        employeeId: aso.employeeId,
+        employeeName: aso.employee_name || 'Nome não informado',
+        employeeMatricula: aso.employee_matricula || 'N/A',
+        sector: aso.employee_setor || 'Setor não informado',
+        unitName: aso.employee_unidade || aso.unitName || 'Unidade não informada',
+        examType: aso.exam_type || aso.tipoExame || 'Não especificado',
+        dataVencimento: dueDate,
+        asoId: aso.asoId,
+        tipoASO: aso.tipoASO
+      };
+
+      grouped[dateKey].exams.push(examData);
       grouped[dateKey].count++;
       grouped[dateKey].employees.add(aso.employeeId);
     });
@@ -100,7 +120,7 @@ class ASOReportService {
     const grouped = {};
 
     asos.forEach(aso => {
-      const examType = aso.tipoASO || 'Não especificado';
+      const examType = aso.tipoExame || aso.tipoASO || 'Não especificado';
 
       if (!grouped[examType]) {
         grouped[examType] = {
@@ -157,9 +177,9 @@ class ASOReportService {
       // RESUMO DE EXAMES ASO
       this.drawASOSummary(doc, asoSummary, margin, contentWidth);
 
-      // LISTA DETALHADA POR DATA
+      // LISTA DETALHADA DE COLABORADORES
       if (asosList.length > 0) {
-        doc.addPage();
+        doc.moveDown(1);
         this.drawASOsList(doc, asosList, margin, contentWidth);
       }
 
@@ -188,10 +208,10 @@ class ASOReportService {
    */
   drawASOHeader(doc, margin, contentWidth, filters) {
     // Título principal
-    doc.fontSize(18)
+    doc.fontSize(16)
        .font('Helvetica-Bold')
-       .fillColor('#1D493C')
-       .text('CRONOGRAMA DE EXAMES ASO - SSESMT', margin, margin, {
+       .fillColor('#000000')
+       .text('CRONOGRAMA DE EXAMES ASO', margin, margin, {
          width: contentWidth,
          align: 'center'
        });
@@ -199,43 +219,41 @@ class ASOReportService {
     doc.moveDown(0.5);
 
     // Subtítulo
-    doc.fontSize(14)
+    doc.fontSize(12)
        .font('Helvetica')
-       .fillColor('#666666')
-       .text('Atestado de Saúde Ocupacional', margin, doc.y, {
+       .fillColor('#000000')
+       .text('Lista de Exames Médicos Ocupacionais para Organização e Agendamento', margin, doc.y, {
          width: contentWidth,
          align: 'center'
        });
 
     doc.moveDown(0.5);
 
-    // Período
-    const startDate = filters.startDate ? new Date(filters.startDate).toLocaleDateString('pt-BR') : 'N/A';
-    const endDate = filters.endDate ? new Date(filters.endDate).toLocaleDateString('pt-BR') : 'N/A';
+    // Data de geração
+    const now = new Date();
+    const generatedAt = `${now.toLocaleDateString('pt-BR')} às ${now.toLocaleTimeString('pt-BR')}`;
 
-    doc.fontSize(12)
+    doc.fontSize(10)
        .font('Helvetica')
-       .fillColor('#666666')
-       .text(`Período: ${startDate} a ${endDate}`, margin, doc.y, {
+       .fillColor('#000000')
+       .text(`Gerado em: ${generatedAt}`, margin, doc.y, {
          width: contentWidth,
          align: 'center'
        });
 
     doc.moveDown(0.3);
 
-    // Data de geração
+    // Período de referência
+    const startDate = filters.startDate ? new Date(filters.startDate).toLocaleDateString('pt-BR') : 'N/A';
+    const endDate = filters.endDate ? new Date(filters.endDate).toLocaleDateString('pt-BR') : 'N/A';
+
     doc.fontSize(10)
-       .text(`Gerado em: ${new Date().toLocaleDateString('pt-BR')} às ${new Date().toLocaleTimeString('pt-BR')}`, margin, doc.y, {
+       .font('Helvetica-Bold')
+       .fillColor('#000000')
+       .text(`Período de referência: ${startDate} a ${endDate}`, margin, doc.y, {
          width: contentWidth,
          align: 'center'
        });
-
-    doc.moveDown(1);
-
-    // Linha horizontal
-    doc.moveTo(margin, doc.y)
-       .lineTo(doc.page.width - margin, doc.y)
-       .stroke('#1D493C');
 
     doc.moveDown(1);
   }
@@ -245,10 +263,18 @@ class ASOReportService {
    */
   drawASOSummary(doc, summary, margin, contentWidth) {
     // Título da seção
-    doc.fontSize(14)
+    doc.fontSize(12)
        .font('Helvetica-Bold')
-       .fillColor('#1D493C')
-       .text('RESUMO DE EXAMES ASO', margin, doc.y);
+       .fillColor('#000000')
+       .text('RESUMO GERAL', margin, doc.y);
+
+    doc.moveDown(0.5);
+
+    // Linha horizontal
+    doc.moveTo(margin, doc.y)
+       .lineTo(margin + contentWidth, doc.y)
+       .strokeColor('#000000')
+       .stroke();
 
     doc.moveDown(0.5);
 
@@ -263,7 +289,7 @@ class ASOReportService {
       doc.moveDown(0.5);
       doc.fontSize(10)
          .font('Helvetica')
-         .fillColor('#666666')
+         .fillColor('#000000')
          .text('Nenhum exame ASO encontrado para o período selecionado.', margin, doc.y, {
            width: contentWidth,
            align: 'center'
@@ -276,12 +302,12 @@ class ASOReportService {
     const totalBoxHeight = 25;
 
     doc.rect(margin, totalBoxY, contentWidth, totalBoxHeight)
-       .fillAndStroke('#f0f0f0', '#333333');
+       .fillAndStroke('#f0f0f0', '#000000');
 
     doc.fillColor('#000000')
-       .fontSize(14)
+       .fontSize(12)
        .font('Helvetica-Bold')
-       .text(`TOTAL: ${summary.totalExams} exames para ${summary.uniqueEmployees} colaboradores`,
+       .text(`TOTAL GERAL: ${summary.totalExams} exames`,
          margin, totalBoxY + 8, {
            width: contentWidth,
            align: 'center'
@@ -343,46 +369,32 @@ class ASOReportService {
    */
   drawASOStats(doc, summary, margin, contentWidth) {
     const statsBoxHeight = 60;
+    const colWidth = contentWidth / 3;
     const statsY = doc.y;
 
-    // Caixa de estatísticas
-    doc.rect(margin, statsY, contentWidth, statsBoxHeight)
-       .fillAndStroke('#f8f9fa', '#dee2e6');
-
-    // Estatísticas em colunas
-    const colWidth = contentWidth / 3;
+    // Cabeçalho das estatísticas
+    doc.rect(margin, statsY, contentWidth, 25)
+       .fillAndStroke('#e0e0e0', '#000000');
 
     doc.fontSize(10)
        .font('Helvetica-Bold')
-       .fillColor('#1D493C');
+       .fillColor('#000000')
+       .text('TOTAL DE EXAMES', margin + 5, statsY + 8, { width: colWidth - 10, align: 'center' })
+       .text('TIPOS DIFERENTES', margin + colWidth + 5, statsY + 8, { width: colWidth - 10, align: 'center' })
+       .text('COLABORADORES', margin + (colWidth * 2) + 5, statsY + 8, { width: colWidth - 10, align: 'center' });
 
-    // Total de exames
-    doc.text('TOTAL DE EXAMES', margin + 10, statsY + 10, { width: colWidth - 20, align: 'center' });
-    doc.fontSize(16)
+    // Dados das estatísticas
+    doc.rect(margin, statsY + 25, contentWidth, 35)
+       .fillAndStroke('#ffffff', '#000000');
+
+    const examTypes = summary.items ? summary.items.length : 0;
+
+    doc.fontSize(20)
        .font('Helvetica-Bold')
        .fillColor('#000000')
-       .text(summary.totalExams.toString(), margin + 10, statsY + 25, { width: colWidth - 20, align: 'center' });
-
-    // Colaboradores únicos
-    doc.fontSize(10)
-       .font('Helvetica-Bold')
-       .fillColor('#1D493C')
-       .text('COLABORADORES', margin + colWidth + 10, statsY + 10, { width: colWidth - 20, align: 'center' });
-    doc.fontSize(16)
-       .font('Helvetica-Bold')
-       .fillColor('#000000')
-       .text(summary.uniqueEmployees.toString(), margin + colWidth + 10, statsY + 25, { width: colWidth - 20, align: 'center' });
-
-    // Período médio
-    const avgDays = summary.totalExams > 0 ? Math.round(30 / (summary.totalExams / 30)) : 0;
-    doc.fontSize(10)
-       .font('Helvetica-Bold')
-       .fillColor('#1D493C')
-       .text('MÉDIA/MÊS', margin + (colWidth * 2) + 10, statsY + 10, { width: colWidth - 20, align: 'center' });
-    doc.fontSize(16)
-       .font('Helvetica-Bold')
-       .fillColor('#000000')
-       .text(`~${Math.ceil(summary.totalExams / 4)}`, margin + (colWidth * 2) + 10, statsY + 25, { width: colWidth - 20, align: 'center' });
+       .text(summary.totalExams.toString(), margin + 5, statsY + 35, { width: colWidth - 10, align: 'center' })
+       .text(examTypes.toString(), margin + colWidth + 5, statsY + 35, { width: colWidth - 10, align: 'center' })
+       .text(summary.uniqueEmployees.toString(), margin + (colWidth * 2) + 5, statsY + 35, { width: colWidth - 10, align: 'center' });
 
     doc.y = statsY + statsBoxHeight + 10;
   }
@@ -412,18 +424,39 @@ class ASOReportService {
    */
   processASOsList(data) {
     if (!data || !data.byDate) return [];
-    return data.byDate;
+
+    const allExams = [];
+
+    data.byDate.forEach(dateGroup => {
+      if (dateGroup.exams && Array.isArray(dateGroup.exams)) {
+        dateGroup.exams.forEach(exam => {
+          allExams.push({
+            ...exam,
+            date: dateGroup.date
+          });
+        });
+      }
+    });
+
+    return allExams.sort((a, b) => new Date(a.dataVencimento) - new Date(b.dataVencimento));
   }
 
   /**
    * Desenhar tabela de resumo de ASO
    */
   drawASOSummaryTable(doc, items, startX, contentWidth) {
+    // Título da seção
+    doc.fontSize(12)
+       .font('Helvetica-Bold')
+       .fillColor('#000000')
+       .text('RESUMO DE EXAMES NECESSÁRIOS', startX, doc.y);
+
+    doc.moveDown(0.5);
+
     const colWidths = {
-      type: contentWidth * 0.3,
-      description: contentWidth * 0.4,
-      quantity: contentWidth * 0.15,
-      employees: contentWidth * 0.15
+      description: contentWidth * 0.6,
+      ca: contentWidth * 0.2,
+      quantity: contentWidth * 0.2
     };
 
     let currentY = doc.y;
@@ -434,13 +467,12 @@ class ASOReportService {
        .font('Helvetica-Bold');
 
     doc.rect(startX, currentY, contentWidth, rowHeight)
-       .fillAndStroke('#e0e0e0', '#333333');
+       .fillAndStroke('#e0e0e0', '#000000');
 
     doc.fillColor('#000000')
-       .text('TIPO ASO', startX + 5, currentY + 6)
-       .text('DESCRIÇÃO', startX + colWidths.type + 5, currentY + 6)
-       .text('EXAMES', startX + colWidths.type + colWidths.description + 5, currentY + 6)
-       .text('PESSOAS', startX + colWidths.type + colWidths.description + colWidths.quantity + 5, currentY + 6);
+       .text('DESCRIÇÃO DO EXAME', startX + 5, currentY + 6)
+       .text('TIPO', startX + colWidths.description + 5, currentY + 6)
+       .text('QTD', startX + colWidths.description + colWidths.ca + 5, currentY + 6);
 
     currentY += rowHeight;
 
@@ -450,13 +482,12 @@ class ASOReportService {
       const fillColor = index % 2 === 0 ? '#f9f9f9' : '#ffffff';
 
       doc.rect(startX, currentY, contentWidth, rowHeight)
-         .fillAndStroke(fillColor, '#cccccc');
+         .fillAndStroke(fillColor, '#000000');
 
       doc.fillColor('#000000')
-         .text(item.type, startX + 5, currentY + 6, { width: colWidths.type - 10 })
-         .text(item.description, startX + colWidths.type + 5, currentY + 6, { width: colWidths.description - 10 })
-         .text(item.quantity.toString(), startX + colWidths.type + colWidths.description + 5, currentY + 6, { width: colWidths.quantity - 10, align: 'center' })
-         .text(item.employees.toString(), startX + colWidths.type + colWidths.description + colWidths.quantity + 5, currentY + 6, { width: colWidths.employees - 10, align: 'center' });
+         .text(item.description, startX + 5, currentY + 6, { width: colWidths.description - 10 })
+         .text(item.type.toUpperCase(), startX + colWidths.description + 5, currentY + 6, { width: colWidths.ca - 10 })
+         .text(item.quantity.toString(), startX + colWidths.description + colWidths.ca + 5, currentY + 6, { width: colWidths.quantity - 10 });
 
       currentY += rowHeight;
     });
@@ -480,60 +511,77 @@ class ASOReportService {
   }
 
   /**
-   * Desenhar lista detalhada de ASOs
+   * Desenhar lista detalhada de colaboradores
    */
   drawASOsList(doc, asosList, margin, contentWidth) {
     // Título da seção
-    doc.fontSize(14)
+    doc.fontSize(12)
        .font('Helvetica-Bold')
-       .fillColor('#1D493C')
-       .text('CRONOGRAMA DETALHADO POR DATA', margin, doc.y);
+       .fillColor('#000000')
+       .text('LISTA DETALHADA DE COLABORADORES', margin, doc.y);
 
-    doc.moveDown(1);
+    doc.moveDown(0.5);
 
-    asosList.forEach(dateGroup => {
+    // Definir larguras das colunas
+    const colWidths = {
+      colaborador: contentWidth * 0.2,
+      matricula: contentWidth * 0.1,
+      setor: contentWidth * 0.15,
+      unidade: contentWidth * 0.15,
+      exame: contentWidth * 0.25,
+      vencimento: contentWidth * 0.15
+    };
+
+    let currentY = doc.y;
+    const rowHeight = 20;
+
+    // Cabeçalho da tabela
+    doc.fontSize(9)
+       .font('Helvetica-Bold');
+
+    doc.rect(margin, currentY, contentWidth, rowHeight)
+       .fillAndStroke('#e0e0e0', '#000000');
+
+    doc.fillColor('#000000')
+       .text('COLABORADOR', margin + 5, currentY + 6)
+       .text('MAT.', margin + colWidths.colaborador + 5, currentY + 6)
+       .text('SETOR', margin + colWidths.colaborador + colWidths.matricula + 5, currentY + 6)
+       .text('UNIDADE', margin + colWidths.colaborador + colWidths.matricula + colWidths.setor + 5, currentY + 6)
+       .text('EXAME', margin + colWidths.colaborador + colWidths.matricula + colWidths.setor + colWidths.unidade + 5, currentY + 6)
+       .text('VENCIMENTO', margin + colWidths.colaborador + colWidths.matricula + colWidths.setor + colWidths.unidade + colWidths.exame + 5, currentY + 6);
+
+    currentY += rowHeight;
+
+    // Dados dos colaboradores
+    doc.font('Helvetica');
+    asosList.forEach((aso, index) => {
       // Verificar se precisa de nova página
-      if (doc.y > doc.page.height - 150) {
+      if (currentY > doc.page.height - 100) {
         doc.addPage();
+        currentY = margin + 50;
       }
 
-      // Data
-      doc.fontSize(12)
-         .font('Helvetica-Bold')
-         .fillColor('#1D493C')
-         .text(`📅 ${new Date(dateGroup.date).toLocaleDateString('pt-BR')} (${dateGroup.count} exames - ${dateGroup.uniqueEmployees} colaboradores)`, margin, doc.y);
+      const fillColor = index % 2 === 0 ? '#f9f9f9' : '#ffffff';
 
-      doc.moveDown(0.5);
+      doc.rect(margin, currentY, contentWidth, rowHeight)
+         .fillAndStroke(fillColor, '#000000');
 
-      // ASOs da data
-      dateGroup.asos.forEach(aso => {
-        const priorityIcon = this.getPriorityIcon(aso.priority);
-        const examType = this.getASOTypeDescription(aso.tipoASO);
+      const vencimento = aso.dataVencimento ? new Date(aso.dataVencimento).toLocaleDateString('pt-BR') : 'N/A';
+      const examType = this.getASOTypeDescription(aso.examType || aso.exam_type || aso.tipoExame || aso.tipoASO);
 
-        doc.fontSize(10)
-           .font('Helvetica')
-           .fillColor('#333333')
-           .text(`${priorityIcon} ${aso.employeeName} (${aso.employeeMatricula})`, margin + 10, doc.y, {
-             width: contentWidth - 20
-           });
+      doc.fillColor('#000000')
+         .fontSize(8)
+         .text(aso.employeeName || aso.employee_name || 'N/A', margin + 5, currentY + 6, { width: colWidths.colaborador - 10 })
+         .text(aso.employeeMatricula || aso.employee_matricula || 'N/A', margin + colWidths.colaborador + 5, currentY + 6, { width: colWidths.matricula - 10 })
+         .text(aso.sector || aso.employee_setor || aso.employeeSetor || 'N/A', margin + colWidths.colaborador + colWidths.matricula + 5, currentY + 6, { width: colWidths.setor - 10 })
+         .text(aso.unitName || aso.employee_unidade || aso.employeeUnidade || 'N/A', margin + colWidths.colaborador + colWidths.matricula + colWidths.setor + 5, currentY + 6, { width: colWidths.unidade - 10 })
+         .text(examType, margin + colWidths.colaborador + colWidths.matricula + colWidths.setor + colWidths.unidade + 5, currentY + 6, { width: colWidths.exame - 10 })
+         .text(vencimento, margin + colWidths.colaborador + colWidths.matricula + colWidths.setor + colWidths.unidade + colWidths.exame + 5, currentY + 6, { width: colWidths.vencimento - 10 });
 
-        doc.fontSize(9)
-           .fillColor('#666666')
-           .text(`   ${examType} - ${aso.employeeSetor || 'Setor não informado'} - ${aso.employeeFuncao || 'Função não informada'}`, margin + 10, doc.y, {
-             width: contentWidth - 20
-           });
-
-        if (aso.clinicaLocal) {
-          doc.text(`   Clínica: ${aso.clinicaLocal}`, margin + 10, doc.y, {
-            width: contentWidth - 20
-          });
-        }
-
-        doc.moveDown(0.4);
-      });
-
-      doc.moveDown(0.5);
+      currentY += rowHeight;
     });
+
+    doc.y = currentY;
   }
 
   /**

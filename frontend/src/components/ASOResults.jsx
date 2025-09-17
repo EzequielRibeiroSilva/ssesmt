@@ -107,7 +107,7 @@ const ASOResults = ({ data, loading = false, filters = {} }) => {
 
     const allExams = data.byDate.flatMap(dateGroup => dateGroup.exams || []);
     const uniqueEmployees = new Set(allExams.map(e => e.employeeMatricula)).size;
-    const examTypes = new Set(allExams.map(e => e.examType)).size;
+    const examTypes = new Set(allExams.map(e => e.examType || 'Não especificado')).size;
 
     return {
       totalExams: allExams.length,
@@ -124,10 +124,10 @@ const ASOResults = ({ data, loading = false, filters = {} }) => {
     
     data.byDate.forEach(dateGroup => {
       (dateGroup.exams || []).forEach(exam => {
-        const key = exam.examType;
+        const key = exam.examType || 'Não especificado';
         if (!examGroups[key]) {
           examGroups[key] = {
-            type: exam.examType,
+            type: exam.examType || 'Não especificado',
             quantity: 0
           };
         }
@@ -317,22 +317,22 @@ const ASOResults = ({ data, loading = false, filters = {} }) => {
                 {collaboratorsList.map((exam, index) => (
                   <TableRow key={index}>
                     <TableCell className="font-medium">
-                      {exam.employeeName}
+                      {exam.employeeName || exam.employee_name || 'Nome não informado'}
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline" className="font-mono text-xs">
-                        {exam.employeeMatricula}
+                        {exam.employeeMatricula || exam.employee_matricula || 'N/A'}
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      {exam.sector || '-'}
+                      {exam.sector || exam.employee_setor || exam.employeeSetor || '-'}
                     </TableCell>
                     <TableCell>
-                      {exam.unitName}
+                      {exam.unitName || exam.employee_unidade || exam.employeeUnidade || 'N/A'}
                     </TableCell>
                     <TableCell>
                       <Badge variant="secondary" className="text-xs">
-                        {exam.examType}
+                        {exam.examType || 'Não especificado'}
                       </Badge>
                     </TableCell>
                     <TableCell>
@@ -368,7 +368,7 @@ ASOResults.propTypes = {
         employeeMatricula: PropTypes.string.isRequired,
         sector: PropTypes.string,
         unitName: PropTypes.string.isRequired,
-        examType: PropTypes.string.isRequired,
+        examType: PropTypes.string,
         expirationDate: PropTypes.string.isRequired
       })).isRequired
     })).isRequired
