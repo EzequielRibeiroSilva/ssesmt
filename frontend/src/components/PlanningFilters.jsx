@@ -13,7 +13,6 @@ import { cn } from "@/lib/utils";
 const PlanningFilters = ({
   filters,
   onFiltersChange,
-  units = [],
   loading = false,
   onApplyFilters,
   onResetFilters
@@ -80,7 +79,7 @@ const PlanningFilters = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
           {/* Data Início */}
           <div className="space-y-2">
             <Label className="text-sm font-medium">
@@ -151,29 +150,7 @@ const PlanningFilters = ({
             </Popover>
           </div>
 
-          {/* Unidade */}
-          <div className="space-y-2">
-            <Label className="text-sm font-medium">
-              Unidade
-            </Label>
-            <Select
-              value={filters.unitId || "all"}
-              onValueChange={(value) => handleFilterChange('unitId', value === "all" ? null : value)}
-              disabled={loading}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Todas as unidades" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todas as unidades</SelectItem>
-                {units.map((unit) => (
-                  <SelectItem key={unit.id} value={unit.id}>
-                    {unit.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+
 
           {/* Botões de Ação */}
           <div className="space-y-2">
@@ -220,14 +197,12 @@ PlanningFilters.propTypes = {
   filters: PropTypes.shape({
     startDate: PropTypes.string,
     endDate: PropTypes.string,
-    unitId: PropTypes.string,
     equipmentType: PropTypes.string,
     sector: PropTypes.string,
     employeeName: PropTypes.string,
     status: PropTypes.string
   }).isRequired,
   onFiltersChange: PropTypes.func.isRequired,
-  units: PropTypes.array,
   loading: PropTypes.bool,
   onApplyFilters: PropTypes.func.isRequired,
   onResetFilters: PropTypes.func.isRequired

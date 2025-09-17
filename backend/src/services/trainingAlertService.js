@@ -199,6 +199,101 @@ class TrainingAlertService {
   }
 
   /**
+   * Obter alertas pendentes de treinamento para uma empresa/unidade
+   * @param {string} companyId - ID da empresa
+   * @param {string} unitId - ID da unidade (opcional)
+   * @returns {Array} Lista de alertas de treinamento
+   */
+  static async getPendingTrainingAlerts(companyId, unitId = null) {
+    try {
+      console.log('🔍 [TRAINING ALERT] Buscando alertas pendentes:', { companyId, unitId });
+
+      // Construir filtros para funcionários
+      const employeeWhere = { CompanyId: companyId };
+      if (unitId) {
+        employeeWhere.UnitId = unitId;
+      }
+
+      // Buscar alertas pendentes de treinamento
+      const trainingAlerts = await TrainingAlert.findAll({
+        where: { status: 'pending' },
+        include: [
+          {
+            model: TrainingDelivery,
+            as: 'trainingDelivery',
+            include: [
+              {
+                model: Training,
+                as: 'training',
+                attributes: ['id', 'name', 'category', 'defaultValidityMonths']
+              },
+              {
+                model: Employee,
+                as: 'employee',
+                where: employeeWhere,
+                attributes: ['id', 'name', 'matricula', 'setor', 'funcao', 'UnitId'],
+                include: [
+                  {
+                    model: Unit,
+                    as: 'unit',
+                    attributes: ['id', 'name', 'cnpj'],
+                    required: false
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        order: [['dueDate', 'ASC']]
+      });
+
+      console.log(`🔍 [TRAINING ALERT] Encontrados ${trainingAlerts.length} alertas de treinamento`);
+
+      // Formatar alertas para o padrão unificado
+      const formattedAlerts = trainingAlerts.map(alert => ({
+        id: `training-${alert.id}`,
+        type: 'training',
+        subType: 'expiration',
+        trainingAlertId: alert.id,
+        trainingDeliveryId: alert.TrainingDeliveryId,
+        trainingId: alert.trainingDelivery?.training?.id,
+        trainingName: alert.trainingDelivery?.training?.name || 'Treinamento não especificado',
+        trainingCategory: alert.trainingDelivery?.training?.category || 'N/A',
+        employeeId: alert.EmployeeId,
+        employeeName: alert.trainingDelivery?.employee?.name || 'Nome não disponível',
+        employeeMatricula: alert.trainingDelivery?.employee?.matricula || 'N/A',
+        employeeSetor: alert.trainingDelivery?.employee?.setor || 'N/A',
+        employeeFuncao: alert.trainingDelivery?.employee?.funcao || 'N/A',
+        unitId: alert.trainingDelivery?.employee?.UnitId,
+        unitName: alert.trainingDelivery?.employee?.unit?.name || 'Unidade não especificada',
+        dueDate: alert.dueDate,
+        message: alert.message,
+        status: alert.status,
+        priority: alert.priority,
+        daysUntilDue: this.calculateDaysUntilDue(alert.dueDate),
+        isExpired: new Date(alert.dueDate) < new Date()
+      }));
+
+      return formattedAlerts;
+
+    } catch (error) {
+      console.error('❌ [TRAINING ALERT] Erro ao buscar alertas:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Calcular dias até o vencimento
+   * @param {Date} dueDate - Data de vencimento
+   * @returns {number} Dias até o vencimento
+   */
+  static calculateDaysUntilDue(dueDate) {
+    const today = new Date();
+    const diffTime = new Date(dueDate).getTime() - today.getTime();
+    return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  }
+
+  /**
    * Obter estatísticas de alertas de treinamento
    */
   static async getTrainingAlertStats(companyId) {

@@ -114,6 +114,111 @@ class PGRAlertService {
   }
 
   /**
+   * Obter cronograma de PGRs por período
+   * @param {string} companyId - ID da empresa
+   * @param {string} startDate - Data de início (YYYY-MM-DD)
+   * @param {string} endDate - Data de fim (YYYY-MM-DD)
+   * @param {string} unitId - ID da unidade (opcional)
+   * @returns {Array} Lista de PGRs que vencem no período
+   */
+  static async getPGRScheduleByPeriod(companyId, startDate, endDate, unitId = null) {
+    try {
+      console.log('📅 [PGR SCHEDULE] Buscando cronograma por período:', { companyId, startDate, endDate, unitId });
+
+      const start = new Date(startDate);
+      const end = new Date(endDate);
+
+      // Validar datas
+      if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+        throw new Error('Formato de data inválido');
+      }
+
+      // Construir filtros
+      const whereClause = {
+        companyId,
+        status: ['ativo', 'vencendo'],
+        [Op.or]: [
+          {
+            dataValidade: {
+              [Op.between]: [start, end]
+            }
+          },
+          {
+            dataProximaRevisao: {
+              [Op.between]: [start, end]
+            }
+          }
+        ]
+      };
+
+      if (unitId) {
+        whereClause.unitId = unitId;
+      }
+
+      // Buscar PGRs que vencem no período
+      const pgrs = await PGR.findAll({
+        where: whereClause,
+        include: [
+          {
+            model: Unit,
+            as: 'unit',
+            attributes: ['id', 'name', 'cnpj'],
+            required: false
+          }
+        ],
+        order: [
+          ['dataValidade', 'ASC'],
+          ['dataProximaRevisao', 'ASC']
+        ]
+      });
+
+      console.log(`📅 [PGR SCHEDULE] Encontrados ${pgrs.length} PGRs no período`);
+
+      // Formatar dados para o cronograma
+      const schedule = pgrs.map(pgr => {
+        // Determinar qual data usar (validade ou próxima revisão)
+        const validadeDate = new Date(pgr.dataValidade);
+        const revisaoDate = pgr.dataProximaRevisao ? new Date(pgr.dataProximaRevisao) : null;
+
+        let dueDate = validadeDate;
+        let alertType = 'validade';
+
+        if (revisaoDate && revisaoDate >= start && revisaoDate <= end) {
+          if (!validadeDate || revisaoDate < validadeDate) {
+            dueDate = revisaoDate;
+            alertType = 'revisao';
+          }
+        }
+
+        const daysUntilDue = Math.ceil((dueDate.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
+
+        return {
+          id: `pgr-${pgr.id}`,
+          type: 'pgr',
+          subType: alertType,
+          pgrId: pgr.id,
+          identificador: pgr.identificador,
+          unitId: pgr.unitId,
+          unitName: pgr.unit?.name || 'Unidade não especificada',
+          dueDate: dueDate.toISOString(),
+          message: `PGR ${pgr.identificador} - ${alertType === 'validade' ? 'Vencimento' : 'Revisão'} em ${dueDate.toLocaleDateString('pt-BR')}`,
+          priority: this.calculatePriority(daysUntilDue),
+          daysUntilDue,
+          isExpired: daysUntilDue < 0,
+          responsavelTecnico: pgr.responsavelTecnico,
+          cargoResponsavel: pgr.cargoResponsavel
+        };
+      });
+
+      return schedule;
+
+    } catch (error) {
+      console.error('❌ [PGR SCHEDULE] Erro ao buscar cronograma:', error);
+      throw error;
+    }
+  }
+
+  /**
    * Calcular dados do alerta para uma data específica
    * @param {Date} dueDate - Data de vencimento
    * @param {string} type - Tipo do alerta ('validade' ou 'revisao')

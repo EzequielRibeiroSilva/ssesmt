@@ -5,11 +5,13 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Package, Users, Calendar, TrendingUp, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useUnit } from "../context/UnitContext";
 import api from '@/services/api';
 import { useToast } from '@/hooks/use-toast';
 
 const PlanningUnified = ({ data, loading = false, filters = {} }) => {
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
+  const { selectedUnit } = useUnit();
   const { toast } = useToast();
 
   // Função para gerar PDF profissional via backend
@@ -22,7 +24,7 @@ const PlanningUnified = ({ data, loading = false, filters = {} }) => {
       const queryParams = new URLSearchParams();
       if (filters.startDate) queryParams.append('startDate', filters.startDate);
       if (filters.endDate) queryParams.append('endDate', filters.endDate);
-      if (filters.unitId) queryParams.append('unitId', filters.unitId);
+      if (selectedUnit?.id) queryParams.append('unitId', selectedUnit.id);
 
       // Fazer requisição para o endpoint backend
       const response = await api.get(`/planning/replacements/generate-pdf?${queryParams.toString()}`, {

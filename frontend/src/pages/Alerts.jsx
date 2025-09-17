@@ -2,12 +2,12 @@ import { useAuth } from "../context/AuthContext";
 import { useUnit } from "../context/UnitContext";
 import { useEffect, useState, useCallback } from "react";
 import { getPendingAlerts, updateAlertStatus, deleteAlert } from "../services/alert.service";
-import { getReplacementPlanning } from "../services/planning.service";
-import api from "../services/api";
+import { getReplacementPlanning, getTrainingSchedule, getASOSchedule } from "../services/planning.service";
+
 
 // ShadCN UI Components
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -19,9 +19,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import SearchBar from "../components/SearchBar";
 import PlanningFilters from "../components/PlanningFilters";
 import PlanningUnified from "../components/PlanningUnified";
+import TrainingFilters from "../components/TrainingFilters";
+import TrainingResults from "../components/TrainingResults";
+import ASOFilters from "../components/ASOFilters";
+import ASOResults from "../components/ASOResults";
 
 // Icons
-import { AlertTriangle, CheckCircle, Clock, Users, ChevronLeft, ChevronRight, Calendar, User } from "lucide-react";
+import { AlertTriangle, CheckCircle, Clock, Users, ChevronLeft, ChevronRight, User } from "lucide-react";
 
 
 
@@ -46,21 +50,26 @@ const Alerts = () => {
     const [planningLoading, setPlanningLoading] = useState(false);
     const [planningFilters, setPlanningFilters] = useState({
         startDate: '',
-        endDate: '',
-        unitId: null
+        endDate: ''
     });
-    const [units, setUnits] = useState([]);
 
-    // Buscar unidades para os filtros
-    const fetchUnits = useCallback(async () => {
-        try {
-            const response = await api.get('/units');
-            setUnits(response.data.data || []);
-        } catch (error) {
-            console.error('Erro ao buscar unidades:', error);
-            setUnits([]);
-        }
-    }, []);
+    // Estados dos treinamentos
+    const [trainingData, setTrainingData] = useState(null);
+    const [trainingLoading, setTrainingLoading] = useState(false);
+    const [trainingFilters, setTrainingFilters] = useState({
+        startDate: '',
+        endDate: ''
+    });
+
+    // Estados do ASO
+    const [asoData, setASOData] = useState(null);
+    const [asoLoading, setASOLoading] = useState(false);
+    const [asoFilters, setASOFilters] = useState({
+        startDate: '',
+        endDate: ''
+    });
+
+
 
     const fetchAlerts = useCallback(async () => {
         try {
@@ -300,8 +309,15 @@ const Alerts = () => {
 
         try {
             setPlanningLoading(true);
-            console.log('🔍 Carregando planejamento com filtros:', planningFilters);
-            const response = await getReplacementPlanning(planningFilters);
+
+            // Aplicar unidade selecionada automaticamente
+            const filtersWithUnit = {
+                ...planningFilters,
+                unitId: selectedUnit?.id || null
+            };
+
+            console.log('🔍 Carregando planejamento com filtros:', filtersWithUnit);
+            const response = await getReplacementPlanning(filtersWithUnit);
             console.log('✅ Resposta da API:', response);
             setPlanningData(response.data);
         } catch (error) {
@@ -323,16 +339,100 @@ const Alerts = () => {
     const handleResetPlanningFilters = () => {
         setPlanningFilters({
             startDate: '',
-            endDate: '',
-            unitId: null,
-            // Filtros avançados
-            equipmentType: '',
-            sector: '',
-            employeeName: '',
-            status: 'all'
+            endDate: ''
         });
         setPlanningData(null);
     };
+
+    // Funções dos treinamentos
+    const loadTrainingData = async () => {
+        if (!trainingFilters.startDate || !trainingFilters.endDate) {
+            console.log('❌ Filtros de treinamento incompletos:', trainingFilters);
+            return;
+        }
+
+        try {
+            setTrainingLoading(true);
+
+            // Aplicar unidade selecionada automaticamente
+            const filtersWithUnit = {
+                ...trainingFilters,
+                unitId: selectedUnit?.id || null
+            };
+
+            console.log('🔍 Carregando cronograma de treinamentos com filtros:', filtersWithUnit);
+            const response = await getTrainingSchedule(filtersWithUnit);
+            console.log('✅ Resposta da API de treinamentos:', response);
+            setTrainingData(response.data);
+        } catch (error) {
+            console.error('❌ Erro ao carregar cronograma de treinamentos:', error);
+            setTrainingData(null);
+        } finally {
+            setTrainingLoading(false);
+        }
+    };
+
+    const handleTrainingFiltersChange = (newFilters) => {
+        setTrainingFilters(newFilters);
+    };
+
+    const handleApplyTrainingFilters = () => {
+        loadTrainingData();
+    };
+
+    const handleResetTrainingFilters = () => {
+        setTrainingFilters({
+            startDate: '',
+            endDate: ''
+        });
+        setTrainingData(null);
+    };
+
+    // Funções do ASO
+    const loadASOData = async () => {
+        if (!asoFilters.startDate || !asoFilters.endDate) {
+            console.log('❌ Filtros de ASO incompletos:', asoFilters);
+            return;
+        }
+
+        try {
+            setASOLoading(true);
+
+            // Aplicar unidade selecionada automaticamente
+            const filtersWithUnit = {
+                ...asoFilters,
+                unitId: selectedUnit?.id || null
+            };
+
+            console.log('🔍 Carregando cronograma de ASO com filtros:', filtersWithUnit);
+            const response = await getASOSchedule(filtersWithUnit);
+            console.log('✅ Resposta da API de ASO:', response);
+            setASOData(response.data);
+        } catch (error) {
+            console.error('❌ Erro ao carregar cronograma de ASO:', error);
+            setASOData(null);
+        } finally {
+            setASOLoading(false);
+        }
+    };
+
+    const handleASOFiltersChange = (newFilters) => {
+        setASOFilters(newFilters);
+    };
+
+    const handleApplyASOFilters = () => {
+        loadASOData();
+    };
+
+    const handleResetASOFilters = () => {
+        setASOFilters({
+            startDate: '',
+            endDate: ''
+        });
+        setASOData(null);
+    };
+
+
 
     useEffect(() => {
         if (!authLoading) {
@@ -347,12 +447,7 @@ const Alerts = () => {
         }
     }, [authLoading, selectedUnit, fetchAlerts]);
 
-    // Buscar unidades na inicialização
-    useEffect(() => {
-        if (!authLoading) {
-            fetchUnits();
-        }
-    }, [authLoading, fetchUnits]);
+
 
     // Sincronizar filteredAlerts com alerts quando não há busca
     useEffect(() => {
@@ -408,7 +503,13 @@ const Alerts = () => {
                             <p className="text-sm font-medium text-muted-foreground">
                                 {activeTab === "alertas"
                                     ? `${alerts.length} ${alerts.length === 1 ? 'pendência encontrada' : 'pendências encontradas'}`
-                                    : "Planejamento de reposições de EPI"
+                                    : activeTab === "epi"
+                                    ? "Planejamento de reposições de EPI"
+                                    : activeTab === "treinamentos"
+                                    ? "Planejamento de treinamentos por período"
+                                    : activeTab === "aso"
+                                    ? "Planejamento de exames médicos por período"
+                                    : "Planejamento e cronogramas"
                                 }
                             </p>
                         </div>
@@ -449,11 +550,13 @@ const Alerts = () => {
                 </div>
             </div>
 
-            {/* Abas - Alertas e Planejador */}
+            {/* Abas - Alertas, EPI, Treinamentos e ASO */}
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                <TabsList className="grid w-full grid-cols-2">
+                <TabsList className="grid w-full grid-cols-4">
                     <TabsTrigger value="alertas">Alertas</TabsTrigger>
-                    <TabsTrigger value="planejador">Planejador</TabsTrigger>
+                    <TabsTrigger value="epi">EPI</TabsTrigger>
+                    <TabsTrigger value="treinamentos">Treinamentos</TabsTrigger>
+                    <TabsTrigger value="aso">ASO</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="alertas" className="space-y-6 mt-6">
@@ -864,24 +967,60 @@ const Alerts = () => {
             )}
                 </TabsContent>
 
-                <TabsContent value="planejador" className="space-y-6 mt-6">
-                    {/* Filtros do Planejador */}
+                <TabsContent value="epi" className="space-y-6 mt-6">
+                    {/* Filtros do Planejamento de EPI */}
                     <PlanningFilters
                         filters={planningFilters}
                         onFiltersChange={handlePlanningFiltersChange}
-                        units={units}
                         loading={planningLoading}
                         onApplyFilters={handleApplyPlanningFilters}
                         onResetFilters={handleResetPlanningFilters}
                     />
 
-                    {/* Visualização Unificada do Planejamento */}
+                    {/* Visualização Unificada do Planejamento de EPI */}
                     <PlanningUnified
                         data={planningData}
                         loading={planningLoading}
                         filters={planningFilters}
                     />
                 </TabsContent>
+
+                <TabsContent value="treinamentos" className="space-y-6 mt-6">
+                    {/* Filtros do Cronograma de Treinamentos */}
+                    <TrainingFilters
+                        filters={trainingFilters}
+                        onFiltersChange={handleTrainingFiltersChange}
+                        loading={trainingLoading}
+                        onApplyFilters={handleApplyTrainingFilters}
+                        onResetFilters={handleResetTrainingFilters}
+                    />
+
+                    {/* Visualização dos Resultados de Treinamentos */}
+                    <TrainingResults
+                        data={trainingData}
+                        loading={trainingLoading}
+                        filters={trainingFilters}
+                    />
+                </TabsContent>
+
+               <TabsContent value="aso" className="space-y-6 mt-6">
+                    {/* Filtros do Cronograma de ASO */}
+                    <ASOFilters
+                        filters={asoFilters}
+                        onFiltersChange={handleASOFiltersChange}
+                        loading={asoLoading}
+                        onApplyFilters={handleApplyASOFilters}
+                        onResetFilters={handleResetASOFilters}
+                    />
+
+                    {/* Visualização dos Resultados de ASO */}
+                    <ASOResults
+                        data={asoData}
+                        loading={asoLoading}
+                        filters={asoFilters}
+                    />
+                </TabsContent>
+
             </Tabs>
         </div>
     );

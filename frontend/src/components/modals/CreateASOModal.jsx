@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { User, Stethoscope, FileText, Upload, AlertCircle, CheckCircle } from "lucide-react";
+import { User, Stethoscope, FileText, Upload } from "lucide-react";
 import asoService from "../../services/aso.service";
 
 const CreateASOModal = ({ isOpen, onClose, employee, onSuccess, editingASO = null }) => {
@@ -35,7 +35,6 @@ const CreateASOModal = ({ isOpen, onClose, employee, onSuccess, editingASO = nul
   
   const [documentFile, setDocumentFile] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [step, setStep] = useState(1);
   const [identifier, setIdentifier] = useState('');
   const [availableExams, setAvailableExams] = useState([]);
   const [selectedExams, setSelectedExams] = useState([]);
@@ -110,7 +109,7 @@ const CreateASOModal = ({ isOpen, onClose, employee, onSuccess, editingASO = nul
       console.log('✅ [ASO EDIT] Formulário preenchido com sucesso');
     } else if (isOpen && !editingASO) {
       // Modo criação - gerar novo identificador
-      generateNewIdentifier();
+      setIdentifier(`ASO-${new Date().getFullYear()}-${String(Date.now()).slice(-6)}`);
     }
   }, [isOpen, editingASO]);
 
@@ -250,7 +249,6 @@ const CreateASOModal = ({ isOpen, onClose, employee, onSuccess, editingASO = nul
       setDocumentFile(null);
       setSelectedExams([]);
       setAvailableExams([]);
-      setStep(1);
       setIdentifier('');
     }
     onClose();
