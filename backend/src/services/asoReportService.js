@@ -94,6 +94,7 @@ class ASOReportService {
         sector: aso.employee_setor || 'Setor não informado',
         unitName: aso.employee_unidade || aso.unitName || 'Unidade não informada',
         examType: aso.exam_type || aso.tipoExame || 'Não especificado',
+        examesMedicos: aso.exames_medicos || 'Clínico Ocupacional', // Nova coluna
         dataVencimento: dueDate,
         asoId: aso.asoId,
         tipoASO: aso.tipoASO
@@ -522,14 +523,15 @@ class ASOReportService {
 
     doc.moveDown(0.5);
 
-    // Definir larguras das colunas
+    // Definir larguras das colunas (ajustadas para incluir nova coluna)
     const colWidths = {
-      colaborador: contentWidth * 0.2,
-      matricula: contentWidth * 0.1,
-      setor: contentWidth * 0.15,
-      unidade: contentWidth * 0.15,
-      exame: contentWidth * 0.25,
-      vencimento: contentWidth * 0.15
+      colaborador: contentWidth * 0.18,
+      matricula: contentWidth * 0.08,
+      setor: contentWidth * 0.12,
+      unidade: contentWidth * 0.12,
+      exameMedico: contentWidth * 0.22,
+      tipoASO: contentWidth * 0.15,
+      vencimento: contentWidth * 0.13
     };
 
     let currentY = doc.y;
@@ -547,8 +549,9 @@ class ASOReportService {
        .text('MAT.', margin + colWidths.colaborador + 5, currentY + 6)
        .text('SETOR', margin + colWidths.colaborador + colWidths.matricula + 5, currentY + 6)
        .text('UNIDADE', margin + colWidths.colaborador + colWidths.matricula + colWidths.setor + 5, currentY + 6)
-       .text('EXAME', margin + colWidths.colaborador + colWidths.matricula + colWidths.setor + colWidths.unidade + 5, currentY + 6)
-       .text('VENCIMENTO', margin + colWidths.colaborador + colWidths.matricula + colWidths.setor + colWidths.unidade + colWidths.exame + 5, currentY + 6);
+       .text('EXAME MÉDICO', margin + colWidths.colaborador + colWidths.matricula + colWidths.setor + colWidths.unidade + 5, currentY + 6)
+       .text('TIPO ASO', margin + colWidths.colaborador + colWidths.matricula + colWidths.setor + colWidths.unidade + colWidths.exameMedico + 5, currentY + 6)
+       .text('VENCIMENTO', margin + colWidths.colaborador + colWidths.matricula + colWidths.setor + colWidths.unidade + colWidths.exameMedico + colWidths.tipoASO + 5, currentY + 6);
 
     currentY += rowHeight;
 
@@ -568,6 +571,7 @@ class ASOReportService {
 
       const vencimento = aso.dataVencimento ? new Date(aso.dataVencimento).toLocaleDateString('pt-BR') : 'N/A';
       const examType = this.getASOTypeDescription(aso.examType || aso.exam_type || aso.tipoExame || aso.tipoASO);
+      const examesMedicos = aso.examesMedicos || aso.exames_medicos || 'Clínico Ocupacional';
 
       doc.fillColor('#000000')
          .fontSize(8)
@@ -575,8 +579,9 @@ class ASOReportService {
          .text(aso.employeeMatricula || aso.employee_matricula || 'N/A', margin + colWidths.colaborador + 5, currentY + 6, { width: colWidths.matricula - 10 })
          .text(aso.sector || aso.employee_setor || aso.employeeSetor || 'N/A', margin + colWidths.colaborador + colWidths.matricula + 5, currentY + 6, { width: colWidths.setor - 10 })
          .text(aso.unitName || aso.employee_unidade || aso.employeeUnidade || 'N/A', margin + colWidths.colaborador + colWidths.matricula + colWidths.setor + 5, currentY + 6, { width: colWidths.unidade - 10 })
-         .text(examType, margin + colWidths.colaborador + colWidths.matricula + colWidths.setor + colWidths.unidade + 5, currentY + 6, { width: colWidths.exame - 10 })
-         .text(vencimento, margin + colWidths.colaborador + colWidths.matricula + colWidths.setor + colWidths.unidade + colWidths.exame + 5, currentY + 6, { width: colWidths.vencimento - 10 });
+         .text(examesMedicos, margin + colWidths.colaborador + colWidths.matricula + colWidths.setor + colWidths.unidade + 5, currentY + 6, { width: colWidths.exameMedico - 10 })
+         .text(examType, margin + colWidths.colaborador + colWidths.matricula + colWidths.setor + colWidths.unidade + colWidths.exameMedico + 5, currentY + 6, { width: colWidths.tipoASO - 10 })
+         .text(vencimento, margin + colWidths.colaborador + colWidths.matricula + colWidths.setor + colWidths.unidade + colWidths.exameMedico + colWidths.tipoASO + 5, currentY + 6, { width: colWidths.vencimento - 10 });
 
       currentY += rowHeight;
     });

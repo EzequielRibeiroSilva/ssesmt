@@ -1,4 +1,4 @@
-const { ASO, Employee, Unit, Company } = require('../models');
+const { ASO, Employee, Unit, Company, ASOExam, ExamType } = require('../models');
 const { Op } = require('sequelize');
 
 class ASOAlertService {
@@ -341,6 +341,18 @@ class ASOAlertService {
             as: 'unit',
             attributes: ['id', 'name', 'cnpj'],
             required: false
+          },
+          {
+            model: ASOExam,
+            as: 'exams',
+            include: [
+              {
+                model: ExamType,
+                as: 'examType',
+                attributes: ['id', 'nome', 'categoria', 'descricao']
+              }
+            ],
+            required: false
           }
         ],
         order: [
@@ -353,6 +365,13 @@ class ASOAlertService {
       const schedule = [];
 
       asos.forEach(aso => {
+        // Obter lista de exames específicos ou usar padrão
+        const examsList = aso.exams && aso.exams.length > 0
+          ? aso.exams.map(exam => exam.examType?.nome).filter(Boolean)
+          : ['Clínico Ocupacional']; // Exame padrão obrigatório
+
+        const examsText = examsList.join(', ');
+
         // ASO vencendo (dataValidade)
         if (aso.dataValidade &&
             new Date(aso.dataValidade) >= new Date(startDate) &&
@@ -364,6 +383,7 @@ class ASOAlertService {
             employee_setor: aso.employee?.setor || 'Setor não informado',
             employee_unidade: aso.employee?.unit?.name || aso.unit?.name || 'Unidade não informada',
             exam_type: 'Renovação de ASO',
+            exames_medicos: examsText, // Nova coluna com exames específicos
             vencimento: aso.dataValidade,
             employeeAdmissao: aso.employee?.admissao,
             unitId: aso.unitId,
@@ -389,6 +409,7 @@ class ASOAlertService {
             employee_setor: aso.employee?.setor || 'Setor não informado',
             employee_unidade: aso.employee?.unit?.name || aso.unit?.name || 'Unidade não informada',
             exam_type: 'Exame Periódico',
+            exames_medicos: examsText, // Nova coluna com exames específicos
             vencimento: aso.proximoExame,
             employeeAdmissao: aso.employee?.admissao,
             unitId: aso.unitId,

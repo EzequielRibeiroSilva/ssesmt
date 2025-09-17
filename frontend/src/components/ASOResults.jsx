@@ -309,7 +309,8 @@ const ASOResults = ({ data, loading = false, filters = {} }) => {
                   <TableHead>Matrícula</TableHead>
                   <TableHead>Setor</TableHead>
                   <TableHead>Unidade</TableHead>
-                  <TableHead>Tipo de Exame</TableHead>
+                  <TableHead>Exame Médico</TableHead>
+                  <TableHead>Tipo ASO</TableHead>
                   <TableHead>Data Vencimento</TableHead>
                 </TableRow>
               </TableHeader>
@@ -331,15 +332,21 @@ const ASOResults = ({ data, loading = false, filters = {} }) => {
                       {exam.unitName || exam.employee_unidade || exam.employeeUnidade || 'N/A'}
                     </TableCell>
                     <TableCell>
+                      <Badge variant="outline" className="text-xs">
+                        {exam.examesMedicos || exam.exames_medicos || 'Clínico Ocupacional'}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
                       <Badge variant="secondary" className="text-xs">
-                        {exam.examType || 'Não especificado'}
+                        {exam.examType || exam.exam_type || exam.tipoExame || 'Não especificado'}
                       </Badge>
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center space-x-2">
                         <Calendar className="h-4 w-4 text-muted-foreground" />
                         <span className="text-sm">
-                          {new Date(exam.expirationDate).toLocaleDateString('pt-BR')}
+                          {exam.dataVencimento ? new Date(exam.dataVencimento).toLocaleDateString('pt-BR') :
+                           exam.expirationDate ? new Date(exam.expirationDate).toLocaleDateString('pt-BR') : '-'}
                         </span>
                       </div>
                     </TableCell>
@@ -364,12 +371,24 @@ ASOResults.propTypes = {
     byDate: PropTypes.arrayOf(PropTypes.shape({
       date: PropTypes.string.isRequired,
       exams: PropTypes.arrayOf(PropTypes.shape({
-        employeeName: PropTypes.string.isRequired,
-        employeeMatricula: PropTypes.string.isRequired,
+        // Campos flexíveis para suportar diferentes formatos de dados
+        employeeName: PropTypes.string,
+        employee_name: PropTypes.string,
+        employeeMatricula: PropTypes.string,
+        employee_matricula: PropTypes.string,
         sector: PropTypes.string,
-        unitName: PropTypes.string.isRequired,
+        employee_setor: PropTypes.string,
+        employeeSetor: PropTypes.string,
+        unitName: PropTypes.string,
+        employee_unidade: PropTypes.string,
+        employeeUnidade: PropTypes.string,
         examType: PropTypes.string,
-        expirationDate: PropTypes.string.isRequired
+        exam_type: PropTypes.string,
+        tipoExame: PropTypes.string,
+        examesMedicos: PropTypes.string,
+        exames_medicos: PropTypes.string,
+        dataVencimento: PropTypes.string,
+        expirationDate: PropTypes.string
       })).isRequired
     })).isRequired
   }),
