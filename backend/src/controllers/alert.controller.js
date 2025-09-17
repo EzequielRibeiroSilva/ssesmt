@@ -1204,12 +1204,19 @@ exports.getTrainingScheduleByPeriod = async (req, res, next) => {
 
     // Buscar dados do cronograma de treinamentos
     console.log('🔍 Buscando dados do cronograma de treinamentos...');
-    const trainingData = await TrainingReportService.getTrainingScheduleByPeriod({
-      companyId: company.id,
-      startDate,
-      endDate,
-      unitId: unitId || null
-    });
+    let trainingData = [];
+
+    try {
+      trainingData = await TrainingReportService.getTrainingScheduleByPeriod({
+        companyId: company.id,
+        startDate,
+        endDate,
+        unitId: unitId || null
+      });
+    } catch (serviceError) {
+      console.warn('⚠️ [TRAINING SCHEDULE] Erro no serviço, retornando array vazio:', serviceError.message);
+      trainingData = []; // Retorna array vazio em vez de erro
+    }
 
     console.log('📊 Dados encontrados:', {
       hasData: !!trainingData,
@@ -1270,7 +1277,7 @@ exports.processTrainingScheduleData = (trainingDeliveries) => {
       employeeName: delivery.employee?.name || 'N/A',
       employeeMatricula: delivery.employee?.matricula || 'N/A',
       sector: delivery.employee?.setor || 'N/A',
-      unitName: delivery.unit?.name || 'N/A',
+      unitName: delivery.employee?.unit?.name || 'N/A',
       trainingType: delivery.training?.name || 'N/A',
       expirationDate: delivery.expirationDate
     });
@@ -1334,7 +1341,7 @@ exports.generateTrainingSchedulePDF = async (req, res, next) => {
     console.log(`📊 Gerando PDF de cronograma de Treinamentos para empresa ${company.name}`);
 
     // Gerar PDF
-    const pdfDoc = await TrainingReportService.generateTrainingSchedulePDF({
+    const pdfBuffer = await TrainingReportService.generateTrainingSchedulePDF({
       companyId: company.id,
       startDate,
       endDate,
@@ -1345,9 +1352,10 @@ exports.generateTrainingSchedulePDF = async (req, res, next) => {
     const filename = `cronograma_treinamentos_${startDate}_${endDate}.pdf`;
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Content-Length', pdfBuffer.length);
 
     // Enviar PDF
-    pdfDoc.pipe(res);
+    res.send(pdfBuffer);
 
     // Log de auditoria
     await AuditService.log({

@@ -18,21 +18,28 @@ class TrainingReportService {
       const whereClause = {
         expirationDate: {
           [Op.between]: [new Date(startDate), new Date(endDate)]
-        },
-        status: {
-          [Op.in]: ['ativo', 'vencido']
         }
+        // Removido filtro de status - buscar TODOS os treinamentos que vencem no período
+        // independente do status (ativo, vencido, renovado, etc.)
       };
 
       // Incluir filtro por unidade se especificado
       const includeEmployee = {
         model: Employee,
         as: 'employee',
-        attributes: ['id', 'name', 'matricula', 'setor', 'funcao'],
+        attributes: ['id', 'name', 'matricula', 'setor', 'funcao', 'UnitId'],
         required: true,
         where: {
-          companyId: companyId
-        }
+          CompanyId: companyId // Corrigido: CompanyId com C maiúsculo
+        },
+        include: [
+          {
+            model: Unit,
+            as: 'unit',
+            attributes: ['id', 'name', 'cnpj'],
+            required: false
+          }
+        ]
       };
 
       if (unitId) {
@@ -47,12 +54,6 @@ class TrainingReportService {
             model: Training,
             as: 'training',
             attributes: ['id', 'name', 'category', 'description']
-          },
-          {
-            model: Unit,
-            as: 'unit',
-            attributes: ['id', 'name', 'cnpj'],
-            required: false
           }
         ],
         order: [
@@ -86,41 +87,50 @@ class TrainingReportService {
         unitId
       });
 
-      // Buscar informações da empresa
-      const company = await Company.findByPk(companyId);
-      if (!company) {
-        throw new Error('Empresa não encontrada');
-      }
+      // Processar dados para resumo
+      const trainingSummary = this.processTrainingSummary(trainingDeliveries);
+      const trainingsList = this.processTrainingsList(trainingDeliveries);
 
-      // Criar documento PDF
+      // Criar novo documento PDF
       const doc = new PDFDocument({
         size: 'A4',
-        margin: 50,
-        info: {
-          Title: 'Cronograma de Treinamentos',
-          Author: 'SSESMT',
-          Subject: `Cronograma de Treinamentos - ${startDate} a ${endDate}`,
-          Keywords: 'treinamentos, cronograma, ssesmt'
-        }
+        margin: 30,
+        bufferPages: true
       });
 
-      // Configurar fonte padrão
-      doc.font('Helvetica');
+      const chunks = [];
+      doc.on('data', chunk => chunks.push(chunk));
 
-      // Cabeçalho
-      this.drawHeader(doc, company, startDate, endDate);
+      // Configurações de layout
+      const margin = 30;
+      const pageWidth = doc.page.width;
+      const contentWidth = pageWidth - (margin * 2);
 
-      // Resumo geral
-      this.drawTrainingSummary(doc, trainingDeliveries, startDate, endDate);
+      // CABEÇALHO
+      this.drawTrainingHeader(doc, margin, contentWidth, { startDate, endDate, unitId });
 
-      // Lista detalhada
-      this.drawTrainingDetailedList(doc, trainingDeliveries);
+      // RESUMO DE TREINAMENTOS
+      this.drawTrainingSummary(doc, trainingSummary, margin, contentWidth);
 
-      // Finalizar documento
+      // LISTA DETALHADA DE COLABORADORES
+      if (trainingsList.length > 0) {
+        doc.moveDown(1);
+        this.drawTrainingsList(doc, trainingsList, margin, contentWidth);
+      }
+
+      // RODAPÉ
+      this.drawFooter(doc, margin, contentWidth);
+
       doc.end();
 
-      console.log('✅ [TRAINING REPORT] PDF gerado com sucesso');
-      return doc;
+      return new Promise((resolve, reject) => {
+        doc.on('end', () => {
+          const pdfBuffer = Buffer.concat(chunks);
+          console.log('✅ [TRAINING REPORT] PDF gerado com sucesso');
+          resolve(pdfBuffer);
+        });
+        doc.on('error', reject);
+      });
 
     } catch (error) {
       console.error('❌ [TRAINING REPORT] Erro ao gerar PDF:', error);
@@ -129,22 +139,75 @@ class TrainingReportService {
   }
 
   /**
-   * Desenhar cabeçalho do PDF
+   * Processar dados para resumo de treinamentos
    */
-  drawHeader(doc, company, startDate, endDate) {
-    const pageWidth = doc.page.width - 100;
+  processTrainingSummary(trainingDeliveries) {
+    const totalTrainings = trainingDeliveries.length;
+    const uniqueEmployees = new Set(trainingDeliveries.map(t => t.employee?.id)).size;
+    const trainingTypes = new Set(trainingDeliveries.map(t => t.training?.name)).size;
 
+    // Agrupar por categoria
+    const byCategory = {};
+    trainingDeliveries.forEach(training => {
+      const category = training.training?.category || 'SEGURANÇA';
+      byCategory[category] = (byCategory[category] || 0) + 1;
+    });
+
+    const items = Object.entries(byCategory).map(([category, count]) => ({
+      description: category,
+      type: category.toUpperCase(),
+      quantity: count
+    }));
+
+    return {
+      totalTrainings,
+      uniqueEmployees,
+      trainingTypes,
+      items
+    };
+  }
+
+  /**
+   * Processar dados para lista de treinamentos
+   */
+  processTrainingsList(trainingDeliveries) {
+    return trainingDeliveries.map(training => ({
+      employeeName: training.employee?.name || 'N/A',
+      employeeMatricula: training.employee?.matricula || 'N/A',
+      sector: training.employee?.setor || 'N/A',
+      unitName: training.employee?.unit?.name || 'N/A',
+      trainingName: training.training?.name || 'N/A',
+      trainingCategory: training.training?.category || 'SEGURANÇA',
+      expirationDate: training.expirationDate,
+      status: training.status || 'ativo'
+    }));
+  }
+
+  /**
+   * Desenhar cabeçalho do PDF de treinamentos
+   */
+  drawTrainingHeader(doc, margin, contentWidth, filters) {
     // Título principal
     doc.fontSize(16)
        .font('Helvetica-Bold')
        .fillColor('#000000')
-       .text('CRONOGRAMA DE TREINAMENTOS', 50, 50, { align: 'center' });
+       .text('CRONOGRAMA DE TREINAMENTOS', margin, margin, {
+         width: contentWidth,
+         align: 'center'
+       });
+
+    doc.moveDown(0.5);
 
     // Subtítulo
     doc.fontSize(12)
        .font('Helvetica')
        .fillColor('#000000')
-       .text('Lista de Treinamentos para Organização e Agendamento', 50, 75, { align: 'center' });
+       .text('Lista de Treinamentos para Organização e Agendamento', margin, doc.y, {
+         width: contentWidth,
+         align: 'center'
+       });
+
+    doc.moveDown(0.5);
 
     // Data de geração
     const now = new Date();
@@ -153,242 +216,257 @@ class TrainingReportService {
     doc.fontSize(10)
        .font('Helvetica')
        .fillColor('#000000')
-       .text(`Gerado em: ${dateStr} às ${timeStr}`, 50, 95, { align: 'center' });
+       .text(`Gerado em: ${dateStr} às ${timeStr}`, margin, doc.y, {
+         width: contentWidth,
+         align: 'center'
+       });
+
+    doc.moveDown(0.5);
 
     // Período de referência
-    const startFormatted = new Date(startDate).toLocaleDateString('pt-BR');
-    const endFormatted = new Date(endDate).toLocaleDateString('pt-BR');
+    const startFormatted = new Date(filters.startDate).toLocaleDateString('pt-BR');
+    const endFormatted = new Date(filters.endDate).toLocaleDateString('pt-BR');
     doc.fontSize(10)
        .font('Helvetica-Bold')
        .fillColor('#000000')
-       .text(`Período de referência: ${startFormatted} a ${endFormatted}`, 50, 115, { align: 'center' });
+       .text(`Período de referência: ${startFormatted} a ${endFormatted}`, margin, doc.y, {
+         width: contentWidth,
+         align: 'center'
+       });
 
-    return 140; // Retorna a posição Y para continuar
+    doc.moveDown(1);
   }
 
   /**
-   * Desenhar resumo geral
+   * Desenhar resumo de treinamentos
    */
-  drawTrainingSummary(doc, trainingDeliveries, startDate, endDate) {
-    let yPosition = 150;
-
+  drawTrainingSummary(doc, summary, margin, contentWidth) {
     // Título da seção
     doc.fontSize(12)
        .font('Helvetica-Bold')
        .fillColor('#000000')
-       .text('RESUMO GERAL', 50, yPosition);
+       .text('RESUMO GERAL', margin, doc.y);
 
-    yPosition += 20;
+    doc.moveDown(0.5);
 
-    // Linha horizontal
-    doc.moveTo(50, yPosition)
-       .lineTo(550, yPosition)
-       .strokeColor('#000000')
-       .stroke();
+    // Estatísticas gerais
+    this.drawTrainingStats(doc, summary, margin, contentWidth);
 
-    yPosition += 15;
+    // Tabela de resumo por categoria
+    if (summary.items && summary.items.length > 0) {
+      doc.moveDown(1);
+      this.drawTrainingSummaryTable(doc, summary.items, margin, contentWidth);
+    } else {
+      doc.moveDown(0.5);
+      doc.fontSize(10)
+         .font('Helvetica')
+         .fillColor('#000000')
+         .text('Nenhum treinamento encontrado para o período selecionado.', margin, doc.y, {
+           width: contentWidth,
+           align: 'center'
+         });
+    }
 
-    // Calcular estatísticas
-    const totalTrainings = trainingDeliveries.length;
-    const uniqueEmployees = new Set(trainingDeliveries.map(t => t.employee?.id)).size;
-    const trainingTypes = new Set(trainingDeliveries.map(t => t.training?.name)).size;
+    // Total destacado
+    doc.moveDown(1);
+    const totalBoxY = doc.y;
+    const totalBoxHeight = 25;
 
-    // Agrupar por categoria
-    const byCategory = {};
-    trainingDeliveries.forEach(training => {
-      const category = training.training?.category || 'OUTROS';
-      byCategory[category] = (byCategory[category] || 0) + 1;
-    });
+    doc.rect(margin, totalBoxY, contentWidth, totalBoxHeight)
+       .fillAndStroke('#f0f0f0', '#000000');
 
-    // Desenhar estatísticas em colunas
-    const colWidth = 150;
+    doc.fillColor('#000000')
+       .fontSize(12)
+       .font('Helvetica-Bold')
+       .text(`TOTAL GERAL: ${summary.totalTrainings} treinamentos`, margin, totalBoxY + 8, {
+         width: contentWidth,
+         align: 'center'
+       });
+
+    doc.y = totalBoxY + totalBoxHeight + 10;
+  }
+
+  /**
+   * Desenhar estatísticas gerais de treinamentos
+   */
+  drawTrainingStats(doc, summary, margin, contentWidth) {
+    const colWidth = contentWidth / 3;
+    const rowHeight = 50;
+    const startY = doc.y;
 
     // Cabeçalho das estatísticas
-    doc.rect(50, yPosition, 450, 25)
+    doc.rect(margin, startY, contentWidth, 25)
        .fillAndStroke('#e0e0e0', '#000000');
 
     doc.fontSize(10)
        .font('Helvetica-Bold')
        .fillColor('#000000')
-       .text('TOTAL DE TREINAMENTOS', 55, yPosition + 8, { width: colWidth - 10, align: 'center' })
-       .text('TIPOS DIFERENTES', 55 + colWidth, yPosition + 8, { width: colWidth - 10, align: 'center' })
-       .text('COLABORADORES', 55 + (colWidth * 2), yPosition + 8, { width: colWidth - 10, align: 'center' });
-
-    yPosition += 25;
+       .text('TOTAL DE TREINAMENTOS', margin + 5, startY + 8, { width: colWidth - 10, align: 'center' })
+       .text('TIPOS DIFERENTES', margin + colWidth + 5, startY + 8, { width: colWidth - 10, align: 'center' })
+       .text('COLABORADORES', margin + (colWidth * 2) + 5, startY + 8, { width: colWidth - 10, align: 'center' });
 
     // Dados das estatísticas
-    doc.rect(50, yPosition, 450, 35)
+    doc.rect(margin, startY + 25, contentWidth, 35)
        .fillAndStroke('#ffffff', '#000000');
 
     doc.fontSize(20)
        .font('Helvetica-Bold')
        .fillColor('#000000')
-       .text(totalTrainings.toString(), 55, yPosition + 10, { width: colWidth - 10, align: 'center' })
-       .text(trainingTypes.toString(), 55 + colWidth, yPosition + 10, { width: colWidth - 10, align: 'center' })
-       .text(uniqueEmployees.toString(), 55 + (colWidth * 2), yPosition + 10, { width: colWidth - 10, align: 'center' });
+       .text(summary.totalTrainings.toString(), margin + 5, startY + 35, { width: colWidth - 10, align: 'center' })
+       .text(summary.trainingTypes.toString(), margin + colWidth + 5, startY + 35, { width: colWidth - 10, align: 'center' })
+       .text(summary.uniqueEmployees.toString(), margin + (colWidth * 2) + 5, startY + 35, { width: colWidth - 10, align: 'center' });
 
-    yPosition += 50;
+    doc.y = startY + 70;
+  }
 
-    // Resumo por categoria se houver dados
-    if (Object.keys(byCategory).length > 0) {
-      doc.fontSize(12)
-         .font('Helvetica-Bold')
-         .fillColor('#000000')
-         .text('RESUMO DE TREINAMENTOS NECESSÁRIOS', 50, yPosition);
+  /**
+   * Desenhar tabela de resumo por categoria
+   */
+  drawTrainingSummaryTable(doc, items, margin, contentWidth) {
+    // Título da seção
+    doc.fontSize(12)
+       .font('Helvetica-Bold')
+       .fillColor('#000000')
+       .text('RESUMO DE TREINAMENTOS NECESSÁRIOS', margin, doc.y);
 
-      yPosition += 20;
+    doc.moveDown(0.5);
 
-      // Cabeçalho da tabela
-      doc.fontSize(9)
-         .font('Helvetica-Bold');
+    const colWidths = {
+      description: contentWidth * 0.6,
+      category: contentWidth * 0.2,
+      quantity: contentWidth * 0.2
+    };
 
-      doc.rect(50, yPosition, 450, 20)
-         .fillAndStroke('#e0e0e0', '#000000');
+    let currentY = doc.y;
+    const rowHeight = 20;
 
-      doc.fillColor('#000000')
-         .text('DESCRIÇÃO DO TREINAMENTO', 55, yPosition + 6)
-         .text('CATEGORIA', 350, yPosition + 6)
-         .text('QTD', 450, yPosition + 6);
+    // Cabeçalho
+    doc.fontSize(9)
+       .font('Helvetica-Bold');
 
-      yPosition += 20;
+    doc.rect(margin, currentY, contentWidth, rowHeight)
+       .fillAndStroke('#e0e0e0', '#000000');
 
-      // Dados da tabela
-      doc.font('Helvetica');
-      Object.entries(byCategory).forEach(([category, count], index) => {
-        const fillColor = index % 2 === 0 ? '#f9f9f9' : '#ffffff';
+    doc.fillColor('#000000')
+       .text('DESCRIÇÃO DO TREINAMENTO', margin + 5, currentY + 6)
+       .text('CATEGORIA', margin + colWidths.description + 5, currentY + 6)
+       .text('QTD', margin + colWidths.description + colWidths.category + 5, currentY + 6);
 
-        doc.rect(50, yPosition, 450, 20)
-           .fillAndStroke(fillColor, '#000000');
+    currentY += rowHeight;
 
-        doc.fillColor('#000000')
-           .fontSize(8)
-           .text(category, 55, yPosition + 6, { width: 290 })
-           .text(category.toUpperCase(), 350, yPosition + 6, { width: 95 })
-           .text(count.toString(), 450, yPosition + 6, { width: 45 });
+    // Dados
+    doc.font('Helvetica');
+    items.forEach((item, index) => {
+      const fillColor = index % 2 === 0 ? '#f9f9f9' : '#ffffff';
 
-        yPosition += 20;
-      });
-
-      yPosition += 20;
-
-      // Total destacado
-      doc.rect(50, yPosition, 450, 25)
-         .fillAndStroke('#f0f0f0', '#000000');
+      doc.rect(margin, currentY, contentWidth, rowHeight)
+         .fillAndStroke(fillColor, '#000000');
 
       doc.fillColor('#000000')
-         .fontSize(12)
-         .font('Helvetica-Bold')
-         .text(`TOTAL GERAL: ${totalTrainings} treinamentos`, 50, yPosition + 8, {
-           width: 450,
-           align: 'center'
-         });
+         .text(item.description, margin + 5, currentY + 6, { width: colWidths.description - 10 })
+         .text(item.type.toUpperCase(), margin + colWidths.description + 5, currentY + 6, { width: colWidths.category - 10 })
+         .text(item.quantity.toString(), margin + colWidths.description + colWidths.category + 5, currentY + 6, { width: colWidths.quantity - 10 });
 
-      yPosition += 40;
-    }
+      currentY += rowHeight;
+    });
 
-    return yPosition;
+    doc.y = currentY;
   }
 
   /**
    * Desenhar lista detalhada de colaboradores
    */
-  drawTrainingDetailedList(doc, trainingDeliveries) {
-    let yPosition = 300; // Posição inicial para a lista
-
+  drawTrainingsList(doc, trainingsList, margin, contentWidth) {
     // Título da seção
     doc.fontSize(12)
        .font('Helvetica-Bold')
        .fillColor('#000000')
-       .text('LISTA DETALHADA DE COLABORADORES', 50, yPosition);
+       .text('LISTA DETALHADA DE COLABORADORES', margin, doc.y);
 
-    yPosition += 20;
+    doc.moveDown(0.5);
 
-    if (trainingDeliveries.length === 0) {
-      doc.fontSize(10)
-         .font('Helvetica')
-         .fillColor('#000000')
-         .text('Nenhum treinamento encontrado para o período selecionado.', 50, yPosition);
-      return;
-    }
+    // Definir larguras das colunas (ajustadas para caber na página)
+    const colWidths = {
+      colaborador: contentWidth * 0.18,
+      matricula: contentWidth * 0.08,
+      setor: contentWidth * 0.12,
+      unidade: contentWidth * 0.12,
+      treinamento: contentWidth * 0.25,
+      categoria: contentWidth * 0.12,
+      vencimento: contentWidth * 0.13
+    };
+
+    let currentY = doc.y;
+    const rowHeight = 20;
 
     // Cabeçalho da tabela
-    const headers = ['COLABORADOR', 'MAT.', 'SETOR', 'UNIDADE', 'TREINAMENTO', 'VENCIMENTO'];
-    const colWidths = [120, 50, 80, 80, 140, 80];
-    let xPosition = 50;
-
     doc.fontSize(9)
        .font('Helvetica-Bold');
 
-    doc.rect(50, yPosition, 550, 20)
+    doc.rect(margin, currentY, contentWidth, rowHeight)
        .fillAndStroke('#e0e0e0', '#000000');
 
-    doc.fillColor('#000000');
-    headers.forEach((header, index) => {
-      doc.text(header, xPosition + 5, yPosition + 6, { width: colWidths[index] - 10 });
-      xPosition += colWidths[index];
-    });
+    doc.fillColor('#000000')
+       .text('COLABORADOR', margin + 5, currentY + 6)
+       .text('MAT.', margin + colWidths.colaborador + 5, currentY + 6)
+       .text('SETOR', margin + colWidths.colaborador + colWidths.matricula + 5, currentY + 6)
+       .text('UNIDADE', margin + colWidths.colaborador + colWidths.matricula + colWidths.setor + 5, currentY + 6)
+       .text('TREINAMENTO', margin + colWidths.colaborador + colWidths.matricula + colWidths.setor + colWidths.unidade + 5, currentY + 6)
+       .text('CATEGORIA', margin + colWidths.colaborador + colWidths.matricula + colWidths.setor + colWidths.unidade + colWidths.treinamento + 5, currentY + 6)
+       .text('VENCIMENTO', margin + colWidths.colaborador + colWidths.matricula + colWidths.setor + colWidths.unidade + colWidths.treinamento + colWidths.categoria + 5, currentY + 6);
 
-    yPosition += 20;
+    currentY += rowHeight;
 
-    // Dados da tabela
+    // Dados dos colaboradores
     doc.font('Helvetica');
-    trainingDeliveries.forEach((training, index) => {
+    trainingsList.forEach((training, index) => {
       // Verificar se precisa de nova página
-      if (yPosition > 750) {
+      if (currentY > doc.page.height - 100) {
         doc.addPage();
-        yPosition = 50;
-
-        // Repetir cabeçalho na nova página
-        xPosition = 50;
-        doc.fontSize(9)
-           .font('Helvetica-Bold');
-
-        doc.rect(50, yPosition, 550, 20)
-           .fillAndStroke('#e0e0e0', '#000000');
-
-        doc.fillColor('#000000');
-        headers.forEach((header, index) => {
-          doc.text(header, xPosition + 5, yPosition + 6, { width: colWidths[index] - 10 });
-          xPosition += colWidths[index];
-        });
-
-        yPosition += 20;
-        doc.font('Helvetica');
+        currentY = margin + 50;
       }
 
-      // Linha da tabela
-      xPosition = 50;
-      const rowHeight = 20;
       const fillColor = index % 2 === 0 ? '#f9f9f9' : '#ffffff';
 
-      doc.rect(50, yPosition, 550, rowHeight)
+      doc.rect(margin, currentY, contentWidth, rowHeight)
          .fillAndStroke(fillColor, '#000000');
 
-      // Dados
-      const employeeName = training.employee?.name || 'N/A';
-      const matricula = training.employee?.matricula || 'N/A';
-      const setor = training.employee?.setor || 'N/A';
-      const unidade = training.employee?.Unit?.name || training.employee?.unidade || 'N/A';
-      const trainingName = training.training?.name || 'N/A';
-      const expirationDate = training.expirationDate
-        ? new Date(training.expirationDate).toLocaleDateString('pt-BR')
-        : 'N/A';
-
-      const rowData = [employeeName, matricula, setor, unidade, trainingName, expirationDate];
+      const vencimento = training.expirationDate ? new Date(training.expirationDate).toLocaleDateString('pt-BR') : 'N/A';
 
       doc.fillColor('#000000')
-         .fontSize(8);
+         .fontSize(8)
+         .text(training.employeeName || 'N/A', margin + 5, currentY + 6, { width: colWidths.colaborador - 10 })
+         .text(training.employeeMatricula || 'N/A', margin + colWidths.colaborador + 5, currentY + 6, { width: colWidths.matricula - 10 })
+         .text(training.sector || 'N/A', margin + colWidths.colaborador + colWidths.matricula + 5, currentY + 6, { width: colWidths.setor - 10 })
+         .text(training.unitName || 'N/A', margin + colWidths.colaborador + colWidths.matricula + colWidths.setor + 5, currentY + 6, { width: colWidths.unidade - 10 })
+         .text(training.trainingName || 'N/A', margin + colWidths.colaborador + colWidths.matricula + colWidths.setor + colWidths.unidade + 5, currentY + 6, { width: colWidths.treinamento - 10 })
+         .text(training.trainingCategory || 'SEGURANÇA', margin + colWidths.colaborador + colWidths.matricula + colWidths.setor + colWidths.unidade + colWidths.treinamento + 5, currentY + 6, { width: colWidths.categoria - 10 })
+         .text(vencimento, margin + colWidths.colaborador + colWidths.matricula + colWidths.setor + colWidths.unidade + colWidths.treinamento + colWidths.categoria + 5, currentY + 6, { width: colWidths.vencimento - 10 });
 
-      rowData.forEach((data, index) => {
-        doc.text(data, xPosition + 5, yPosition + 6, {
-          width: colWidths[index] - 10,
-          ellipsis: true
-        });
-        xPosition += colWidths[index];
-      });
-
-      yPosition += rowHeight;
+      currentY += rowHeight;
     });
+
+    doc.y = currentY;
+  }
+
+  /**
+   * Desenhar rodapé do PDF
+   */
+  drawFooter(doc, margin, contentWidth) {
+    const footerY = doc.page.height - 50;
+
+    doc.fontSize(8)
+       .font('Helvetica')
+       .fillColor('#666666')
+       .text(
+         `Documento gerado automaticamente pelo Sistema SSESMT em ${new Date().toLocaleDateString('pt-BR')} às ${new Date().toLocaleTimeString('pt-BR')}`,
+         margin,
+         footerY,
+         {
+           width: contentWidth,
+           align: 'center'
+         }
+       );
   }
 }
 

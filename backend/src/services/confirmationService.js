@@ -703,12 +703,23 @@ class ConfirmationService {
         throw new Error('Confirmação não encontrada');
       }
 
-      if (confirmation.status !== 'pending') {
-        throw new Error('Confirmação não está pendente');
+      // Permitir reenvio apenas para confirmações pendentes ou expiradas
+      if (confirmation.status !== 'pending' && confirmation.status !== 'expired') {
+        throw new Error('Confirmação não pode ser reenviada. Status atual: ' + confirmation.status);
       }
 
-      if (new Date() > confirmation.expiresAt) {
-        throw new Error('Confirmação expirada');
+      // Se a confirmação expirou, renovar o prazo de expiração
+      if (new Date() > confirmation.expiresAt || confirmation.status === 'expired') {
+        const newExpirationDate = new Date();
+        newExpirationDate.setDate(newExpirationDate.getDate() + this.defaultExpirationDays);
+
+        await confirmation.update({
+          status: 'pending',
+          expiresAt: newExpirationDate,
+          updatedAt: new Date()
+        });
+
+        console.log(`🔄 Confirmação expirada renovada. Nova data de expiração: ${newExpirationDate}`);
       }
 
       // Reenviar WhatsApp baseado no tipo

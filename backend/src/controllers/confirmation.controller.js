@@ -583,9 +583,19 @@ exports.getConfirmationStats = async (req, res, next) => {
       organized.byType[stat.type] = (organized.byType[stat.type] || 0) + count;
     });
 
+    // Retornar no formato esperado pelo frontend
+    const result = {
+      total: organized.total,
+      pending: organized.byStatus.pending || 0,
+      confirmed: organized.byStatus.confirmed || 0,
+      expired: organized.byStatus.expired || 0,
+      failed: organized.byStatus.failed || 0,
+      byType: organized.byType
+    };
+
     return res.status(200).json({
       success: true,
-      data: organized
+      data: result
     });
   } catch (error) {
     console.error('❌ Erro ao buscar estatísticas:', error);

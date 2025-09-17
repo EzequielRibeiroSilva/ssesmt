@@ -230,13 +230,14 @@ const ConfirmationsList = ({ confirmations, loading, onResend }) => {
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center space-x-1">
-                      {confirmation.status === 'pending' && (
+                      {(confirmation.status === 'pending' || confirmation.status === 'expired') && (
                         <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => handleResend(confirmation.id)}
                           disabled={resendingId === confirmation.id}
                           className="font-medium"
+                          title={confirmation.status === 'expired' ? 'Reenviar confirmação expirada' : 'Reenviar confirmação'}
                         >
                           {resendingId === confirmation.id ? (
                             <RefreshCw className="h-4 w-4 animate-spin" />

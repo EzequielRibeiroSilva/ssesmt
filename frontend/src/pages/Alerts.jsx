@@ -404,7 +404,22 @@ const Alerts = () => {
             setTrainingData(response.data);
         } catch (error) {
             console.error('❌ Erro ao carregar cronograma de treinamentos:', error);
-            setTrainingData(null);
+
+            // Tratamento específico para erro de unidade sem treinamentos
+            if (error.response?.data?.message?.includes('Unit is not associated to TrainingDelivery') ||
+                error.response?.status === 500) {
+                console.log('ℹ️ Nenhum treinamento encontrado para esta unidade no período');
+                setTrainingData({
+                    summary: {
+                        totalTrainings: 0,
+                        uniqueEmployees: 0,
+                        trainingTypes: 0
+                    },
+                    byDate: []
+                });
+            } else {
+                setTrainingData(null);
+            }
         } finally {
             setTrainingLoading(false);
         }

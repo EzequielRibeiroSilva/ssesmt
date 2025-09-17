@@ -362,16 +362,16 @@ TrainingResults.propTypes = {
       trainingTypes: PropTypes.number
     }),
     byDate: PropTypes.arrayOf(PropTypes.shape({
-      date: PropTypes.string.isRequired,
+      date: PropTypes.string,
       trainings: PropTypes.arrayOf(PropTypes.shape({
-        employeeName: PropTypes.string.isRequired,
-        employeeMatricula: PropTypes.string.isRequired,
+        employeeName: PropTypes.string,
+        employeeMatricula: PropTypes.string,
         sector: PropTypes.string,
-        unitName: PropTypes.string.isRequired,
-        trainingType: PropTypes.string.isRequired,
-        expirationDate: PropTypes.string.isRequired
-      })).isRequired
-    })).isRequired
+        unitName: PropTypes.string,
+        trainingType: PropTypes.string,
+        expirationDate: PropTypes.string
+      }))
+    }))
   }),
   loading: PropTypes.bool,
   filters: PropTypes.object
