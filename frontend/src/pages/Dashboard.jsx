@@ -53,8 +53,6 @@ const Dashboard = () => {
   // Função para carregar dados do novo dashboard
   const loadNewDashboardData = async (unitId, period) => {
     try {
-      console.log('🎯 Carregando dados consolidados do dashboard...');
-
       // Usar o novo endpoint consolidado
       const response = await dashboardService.getConsolidatedDashboard(unitId, period);
 
@@ -71,7 +69,6 @@ const Dashboard = () => {
         throw new Error(response.message || 'Erro ao carregar dados');
       }
     } catch (error) {
-      console.error('Erro ao carregar dados do dashboard:', error);
       throw error;
     }
   };
@@ -107,9 +104,8 @@ const Dashboard = () => {
 
       setDashboardData(data);
       setLastUpdate(new Date());
-      
+
     } catch (err) {
-      console.error('Erro ao carregar dados da dashboard:', err);
       setError('Erro ao carregar dados da dashboard. Tente novamente.');
     } finally {
       setLoading(false);

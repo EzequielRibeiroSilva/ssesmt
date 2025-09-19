@@ -222,6 +222,7 @@ exports.registerTrainingDelivery = async (req, res, next) => {
       instructorName,
       instructorEntity,
       validityMonths,
+      expirationDate, // Novo campo para data de vencimento direta
       employeeSignature,
       employeeConfirmation,
       notes,
@@ -306,28 +307,45 @@ exports.registerTrainingDelivery = async (req, res, next) => {
       });
     }
 
-    // Calcular data de vencimento
+    // Calcular data de vencimento - NOVA LÓGICA
     const trainingDateObj = new Date(trainingDate);
-    const validityInMonths = parseInt(validityMonths) || training.defaultValidityMonths;
+    let finalExpirationDate;
+    let validityInMonths;
 
-    console.log('📅 CÁLCULO DE VALIDADE:', {
-      validityMonthsReceived: validityMonths,
-      validityMonthsType: typeof validityMonths,
-      trainingDefaultValidity: training.defaultValidityMonths,
-      finalValidityInMonths: validityInMonths,
-      trainingDate: trainingDateObj.toISOString()
-    });
+    if (expirationDate) {
+      // Se data de vencimento foi fornecida diretamente, usar ela
+      finalExpirationDate = new Date(expirationDate);
+      // Calcular meses para compatibilidade
+      const diffTime = finalExpirationDate.getTime() - trainingDateObj.getTime();
+      validityInMonths = Math.round(diffTime / (1000 * 60 * 60 * 24 * 30.44));
 
-    const expirationDate = new Date(trainingDateObj);
-    expirationDate.setMonth(expirationDate.getMonth() + validityInMonths);
+      console.log('📅 USANDO DATA DE VENCIMENTO DIRETA:', {
+        expirationDateReceived: expirationDate,
+        finalExpirationDate: finalExpirationDate.toISOString(),
+        calculatedValidityMonths: validityInMonths
+      });
+    } else {
+      // Método tradicional: calcular baseado em meses
+      validityInMonths = parseInt(validityMonths) || training.defaultValidityMonths;
+      finalExpirationDate = new Date(trainingDateObj);
+      finalExpirationDate.setMonth(finalExpirationDate.getMonth() + validityInMonths);
 
-    console.log('📅 DATA DE VENCIMENTO CALCULADA:', {
-      expirationDate: expirationDate.toISOString(),
-      expirationDateFormatted: expirationDate.toLocaleDateString('pt-BR')
+      console.log('📅 CALCULANDO DATA DE VENCIMENTO POR MESES:', {
+        validityMonthsReceived: validityMonths,
+        trainingDefaultValidity: training.defaultValidityMonths,
+        finalValidityInMonths: validityInMonths,
+        calculatedExpirationDate: finalExpirationDate.toISOString()
+      });
+    }
+
+    console.log('📅 DATA DE VENCIMENTO FINAL:', {
+      expirationDate: finalExpirationDate.toISOString(),
+      expirationDateFormatted: finalExpirationDate.toLocaleDateString('pt-BR'),
+      validityMonths: validityInMonths
     });
 
     // Calcular próxima data de treinamento (30 dias antes do vencimento)
-    const nextTrainingDate = new Date(expirationDate);
+    const nextTrainingDate = new Date(finalExpirationDate);
     nextTrainingDate.setDate(nextTrainingDate.getDate() - 30);
 
     // Processar arquivo de certificado se enviado
@@ -349,7 +367,7 @@ exports.registerTrainingDelivery = async (req, res, next) => {
       certificateFile,
       certificateOriginalName,
       validityMonths: validityInMonths,
-      expirationDate,
+      expirationDate: finalExpirationDate,
       nextTrainingDate,
       employeeSignature: employeeSignature || null,
       employeeConfirmation: employeeConfirmation === true || employeeConfirmation === 'true',

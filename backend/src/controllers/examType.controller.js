@@ -21,14 +21,6 @@ const getExamTypes = async (req, res) => {
           }
         ]
       },
-      include: [
-        {
-          model: Company,
-          as: 'company',
-          attributes: ['id', 'name'],
-          required: false
-        }
-      ],
       order: [
         ['customizado', 'ASC'], // Padrão primeiro
         ['categoria', 'ASC'],

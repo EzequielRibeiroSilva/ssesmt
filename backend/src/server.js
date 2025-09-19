@@ -158,7 +158,7 @@ app.set('trust proxy', 1);
 app.use(suspiciousActivityDetector);
 
 app.use(express.json({
-  limit: '10mb',
+  limit: '50mb',
   verify: (req, res, buf) => {
     // Verificar se o JSON é válido
     try {
@@ -175,7 +175,7 @@ app.use(express.json({
 
 app.use(express.urlencoded({
   extended: true,
-  limit: '10mb',
+  limit: '50mb',
   parameterLimit: 100 // Limitar número de parâmetros
 }));
 

@@ -47,7 +47,6 @@ const PCMSOInfoModal = ({ isOpen, onClose, pcmsoId, onEdit }) => {
         });
 
         const blob = response.data;
-        console.log('✅ [PCMSO PDF] Blob recebido:', blob.size, 'bytes, tipo:', blob.type);
 
         if (blob.type && !blob.type.includes('application/pdf')) {
           throw new Error(`Servidor retornou ${blob.type} em vez de PDF.`);
@@ -58,7 +57,6 @@ const PCMSOInfoModal = ({ isOpen, onClose, pcmsoId, onEdit }) => {
         setShowDocumentViewer(true);
         setDocumentLoading(false);
       } catch (error) {
-        console.error('🚨 [PCMSO PDF] Erro ao carregar PDF:', error);
         setDocumentLoading(false);
         toast({
           variant: "destructive",
@@ -134,14 +132,9 @@ const PCMSOInfoModal = ({ isOpen, onClose, pcmsoId, onEdit }) => {
 
       // Verificar se temos dados do PCMSO
       if (!pcmso) {
-        console.log('🔍 [PCMSO INFO] Aguardando dados do PCMSO...');
         setExamTypes([]);
         return;
       }
-
-      console.log('🔍 [PCMSO INFO] Processando exames do PCMSO:', pcmso.identificador);
-      console.log('🔍 [PCMSO INFO] Exames por setor disponíveis:', pcmso.sectorExams);
-      console.log('🔍 [PCMSO INFO] Exames por função disponíveis:', pcmso.functionExams);
 
       // Criar um mapa de todos os tipos de exames para referência
       const allExamTypesResponse = await api.get('/exam-types');
@@ -192,11 +185,9 @@ const PCMSOInfoModal = ({ isOpen, onClose, pcmsoId, onEdit }) => {
         });
       }
 
-      console.log('🔍 [PCMSO INFO] Exames selecionados processados:', selectedExams.length);
-
       setExamTypes(selectedExams);
     } catch (error) {
-      console.error('Erro ao buscar exames do PCMSO:', error);
+      // Error handling without console logs
     } finally {
       setLoadingExamTypes(false);
     }
@@ -220,22 +211,16 @@ const PCMSOInfoModal = ({ isOpen, onClose, pcmsoId, onEdit }) => {
     try {
       setLoading(true);
       setError(null);
-      console.log('🔍 [PCMSO INFO] Carregando PCMSO ID:', pcmsoId);
 
       const response = await pcmsoService.getPCMSOById(pcmsoId);
-      
+
       if (response.success) {
         setPcmso(response.data);
-        console.log('✅ [PCMSO INFO] PCMSO carregado:', response.data.identificador);
-        console.log('🔍 [PCMSO INFO] Dados completos recebidos:', response.data);
-        console.log('🔍 [PCMSO INFO] Exames por setor:', response.data.sectorExams);
-        console.log('🔍 [PCMSO INFO] Exames por função:', response.data.functionExams);
 
       } else {
         setError(response.message || 'Erro ao carregar PCMSO');
       }
     } catch (error) {
-      console.error('Erro ao carregar PCMSO:', error);
       setError(error.response?.data?.message || 'Não foi possível carregar os dados do PCMSO');
     } finally {
       setLoading(false);
@@ -265,7 +250,6 @@ const PCMSOInfoModal = ({ isOpen, onClose, pcmsoId, onEdit }) => {
           description: "Download iniciado",
         });
       } catch (error) {
-        console.error('Erro no download:', error);
         toast({
           title: "Erro",
           description: "Não foi possível fazer o download do documento",

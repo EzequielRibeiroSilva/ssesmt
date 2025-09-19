@@ -36,6 +36,7 @@ const TrainingRegistrationModal = ({
     instructorName: '',
     instructorEntity: '',
     validityMonths: 12,
+    expirationDate: '', // Novo campo para data de vencimento
     employeeConfirmation: true,
     notes: '',
     certificate: null,
@@ -72,6 +73,7 @@ const TrainingRegistrationModal = ({
         instructorName: '',
         instructorEntity: '',
         validityMonths: renewingTraining?.validityMonths || 12,
+        expirationDate: '', // Será calculado automaticamente
         employeeConfirmation: true,
         notes: '',
         certificate: null,
@@ -103,12 +105,35 @@ const TrainingRegistrationModal = ({
     }
   }, [formData.trainingName, existingTrainingTypes]);
 
+  // Função para calcular data de vencimento baseada na data do treinamento e meses
+  const calculateExpirationDate = (trainingDate, validityMonths) => {
+    if (!trainingDate || !validityMonths) return '';
+
+    const date = new Date(trainingDate);
+    date.setMonth(date.getMonth() + parseInt(validityMonths));
+    return date.toISOString().split('T')[0];
+  };
+
   const handleInputChange = (field, value) => {
-    setFormData(prev => ({
-      ...prev,
-      [field]: value
-    }));
-    
+    setFormData(prev => {
+      const newData = {
+        ...prev,
+        [field]: value
+      };
+
+      // Auto-calcular data de vencimento quando data do treinamento ou validade mudar
+      if (field === 'trainingDate' || field === 'validityMonths') {
+        const trainingDate = field === 'trainingDate' ? value : prev.trainingDate;
+        const validityMonths = field === 'validityMonths' ? value : prev.validityMonths;
+
+        if (trainingDate && validityMonths) {
+          newData.expirationDate = calculateExpirationDate(trainingDate, validityMonths);
+        }
+      }
+
+      return newData;
+    });
+
     // Limpar erro do campo
     if (errors[field]) {
       setErrors(prev => ({
@@ -119,11 +144,16 @@ const TrainingRegistrationModal = ({
   };
 
   const handleTrainingSelect = (training) => {
+    const validityMonths = training.defaultValidityMonths || 12;
+    const expirationDate = formData.trainingDate ?
+      calculateExpirationDate(formData.trainingDate, validityMonths) : '';
+
     setFormData(prev => ({
       ...prev,
       trainingId: training.id,
       trainingName: training.name,
-      validityMonths: training.defaultValidityMonths || 12
+      validityMonths: validityMonths,
+      expirationDate: expirationDate
     }));
     setShowCreateNew(false);
   };
@@ -172,7 +202,21 @@ const TrainingRegistrationModal = ({
       newErrors.instructorName = 'Nome do instrutor é obrigatório';
     }
 
-    if (formData.validityMonths < 1 || formData.validityMonths > 120) {
+    // Validar data de vencimento (obrigatória)
+    if (!formData.expirationDate) {
+      newErrors.expirationDate = 'Data de vencimento é obrigatória';
+    } else {
+      // Verificar se a data de vencimento é posterior à data do treinamento
+      const trainingDate = new Date(formData.trainingDate);
+      const expirationDate = new Date(formData.expirationDate);
+
+      if (expirationDate <= trainingDate) {
+        newErrors.expirationDate = 'Data de vencimento deve ser posterior à data do treinamento';
+      }
+    }
+
+    // Manter validação de meses para compatibilidade (opcional agora)
+    if (formData.validityMonths && (formData.validityMonths < 1 || formData.validityMonths > 120)) {
       newErrors.validityMonths = 'Validade deve ser entre 1 e 120 meses';
     }
 
@@ -394,7 +438,7 @@ const TrainingRegistrationModal = ({
             )}
           </div>
 
-          {/* Data e Validade */}
+          {/* Data do Treinamento e Data de Vencimento */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="trainingDate">Data do Treinamento *</Label>
@@ -410,21 +454,32 @@ const TrainingRegistrationModal = ({
               )}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="validityMonths">Validade (meses) *</Label>
+              <Label htmlFor="expirationDate">Data de Vencimento *</Label>
               <Input
-                id="validityMonths"
-                type="number"
-                min="1"
-                max="120"
-                value={formData.validityMonths}
-                onChange={(e) => handleInputChange('validityMonths', parseInt(e.target.value))}
-                className={errors.validityMonths ? 'border-destructive' : ''}
+                id="expirationDate"
+                type="date"
+                value={formData.expirationDate}
+                onChange={(e) => handleInputChange('expirationDate', e.target.value)}
+                className={errors.expirationDate ? 'border-destructive' : ''}
+                min={formData.trainingDate || undefined}
               />
-              {errors.validityMonths && (
-                <p className="text-sm text-destructive">{errors.validityMonths}</p>
+              {errors.expirationDate && (
+                <p className="text-sm text-destructive">{errors.expirationDate}</p>
+              )}
+              {formData.trainingDate && formData.expirationDate && (
+                <p className="text-xs text-muted-foreground">
+                  Validade: {Math.round((new Date(formData.expirationDate) - new Date(formData.trainingDate)) / (1000 * 60 * 60 * 24 * 30.44))} meses
+                </p>
               )}
             </div>
           </div>
+
+          {/* Campo de Validade em Meses (oculto, para compatibilidade) */}
+          <input
+            type="hidden"
+            name="validityMonths"
+            value={formData.validityMonths}
+          />
 
           {/* Instrutor */}
           <div className="grid grid-cols-2 gap-4">

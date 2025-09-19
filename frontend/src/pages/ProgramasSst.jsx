@@ -102,35 +102,16 @@ const ProgramasSst = () => {
 
   // Handlers
   const handleCreatePGR = () => {
-    // ✅ CORREÇÃO EMERGENCIAL: Log detalhado para rastrear logout
-    console.log('🔍 [PGR BUTTON] Botão [+ Novo PGR] clicado');
-    console.log('🔍 [PGR BUTTON] Estado atual:', {
-      user: user?.email,
-      selectedUnit: selectedUnit?.name,
-      showCreateModal: showCreateModal,
-      timestamp: new Date().toISOString()
-    });
-
     try {
-      console.log('🔍 [PGR BUTTON] Limpando estado de edição...');
       setEditingPGR(null);
-
-      console.log('🔍 [PGR BUTTON] Abrindo modal...');
       setShowCreateModal(true);
-
-      console.log('✅ [PGR BUTTON] Modal aberto com sucesso');
     } catch (error) {
-      console.error('❌ [PGR BUTTON] Erro ao abrir modal:', error);
-      console.error('❌ [PGR BUTTON] Stack trace:', error.stack);
+      // Error handling without console logs
     }
   };
 
   // Handler para sucesso na criação/edição de PGR
   const handlePGRSuccess = (pgrData) => {
-    // ✅ CORREÇÃO: Remover toast duplicado - o modal já exibe o toast
-    // Apenas recarregar lista e limpar estado
-    console.log('✅ [PGR SUCCESS] PGR criado/atualizado:', pgrData?.identificador);
-
     // Recarregar lista de PGRs
     loadPGRs();
     // Limpar estado de edição
@@ -221,9 +202,6 @@ const ProgramasSst = () => {
   };
 
   const handlePCMSOSuccess = (pcmsoData) => {
-    // ✅ CORREÇÃO: Remover toast duplicado - o modal já exibe o toast
-    console.log('✅ [PCMSO SUCCESS] PCMSO criado/atualizado:', pcmsoData?.identificador);
-
     // Recarregar lista de PGRs para atualizar status do PCMSO
     loadPGRs();
   };

@@ -40,7 +40,6 @@ const DigitalConfirmations = () => {
         expired: 0
       });
     } catch (error) {
-      console.error('❌ Erro ao carregar dados:', error);
       setConfirmations([]);
     } finally {
       setLoading(false);
@@ -61,7 +60,6 @@ const DigitalConfirmations = () => {
         loadData();
       }
     } catch (error) {
-      console.error('Erro ao reenviar confirmação:', error);
       toast({
         title: "Erro",
         description: "Erro ao reenviar WhatsApp de confirmação",

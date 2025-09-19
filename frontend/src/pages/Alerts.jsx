@@ -74,7 +74,6 @@ const Alerts = () => {
     const fetchAlerts = useCallback(async () => {
         try {
             if (!user) {
-                console.warn("Usuário não encontrado ou não logado.");
                 setLoading(false);
                 return;
             }
@@ -91,17 +90,6 @@ const Alerts = () => {
                 const status = alert.status?.toLowerCase();
                 return status === 'pending' || status === 'pendente';
             });
-
-            console.log(`📊 Total de alertas no banco: ${alertsData.length}`);
-            console.log(`📊 Alertas pendentes: ${pendingAlerts.length}`);
-
-            // Log dos status encontrados para debug
-            const statusCounts = {};
-            alertsData.forEach(alert => {
-                const status = alert.status?.toLowerCase() || 'sem_status';
-                statusCounts[status] = (statusCounts[status] || 0) + 1;
-            });
-            console.log("📊 Status dos alertas no banco:", statusCounts);
 
             // Data atual para calcular urgência
             const today = new Date();
@@ -196,11 +184,9 @@ const Alerts = () => {
                 return a.daysUntilDue - b.daysUntilDue;
             });
 
-            console.log("Dados finais para exibição (ordenados por urgência):", sortedAlerts);
             setAlerts(sortedAlerts); // Salva os dados no estado
             setFilteredAlerts(sortedAlerts); // Inicialmente, todos os alertas são exibidos
         } catch (error) {
-            console.error("Erro ao buscar alertas:", error);
             setAlerts([]);
             setFilteredAlerts([]);
         } finally {
@@ -214,81 +200,38 @@ const Alerts = () => {
     // Função para marcar os alertas selecionados como resolvidos
     const markAsResolved = async () => {
         if (selectedAlerts.length === 0) {
-            console.log("Nenhum alerta selecionado");
             return;
         }
 
-        console.log("=== INÍCIO markAsResolved ===");
-        console.log("IDs dos alertas selecionados:", selectedAlerts);
-
-        // 1. Salva os IDs selecionados e mostra detalhes dos colaboradores
+        // 1. Salva os IDs selecionados
         const alertsToResolve = [...selectedAlerts];
-
-        // Mostra detalhes dos colaboradores que serão removidos
-        const selectedAlertDetails = alerts.filter(alert => alertsToResolve.includes(alert.id));
-        console.log("📋 COLABORADORES QUE SERÃO REMOVIDOS:");
-        selectedAlertDetails.forEach(alert => {
-            console.log(`- ID: ${alert.id} | Nome: ${alert.employeeName} | Matrícula: ${alert.employeeMatricula} | EPI: ${alert.equipmentDescription}`);
-        });
-
-        console.log(`Total de alertas antes: ${alerts.length}`);
-        console.log(`Alertas filtrados antes: ${filteredAlerts.length}`);
 
         // 2. Remove imediatamente os alertas selecionados do estado local
         const newAlerts = alerts.filter(alert => !alertsToResolve.includes(alert.id));
         const newFilteredAlerts = filteredAlerts.filter(alert => !alertsToResolve.includes(alert.id));
-
-        console.log(`Alertas restantes: ${newAlerts.length}`);
-        console.log(`Alertas filtrados restantes: ${newFilteredAlerts.length}`);
-
-        // Mostra quais colaboradores restaram
-        console.log("📋 COLABORADORES QUE RESTARAM:");
-        newFilteredAlerts.forEach(alert => {
-            console.log(`- ID: ${alert.id} | Nome: ${alert.employeeName} | Matrícula: ${alert.employeeMatricula}`);
-        });
 
         // 3. Atualiza os estados
         setAlerts(newAlerts);
         setFilteredAlerts(newFilteredAlerts);
         setSelectedAlerts([]);
 
-        console.log("✅ Estados atualizados com sucesso!");
-
         // 4. DELETA os alertas do banco de dados (pendência resolvida = não deve mais existir)
         for (const alertId of alertsToResolve) {
             try {
-                console.log(`🗑️ Tentando deletar alerta ${alertId}...`);
-                const result = await deleteAlert(alertId);
-                console.log(`✅ Alerta ${alertId} DELETADO com sucesso:`, result);
+                await deleteAlert(alertId);
             } catch (apiError) {
-                console.error(`❌ Erro ao deletar alerta ${alertId}:`, apiError);
-                console.error("Detalhes do erro:", apiError.response?.data || apiError.message);
-
                 // Se falhar ao deletar, tenta marcar como resolvido como fallback
                 try {
-                    console.log(`⚠️ Tentando fallback para alerta ${alertId}...`);
                     await updateAlertStatus(alertId, "resolved");
-                    console.log(`⚠️ Fallback: Alerta ${alertId} marcado como resolved`);
                 } catch (fallbackError) {
-                    console.error(`❌ Erro no fallback para alerta ${alertId}:`, fallbackError);
+                    // Silent error handling
                 }
             }
         }
-
-        console.log("=== FIM markAsResolved ===");
     };
 
     // Lida com a seleção de um alerta
     const toggleSelectAlert = (id) => {
-        const alert = alerts.find(a => a.id === id);
-        const isCurrentlySelected = selectedAlerts.includes(id);
-
-        if (isCurrentlySelected) {
-            console.log(`❌ DESMARCANDO: ${alert?.employeeName} (ID: ${id})`);
-        } else {
-            console.log(`✅ SELECIONANDO: ${alert?.employeeName} (ID: ${id}) - EPI: ${alert?.equipmentDescription}`);
-        }
-
         setSelectedAlerts((prev) =>
             prev.includes(id) ? prev.filter((alertId) => alertId !== id) : [...prev, id]
         );
@@ -296,13 +239,8 @@ const Alerts = () => {
 
     // Função para atualizar os alertas filtrados
     const handleSearch = (query) => {
-        console.log("=== handleSearch chamado ===");
-        console.log("Query:", query);
-        console.log("Alertas disponíveis:", alerts.length);
-
         setSearchQuery(query);
         if (!query) {
-            console.log("Query vazia - mostrando todos os alertas");
             setFilteredAlerts(alerts);
             setCurrentPage(1); // Reset para primeira página
             return;
@@ -315,7 +253,6 @@ const Alerts = () => {
                 alert.employeeRole?.toLowerCase().includes(lowerCaseQuery) ||
                 alert.employeeDepartment?.toLowerCase().includes(lowerCaseQuery)
         );
-        console.log("Alertas filtrados:", filtered.length);
         setFilteredAlerts(filtered);
         setCurrentPage(1); // Reset para primeira página quando buscar
     };
@@ -341,7 +278,6 @@ const Alerts = () => {
     // Funções do planejador
     const loadPlanningData = async () => {
         if (!planningFilters.startDate || !planningFilters.endDate) {
-            console.log('❌ Filtros incompletos:', planningFilters);
             return;
         }
 
@@ -354,12 +290,9 @@ const Alerts = () => {
                 unitId: selectedUnit?.id || null
             };
 
-            console.log('🔍 Carregando planejamento com filtros:', filtersWithUnit);
             const response = await getReplacementPlanning(filtersWithUnit);
-            console.log('✅ Resposta da API:', response);
             setPlanningData(response.data);
         } catch (error) {
-            console.error('❌ Erro ao carregar planejamento:', error);
             setPlanningData(null);
         } finally {
             setPlanningLoading(false);
@@ -385,7 +318,6 @@ const Alerts = () => {
     // Funções dos treinamentos
     const loadTrainingData = async () => {
         if (!trainingFilters.startDate || !trainingFilters.endDate) {
-            console.log('❌ Filtros de treinamento incompletos:', trainingFilters);
             return;
         }
 
@@ -398,17 +330,13 @@ const Alerts = () => {
                 unitId: selectedUnit?.id || null
             };
 
-            console.log('🔍 Carregando cronograma de treinamentos com filtros:', filtersWithUnit);
             const response = await getTrainingSchedule(filtersWithUnit);
-            console.log('✅ Resposta da API de treinamentos:', response);
             setTrainingData(response.data);
         } catch (error) {
-            console.error('❌ Erro ao carregar cronograma de treinamentos:', error);
 
             // Tratamento específico para erro de unidade sem treinamentos
             if (error.response?.data?.message?.includes('Unit is not associated to TrainingDelivery') ||
                 error.response?.status === 500) {
-                console.log('ℹ️ Nenhum treinamento encontrado para esta unidade no período');
                 setTrainingData({
                     summary: {
                         totalTrainings: 0,
@@ -444,7 +372,6 @@ const Alerts = () => {
     // Funções do ASO
     const loadASOData = async () => {
         if (!asoFilters.startDate || !asoFilters.endDate) {
-            console.log('❌ Filtros de ASO incompletos:', asoFilters);
             return;
         }
 
@@ -457,12 +384,9 @@ const Alerts = () => {
                 unitId: selectedUnit?.id || null
             };
 
-            console.log('🔍 Carregando cronograma de ASO com filtros:', filtersWithUnit);
             const response = await getASOSchedule(filtersWithUnit);
-            console.log('✅ Resposta da API de ASO:', response);
             setASOData(response.data);
         } catch (error) {
-            console.error('❌ Erro ao carregar cronograma de ASO:', error);
             setASOData(null);
         } finally {
             setASOLoading(false);
@@ -504,23 +428,11 @@ const Alerts = () => {
 
     // Sincronizar filteredAlerts com alerts quando não há busca
     useEffect(() => {
-        console.log("=== Estado alerts mudou ===");
-        console.log("Novos alerts:", alerts.length);
-        console.log("SearchQuery atual:", searchQuery);
-
         // Se não há busca ativa, sincroniza filteredAlerts com alerts
         if (!searchQuery || searchQuery.trim() === '') {
-            console.log("Sincronizando filteredAlerts com alerts (sem busca)");
             setFilteredAlerts(alerts);
-        } else {
-            console.log("Há busca ativa, não sincronizando automaticamente");
         }
     }, [alerts, searchQuery]);
-
-    useEffect(() => {
-        console.log("=== Estado filteredAlerts mudou ===");
-        console.log("Novos filteredAlerts:", filteredAlerts.length);
-    }, [filteredAlerts]);
 
     if (authLoading || loading) {
         return (
