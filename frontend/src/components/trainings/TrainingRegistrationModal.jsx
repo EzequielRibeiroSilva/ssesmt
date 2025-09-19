@@ -509,50 +509,38 @@ const TrainingRegistrationModal = ({
 
           {/* Upload de Certificado */}
           <div className="space-y-2">
-            <Label>Certificado PDF (Obrigatório)</Label>
-            {!formData.certificate ? (
-              <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-6 text-center">
-                <FileText className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-                <p className="text-sm text-muted-foreground mb-2">
-                  Arraste um arquivo PDF ou clique para selecionar
-                </p>
-                <p className="text-xs text-muted-foreground mb-3">
-                  Apenas arquivos PDF até 10MB
-                </p>
-                <input
-                  type="file"
-                  accept=".pdf"
-                  onChange={handleFileChange}
-                  className="hidden"
-                  id="certificate-upload"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => document.getElementById('certificate-upload').click()}
-                >
-                  Selecionar PDF
-                </Button>
-              </div>
-            ) : (
-              <div className="border rounded-lg p-3 bg-muted/20">
+            <Label htmlFor="certificate">Certificado PDF (Obrigatório) *</Label>
+            <div className="flex items-center space-x-2">
+              <Input
+                id="certificate"
+                type="file"
+                accept=".pdf"
+                onChange={handleFileChange}
+                className="flex-1"
+              />
+              <Upload className="h-4 w-4 text-gray-400" />
+            </div>
+            <p className="text-xs text-gray-500">
+              Arquivo PDF com o certificado de treinamento (máximo 10MB)
+            </p>
+            {formData.certificate && (
+              <div className="mt-2 p-2 bg-green-50 border border-green-200 rounded-md">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
-                    <FileText className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm font-medium">{formData.certificate.name}</span>
-                    <Badge variant="outline" className="text-xs">
+                    <FileText className="h-4 w-4 text-green-600" />
+                    <span className="text-sm text-green-700 font-medium">{formData.certificate.name}</span>
+                    <span className="text-xs text-green-600">
                       {(formData.certificate.size / 1024 / 1024).toFixed(1)} MB
-                    </Badge>
+                    </span>
                   </div>
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
                     onClick={removeFile}
-                    className="text-muted-foreground hover:text-destructive"
+                    className="h-6 w-6 p-0 text-green-600 hover:text-red-600 hover:bg-red-50"
                   >
-                    <X className="h-4 w-4" />
+                    <X className="h-3 w-3" />
                   </Button>
                 </div>
               </div>
