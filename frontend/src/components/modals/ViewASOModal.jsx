@@ -27,7 +27,6 @@ const ViewASOModal = ({ isOpen, onClose, aso: initialAso, onEdit }) => {
   const [aso, setAso] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [downloading, setDownloading] = useState(false);
   const [documentBlob, setDocumentBlob] = useState(null);
   const [documentLoading, setDocumentLoading] = useState(false);
   const [showDocumentViewer, setShowDocumentViewer] = useState(false);
@@ -42,6 +41,9 @@ const ViewASOModal = ({ isOpen, onClose, aso: initialAso, onEdit }) => {
       asoService.getASOById(initialAso.id)
         .then(response => {
           console.log('📋 [ASO INFO] Dados carregados:', response.data);
+          console.log('👤 [ASO INFO] Employee data:', response.data.employee);
+          console.log('🏢 [ASO INFO] Function data:', response.data.employee?.function);
+          console.log('🏭 [ASO INFO] Sector data:', response.data.employee?.sector);
           setAso(response.data);
           setLoading(false);
         })
@@ -262,11 +264,11 @@ const ViewASOModal = ({ isOpen, onClose, aso: initialAso, onEdit }) => {
                   <div className="space-y-2">
                     <div>
                       <span className="text-sm font-medium text-muted-foreground">Função:</span>
-                      <p className="text-base">{aso.employee?.function?.name || 'N/A'}</p>
+                      <p className="text-base">{aso.employee?.function?.name || aso.employee?.funcao || 'N/A'}</p>
                     </div>
                     <div>
                       <span className="text-sm font-medium text-muted-foreground">Setor:</span>
-                      <p className="text-base">{aso.employee?.sector?.name || 'N/A'}</p>
+                      <p className="text-base">{aso.employee?.sector?.name || aso.employee?.setor || 'N/A'}</p>
                     </div>
                   </div>
                 </div>

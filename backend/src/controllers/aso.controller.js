@@ -151,7 +151,14 @@ const createASO = async (req, res) => {
     // Buscar ASO criado com relacionamentos
     const createdASO = await ASO.findByPk(newASO.id, {
       include: [
-        { model: Employee, as: 'employee' },
+        {
+          model: Employee,
+          as: 'employee',
+          include: [
+            { model: Function, as: 'function' },
+            { model: Sector, as: 'sector' }
+          ]
+        },
         { model: Company, as: 'company' },
         { model: Unit, as: 'unit' },
         {
@@ -225,7 +232,14 @@ const getASOsByEmployee = async (req, res) => {
     const { count, rows: asos } = await ASO.findAndCountAll({
       where,
       include: [
-        { model: Employee, as: 'employee' },
+        {
+          model: Employee,
+          as: 'employee',
+          include: [
+            { model: Function, as: 'function' },
+            { model: Sector, as: 'sector' }
+          ]
+        },
         { model: Company, as: 'company' },
         { model: Unit, as: 'unit' },
         {
@@ -328,7 +342,14 @@ const getASOById = async (req, res) => {
 
     const aso = await ASO.findByPk(id, {
       include: [
-        { model: Employee, as: 'employee' },
+        {
+          model: Employee,
+          as: 'employee',
+          include: [
+            { model: Function, as: 'function' },
+            { model: Sector, as: 'sector' }
+          ]
+        },
         { model: Company, as: 'company' },
         { model: Unit, as: 'unit' },
         {
