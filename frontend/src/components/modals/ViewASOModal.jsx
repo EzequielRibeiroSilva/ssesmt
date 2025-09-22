@@ -2,9 +2,6 @@ import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   User,
   Stethoscope,
@@ -12,6 +9,7 @@ import {
   Download,
   Calendar,
   AlertCircle,
+  AlertTriangle,
   CheckCircle,
   XCircle,
   Eye,
@@ -146,7 +144,7 @@ const ViewASOModal = ({ isOpen, onClose, aso: initialAso, onEdit }) => {
   const getResultIcon = (resultado) => {
     switch (resultado) {
       case 'apto':
-        return <CheckCircle className="h-4 w-4 text-green-600" />;
+        return <CheckCircle className="h-4 w-4 text-[#1D493C]" />;
       case 'inapto':
         return <XCircle className="h-4 w-4 text-red-600" />;
       case 'apto_com_restricoes':
@@ -193,8 +191,8 @@ const ViewASOModal = ({ isOpen, onClose, aso: initialAso, onEdit }) => {
   return (
     <>
       <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
+      <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col">
+        <DialogHeader className="flex-shrink-0">
           <div className="flex items-center justify-between">
             <DialogTitle className="flex items-center space-x-2">
               <Stethoscope className="h-5 w-5 text-[#1D493C]" />
@@ -223,7 +221,7 @@ const ViewASOModal = ({ isOpen, onClose, aso: initialAso, onEdit }) => {
           </div>
         </DialogHeader>
 
-        <div className="space-y-6">
+        <div className="flex-1 overflow-y-auto space-y-6 pr-2">
           {loading && (
             <div className="flex items-center justify-center py-8">
               <Loader2 className="h-6 w-6 animate-spin mr-2" />
@@ -243,150 +241,168 @@ const ViewASOModal = ({ isOpen, onClose, aso: initialAso, onEdit }) => {
           {!loading && !error && aso && (
             <>
               {/* Informações do Colaborador */}
-              <Card className="border-l-4 border-l-[#1D493C]">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm flex items-center space-x-2">
-                <User className="h-4 w-4" />
-                <span>Colaborador</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <p className="font-medium">{aso.employee?.name}</p>
-                  <p className="text-sm text-gray-500">Mat: {aso.employee?.matricula}</p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {aso.employee?.function?.name && (
-                    <Badge variant="outline">{aso.employee.function.name}</Badge>
-                  )}
-                  {aso.employee?.sector?.name && (
-                    <Badge variant="secondary">{aso.employee.sector.name}</Badge>
-                  )}
-                </div>
-              </div>
-              
-              <div className="mt-3 flex items-center space-x-4 text-sm text-gray-600">
-                <div className="flex items-center space-x-1">
-                  <Building className="h-3 w-3" />
-                  <span>{aso.company?.name}</span>
-                </div>
-                <div className="flex items-center space-x-1">
-                  <MapPin className="h-3 w-3" />
-                  <span>{aso.unit?.name}</span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+              <div className="bg-muted/20 rounded-lg p-4 border">
+                <h3 className="text-lg font-semibold mb-4 flex items-center">
+                  <User className="h-5 w-5 mr-2 text-muted-foreground" />
+                  Colaborador
+                </h3>
 
-          {/* Informações do ASO */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Dados Básicos */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm flex items-center space-x-2">
-                  <FileText className="h-4 w-4" />
-                  <span>Dados do Exame</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div>
-                  <p className="text-sm font-medium text-gray-600">Tipo de ASO</p>
-                  <p className="font-medium">{getTipoLabel(aso.tipoASO)}</p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <div>
+                      <span className="text-sm font-medium text-muted-foreground">Nome:</span>
+                      <p className="text-base font-medium">{aso.employee?.name}</p>
+                    </div>
+                    <div>
+                      <span className="text-sm font-medium text-muted-foreground">Matrícula:</span>
+                      <p className="text-base">{aso.employee?.matricula}</p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div>
+                      <span className="text-sm font-medium text-muted-foreground">Função:</span>
+                      <p className="text-base">{aso.employee?.function?.name || 'N/A'}</p>
+                    </div>
+                    <div>
+                      <span className="text-sm font-medium text-muted-foreground">Setor:</span>
+                      <p className="text-base">{aso.employee?.sector?.name || 'N/A'}</p>
+                    </div>
+                  </div>
                 </div>
-                
+
+                <div className="mt-4 pt-3 border-t border-muted-foreground/20">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
+                    <div className="flex items-center space-x-2">
+                      <Building className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-muted-foreground">Empresa:</span>
+                      <span className="font-medium">{aso.company?.name}</span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <MapPin className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-muted-foreground">Unidade:</span>
+                      <span className="font-medium">{aso.unit?.name}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+          {/* Visão Geral do ASO */}
+          <div className="bg-muted/20 rounded-lg p-4 border">
+            <h3 className="text-lg font-semibold mb-4 flex items-center">
+              <FileText className="h-5 w-5 mr-2 text-muted-foreground" />
+              Visão geral do ASO
+            </h3>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-3">
                 <div>
-                  <p className="text-sm font-medium text-gray-600">Resultado</p>
-                  <div className="flex items-center space-x-2">
+                  <span className="text-sm font-medium text-muted-foreground">Identificador:</span>
+                  <p className="text-base font-semibold">{aso.identificador}</p>
+                </div>
+
+                <div>
+                  <span className="text-sm font-medium text-muted-foreground">Tipo de ASO:</span>
+                  <p className="text-base">{getTipoLabel(aso.tipoASO)}</p>
+                </div>
+
+                <div>
+                  <span className="text-sm font-medium text-muted-foreground">Resultado:</span>
+                  <div className="flex items-center space-x-2 mt-1">
                     {getResultIcon(aso.resultadoGeral)}
-                    <span className="font-medium">{getResultLabel(aso.resultadoGeral)}</span>
+                    <span className="text-base font-medium">{getResultLabel(aso.resultadoGeral)}</span>
                   </div>
                 </div>
+              </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">Data Realização</p>
-                    <p className="font-medium">{formatDate(aso.dataRealizacao)}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">Data Validade</p>
-                    <p className="font-medium">{formatDate(aso.dataValidade) || 'N/A'}</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Dados do Médico */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm flex items-center space-x-2">
-                  <Stethoscope className="h-4 w-4" />
-                  <span>Médico Responsável</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
+              <div className="space-y-3">
                 <div>
-                  <p className="text-sm font-medium text-gray-600">Nome</p>
-                  <p className="font-medium">{aso.medicoResponsavel}</p>
-                </div>
-                
-                <div>
-                  <p className="text-sm font-medium text-gray-600">CRM</p>
-                  <p className="font-medium">{aso.crmMedico}</p>
+                  <span className="text-sm font-medium text-muted-foreground">Data de Realização:</span>
+                  <p className="text-base flex items-center">
+                    <Calendar className="h-4 w-4 mr-1 text-muted-foreground" />
+                    {formatDate(aso.dataRealizacao)}
+                  </p>
                 </div>
 
-                {aso.clinicaLocal && (
-                  <div>
-                    <p className="text-sm font-medium text-gray-600">Clínica/Local</p>
-                    <p className="font-medium">{aso.clinicaLocal}</p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+                <div>
+                  <span className="text-sm font-medium text-muted-foreground">Data de Validade:</span>
+                  <p className="text-base flex items-center">
+                    <Calendar className="h-4 w-4 mr-1 text-muted-foreground" />
+                    {formatDate(aso.dataValidade) || 'N/A'}
+                  </p>
+                </div>
+
+                <div>
+                  <span className="text-sm font-medium text-muted-foreground">Empresa:</span>
+                  <p className="text-base">{aso.company?.name}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Médico Responsável */}
+          <div className="bg-muted/10 rounded-lg p-4 border">
+            <h3 className="text-lg font-semibold mb-3 flex items-center">
+              <Stethoscope className="h-5 w-5 mr-2 text-muted-foreground" />
+              Médico Responsável
+            </h3>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <span className="text-sm font-medium text-muted-foreground">Nome:</span>
+                <p className="text-base font-medium">{aso.medicoResponsavel}</p>
+              </div>
+              <div>
+                <span className="text-sm font-medium text-muted-foreground">CRM:</span>
+                <p className="text-base">{aso.crmMedico}</p>
+              </div>
+              {aso.clinicaLocal && (
+                <div className="md:col-span-2">
+                  <span className="text-sm font-medium text-muted-foreground">Clínica/Local:</span>
+                  <p className="text-base">{aso.clinicaLocal}</p>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Observações e Restrições */}
           {(aso.restricoesMedicas || aso.observacoesMedicas) && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm">Observações Médicas</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
+            <div className="bg-muted/10 rounded-lg p-4 border">
+              <h3 className="text-lg font-semibold mb-3 flex items-center">
+                <AlertTriangle className="h-5 w-5 mr-2 text-muted-foreground" />
+                Observações Médicas
+              </h3>
+
+              <div className="space-y-4">
                 {aso.restricoesMedicas && (
                   <div>
-                    <p className="text-sm font-medium text-gray-600 flex items-center space-x-1">
+                    <span className="text-sm font-medium text-muted-foreground flex items-center space-x-1">
                       <AlertCircle className="h-3 w-3 text-yellow-600" />
-                      <span>Restrições Médicas</span>
-                    </p>
-                    <p className="text-sm bg-yellow-50 p-2 rounded border border-yellow-200">
+                      <span>Restrições Médicas:</span>
+                    </span>
+                    <p className="text-sm bg-yellow-50 p-3 rounded border border-yellow-200 mt-1">
                       {aso.restricoesMedicas}
                     </p>
                   </div>
                 )}
-                
+
                 {aso.observacoesMedicas && (
                   <div>
-                    <p className="text-sm font-medium text-gray-600">Observações</p>
-                    <p className="text-sm">{aso.observacoesMedicas}</p>
+                    <span className="text-sm font-medium text-muted-foreground">Observações:</span>
+                    <p className="text-sm mt-1 p-2 bg-muted/30 rounded">{aso.observacoesMedicas}</p>
                   </div>
                 )}
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           )}
 
           {/* Exames Realizados */}
           {aso.exams && aso.exams.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm flex items-center space-x-2">
-                  <Stethoscope className="h-4 w-4" />
-                  <span>Exames Realizados</span>
-                  <Badge variant="outline" className="ml-2">
-                    {aso.exams.length} exame{aso.exams.length !== 1 ? 's' : ''}
-                  </Badge>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
+            <div className="bg-muted/10 rounded-lg p-4 border">
+              <h3 className="text-lg font-semibold mb-3 flex items-center">
+                <Stethoscope className="h-5 w-5 mr-2 text-muted-foreground" />
+                Exames Realizados: {aso.exams.length}
+              </h3>
                 <div className="space-y-4">
                   {aso.exams.map((exam, index) => (
                     <div key={exam.id || index} className="border rounded-lg p-4 bg-gray-50">
@@ -478,12 +494,40 @@ const ViewASOModal = ({ isOpen, onClose, aso: initialAso, onEdit }) => {
                     </div>
                   ))}
                 </div>
-              </CardContent>
-            </Card>
+            </div>
           )}
             </>
           )}
         </div>
+
+        {/* Visualizador de Documento */}
+        {showDocumentViewer && documentBlob && aso && (
+          <div className="mt-4 space-y-4">
+            <div className="bg-muted/30 p-4 rounded-lg">
+              <h3 className="font-semibold mb-2">Documento ASO - {aso.identificador}</h3>
+              <p className="text-sm text-muted-foreground mb-4">
+                Arquivo: {aso.documentoNome}
+              </p>
+
+              {/* PDF via iframe com blob autenticado */}
+              <div className="flex justify-center bg-muted/20 p-4 rounded-lg">
+                <iframe
+                  src={documentBlob}
+                  width="100%"
+                  height="500px"
+                  style={{ border: 'none' }}
+                  title="Documento ASO PDF"
+                />
+              </div>
+
+              <div className="flex justify-end mt-4">
+                <Button variant="outline" onClick={handleCloseDocumentViewer}>
+                  Fechar Visualização
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Botões de Ação */}
         <div className="flex-shrink-0 flex justify-between items-center pt-4 border-t mt-4">
@@ -513,45 +557,6 @@ const ViewASOModal = ({ isOpen, onClose, aso: initialAso, onEdit }) => {
         </div>
       </DialogContent>
     </Dialog>
-
-    {/* Modal separado para visualização do PDF */}
-    {aso && (
-      <Dialog open={showDocumentViewer} onOpenChange={handleCloseDocumentViewer}>
-      <DialogContent className="max-w-5xl max-h-[95vh] overflow-hidden">
-        <DialogHeader>
-          <DialogTitle className="flex items-center space-x-2">
-            <FileText className="h-5 w-5" />
-            <span>Documento ASO - {aso?.identificador || 'Carregando...'}</span>
-          </DialogTitle>
-        </DialogHeader>
-
-        <div className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            Arquivo: {aso?.documentoNome || 'Carregando...'}
-          </p>
-
-          {/* PDF via iframe com blob autenticado */}
-          {documentBlob && (
-            <div className="flex justify-center bg-muted/20 p-4 rounded-lg">
-              <iframe
-                src={documentBlob}
-                width="100%"
-                height="500px"
-                style={{ border: 'none' }}
-                title="Documento ASO PDF"
-              />
-            </div>
-          )}
-
-          <div className="flex justify-end">
-            <Button variant="outline" onClick={handleCloseDocumentViewer}>
-              Fechar Visualização
-            </Button>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
-    )}
     </>
   );
 };
