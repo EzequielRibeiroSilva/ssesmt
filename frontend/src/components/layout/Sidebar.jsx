@@ -47,16 +47,11 @@ const Sidebar = ({ open, setOpen }) => {
   const { selectedUnit, selectUnit, units, isMultiUnit, loading } = useUnit();
   const [hasPendingAlerts, setHasPendingAlerts] = useState(false);
   const [hasPendingPGRAlerts, setHasPendingPGRAlerts] = useState(false);
-  const [expandedMenus, setExpandedMenus] = useState({
-    'Analytics': location.pathname.startsWith('/analytics')
-  });
+  const [expandedMenus, setExpandedMenus] = useState({});
 
   // Atualizar estado quando a localização mudar
   useEffect(() => {
-    setExpandedMenus(prev => ({
-      ...prev,
-      'Analytics': location.pathname.startsWith('/analytics')
-    }));
+    // Estado de menus expandidos removido - Analytics removido
   }, [location.pathname]);
 
   const handleLogout = () => {
@@ -309,49 +304,7 @@ const Sidebar = ({ open, setOpen }) => {
         icon: Mail,
         current: location.pathname === '/confirmacoes-digitais'
       },
-      {
-        name: 'Analytics',
-        href: '/analytics',
-        icon: BarChart3,
-        current: location.pathname === '/analytics' || location.pathname.startsWith('/analytics/'),
-        submenu: [
-          {
-            name: 'Visão Geral',
-            href: '/analytics',
-            current: location.pathname === '/analytics'
-          },
-          {
-            name: 'Análise por Setor',
-            href: '/analytics/sectors',
-            current: location.pathname === '/analytics/sectors'
-          },
-          {
-            name: 'Confirmações Digitais',
-            href: '/analytics/confirmations',
-            current: location.pathname === '/analytics/confirmations'
-          },
-          {
-            name: 'Análise de Funcionários',
-            href: '/analytics/employees',
-            current: location.pathname === '/analytics/employees'
-          },
-          {
-            name: 'Tendências e Insights',
-            href: '/analytics/trends',
-            current: location.pathname === '/analytics/trends'
-          },
-          {
-            name: 'Relatórios',
-            href: '/analytics/reports',
-            current: location.pathname === '/analytics/reports'
-          },
-          {
-            name: 'Analytics Avançado',
-            href: '/analytics/advanced',
-            current: location.pathname === '/analytics/advanced'
-          }
-        ]
-      },
+
       {
         name: 'Auditoria',
         href: '/audit',

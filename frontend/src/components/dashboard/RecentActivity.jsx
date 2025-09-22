@@ -97,7 +97,7 @@ const RecentActivity = ({ data }) => {
 
   // Navegar para página de atividades
   const handleViewAllActivities = () => {
-    navigate('/analytics');
+    navigate('/dashboard');
   };
 
   return (
