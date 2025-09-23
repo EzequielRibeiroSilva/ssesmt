@@ -73,7 +73,7 @@ const PendenciesGrid = ({ data }) => {
       bgColor: 'bg-green-50',
       borderColor: 'border-green-200',
       route: '/employees-aso',
-      description: 'ASO e PCMSO'
+      description: 'ASO'
     },
     {
       key: 'trainings',
@@ -149,7 +149,7 @@ const PendenciesGrid = ({ data }) => {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               {categories.map((category) => {
                 const categoryData = stats[category.key] || defaultData[category.key];
                 const complianceRate = getComplianceRate(categoryData);

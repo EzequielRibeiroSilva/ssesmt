@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { TrendingUp, TrendingDown, Minus, BarChart3 } from 'lucide-react';
 
-const ComplianceTrend = ({ data, period = 30 }) => {
+const ComplianceTrend = ({ data, period = 30, simplified = false }) => {
   // Dados padrão caso não haja dados
   const defaultData = {
     currentRate: 0,
@@ -55,14 +55,8 @@ const ComplianceTrend = ({ data, period = 30 }) => {
   const renderMiniChart = () => {
     const chartData = stats.chartData || [];
     if (chartData.length === 0) {
-      return (
-        <div className="h-24 flex items-center justify-center bg-muted/30 rounded-lg">
-          <div className="text-center">
-            <BarChart3 className="h-6 w-6 text-muted-foreground mx-auto mb-1" />
-            <div className="text-xs text-muted-foreground">Sem dados</div>
-          </div>
-        </div>
-      );
+      // Não renderizar nada quando não há dados
+      return null;
     }
 
     const maxValue = Math.max(...chartData.map(d => d.value));
@@ -111,31 +105,49 @@ const ComplianceTrend = ({ data, period = 30 }) => {
       </CardHeader>
       <CardContent className="pt-0">
         {/* Métricas principais */}
-        <div className="grid grid-cols-3 gap-4 mb-6">
-          <div className="text-center">
-            <div className={`text-2xl font-bold tracking-tight ${getComplianceColor(stats.currentRate)}`}>
-              {stats.currentRate || 0}%
+        {simplified ? (
+          <div className="grid grid-cols-2 gap-6 mb-6">
+            <div className="text-center">
+              <div className={`text-3xl font-bold tracking-tight ${getComplianceColor(stats.currentRate)}`}>
+                {stats.currentRate || 0}%
+              </div>
+              <div className="text-sm text-muted-foreground">Taxa Atual de Conformidade</div>
             </div>
-            <div className="text-sm text-muted-foreground">Atual</div>
-          </div>
-          
-          <div className="text-center">
-            <div className="text-2xl font-bold tracking-tight text-muted-foreground">
-              {stats.previousRate || 0}%
+
+            <div className="text-center">
+              <div className="text-3xl font-bold tracking-tight text-muted-foreground">
+                {stats.previousRate || 0}%
+              </div>
+              <div className="text-sm text-muted-foreground">Período Anterior</div>
             </div>
-            <div className="text-sm text-muted-foreground">Anterior</div>
           </div>
-          
-          <div className="text-center">
-            <div className={`flex items-center justify-center space-x-1 ${trendStatus.color}`}>
-              <TrendIcon className="h-4 w-4" />
-              <span className="text-lg font-bold">
-                {percentageChange !== 0 && (percentageChange > 0 ? '+' : '')}{percentageChange.toFixed(1)}%
-              </span>
+        ) : (
+          <div className="grid grid-cols-3 gap-4 mb-6">
+            <div className="text-center">
+              <div className={`text-2xl font-bold tracking-tight ${getComplianceColor(stats.currentRate)}`}>
+                {stats.currentRate || 0}%
+              </div>
+              <div className="text-sm text-muted-foreground">Atual</div>
             </div>
-            <div className="text-sm text-muted-foreground">Variação</div>
+
+            <div className="text-center">
+              <div className="text-2xl font-bold tracking-tight text-muted-foreground">
+                {stats.previousRate || 0}%
+              </div>
+              <div className="text-sm text-muted-foreground">Anterior</div>
+            </div>
+
+            <div className="text-center">
+              <div className={`flex items-center justify-center space-x-1 ${trendStatus.color}`}>
+                <TrendIcon className="h-4 w-4" />
+                <span className="text-lg font-bold">
+                  {percentageChange !== 0 && (percentageChange > 0 ? '+' : '')}{percentageChange.toFixed(1)}%
+                </span>
+              </div>
+              <div className="text-sm text-muted-foreground">Variação</div>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Mini gráfico */}
         <div className="mb-4">

@@ -2,10 +2,9 @@ import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { 
-  Shield, 
-  TrendingUp, 
-  TrendingDown, 
+import {
+  TrendingUp,
+  TrendingDown,
   Minus,
   CheckCircle,
   AlertTriangle,
@@ -112,8 +111,10 @@ const ComplianceOverview = ({ data }) => {
               Visão consolidada da unidade selecionada
             </CardDescription>
           </div>
-          <div className={`p-3 rounded-full ${status.bgColor}`}>
-            <StatusIcon className={`h-6 w-6 ${status.color}`} />
+          <div className="flex items-center space-x-3">
+            <div className={`p-3 rounded-full ${status.bgColor}`}>
+              <StatusIcon className={`h-6 w-6 ${status.color}`} />
+            </div>
           </div>
         </div>
       </CardHeader>
@@ -155,34 +156,34 @@ const ComplianceOverview = ({ data }) => {
               <Progress value={overallScore} className="h-3" />
             </div>
 
-            {/* Breakdown por Categoria */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="text-center p-3 bg-muted/30 rounded-lg">
-                <div className="text-lg font-bold text-foreground">
+            {/* Breakdown por Categoria - Layout Horizontal Otimizado */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="text-center p-3 bg-blue-50/80 rounded-lg border border-blue-100/50">
+                <div className="text-lg font-bold text-blue-700">
                   {stats.breakdown?.epis?.compliant || 0}/{stats.breakdown?.epis?.total || 0}
                 </div>
-                <div className="text-xs text-muted-foreground">EPIs</div>
+                <div className="text-xs font-medium text-blue-600/80">EPIs</div>
               </div>
 
-              <div className="text-center p-3 bg-muted/30 rounded-lg">
-                <div className="text-lg font-bold text-foreground">
+              <div className="text-center p-3 bg-green-50/80 rounded-lg border border-green-100/50">
+                <div className="text-lg font-bold text-green-700">
                   {stats.breakdown?.exams?.compliant || 0}/{stats.breakdown?.exams?.total || 0}
                 </div>
-                <div className="text-xs text-muted-foreground">Exames</div>
+                <div className="text-xs font-medium text-green-600/80">Exames</div>
               </div>
 
-              <div className="text-center p-3 bg-muted/30 rounded-lg">
-                <div className="text-lg font-bold text-foreground">
+              <div className="text-center p-3 bg-purple-50/80 rounded-lg border border-purple-100/50">
+                <div className="text-lg font-bold text-purple-700">
                   {stats.breakdown?.trainings?.compliant || 0}/{stats.breakdown?.trainings?.total || 0}
                 </div>
-                <div className="text-xs text-muted-foreground">Treinamentos</div>
+                <div className="text-xs font-medium text-purple-600/80">Treinamentos</div>
               </div>
 
-              <div className="text-center p-3 bg-muted/30 rounded-lg">
-                <div className="text-lg font-bold text-foreground">
+              <div className="text-center p-3 bg-orange-50/80 rounded-lg border border-orange-100/50">
+                <div className="text-lg font-bold text-orange-700">
                   {stats.breakdown?.programs?.compliant || 0}/{stats.breakdown?.programs?.total || 0}
                 </div>
-                <div className="text-xs text-muted-foreground">Programas</div>
+                <div className="text-xs font-medium text-orange-600/80">Programas</div>
               </div>
             </div>
           </>

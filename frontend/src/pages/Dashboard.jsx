@@ -24,8 +24,6 @@ import ComplianceOverview from '@/components/dashboard/ComplianceOverview';
 import CriticalAlerts from '@/components/dashboard/CriticalAlerts';
 import PendenciesGrid from '@/components/dashboard/PendenciesGrid';
 import ComplianceTrend from '@/components/dashboard/ComplianceTrend';
-import RecentActivity from '@/components/dashboard/RecentActivity';
-import QuickActions from '@/components/dashboard/QuickActions';
 
 // Services
 import dashboardService from '@/services/dashboard.service';
@@ -217,9 +215,12 @@ const Dashboard = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="7">Últimos 7 dias</SelectItem>
+                  <SelectItem value="15">Últimos 15 dias</SelectItem>
                   <SelectItem value="30">Últimos 30 dias</SelectItem>
+                  <SelectItem value="60">Últimos 60 dias</SelectItem>
                   <SelectItem value="90">Últimos 90 dias</SelectItem>
                   <SelectItem value="180">Últimos 6 meses</SelectItem>
+                  <SelectItem value="365">Último ano</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -309,38 +310,24 @@ const Dashboard = () => {
           </div>
         </div>
       ) : (
-        <div className="space-y-6">
-          {/* 1. INDICADOR GERAL DE CONFORMIDADE */}
-          <ComplianceOverview data={dashboardData.complianceOverview} />
+        <div className="space-y-8">
+          {/* 1. CONFORMIDADE GERAL - Layout otimizado */}
+          <ComplianceOverview
+            data={dashboardData.complianceOverview}
+          />
 
-          {/* 2. SEÇÃO PRINCIPAL: ALERTAS CRÍTICOS + PENDÊNCIAS */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Alertas Críticos */}
-            <CriticalAlerts data={dashboardData.criticalAlerts} />
+          {/* 2. ALERTAS CRÍTICOS - Largura total */}
+          <CriticalAlerts data={dashboardData.criticalAlerts} />
 
-            {/* Pendências Consolidadas */}
-            <PendenciesGrid data={dashboardData.pendencies} />
-          </div>
+          {/* 3. PENDÊNCIAS POR CATEGORIA - Largura total */}
+          <PendenciesGrid data={dashboardData.pendencies} />
 
-          {/* 3. SEÇÃO SECUNDÁRIA: TENDÊNCIA + ATIVIDADES */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Tendência de Conformidade */}
-            <ComplianceTrend
-              data={dashboardData.complianceTrend}
-              period={selectedPeriod}
-            />
-
-            {/* Atividades Recentes */}
-            <RecentActivity data={dashboardData.recentActivity} />
-          </div>
-
-          {/* 4. AÇÕES RÁPIDAS (Mantido do layout anterior) */}
-          <div className="max-w-md">
-            <QuickActions
-              unitId={selectedUnit?.id}
-              onRefresh={handleRefresh}
-            />
-          </div>
+          {/* 4. TENDÊNCIA DE CONFORMIDADE - Largura total, simplificada */}
+          <ComplianceTrend
+            data={dashboardData.complianceTrend}
+            period={selectedPeriod}
+            simplified={true}
+          />
         </div>
       )}
     </div>

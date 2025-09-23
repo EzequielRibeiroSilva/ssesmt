@@ -86,12 +86,7 @@ const CriticalAlerts = ({ data }) => {
       <CardHeader className="pb-4">
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle className="text-xl font-semibold flex items-center space-x-3">
-              <div className="p-2 rounded-lg bg-destructive/10">
-                <AlertTriangle className="h-5 w-5 text-destructive" />
-              </div>
-              <span>Alertas Críticos</span>
-            </CardTitle>
+            <CardTitle className="text-xl font-semibold">Alertas Críticos</CardTitle>
             <CardDescription className="text-muted-foreground">
               Itens que requerem atenção imediata
             </CardDescription>
@@ -108,23 +103,23 @@ const CriticalAlerts = ({ data }) => {
         </div>
       </CardHeader>
       <CardContent className="pt-0">
-        {/* Resumo Geral */}
-        <div className="grid grid-cols-3 gap-4 mb-6">
-          <div className="text-center p-4 bg-destructive/5 rounded-xl border border-destructive/10">
-            <div className="text-2xl font-bold text-destructive">{totalCritical}</div>
-            <div className="text-sm font-medium text-destructive/80 mt-1">Total</div>
+        {/* Resumo Geral - Compacto */}
+        <div className="grid grid-cols-3 gap-3 mb-4">
+          <div className="text-center p-3 bg-destructive/5 rounded-lg border border-destructive/10">
+            <div className="text-xl font-bold text-destructive">{totalCritical}</div>
+            <div className="text-xs font-medium text-destructive/80 mt-1">Total</div>
           </div>
-          <div className="text-center p-4 bg-red-50 rounded-xl border border-red-100">
-            <div className="text-2xl font-bold text-red-600">
+          <div className="text-center p-3 bg-red-50 rounded-lg border border-red-100">
+            <div className="text-xl font-bold text-red-600">
               {Object.values(stats.breakdown || {}).reduce((sum, cat) => sum + (cat.overdue || 0), 0)}
             </div>
-            <div className="text-sm font-medium text-red-600/80 mt-1">Vencidos</div>
+            <div className="text-xs font-medium text-red-600/80 mt-1">Vencidos</div>
           </div>
-          <div className="text-center p-4 bg-orange-50 rounded-xl border border-orange-100">
-            <div className="text-2xl font-bold text-orange-600">
+          <div className="text-center p-3 bg-orange-50 rounded-lg border border-orange-100">
+            <div className="text-xl font-bold text-orange-600">
               {Object.values(stats.breakdown || {}).reduce((sum, cat) => sum + (cat.expiring || 0), 0)}
             </div>
-            <div className="text-sm font-medium text-orange-600/80 mt-1">Próximos</div>
+            <div className="text-xs font-medium text-orange-600/80 mt-1">Próximos</div>
           </div>
         </div>
 
@@ -140,47 +135,56 @@ const CriticalAlerts = ({ data }) => {
             </p>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {alertTypes.map((type) => {
               const categoryData = stats.breakdown?.[type.key] || { overdue: 0, expiring: 0 };
               const totalForCategory = (categoryData.overdue || 0) + (categoryData.expiring || 0);
-              
-              if (totalForCategory === 0) return null;
-
               const Icon = type.icon;
-              
+
               return (
-                <div 
+                <div
                   key={type.key}
-                  className="flex items-center justify-between p-3 border border-border/50 rounded-lg hover:bg-muted/30 transition-colors cursor-pointer"
-                  onClick={() => navigate(type.route)}
+                  className={`p-3 border rounded-lg transition-colors ${
+                    totalForCategory > 0
+                      ? 'border-border/50 hover:bg-muted/30 cursor-pointer'
+                      : 'border-border/20 bg-muted/10'
+                  }`}
+                  onClick={totalForCategory > 0 ? () => navigate(type.route) : undefined}
                 >
-                  <div className="flex items-center space-x-3">
-                    <div className={`p-2 rounded-lg ${type.bgColor}`}>
+                  {/* Header com ícone e título */}
+                  <div className="flex items-center space-x-2 mb-3">
+                    <div className={`p-1.5 rounded-lg ${type.bgColor}`}>
                       <Icon className={`h-4 w-4 ${type.color}`} />
                     </div>
-                    <div>
-                      <div className="font-medium text-foreground">{type.label}</div>
-                      <div className="text-sm text-muted-foreground">
-                        {categoryData.overdue > 0 && `${categoryData.overdue} vencido${categoryData.overdue > 1 ? 's' : ''}`}
-                        {categoryData.overdue > 0 && categoryData.expiring > 0 && ' • '}
-                        {categoryData.expiring > 0 && `${categoryData.expiring} próximo${categoryData.expiring > 1 ? 's' : ''}`}
-                      </div>
+                    <div className="font-medium text-sm text-foreground">{type.label}</div>
+                  </div>
+
+                  {/* Métricas */}
+                  {totalForCategory === 0 ? (
+                    <div className="text-center py-2">
+                      <div className="text-sm font-medium text-primary">✓ Em dia</div>
+                      <div className="text-xs text-muted-foreground">Nenhum alerta</div>
                     </div>
-                  </div>
-                  
-                  <div className="flex items-center space-x-2">
-                    {categoryData.overdue > 0 && (
-                      <Badge variant="destructive" className="text-xs">
-                        {categoryData.overdue}
-                      </Badge>
-                    )}
-                    {categoryData.expiring > 0 && (
-                      <Badge variant="secondary" className="text-xs">
-                        {categoryData.expiring}
-                      </Badge>
-                    )}
-                  </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {categoryData.overdue > 0 && (
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs text-muted-foreground">Vencidos</span>
+                          <Badge variant="destructive" className="text-xs">
+                            {categoryData.overdue}
+                          </Badge>
+                        </div>
+                      )}
+                      {categoryData.expiring > 0 && (
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs text-muted-foreground">Próximos</span>
+                          <Badge variant="secondary" className="text-xs">
+                            {categoryData.expiring}
+                          </Badge>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })}

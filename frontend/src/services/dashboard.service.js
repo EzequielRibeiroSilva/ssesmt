@@ -136,12 +136,13 @@ const dashboardService = {
 
 
   // Gerar relatório de conformidade
-  generateComplianceReport: async (unitId = null, format = 'pdf') => {
+  generateComplianceReport: async (unitId = null, format = 'pdf', period = 30) => {
     try {
       const params = new URLSearchParams();
       if (unitId) params.append('unitId', unitId);
       params.append('format', format);
-      
+      params.append('period', period);
+
       const response = await api.get(`/reports/compliance?${params.toString()}`, {
         responseType: 'blob'
       });
