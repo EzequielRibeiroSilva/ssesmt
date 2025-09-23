@@ -5,6 +5,7 @@ const { epiDeliveryValidation, equipmentValidation, sanitizeInput, queryValidati
 const { criticalLimiter, apiLimiter } = require('../middleware/rateLimiting');
 const { auditMiddleware } = require('../middleware/auditMiddleware');
 const { authorizeAuxiliar, filterByAuxiliarUnits } = require('../middleware/auxiliarAuth');
+const { invalidateDashboardCache } = require('../middleware/cacheInvalidation');
 
 const router = express.Router();
 
@@ -64,6 +65,7 @@ router.post(
   sanitizeInput,
   epiDeliveryValidation.create,
   auditMiddleware('EPI_DELIVERY_CREATE', 'EPI_DELIVERY'),
+  invalidateDashboardCache,
   epiController.registerDelivery
 );
 
