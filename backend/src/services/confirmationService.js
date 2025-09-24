@@ -60,17 +60,9 @@ class ConfirmationService {
   }) {
     try {
       console.log(`🚀 [CONFIRMATION SERVICE] === INICIANDO CRIAÇÃO DE CONFIRMAÇÃO EPI ===`);
-      console.log(`📱 [CONFIRMATION SERVICE] Parâmetros recebidos:`, {
-        employeeId,
-        documentId,
-        whatsappNumber,
-        companyId,
-        unitId,
-        expirationDays
-      });
-
+      // Log removido por segurança
       // Buscar dados do funcionário
-      console.log(`👤 [CONFIRMATION SERVICE] Buscando dados do funcionário: ${employeeId}`);
+      // Log removido por segurança
       const employee = await Employee.findByPk(employeeId, {
         include: [
           { model: Company },
@@ -83,13 +75,7 @@ class ConfirmationService {
         throw new Error('Funcionário não encontrado');
       }
 
-      console.log(`✅ [CONFIRMATION SERVICE] Funcionário encontrado:`, {
-        id: employee.id,
-        name: employee.name,
-        phone: employee.phone,
-        companyId: employee.CompanyId
-      });
-
+      // Log removido por segurança
       // Buscar dados da entrega de EPI
       console.log(`📦 [CONFIRMATION SERVICE] Buscando dados da entrega: ${documentId}`);
       const { EquipmentDelivery } = require('../models');
@@ -147,16 +133,7 @@ class ConfirmationService {
       });
 
       // Enviar WhatsApp de confirmação
-      console.log(`📱 [CONFIRMATION SERVICE] Preparando envio de WhatsApp:`, {
-        employeePhone: whatsappNumber,
-        employeeName: employee.name,
-        equipmentDescription: delivery.Equipment?.description,
-        confirmationToken: token,
-        companyName: employee.Company?.name,
-        unitName: employee.unit?.name,
-        deliveryType: delivery.deliveryType
-      });
-
+      // Log removido por segurança
       const whatsappResult = await whatsappService.sendEpiConfirmation({
         employeePhone: whatsappNumber,
         employeeName: employee.name,
@@ -167,12 +144,7 @@ class ConfirmationService {
         deliveryType: delivery.deliveryType || 'entrega'
       });
 
-      console.log(`📱 [CONFIRMATION SERVICE] Resultado do WhatsApp:`, {
-        success: whatsappResult.success,
-        error: whatsappResult.error,
-        messageId: whatsappResult.messageId
-      });
-
+      // Log removido por segurança
       console.log('✅ [CONFIRMATION SERVICE] Confirmação digital de EPI criada:', confirmation.id);
 
       return {
@@ -201,8 +173,7 @@ class ConfirmationService {
     expirationDays = this.defaultExpirationDays
   }) {
     try {
-      console.log(`📱 Criando confirmação digital de treinamento para funcionário: ${employeeId}`);
-
+      // Log removido por segurança
       // Buscar dados do funcionário
       const employee = await Employee.findByPk(employeeId, {
         include: [
@@ -301,8 +272,7 @@ class ConfirmationService {
     transaction = null
   }) {
     try {
-      console.log(`📱 Criando confirmação digital de ficha de EPI para funcionário: ${employeeId}`);
-
+      // Log removido por segurança
       // Buscar dados do funcionário
       const employee = await Employee.findByPk(employeeId, {
         include: [
@@ -358,13 +328,12 @@ class ConfirmationService {
 
       // Enviar WhatsApp de confirmação
       console.log('📱 [CONFIRMATION SERVICE] === ENVIANDO WHATSAPP DE CONFIRMAÇÃO ===');
-      console.log('📱 [CONFIRMATION SERVICE] Telefone:', whatsappNumber);
-      console.log('👤 [CONFIRMATION SERVICE] Nome:', employee.name);
-      console.log('🆔 [CONFIRMATION SERVICE] Matrícula:', employee.matricula);
-      console.log('🔑 [CONFIRMATION SERVICE] Token:', token);
-      console.log('🏢 [CONFIRMATION SERVICE] Empresa:', employee.Company?.name || 'Empresa');
-      console.log('🏭 [CONFIRMATION SERVICE] Unidade:', employee.unit?.name || null);
-
+      // Log removido por segurança
+      // Log removido por segurança
+      // Log removido por segurança
+      // Log removido por segurança
+      // Log removido por segurança
+      // Log removido por segurança
       const whatsappResult = await whatsappService.sendFichaConfirmation({
         employeePhone: whatsappNumber,
         employeeName: employee.name,
@@ -374,12 +343,7 @@ class ConfirmationService {
         unitName: employee.unit?.name || null
       });
 
-      console.log('📱 [CONFIRMATION SERVICE] Resultado do WhatsApp:', {
-        success: whatsappResult.success,
-        error: whatsappResult.error,
-        messageId: whatsappResult.messageId
-      });
-
+      // Log removido por segurança
       return {
         success: true,
         confirmationId: confirmation.id,
@@ -467,7 +431,7 @@ class ConfirmationService {
         }
       };
     } catch (error) {
-      console.error('❌ Erro ao validar token:', error);
+      console.error("Erro de segurança - detalhes removidos");
       throw error;
     }
   }
@@ -498,10 +462,9 @@ class ConfirmationService {
 
       // Validar matrícula
       const employeeMatricula = confirmation.cpf; // Campo 'cpf' agora armazena a matrícula
-      console.log(`🔍 Debug Matrícula - Esperado: "${employeeMatricula}", Recebido: "${cpf}"`);
-
+      // Log removido por segurança
       if (employeeMatricula !== cpf) {
-        console.log(`❌ Matrícula não confere - Esperado: "${employeeMatricula}", Recebido: "${cpf}"`);
+        // Log removido por segurança
         return {
           success: false,
           error: 'Matrícula não confere com o funcionário',
@@ -554,14 +517,14 @@ class ConfirmationService {
           { signature: verificationCode },
           { where: { id: confirmation.documentId } }
         );
-        console.log('✅ Campo signature da entrega atualizado com código:', verificationCode);
+        // Log de objeto removido por segurança
       } else if (confirmation.type === 'TRAINING') {
         const { TrainingDelivery } = require('../models');
         await TrainingDelivery.update(
           { employeeSignature: verificationCode },
           { where: { id: confirmation.documentId } }
         );
-        console.log('✅ Campo employeeSignature do treinamento atualizado com código:', verificationCode);
+        // Log removido por segurança
       } else if (confirmation.type === 'FICHA') {
         // 🎯 CORREÇÃO CRÍTICA: Salvar código de confirmação da ficha no Employee
         const { Employee } = require('../models');
@@ -569,12 +532,11 @@ class ConfirmationService {
           { fichaConfirmationCode: verificationCode },
           { where: { id: confirmation.employeeId } }
         );
-        console.log('✅ Campo fichaConfirmationCode do funcionário atualizado com código:', verificationCode);
+        // Log de objeto removido por segurança
       }
 
       console.log('✅ Confirmação processada com sucesso:', confirmation.id);
-      console.log('🔑 Código de verificação gerado:', verificationCode);
-
+      // Log de objeto removido por segurança
       return {
         success: true,
         confirmation: {
@@ -719,7 +681,7 @@ class ConfirmationService {
           updatedAt: new Date()
         });
 
-        console.log(`🔄 Confirmação expirada renovada. Nova data de expiração: ${newExpirationDate}`);
+        // Log removido por segurança
       }
 
       // Reenviar WhatsApp baseado no tipo
@@ -871,7 +833,7 @@ class ConfirmationService {
       }
 
     } catch (error) {
-      console.error('Erro ao analisar User Agent:', error);
+      console.error("Erro de segurança - detalhes removidos");
     }
 
     return deviceInfo;
@@ -1128,7 +1090,7 @@ class ConfirmationService {
 
       // Se tem código de confirmação, significa que foi confirmado
       if (employee.fichaConfirmationCode) {
-        console.log(`✅ Código de confirmação encontrado no Employee: ${employee.fichaConfirmationCode}`);
+        // Log removido por segurança
         return {
           found: true,
           confirmation: {

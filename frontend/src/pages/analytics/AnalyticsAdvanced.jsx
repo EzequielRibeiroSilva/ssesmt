@@ -82,7 +82,7 @@ const AnalyticsAdvanced = () => {
   // Carregar dados apenas após configurações estarem carregadas
   useEffect(() => {
     if (settingsLoaded) {
-      console.log('🔄 Configurações carregadas, carregando dados da API...');
+      // Log removido por segurança
       loadAdvancedAnalytics();
     }
   }, [settingsLoaded, selectedUnit]);
@@ -90,16 +90,15 @@ const AnalyticsAdvanced = () => {
   // Recarregar widgets quando as configurações de widgets mudarem
   useEffect(() => {
     if (settingsLoaded && availableWidgets.length > 0 && settings.widgetSettings) {
-      console.log('🔄 Aplicando configurações de widgets carregadas:', settings.widgetSettings);
-      console.log('🔄 Widgets disponíveis:', availableWidgets.map(w => ({ id: w.id, isActive: w.isActive })));
-
-      // Aplicar configurações salvas aos widgets
+      // Log removido por segurança
+// Log removido por segurança
+// Aplicar configurações salvas aos widgets
       setAvailableWidgets(prev =>
         prev.map(widget => {
           const savedState = settings.widgetSettings?.[widget.id];
           if (savedState !== undefined) {
-            console.log(`📝 Aplicando configuração salva para ${widget.id}: ${widget.isActive} → ${savedState}`);
-            return { ...widget, isActive: savedState };
+            // Log removido por segurança
+return { ...widget, isActive: savedState };
           }
           return widget;
         })
@@ -110,16 +109,15 @@ const AnalyticsAdvanced = () => {
   // Carregar configurações do backend com fallback para localStorage
   const loadSettings = async () => {
     try {
-      console.log('🔄 Carregando configurações...');
-      setSettingsLoaded(false);
+      // Log removido por segurança
+setSettingsLoaded(false);
 
       const savedSettings = await userSettingsService.loadSettingsWithFallback('analytics_advanced_settings');
 
       if (savedSettings && Object.keys(savedSettings).length > 0) {
-        console.log('✅ Configurações encontradas:', savedSettings);
-        console.log('📊 Configurações de widgets:', savedSettings.widgetSettings);
-
-        // Atualizar estado de forma síncrona
+        // Log de objeto removido por segurança
+        // Log removido por segurança
+// Atualizar estado de forma síncrona
         setSettings(prevSettings => {
           const newSettings = {
             ...prevSettings,
@@ -127,23 +125,23 @@ const AnalyticsAdvanced = () => {
             // Garantir que widgetSettings existe
             widgetSettings: savedSettings.widgetSettings || {}
           };
-          console.log('🔄 Estado atualizado de:', prevSettings, 'para:', newSettings);
-          return newSettings;
+          // Log removido por segurança
+return newSettings;
         });
 
         // Configurações carregadas silenciosamente - sem toast
-        console.log('✅ Configurações carregadas silenciosamente');
-      } else {
-        console.log('⚠️ Nenhuma configuração encontrada, usando padrões');
-        // Garantir que widgetSettings existe mesmo sem configurações salvas
+        // Log removido por segurança
+} else {
+        // Log removido por segurança
+// Garantir que widgetSettings existe mesmo sem configurações salvas
         setSettings(prevSettings => ({
           ...prevSettings,
           widgetSettings: {}
         }));
       }
     } catch (error) {
-      console.error('❌ Erro ao carregar configurações:', error);
-      toast.error('Erro ao carregar configurações');
+      // Log removido por segurança
+toast.error('Erro ao carregar configurações');
     } finally {
       setSettingsLoaded(true);
     }
@@ -155,13 +153,8 @@ const AnalyticsAdvanced = () => {
       setSavingSettings(true);
 
       const updatedSettings = { ...settings, ...newSettings };
-      console.log('💾 Salvando configurações:', {
-        previous: settings,
-        new: newSettings,
-        updated: updatedSettings
-      });
-
-      setSettings(updatedSettings);
+      // Log removido por segurança
+setSettings(updatedSettings);
 
       // Salvar no backend e localStorage
       const response = await userSettingsService.saveSettingsWithBackup(
@@ -172,15 +165,15 @@ const AnalyticsAdvanced = () => {
       setLastSaved(new Date());
 
       if (response.source === 'localStorage') {
-        console.log('📱 Configurações salvas apenas no localStorage');
-        toast.success('Configurações salvas localmente (backend indisponível)');
+        // Log removido por segurança
+toast.success('Configurações salvas localmente (backend indisponível)');
       } else {
-        console.log('☁️ Configurações salvas no backend e localStorage');
-        toast.success('Configurações salvas com sucesso!');
+        // Log removido por segurança
+toast.success('Configurações salvas com sucesso!');
       }
     } catch (error) {
-      console.error('❌ Erro ao salvar configurações:', error);
-      toast.error('Erro ao salvar configurações');
+      // Log removido por segurança
+toast.error('Erro ao salvar configurações');
     } finally {
       setSavingSettings(false);
     }
@@ -222,13 +215,13 @@ const AnalyticsAdvanced = () => {
         ];
 
         // Mapear widgets da API e aplicar configurações salvas
-        console.log('🔧 Mapeando widgets da API com configurações:', settings.widgetSettings);
-        console.log('🔧 Settings completo:', settings);
+        // Log removido por segurança
+        // Log de objeto removido por segurança
         const mappedWidgets = apiData.availableWidgets.map(widget => {
           const savedWidgetState = settings.widgetSettings?.[widget.id];
           const finalState = savedWidgetState !== undefined ? savedWidgetState : widget.enabled;
-          console.log(`🔧 Widget ${widget.id}: savedState=${savedWidgetState}, defaultEnabled=${widget.enabled}, finalState=${finalState}`);
-          return {
+          // Log removido por segurança
+return {
             ...widget,
             icon: getWidgetIcon(widget.category),
             size: 'medium',
@@ -239,15 +232,15 @@ const AnalyticsAdvanced = () => {
         });
 
         setCustomDashboards(mockDashboards);
-        console.log('🔧 Estado final dos widgets antes de setAvailableWidgets:', mappedWidgets.map(w => ({ id: w.id, name: w.name, isActive: w.isActive })));
-        setAvailableWidgets(mappedWidgets);
+        // Log removido por segurança
+setAvailableWidgets(mappedWidgets);
         setSelectedDashboard(mockDashboards[0]);
         setDashboardWidgets(mappedWidgets.filter(w => mockDashboards[0].widgets.includes(w.id)));
       }
 
     } catch (err) {
-      console.error('Erro ao carregar analytics avançado:', err);
-      setError('Erro ao carregar dados avançados. Tente novamente.');
+      // Log removido por segurança
+setError('Erro ao carregar dados avançados. Tente novamente.');
     } finally {
       setLoading(false);
     }
@@ -292,9 +285,8 @@ const AnalyticsAdvanced = () => {
   };
 
   const toggleWidget = async (widgetId) => {
-    console.log(`🔄 Alternando widget: ${widgetId}`);
-
-    // Atualizar estado local dos widgets
+    // Log removido por segurança
+// Atualizar estado local dos widgets
     setAvailableWidgets(prev => {
       const updatedWidgets = prev.map(widget =>
         widget.id === widgetId
@@ -312,9 +304,8 @@ const AnalyticsAdvanced = () => {
           [widgetId]: updatedWidget.isActive
         };
 
-        console.log(`💾 Salvando configuração do widget ${widgetId}:`, updatedWidget.isActive);
-
-        // Salvar configurações atualizadas
+        // Log removido por segurança
+// Salvar configurações atualizadas
         saveSettings({
           widgetSettings: newWidgetSettings
         });
@@ -327,10 +318,9 @@ const AnalyticsAdvanced = () => {
   // Função para exportar dashboard em Excel
   const handleExportDashboard = async () => {
     try {
-      console.log('🔄 Iniciando exportação de dashboard avançado...');
-      console.log('📊 Dashboard selecionado:', selectedDashboard);
-      console.log('👤 Usuário logado:', user);
-
+      // Log removido por segurança
+// Log de objeto removido por segurança
+      // Log removido por segurança
       // Verificar se o usuário está logado
       if (!user) {
         toast.error('Usuário não está logado');
@@ -363,10 +353,9 @@ const AnalyticsAdvanced = () => {
         params.dashboardName = selectedDashboard.name;
       }
 
-      console.log('📊 Parâmetros da exportação:', params);
-      console.log('🌐 URL da requisição: /analytics/export/excel');
-
-      // Fazer download do arquivo usando a mesma abordagem das outras seções
+      // Log de objeto removido por segurança
+      // Log removido por segurança
+// Fazer download do arquivo usando a mesma abordagem das outras seções
       const response = await api.get('/analytics/export/excel', {
         params,
         responseType: 'blob',
@@ -375,9 +364,9 @@ const AnalyticsAdvanced = () => {
         }
       });
 
-      console.log('✅ Resposta recebida:', response);
-      console.log('📁 Tipo de conteúdo:', response.headers['content-type']);
-      console.log('📏 Tamanho do arquivo:', response.data.size);
+      // Log removido por segurança
+      // Log removido por segurança
+      // Log removido por segurança - response data exposure;
 
       // Verificar se a resposta é um blob válido
       if (!response.data || response.data.size === 0) {
@@ -398,15 +387,14 @@ const AnalyticsAdvanced = () => {
       // Limpar URL
       URL.revokeObjectURL(url);
 
-      console.log('✅ Download do dashboard avançado iniciado com sucesso');
-      toast.success('Dashboard Excel exportado com sucesso!');
+      // Log removido por segurança
+toast.success('Dashboard Excel exportado com sucesso!');
     } catch (error) {
-      console.error('❌ Erro ao exportar dashboard avançado:', error);
-      console.error('❌ Detalhes do erro:', error.response?.data);
-      console.error('❌ Status do erro:', error.response?.status);
-      console.error('❌ Headers do erro:', error.response?.headers);
-
-      let errorMessage = 'Erro desconhecido';
+      // Log removido por segurança
+// Log removido por segurança
+// Log removido por segurança
+// Log removido por segurança
+let errorMessage = 'Erro desconhecido';
 
       if (error.response?.status === 403) {
         errorMessage = 'Acesso negado. Você não tem permissão para exportar relatórios.';
@@ -457,9 +445,8 @@ const AnalyticsAdvanced = () => {
 
   const handleExportSettings = () => {
     try {
-      console.log('🔄 Iniciando exportação de configurações...');
-      console.log('📊 Configurações atuais:', settings);
-
+      // Log removido por segurança
+// Log de objeto removido por segurança
       // Verificar se há configurações para exportar
       if (!settings || Object.keys(settings).length === 0) {
         toast.error('Nenhuma configuração encontrada para exportar');
@@ -476,8 +463,7 @@ const AnalyticsAdvanced = () => {
         unitName: selectedUnit?.name || null
       };
 
-      console.log('📊 Dados preparados para exportação:', exportData);
-
+      // Log removido por segurança
       const dataStr = JSON.stringify(exportData, null, 2);
       const dataBlob = new Blob([dataStr], { type: 'application/json' });
       const url = URL.createObjectURL(dataBlob);
@@ -493,11 +479,11 @@ const AnalyticsAdvanced = () => {
       // Limpar URL
       URL.revokeObjectURL(url);
 
-      console.log('✅ Configurações exportadas com sucesso');
-      toast.success('Configurações exportadas com sucesso!');
+      // Log removido por segurança
+toast.success('Configurações exportadas com sucesso!');
     } catch (error) {
-      console.error('❌ Erro ao exportar configurações:', error);
-      toast.error('Erro ao exportar configurações');
+      // Log removido por segurança
+toast.error('Erro ao exportar configurações');
     }
   };
 
@@ -706,8 +692,8 @@ const AnalyticsAdvanced = () => {
                         <Switch
                           checked={widget.isActive}
                           onCheckedChange={() => {
-                            console.log(`🔄 Switch clicado para ${widget.id}, estado atual: ${widget.isActive}`);
-                            toggleWidget(widget.id);
+                            // Log removido por segurança
+toggleWidget(widget.id);
                           }}
                         />
                       </div>

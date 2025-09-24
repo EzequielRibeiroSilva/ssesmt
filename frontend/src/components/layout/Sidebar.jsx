@@ -132,16 +132,10 @@ const Sidebar = ({ open, setOpen }) => {
       setHasPendingAlerts(hasPending);
 
       // 🔍 Log para debug
-      console.log('🔍 [SIDEBAR] Verificação de alertas:', {
-        totalAlerts: alerts.length,
-        urgentAlerts: urgentAlerts.length,
-        hasPending,
-        alertTypes: alerts.map(a => a.type || 'epi')
-      });
-
+      // Debug log removido por segurança
     } catch (error) {
-      console.error("Erro ao verificar pendências de EPIs e PGRs:", error);
-      setHasPendingAlerts(false);
+      // Log removido por segurança
+setHasPendingAlerts(false);
     }
   }, [user, selectedUnit]);
 
@@ -190,16 +184,11 @@ const Sidebar = ({ open, setOpen }) => {
       setHasPendingPGRAlerts(hasPendingPGR);
 
       // 🔍 Log para debug
-      console.log('🔍 [SIDEBAR PGR] Verificação de alertas de PGR:', {
-        totalPGRAlerts: pgrAlerts.length,
-        urgentPGRAlerts: urgentPGRAlerts.length,
-        hasPendingPGR,
-        unitId
-      });
+      // Debug log removido por segurança;
 
     } catch (error) {
-      console.error("Erro ao verificar pendências de PGRs:", error);
-      setHasPendingPGRAlerts(false);
+      // Log removido por segurança
+setHasPendingPGRAlerts(false);
     }
   }, [user, selectedUnit]);
 

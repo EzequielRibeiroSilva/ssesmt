@@ -43,7 +43,7 @@ const EmployeeTrainingList = ({
 
   // Verificação de segurança
   if (!employees || !Array.isArray(employees)) {
-    console.warn('⚠️ Employees não é um array válido:', employees);
+    // Log removido por segurança
     return (
       <div className="p-4 text-center text-gray-500">
         <p>Nenhum colaborador encontrado</p>
@@ -194,8 +194,8 @@ const EmployeeTrainingList = ({
                           {groupTrainingsByType(employee.trainings).map((trainingGroup, groupIndex) => {
                             const currentTraining = trainingGroup.current;
                             if (!currentTraining || typeof currentTraining !== 'object') {
-                              console.error('Treinamento atual inválido:', currentTraining, 'no grupo:', groupIndex);
-                              return null;
+                              // Log removido por segurança
+return null;
                             }
 
                             let expirationDate = null;
@@ -215,8 +215,8 @@ const EmployeeTrainingList = ({
                                 }
                               }
                             } catch (error) {
-                              console.error('Erro ao processar data de expiração:', error, currentTraining);
-                            }
+                              // Log removido por segurança
+}
 
                             let statusBadge;
                             if (isExpired) {
@@ -321,17 +321,10 @@ const EmployeeTrainingList = ({
                                       <Button
                                         size="sm"
                                         onClick={() => {
-                                          console.log('🔄 Clique no botão Renovar detectado!');
-                                          console.log('🔄 Abrindo modal de renovação para:', employee?.name);
-                                          console.log('🔄 Treinamento sendo renovado:', {
-                                            id: currentTraining.id,
-                                            trainingName: currentTraining.trainingName,
-                                            trainingDate: currentTraining.trainingDate,
-                                            TrainingId: currentTraining.TrainingId,
-                                            validityMonths: currentTraining.validityMonths,
-                                            fullTraining: currentTraining
-                                          });
-                                          onRegisterTraining(employee, currentTraining);
+                                          // Log removido por segurança
+// Log removido por segurança
+                                          // Log removido por segurança
+onRegisterTraining(employee, currentTraining);
                                         }}
                                         className="text-xs px-2 py-1 h-7 bg-slate-600 hover:bg-slate-700 text-white"
                                       >

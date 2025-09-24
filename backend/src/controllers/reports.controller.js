@@ -31,8 +31,7 @@ exports.generateComplianceReport = async (req, res, next) => {
     const userId = req.user.id;
     const userType = req.user.type;
 
-    console.log('📄 Gerando relatório de conformidade consolidado...', { unitId, format, period, userType });
-
+    // Log removido por segurança
     // Usar dados simulados baseados no dashboard real para demonstração
     const dashboardData = {
       pendencies: {
@@ -43,8 +42,7 @@ exports.generateComplianceReport = async (req, res, next) => {
       }
     };
 
-    console.log('📊 Usando dados simulados para relatório:', dashboardData);
-
+    // Log removido por segurança
     // Encontrar a empresa do usuário para informações básicas
     const company = await Company.findOne({
       where: { UserId: userId },
@@ -421,8 +419,7 @@ exports.exportExpirationsList = async (req, res, next) => {
     const userId = req.user.id;
     const userType = req.user.type;
 
-    console.log('📊 Exportando lista de vencimentos...', { unitId, format, userType });
-
+    // Log removido por segurança
     // Encontrar a empresa do usuário
     const company = await Company.findOne({
       where: { UserId: userId },

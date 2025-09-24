@@ -39,8 +39,8 @@ const SecurityKeysManagement = () => {
         ...historyResponse.data.data.pagination
       }));
     } catch (error) {
-      console.error('Erro ao carregar dados:', error);
-      toast.error("Erro ao carregar dados das chaves de segurança");
+      // Log removido por segurança
+toast.error("Erro ao carregar dados das chaves de segurança");
     } finally {
       setLoading(false);
     }
@@ -60,8 +60,8 @@ const SecurityKeysManagement = () => {
       // Recarregar dados
       await loadData();
     } catch (error) {
-      console.error('Erro ao rotacionar chaves:', error);
-      toast.error(error.response?.data?.message || "Erro ao rotacionar chaves");
+      // Log removido por segurança
+toast.error(error.response?.data?.message || "Erro ao rotacionar chaves");
     } finally {
       setRotating(false);
     }

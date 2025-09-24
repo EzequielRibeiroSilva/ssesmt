@@ -51,8 +51,8 @@ const BackupManagement = () => {
       setBackups(backupsData.data);
       setLogs(logsData.data.logs);
     } catch (error) {
-      console.error('Erro ao carregar dados:', error);
-      toast.error('Erro ao carregar dados do sistema de backup');
+      // Log removido por segurança
+toast.error('Erro ao carregar dados do sistema de backup');
     } finally {
       setLoading(false);
     }
@@ -65,8 +65,8 @@ const BackupManagement = () => {
       toast.success('Backup criado com sucesso!');
       await loadAllData();
     } catch (error) {
-      console.error('Erro ao criar backup:', error);
-      toast.error('Erro ao criar backup');
+      // Log removido por segurança
+toast.error('Erro ao criar backup');
     } finally {
       setCreating(false);
     }
@@ -78,8 +78,8 @@ const BackupManagement = () => {
       toast.success('Serviço de backup iniciado');
       await loadAllData();
     } catch (error) {
-      console.error('Erro ao iniciar serviço:', error);
-      toast.error('Erro ao iniciar serviço de backup');
+      // Log removido por segurança
+toast.error('Erro ao iniciar serviço de backup');
     }
   };
 
@@ -89,8 +89,8 @@ const BackupManagement = () => {
       toast.success('Serviço de backup parado');
       await loadAllData();
     } catch (error) {
-      console.error('Erro ao parar serviço:', error);
-      toast.error('Erro ao parar serviço de backup');
+      // Log removido por segurança
+toast.error('Erro ao parar serviço de backup');
     }
   };
 
@@ -103,8 +103,8 @@ const BackupManagement = () => {
         toast.error(`Backup corrompido: ${result.data.issues.join(', ')}`);
       }
     } catch (error) {
-      console.error('Erro ao verificar backup:', error);
-      toast.error('Erro ao verificar backup');
+      // Log removido por segurança
+toast.error('Erro ao verificar backup');
     }
   };
 

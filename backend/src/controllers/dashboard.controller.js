@@ -643,7 +643,7 @@ exports.getRecentEmployeeEvents = async (req, res, next) => {
     });
 
   } catch (error) {
-    console.error('Erro ao buscar eventos de colaboradores:', error);
+    console.error("Erro de segurança - detalhes removidos");
     next(error);
   }
 };
@@ -2741,8 +2741,7 @@ exports.getConsolidatedDashboard = async (req, res, next) => {
     const userId = req.user.id;
     const userType = req.user.type;
 
-    console.log(`🎯 [DASHBOARD] Carregando dashboard consolidado para usuário ${userId}, unidade ${unitId}, período ${period} dias`);
-
+    // Log removido por segurança
     // Gerar chave de cache
     const cacheKey = dashboardCache.generateKey('consolidated_dashboard', {
       userId,
@@ -2754,7 +2753,7 @@ exports.getConsolidatedDashboard = async (req, res, next) => {
     // Tentar buscar do cache primeiro
     const cachedData = dashboardCache.get(cacheKey);
     if (cachedData) {
-      console.log(`📦 [CACHE] Dashboard consolidado encontrado no cache para usuário ${userId}`);
+      // Log removido por segurança
       return res.json({
         success: true,
         data: cachedData,
@@ -2927,8 +2926,7 @@ exports.getConsolidatedDashboard = async (req, res, next) => {
 
     // Armazenar no cache (TTL de 3 minutos para dados do dashboard)
     dashboardCache.set(cacheKey, consolidatedData, 3 * 60 * 1000);
-    console.log(`💾 [CACHE] Dashboard consolidado armazenado no cache para usuário ${userId}`);
-
+    // Log removido por segurança
     res.json({
       success: true,
       data: consolidatedData,

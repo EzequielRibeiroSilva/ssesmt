@@ -65,7 +65,7 @@ const AddCollaboratorForm = ({
 
       setFunctions(response.data.data || []);
     } catch (error) {
-      console.error('Erro ao carregar funções:', error);
+      // Log removido por segurança
       setFunctions([]);
     } finally {
       setLoadingFunctions(false);
@@ -79,7 +79,7 @@ const AddCollaboratorForm = ({
       const response = await api.get('/sectors');
       setSectors(response.data.data || []);
     } catch (error) {
-      console.error('Erro ao carregar setores:', error);
+      // Log removido por segurança
       setSectors([]);
     } finally {
       setLoadingSectors(false);

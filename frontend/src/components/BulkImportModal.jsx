@@ -40,11 +40,7 @@ const BulkImportModal = ({ isOpen, onClose, onSuccess }) => {
   // Debug: Log da unidade selecionada
   React.useEffect(() => {
     if (isOpen) {
-      console.log('🔍 BulkImportModal aberto:', {
-        user: user?.email,
-        selectedUnit: selectedUnit,
-        hasUnitId: !!selectedUnit?.id
-      });
+      // Debug log removido por segurança;
     }
   }, [isOpen, user, selectedUnit]);
 
@@ -94,8 +90,8 @@ const BulkImportModal = ({ isOpen, onClose, onSuccess }) => {
       
       toast.success(`Template ${format.toUpperCase()} baixado com sucesso!`);
     } catch (error) {
-      console.error('Erro ao baixar template:', error);
-      toast.error('Erro ao baixar template. Tente novamente.');
+      // Log removido por segurança
+toast.error('Erro ao baixar template. Tente novamente.');
     }
   };
 
@@ -133,20 +129,13 @@ const BulkImportModal = ({ isOpen, onClose, onSuccess }) => {
     }
 
     if (!selectedUnit?.id) {
-      console.error('❌ Unidade não selecionada:', selectedUnit);
-      toast.error('Nenhuma unidade selecionada. Selecione uma unidade antes de continuar.');
+      // Log removido por segurança
+toast.error('Nenhuma unidade selecionada. Selecione uma unidade antes de continuar.');
       return;
     }
 
-    console.log('🚀 Iniciando upload:', {
-      fileName: selectedFile.name,
-      fileSize: selectedFile.size,
-      fileType: selectedFile.type,
-      unitId: selectedUnit.id,
-      unitName: selectedUnit.name
-    });
-
-    setIsProcessing(true);
+    // Log removido por segurança
+setIsProcessing(true);
 
     try {
       const result = await bulkImportService.uploadFile(selectedFile, selectedUnit.id);
@@ -159,8 +148,8 @@ const BulkImportModal = ({ isOpen, onClose, onSuccess }) => {
         toast.error(result.message || 'Erro no processamento do arquivo.');
       }
     } catch (error) {
-      console.error('Erro no upload:', error);
-      toast.error('Erro no upload do arquivo. Verifique o formato e tente novamente.');
+      // Log removido por segurança
+toast.error('Erro no upload do arquivo. Verifique o formato e tente novamente.');
     } finally {
       setIsProcessing(false);
     }
@@ -183,8 +172,8 @@ const BulkImportModal = ({ isOpen, onClose, onSuccess }) => {
         toast.error(result.message || 'Erro na validação dos dados.');
       }
     } catch (error) {
-      console.error('Erro na validação:', error);
-      toast.error('Erro na validação. Tente novamente.');
+      // Log removido por segurança
+toast.error('Erro na validação. Tente novamente.');
     } finally {
       setIsProcessing(false);
     }
@@ -231,8 +220,8 @@ const BulkImportModal = ({ isOpen, onClose, onSuccess }) => {
         setCurrentStep('preview');
       }
     } catch (error) {
-      console.error('Erro na importação:', error);
-      toast.error('Erro na importação. Tente novamente.');
+      // Log removido por segurança
+toast.error('Erro na importação. Tente novamente.');
       setCurrentStep('preview');
     } finally {
       setIsProcessing(false);

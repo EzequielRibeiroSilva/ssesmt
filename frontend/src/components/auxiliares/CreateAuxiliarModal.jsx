@@ -30,7 +30,7 @@ const CreateAuxiliarModal = ({ open, onClose, onSuccess }) => {
       const unitsData = await getAllUnits();
       setUnits(unitsData);
     } catch (error) {
-      console.error('Erro ao carregar unidades:', error);
+      // Log removido por segurança
       toast({
         title: "Erro",
         description: "Não foi possível carregar as unidades.",
@@ -86,29 +86,26 @@ const CreateAuxiliarModal = ({ open, onClose, onSuccess }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    console.log('🚀 [MODAL] Iniciando criação de auxiliar...');
-    console.log('📋 [MODAL] Dados do formulário:', formData);
-
+    // Log removido por segurança
     // Prevenir múltiplos envios
     if (loading) {
-      console.log('⚠️ [MODAL] Já está carregando, ignorando...');
+      // Log removido por segurança
       return;
     }
 
     if (!validateForm()) {
-      console.log('❌ [MODAL] Validação falhou');
+      // Log removido por segurança
       return;
     }
 
     try {
       setLoading(true);
-      console.log('⏳ [MODAL] Loading ativado');
+      // Log removido por segurança
 
       // Criar auxiliar
-      console.log('📤 [MODAL] Enviando dados para API...');
+      // Log removido por segurança
       const result = await createAuxiliar(formData);
-      console.log('✅ [MODAL] Auxiliar criado com sucesso:', result);
-
+      // Log removido por segurança
       // Limpar formulário primeiro
       setFormData({
         name: '',
@@ -118,26 +115,21 @@ const CreateAuxiliarModal = ({ open, onClose, onSuccess }) => {
         unitIds: []
       });
       setErrors({});
-      console.log('🧹 [MODAL] Formulário limpo');
-
+      // Log removido por segurança
       // Mostrar toast de sucesso
       toast({
         title: "Sucesso",
         description: "Auxiliar criado com sucesso.",
       });
-      console.log('🎉 [MODAL] Toast de sucesso exibido');
+      // Log removido por segurança
 
       // Chamar onSuccess para fechar modal e atualizar lista
-      console.log('🔄 [MODAL] Chamando onSuccess...');
       if (onSuccess) {
         onSuccess();
-        console.log('✅ [MODAL] onSuccess executado');
-      } else {
-        console.log('⚠️ [MODAL] onSuccess não definido');
       }
 
     } catch (error) {
-      console.error('❌ [MODAL] Erro ao criar auxiliar:', error);
+      // Log removido por segurança
 
       // Tratamento específico para email duplicado
       if (error.message.includes('Email já está em uso')) {
@@ -156,7 +148,7 @@ const CreateAuxiliarModal = ({ open, onClose, onSuccess }) => {
       }
     } finally {
       setLoading(false);
-      console.log('⏹️ [MODAL] Loading desativado');
+      // Log removido por segurança
     }
   };
 

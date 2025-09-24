@@ -50,8 +50,8 @@ const AddEquipmentDialog = ({ open, onOpenChange, functionData, onAdded }) => {
       setAvailableEquipments(equipments);
       setFilteredEquipments(equipments);
     } catch (error) {
-      console.error('Erro ao carregar EPIs disponíveis:', error);
-      toast({
+      // Log removido por segurança
+toast({
         title: "Erro",
         description: "Não foi possível carregar os EPIs disponíveis",
         variant: "destructive",
@@ -147,9 +147,8 @@ const AddEquipmentDialog = ({ open, onOpenChange, functionData, onAdded }) => {
 
       onAdded();
     } catch (error) {
-      console.error('Erro ao adicionar EPI:', error);
-      
-      if (error.response?.data?.errors) {
+      // Log removido por segurança
+if (error.response?.data?.errors) {
         const backendErrors = {};
         error.response.data.errors.forEach(err => {
           const field = err.path || err.param;

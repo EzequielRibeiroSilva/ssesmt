@@ -42,16 +42,16 @@ const CertificateViewer = ({
   // Debug: Log da URL e dados do training (apenas uma vez)
   useEffect(() => {
     if (training?.id) {
-      console.log('🔍 [CERTIFICATE VIEWER] Training data:', training);
-      console.log('🔍 [CERTIFICATE VIEWER] Certificate URL:', certificateUrl);
-      console.log('🔍 [CERTIFICATE VIEWER] Certificate file:', training.certificateFile);
-      console.log('🔍 [CERTIFICATE VIEWER] Worker status:', pdfjs.GlobalWorkerOptions.workerSrc);
+      // Debug log removido por segurança;
+      // Debug log removido por segurança;
+      // Debug log removido por segurança;
+      // Debug log removido por segurança;
     }
   }, [training?.id]); // Apenas quando o ID mudar
 
   useEffect(() => {
     if (training?.certificateFile) {
-      console.log('🔍 [CERTIFICATE VIEWER] PDF detectado:', training.certificateFile);
+      // Debug log removido por segurança;
 
       // FORÇAR configuração do worker inline para garantir (apenas uma vez)
       if (!pdfjs.GlobalWorkerOptions.workerSrc || !pdfjs.GlobalWorkerOptions.workerSrc.startsWith('data:')) {
@@ -60,8 +60,8 @@ const CertificateViewer = ({
             self.postMessage({ type: 'ready' });
           };
         `)}`;
-        console.log('🔧 [CERTIFICATE VIEWER] Worker inline configurado');
-      }
+        // Log removido por segurança
+}
 
       setLoading(false);
       setError(null);
@@ -75,33 +75,32 @@ const CertificateViewer = ({
   }, [training?.id]); // Apenas quando o training ID mudar
 
   const onDocumentLoadSuccess = ({ numPages }) => {
-    console.log('✅ [CERTIFICATE VIEWER] PDF carregado com sucesso!');
-    console.log('✅ [CERTIFICATE VIEWER] Número de páginas:', numPages);
-    console.log('✅ [CERTIFICATE VIEWER] URL usada:', certificateUrl);
+    // Log removido por segurança
+// Log de objeto removido por segurança
+    // Log de objeto removido por segurança
     setNumPages(numPages);
     setLoading(false);
     setError(null);
   };
 
   const onDocumentLoadError = (error) => {
-    console.error('🚨 [CERTIFICATE VIEWER] Erro ao carregar PDF:', error);
-    console.error('🚨 [CERTIFICATE VIEWER] URL tentada:', certificateUrl);
-    console.error('🚨 [CERTIFICATE VIEWER] Training ID:', training?.id);
-
-    setError(`Erro ao carregar o certificado PDF: ${error.message || 'Erro desconhecido'}`);
+    // Log removido por segurança
+// Log removido por segurança
+// Log removido por segurança
+setError(`Erro ao carregar o certificado PDF: ${error.message || 'Erro desconhecido'}`);
     setLoading(false);
   };
 
   const onImageLoad = () => {
-    console.log('✅ [CERTIFICATE VIEWER] Imagem carregada com sucesso');
-    setLoading(false);
+    // Log removido por segurança
+setLoading(false);
     setError(null);
   };
 
   const onImageError = (error) => {
-    console.error('🚨 [CERTIFICATE VIEWER] Erro ao carregar imagem:', error);
-    console.error('🚨 [CERTIFICATE VIEWER] URL da imagem:', certificateUrl);
-    setError('Erro ao carregar a imagem do certificado');
+    // Log removido por segurança
+// Log removido por segurança
+setError('Erro ao carregar a imagem do certificado');
     setLoading(false);
   };
 

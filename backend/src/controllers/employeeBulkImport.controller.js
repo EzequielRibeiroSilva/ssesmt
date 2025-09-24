@@ -16,13 +16,7 @@ const upload = multer({
     files: 1
   },
   fileFilter: (req, file, cb) => {
-    console.log('🔍 FileFilter - Arquivo recebido:', {
-      originalname: file.originalname,
-      mimetype: file.mimetype,
-      fieldname: file.fieldname,
-      encoding: file.encoding
-    });
-
+    // Log removido por segurança
     const allowedTypes = [
       'text/csv',
       'application/vnd.ms-excel',
@@ -30,7 +24,7 @@ const upload = multer({
       'application/octet-stream' // Adicionar para casos onde mimetype não é detectado
     ];
 
-    console.log('📋 Tipos permitidos:', allowedTypes);
+    // Log de objeto removido por segurança
     console.log('🎯 Mimetype recebido:', file.mimetype);
     console.log('✅ Permitido?', allowedTypes.includes(file.mimetype));
 
@@ -52,18 +46,7 @@ const uploadFile = async (req, res) => {
 
   try {
     console.log('🔍 Iniciando upload de arquivo para importação em massa...');
-    console.log('👤 Usuário completo:', {
-      id: req.user?.id,
-      email: req.user?.email,
-      type: req.user?.type,
-      companyId: req.user?.companyId,
-      unitId: req.user?.unitId,
-      Company: req.user?.Company ? {
-        id: req.user.Company.id,
-        name: req.user.Company.name
-      } : 'Não encontrada'
-    });
-
+    // Log removido por segurança
     console.log('🔍 Headers da requisição:', req.headers);
     console.log('🔍 Body da requisição:', req.body);
 
@@ -103,8 +86,7 @@ const uploadFile = async (req, res) => {
 
       // Obter unidade de destino (do body ou do usuário)
       const targetUnitId = req.body.unitId || req.user.unitId;
-      console.log('🎯 Unidade de destino:', targetUnitId);
-
+      // Log de objeto removido por segurança
       if (!targetUnitId) {
         console.log('❌ Unidade de destino não fornecida');
         return res.status(400).json({
@@ -172,14 +154,7 @@ const uploadFile = async (req, res) => {
       let processResult;
       try {
         console.log('🔄 Iniciando processamento do arquivo...');
-        console.log('📁 Detalhes do arquivo:', {
-          originalname: req.file.originalname,
-          mimetype: req.file.mimetype,
-          size: req.file.size,
-          encoding: req.file.encoding,
-          fieldname: req.file.fieldname
-        });
-
+        // Log removido por segurança
         processResult = await bulkImportService.processFile(
           req.file,
           req.user,

@@ -33,8 +33,8 @@ export const useEnvironment = () => {
     }));
     
     if (currentConfig.DEBUG) {
-      console.log('🔄 Ambiente alterado para localhost');
-    }
+      // Log removido por segurança
+}
   }, [currentConfig.DEBUG]);
 
   // Função para trocar para servidor
@@ -46,8 +46,8 @@ export const useEnvironment = () => {
     }));
     
     if (currentConfig.DEBUG) {
-      console.log('🔄 Ambiente alterado para servidor remoto');
-    }
+      // Log removido por segurança
+}
   }, [currentConfig.DEBUG]);
 
   // Função para detectar se está usando localhost
@@ -80,10 +80,10 @@ export const useEnvironment = () => {
   const debugLog = useCallback((message, data = null) => {
     if (currentConfig.DEBUG) {
       if (data) {
-        console.log(`🔧 [ENV] ${message}`, data);
+        // Log removido por segurança
       } else {
-        console.log(`🔧 [ENV] ${message}`);
-      }
+        // Log removido por segurança
+}
     }
   }, [currentConfig.DEBUG]);
 

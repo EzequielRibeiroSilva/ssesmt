@@ -49,9 +49,9 @@ const TrainingRenewalModal = ({
 
   // Carregar treinamentos renováveis quando modal abre
   useEffect(() => {
-    console.log('🔄 Modal de renovação - isOpen:', isOpen, 'employee:', employee?.name);
+    // Log removido por segurança
     if (isOpen && employee?.id) {
-      console.log('🔄 Carregando treinamentos renováveis para:', employee.name);
+      // Log removido por segurança
       loadRenewableTrainings();
     }
   }, [isOpen, employee?.id]);
@@ -214,8 +214,8 @@ const TrainingRenewalModal = ({
                       />
                     );
                   } catch (error) {
-                    console.error('Erro ao renderizar RenewableTrainingCard:', error);
-                    return (
+                    // Log removido por segurança
+return (
                       <div key={training.id} className="p-4 border border-red-200 bg-red-50 rounded-lg">
                         <p className="text-red-600 text-sm">Erro ao carregar treinamento: {training.trainingName}</p>
                       </div>

@@ -55,8 +55,8 @@ const createPCMSO = async (req, res) => {
     }
 
     if (process.env.DEBUG_SST === 'true') {
-      console.log(`🔍 [${req.id}] [PCMSO][CREATE] Exames por setor:`, examsPorSetor);
-      console.log(`🔍 [${req.id}] [PCMSO][CREATE] Exames por função:`, examsPorFuncao);
+      // Log de objeto removido por segurança
+      // Log de objeto removido por segurança
     }
 
     console.log('🔍 [PCMSO CONTROLLER] Exames recebidos:', {
@@ -67,7 +67,7 @@ const createPCMSO = async (req, res) => {
     });
 
     // Validar se PGR existe e buscar dados
-    console.log('🔍 [PCMSO CONTROLLER] Buscando PGR:', pgrId);
+    // Log de objeto removido por segurança
     const pgr = await PGR.findByPk(pgrId, {
       include: [
         { model: Company, as: 'company' },
@@ -76,7 +76,7 @@ const createPCMSO = async (req, res) => {
     });
 
     if (!pgr) {
-      console.log('❌ [PCMSO CONTROLLER] PGR não encontrado:', pgrId);
+      // Log de objeto removido por segurança
       return res.status(404).json({
         success: false,
         message: 'PGR não encontrado'
@@ -86,7 +86,7 @@ const createPCMSO = async (req, res) => {
     console.log('✅ [PCMSO CONTROLLER] PGR encontrado:', pgr.identificador);
 
     // Verificar se já existe PCMSO para este PGR
-    console.log('🔍 [PCMSO CONTROLLER] Verificando PCMSO existente para PGR:', pgrId);
+    // Log de objeto removido por segurança
     const existingPCMSO = await PCMSO.findOne({ where: { pgrId } });
     if (existingPCMSO) {
       console.log('⚠️ [PCMSO CONTROLLER] PCMSO já existe para este PGR:', existingPCMSO.identificador);
@@ -106,10 +106,10 @@ const createPCMSO = async (req, res) => {
     }
 
     // Verificar se identificador já existe
-    console.log('🔍 [PCMSO CONTROLLER] Verificando identificador:', identificador);
+    // Log de objeto removido por segurança
     const existingIdentifier = await PCMSO.findOne({ where: { identificador } });
     if (existingIdentifier) {
-      console.log('❌ [PCMSO CONTROLLER] Identificador já existe:', identificador);
+      // Log de objeto removido por segurança
       return res.status(400).json({
         success: false,
         message: 'Identificador já existe'
@@ -140,7 +140,7 @@ const createPCMSO = async (req, res) => {
     }
 
     // Criar PCMSO
-    console.log('🚀 [PCMSO CONTROLLER] Criando PCMSO com dados:', pcmsoData);
+    // Log removido por segurança
     const pcmso = await PCMSO.create(pcmsoData);
     console.log('✅ [PCMSO CONTROLLER] PCMSO criado com ID:', pcmso.id);
 
@@ -152,7 +152,7 @@ const createPCMSO = async (req, res) => {
         console.log(`🔍 [PCMSO CONTROLLER] Processando setor ${sectorId} com ${exams?.length || 0} exames`);
         if (exams && exams.length > 0) {
           for (const exam of exams) {
-            console.log('🔍 [PCMSO CONTROLLER] Criando exame por setor:', exam);
+            // Log de objeto removido por segurança
             try {
               const sectorExam = await PCMSOSectorExam.create({
                 pcmsoId: pcmso.id,
@@ -183,7 +183,7 @@ const createPCMSO = async (req, res) => {
         console.log(`🔍 [PCMSO CONTROLLER] Processando função ${functionId} com ${exams?.length || 0} exames`);
         if (exams && exams.length > 0) {
           for (const exam of exams) {
-            console.log('🔍 [PCMSO CONTROLLER] Criando exame por função:', exam);
+            // Log de objeto removido por segurança
             try {
               const functionExam = await PCMSOFunctionExam.create({
                 pcmsoId: pcmso.id,
@@ -251,7 +251,7 @@ const createPCMSO = async (req, res) => {
 
     logger.info(`PCMSO criado: ${pcmso.identificador} para PGR: ${pgr.identificador}`);
 
-    console.log('📤 [PCMSO CONTROLLER] Enviando resposta de sucesso');
+    // Log removido por segurança
     res.status(201).json({
       success: true,
       message: 'PCMSO criado com sucesso',
@@ -317,8 +317,7 @@ const getPCMSOByPGR = async (req, res) => {
 const getPCMSOById = async (req, res) => {
   try {
     const { id } = req.params;
-    console.log('🔍 [DEBUG] getPCMSOById chamado para ID:', id);
-
+    // Debug log removido por segurança
     const pcmso = await PCMSO.findByPk(id, {
       include: [
         { model: PGR, as: 'pgr' },
@@ -360,13 +359,12 @@ const getPCMSOById = async (req, res) => {
     });
 
     // DEBUG DETALHADO DO RETORNO
-    console.log('🔍 [DEBUG] PCMSO encontrado:', !!pcmso);
+    // Debug log removido por segurança
     if (pcmso) {
-      console.log('🔍 [DEBUG] PCMSO ID:', pcmso.id);
-      console.log('🔍 [DEBUG] PCMSO identificador:', pcmso.identificador);
-      console.log('🔍 [DEBUG] sectorExams count:', pcmso.sectorExams?.length || 0);
-      console.log('🔍 [DEBUG] functionExams count:', pcmso.functionExams?.length || 0);
-
+      // Debug log removido por segurança
+      // Debug log removido por segurança
+      // Debug log removido por segurança
+      // Debug log removido por segurança
       if (pcmso.sectorExams?.length > 0) {
         console.log('🔍 [DEBUG] sectorExams detalhado:', JSON.stringify(pcmso.sectorExams, null, 2));
       } else {
@@ -519,9 +517,8 @@ const updatePCMSO = async (req, res) => {
     let examsPorFuncao = {};
 
     try {
-      console.log('🔍 [DEBUG] examsPorSetor raw:', req.body.examsPorSetor);
-      console.log('🔍 [DEBUG] examsPorSetor type:', typeof req.body.examsPorSetor);
-
+      // Debug log removido por segurança
+      // Debug log removido por segurança
       if (req.body.examsPorSetor) {
         if (typeof req.body.examsPorSetor === 'string') {
           examsPorSetor = JSON.parse(req.body.examsPorSetor);
@@ -540,9 +537,8 @@ const updatePCMSO = async (req, res) => {
     }
 
     try {
-      console.log('🔍 [DEBUG] examsPorFuncao raw:', req.body.examsPorFuncao);
-      console.log('🔍 [DEBUG] examsPorFuncao type:', typeof req.body.examsPorFuncao);
-
+      // Debug log removido por segurança
+      // Debug log removido por segurança
       if (req.body.examsPorFuncao) {
         if (typeof req.body.examsPorFuncao === 'string') {
           examsPorFuncao = JSON.parse(req.body.examsPorFuncao);
@@ -636,7 +632,7 @@ const updatePCMSO = async (req, res) => {
       if (examsPorSetor && Object.keys(examsPorSetor).length > 0) {
         console.log('✅ [UPDATE PCMSO] Processando exames por setor...');
         for (const [sectorId, exams] of Object.entries(examsPorSetor)) {
-          console.log(`🔍 [DEBUG] Processando setor ${sectorId} com exames:`, exams);
+          // Debug log removido por segurança
           if (exams && exams.length > 0) {
             for (const exam of exams) {
               console.log(`🔍 [DEBUG] Criando exame por setor:`, {
@@ -669,7 +665,7 @@ const updatePCMSO = async (req, res) => {
       if (examsPorFuncao && Object.keys(examsPorFuncao).length > 0) {
         console.log('✅ [UPDATE PCMSO] Processando exames por função...');
         for (const [functionId, exams] of Object.entries(examsPorFuncao)) {
-          console.log(`🔍 [DEBUG] Processando função ${functionId} com exames:`, exams);
+          // Debug log removido por segurança
           if (exams && exams.length > 0) {
             for (const exam of exams) {
               console.log(`🔍 [DEBUG] Criando exame por função:`, {
@@ -726,11 +722,10 @@ const updatePCMSO = async (req, res) => {
     });
 
     // DEBUG DETALHADO DO RETORNO
-    console.log('🔍 [DEBUG] PCMSO atualizado encontrado:', !!pcmsoAtualizado);
+    // Debug log removido por segurança
     if (pcmsoAtualizado) {
-      console.log('🔍 [DEBUG] sectorExams encontrados:', pcmsoAtualizado.sectorExams?.length || 0);
-      console.log('🔍 [DEBUG] functionExams encontrados:', pcmsoAtualizado.functionExams?.length || 0);
-
+      // Debug log removido por segurança
+      // Debug log removido por segurança
       if (pcmsoAtualizado.sectorExams?.length > 0) {
         console.log('🔍 [DEBUG] Detalhes sectorExams:', JSON.stringify(pcmsoAtualizado.sectorExams, null, 2));
       }
@@ -847,9 +842,8 @@ const viewDocument = async (req, res) => {
   try {
     const { id } = req.params;
 
-    console.log('🔍 [PCMSO VIEW] Tentando visualizar documento PCMSO ID:', id);
-    console.log('🔍 [PCMSO VIEW] User Company ID:', req.userCompany?.id);
-
+    // Log de objeto removido por segurança
+    // Log removido por segurança
     // Buscar PCMSO e validar ownership
     const pcmso = await PCMSO.findByPk(id);
 
@@ -1183,8 +1177,7 @@ const debugPCMSOExams = async (req, res) => {
   try {
     const { id } = req.params;
 
-    console.log('🔍 [DEBUG ENDPOINT] Verificando exames para PCMSO ID:', id);
-
+    // Debug log removido por segurança
     // Buscar exames por setor
     const sectorExams = await PCMSOSectorExam.findAll({
       where: { pcmsoId: id },
@@ -1203,11 +1196,7 @@ const debugPCMSOExams = async (req, res) => {
       ]
     });
 
-    console.log('🔍 [DEBUG ENDPOINT] Exames encontrados:', {
-      sectorExamsCount: sectorExams.length,
-      functionExamsCount: functionExams.length
-    });
-
+    // Debug log removido por segurança
     res.json({
       success: true,
       data: {

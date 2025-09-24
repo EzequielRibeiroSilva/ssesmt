@@ -37,8 +37,8 @@ const EPIFormTemplate = ({
         setSectors(sectorsResponse.data.data || []);
 
       } catch (error) {
-        console.error('Erro ao carregar dados para conversão:', error);
-        setFunctions([]);
+        // Log removido por segurança
+setFunctions([]);
         setSectors([]);
       } finally {
         setLoadingMappings(false);

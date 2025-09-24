@@ -43,8 +43,8 @@ const FunctionDialog = ({ open, onOpenChange, functionData, onSaved }) => {
       const response = await api.get('/sectors');
       setSectors(response.data.data || []);
     } catch (error) {
-      console.error('Erro ao carregar setores:', error);
-      setSectors([]);
+      // Log removido por segurança
+setSectors([]);
     } finally {
       setLoadingSectors(false);
     }
@@ -129,9 +129,8 @@ const FunctionDialog = ({ open, onOpenChange, functionData, onSaved }) => {
 
       onSaved();
     } catch (error) {
-      console.error('Erro ao salvar função:', error);
-      
-      if (error.response?.data?.errors) {
+      // Log removido por segurança
+if (error.response?.data?.errors) {
         // Erros de validação do backend
         const backendErrors = {};
         error.response.data.errors.forEach(err => {

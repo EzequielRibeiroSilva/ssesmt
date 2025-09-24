@@ -16,8 +16,8 @@ export const trainingRenewalService = {
         data: response.data
       };
     } catch (error) {
-      console.error('Erro ao buscar treinamentos renováveis:', error);
-      return {
+      // Log removido por segurança
+return {
         success: false,
         error: error.response?.data?.message || 'Erro ao buscar treinamentos renováveis'
       };
@@ -35,8 +35,8 @@ export const trainingRenewalService = {
         data: response.data
       };
     } catch (error) {
-      console.error('Erro ao registrar renovação:', error);
-      return {
+      // Log removido por segurança
+return {
         success: false,
         error: error.response?.data?.message || 'Erro ao registrar renovação'
       };
@@ -54,8 +54,8 @@ export const trainingRenewalService = {
         data: response.data
       };
     } catch (error) {
-      console.error('Erro ao buscar timeline de treinamentos:', error);
-      return {
+      // Log removido por segurança
+return {
         success: false,
         error: error.response?.data?.message || 'Erro ao buscar timeline de treinamentos'
       };

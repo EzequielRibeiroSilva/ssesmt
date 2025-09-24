@@ -171,7 +171,7 @@ exports.refreshToken = async (req, res, next) => {
     try {
       decoded = verifyTokenWithMultipleKeys(refreshToken);
     } catch (error) {
-      console.log('🔑 Refresh token inválido com todas as chaves disponíveis:', error.message);
+      // Log removido por segurança
       return res.status(401).json({
         success: false,
         message: 'Invalid or expired refresh token - key rotation detected'

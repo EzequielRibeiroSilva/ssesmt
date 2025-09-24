@@ -73,12 +73,7 @@ class AuditService {
 
           // Log de segurança se risco alto
           if (securityAnalysis.overallRisk === 'HIGH' || securityAnalysis.overallRisk === 'CRITICAL') {
-            console.warn(`🚨 ATIVIDADE SUSPEITA DETECTADA:`, {
-              user: user.email,
-              action,
-              risk: securityAnalysis.overallRisk,
-              details: securityAnalysis
-            });
+            // Log removido por segurança
           }
         } catch (securityError) {
           console.error('Erro na análise de segurança:', securityError);

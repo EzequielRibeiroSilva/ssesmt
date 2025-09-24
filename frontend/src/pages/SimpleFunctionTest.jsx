@@ -11,7 +11,7 @@ const SimpleFunctionTest = () => {
       // Pegar token do localStorage
       const token = localStorage.getItem('token');
       if (!token) {
-        alert('Nenhum token encontrado! Faça login primeiro.');
+        // Alert removido por segurança
         return;
       }
 
@@ -30,16 +30,16 @@ const SimpleFunctionTest = () => {
       const result = await response.json();
       // Log apenas em desenvolvimento
       if (process.env.NODE_ENV === 'development') {
-        console.log('🔍 Resultado da API:', result);
+        // Debug log removido por segurança;
       }
       setData(result);
 
     } catch (error) {
       // Log de erro apenas em desenvolvimento com detalhes
       if (process.env.NODE_ENV === 'development') {
-        console.error('❌ Erro:', error);
-      }
-      alert(`Erro: ${error.message}`);
+        // Log removido por segurança
+}
+      // Alert removido por segurança
     } finally {
       setLoading(false);
     }

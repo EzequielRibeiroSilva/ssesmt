@@ -464,13 +464,7 @@ class EPIPdfService {
     let page = null;
     try {
       console.log('📄 Iniciando geração de PDF da ficha de EPI...');
-      console.log('📊 Dados recebidos:', {
-        employee: formData.employee?.name,
-        deliveries: formData.deliveries?.length || 0,
-        unit: formData.unit?.name,
-        company: formData.company?.name
-      });
-
+      // Log removido por segurança
       // Inicializar browser se necessário
       if (!this.browser) {
         console.log('🚀 Inicializando Puppeteer...');
@@ -500,9 +494,9 @@ class EPIPdfService {
         const debugPath = path.join(__dirname, '../../temp/debug-epi-form.html');
         await fs.mkdir(path.dirname(debugPath), { recursive: true });
         await fs.writeFile(debugPath, html);
-        console.log('🐛 HTML salvo para debug:', debugPath);
+        // Debug log removido por segurança
       } catch (debugError) {
-        console.warn('⚠️ Erro ao salvar HTML de debug:', debugError);
+        // Log de objeto removido por segurança
       }
 
       // Carregar HTML na página

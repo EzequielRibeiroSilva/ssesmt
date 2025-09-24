@@ -152,8 +152,8 @@ const AnalyticsReports = () => {
       setTemplates(mockTemplates);
 
     } catch (err) {
-      console.error('Erro ao carregar relatórios:', err);
-      setError('Erro ao carregar relatórios. Tente novamente.');
+      // Log removido por segurança
+setError('Erro ao carregar relatórios. Tente novamente.');
     } finally {
       setLoading(false);
     }
@@ -212,10 +212,9 @@ const AnalyticsReports = () => {
   // Função para fazer download do relatório em Excel
   const handleDownloadReport = async (report) => {
     try {
-      console.log('🔄 Iniciando exportação de relatório de compliance...');
-      console.log('📊 Dados do relatório:', report);
-      console.log('👤 Usuário logado:', user);
-
+      // Log removido por segurança
+// Log de objeto removido por segurança
+      // Log removido por segurança
       // Verificar se o usuário está logado
       if (!user) {
         toast.error('Usuário não está logado');
@@ -242,10 +241,9 @@ const AnalyticsReports = () => {
         params.unitId = selectedUnit.id;
       }
 
-      console.log('📊 Parâmetros da exportação:', params);
-      console.log('🌐 URL da requisição: /analytics/export/excel');
-
-      // Fazer download do arquivo usando a mesma abordagem das outras seções
+      // Log de objeto removido por segurança
+      // Log removido por segurança
+// Fazer download do arquivo usando a mesma abordagem das outras seções
       const response = await api.get('/analytics/export/excel', {
         params,
         responseType: 'blob',
@@ -254,9 +252,9 @@ const AnalyticsReports = () => {
         }
       });
 
-      console.log('✅ Resposta recebida:', response);
-      console.log('📁 Tipo de conteúdo:', response.headers['content-type']);
-      console.log('📏 Tamanho do arquivo:', response.data.size);
+      // Log removido por segurança
+      // Log removido por segurança
+      // Log removido por segurança - response data exposure;
 
       // Verificar se a resposta é um blob válido
       if (!response.data || response.data.size === 0) {
@@ -282,15 +280,14 @@ const AnalyticsReports = () => {
         r.id === report.id ? { ...r, downloads: r.downloads + 1 } : r
       ));
 
-      console.log('✅ Download do relatório de compliance iniciado com sucesso');
-      toast.success(`Relatório "${report.name}" baixado com sucesso!`);
+      // Log removido por segurança
+toast.success(`Relatório "${report.name}" baixado com sucesso!`);
     } catch (error) {
-      console.error('❌ Erro ao exportar relatório de compliance:', error);
-      console.error('❌ Detalhes do erro:', error.response?.data);
-      console.error('❌ Status do erro:', error.response?.status);
-      console.error('❌ Headers do erro:', error.response?.headers);
-
-      let errorMessage = 'Erro desconhecido';
+      // Log removido por segurança
+// Log removido por segurança
+// Log removido por segurança
+// Log removido por segurança
+let errorMessage = 'Erro desconhecido';
 
       if (error.response?.status === 403) {
         errorMessage = 'Acesso negado. Você não tem permissão para exportar relatórios.';
@@ -330,10 +327,9 @@ const AnalyticsReports = () => {
   // Função para confirmar criação de novo relatório
   const handleConfirmNewReport = async () => {
     try {
-      console.log('🔄 Iniciando geração de novo relatório de compliance...');
-      console.log('📊 Tipo de relatório:', newReportType);
-      console.log('👤 Usuário logado:', user);
-
+      // Log removido por segurança
+// Log de objeto removido por segurança
+      // Log removido por segurança
       // Verificar se o usuário está logado
       if (!user) {
         toast.error('Usuário não está logado');
@@ -360,10 +356,9 @@ const AnalyticsReports = () => {
         params.unitId = selectedUnit.id;
       }
 
-      console.log('📊 Parâmetros da exportação:', params);
-      console.log('🌐 URL da requisição: /analytics/export/excel');
-
-      // Fazer download do arquivo usando a mesma abordagem das outras seções
+      // Log de objeto removido por segurança
+      // Log removido por segurança
+// Fazer download do arquivo usando a mesma abordagem das outras seções
       const response = await api.get('/analytics/export/excel', {
         params,
         responseType: 'blob',
@@ -372,9 +367,9 @@ const AnalyticsReports = () => {
         }
       });
 
-      console.log('✅ Resposta recebida:', response);
-      console.log('📁 Tipo de conteúdo:', response.headers['content-type']);
-      console.log('📏 Tamanho do arquivo:', response.data.size);
+      // Log removido por segurança
+      // Log removido por segurança
+      // Log removido por segurança - response data exposure;
 
       // Verificar se a resposta é um blob válido
       if (!response.data || response.data.size === 0) {
@@ -415,15 +410,14 @@ const AnalyticsReports = () => {
       setShowNewReportModal(false);
       setNewReportType('general');
 
-      console.log('✅ Download do novo relatório iniciado com sucesso');
-      toast.success('Relatório gerado e baixado com sucesso!');
+      // Log removido por segurança
+toast.success('Relatório gerado e baixado com sucesso!');
     } catch (error) {
-      console.error('❌ Erro ao gerar novo relatório:', error);
-      console.error('❌ Detalhes do erro:', error.response?.data);
-      console.error('❌ Status do erro:', error.response?.status);
-      console.error('❌ Headers do erro:', error.response?.headers);
-
-      let errorMessage = 'Erro desconhecido';
+      // Log removido por segurança
+// Log removido por segurança
+// Log removido por segurança
+// Log removido por segurança
+let errorMessage = 'Erro desconhecido';
 
       if (error.response?.status === 403) {
         errorMessage = 'Acesso negado. Você não tem permissão para gerar relatórios.';
@@ -442,10 +436,9 @@ const AnalyticsReports = () => {
   // Função para gerar relatório a partir de template
   const handleGenerateFromTemplate = async (template) => {
     try {
-      console.log('🔄 Iniciando geração de relatório a partir de template...');
-      console.log('📊 Template:', template);
-      console.log('👤 Usuário logado:', user);
-
+      // Log removido por segurança
+// Log de objeto removido por segurança
+      // Log removido por segurança
       // Verificar se o usuário está logado
       if (!user) {
         toast.error('Usuário não está logado');
@@ -472,10 +465,9 @@ const AnalyticsReports = () => {
         params.unitId = selectedUnit.id;
       }
 
-      console.log('📊 Parâmetros da exportação:', params);
-      console.log('🌐 URL da requisição: /analytics/export/excel');
-
-      // Fazer download do arquivo usando a mesma abordagem das outras seções
+      // Log de objeto removido por segurança
+      // Log removido por segurança
+// Fazer download do arquivo usando a mesma abordagem das outras seções
       const response = await api.get('/analytics/export/excel', {
         params,
         responseType: 'blob',
@@ -484,9 +476,9 @@ const AnalyticsReports = () => {
         }
       });
 
-      console.log('✅ Resposta recebida:', response);
-      console.log('📁 Tipo de conteúdo:', response.headers['content-type']);
-      console.log('📏 Tamanho do arquivo:', response.data.size);
+      // Log removido por segurança
+      // Log removido por segurança
+      // Log removido por segurança - response data exposure;
 
       // Verificar se a resposta é um blob válido
       if (!response.data || response.data.size === 0) {
@@ -524,15 +516,14 @@ const AnalyticsReports = () => {
       // Adicionar à lista
       setReports(prev => [newReport, ...prev]);
 
-      console.log('✅ Download do relatório de template iniciado com sucesso');
-      toast.success(`Relatório "${template.name}" gerado e baixado com sucesso!`);
+      // Log removido por segurança
+toast.success(`Relatório "${template.name}" gerado e baixado com sucesso!`);
     } catch (error) {
-      console.error('❌ Erro ao gerar relatório de template:', error);
-      console.error('❌ Detalhes do erro:', error.response?.data);
-      console.error('❌ Status do erro:', error.response?.status);
-      console.error('❌ Headers do erro:', error.response?.headers);
-
-      let errorMessage = 'Erro desconhecido';
+      // Log removido por segurança
+// Log removido por segurança
+// Log removido por segurança
+// Log removido por segurança
+let errorMessage = 'Erro desconhecido';
 
       if (error.response?.status === 403) {
         errorMessage = 'Acesso negado. Você não tem permissão para gerar relatórios.';
@@ -558,10 +549,9 @@ const AnalyticsReports = () => {
         training: 'Relatório de Treinamentos'
       };
 
-      console.log('🔄 Iniciando ação rápida de relatório...');
-      console.log('📊 Tipo de ação:', type);
-      console.log('👤 Usuário logado:', user);
-
+      // Log removido por segurança
+// Log de objeto removido por segurança
+      // Log removido por segurança
       // Verificar se o usuário está logado
       if (!user) {
         toast.error('Usuário não está logado');
@@ -588,10 +578,9 @@ const AnalyticsReports = () => {
         params.unitId = selectedUnit.id;
       }
 
-      console.log('📊 Parâmetros da exportação:', params);
-      console.log('🌐 URL da requisição: /analytics/export/excel');
-
-      // Fazer download do arquivo usando a mesma abordagem das outras seções
+      // Log de objeto removido por segurança
+      // Log removido por segurança
+// Fazer download do arquivo usando a mesma abordagem das outras seções
       const response = await api.get('/analytics/export/excel', {
         params,
         responseType: 'blob',
@@ -600,9 +589,9 @@ const AnalyticsReports = () => {
         }
       });
 
-      console.log('✅ Resposta recebida:', response);
-      console.log('📁 Tipo de conteúdo:', response.headers['content-type']);
-      console.log('📏 Tamanho do arquivo:', response.data.size);
+      // Log removido por segurança
+      // Log removido por segurança
+      // Log removido por segurança - response data exposure;
 
       // Verificar se a resposta é um blob válido
       if (!response.data || response.data.size === 0) {
@@ -640,15 +629,14 @@ const AnalyticsReports = () => {
       // Adicionar à lista
       setReports(prev => [newReport, ...prev]);
 
-      console.log('✅ Download da ação rápida iniciado com sucesso');
-      toast.success(`${actions[type]} gerado e baixado com sucesso!`);
+      // Log removido por segurança
+toast.success(`${actions[type]} gerado e baixado com sucesso!`);
     } catch (error) {
-      console.error('❌ Erro ao executar ação rápida:', error);
-      console.error('❌ Detalhes do erro:', error.response?.data);
-      console.error('❌ Status do erro:', error.response?.status);
-      console.error('❌ Headers do erro:', error.response?.headers);
-
-      let errorMessage = 'Erro desconhecido';
+      // Log removido por segurança
+// Log removido por segurança
+// Log removido por segurança
+// Log removido por segurança
+let errorMessage = 'Erro desconhecido';
 
       if (error.response?.status === 403) {
         errorMessage = 'Acesso negado. Você não tem permissão para gerar relatórios.';

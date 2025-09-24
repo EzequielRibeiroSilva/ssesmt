@@ -45,7 +45,7 @@ const QuickActions = ({ unitId, onRefresh }) => {
       
       toast.success('Relatório de conformidade gerado com sucesso!');
     } catch (error) {
-      console.error('Erro ao gerar relatório:', error);
+      // Log removido por segurança
       toast.error('Erro ao gerar relatório de conformidade');
     } finally {
       setActionLoading('compliance', false);
@@ -70,7 +70,7 @@ const QuickActions = ({ unitId, onRefresh }) => {
       
       toast.success('Lista de vencimentos exportada com sucesso!');
     } catch (error) {
-      console.error('Erro ao exportar lista:', error);
+      // Log removido por segurança
       toast.error('Erro ao exportar lista de vencimentos');
     } finally {
       setActionLoading('expirations', false);

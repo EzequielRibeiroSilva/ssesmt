@@ -18,9 +18,8 @@ const ASOResults = ({ data, loading = false, filters = {} }) => {
   const handlePrintList = async () => {
     try {
       setIsGeneratingPDF(true);
-      console.log('📄 Gerando PDF do cronograma de ASO...');
-
-      // Construir parâmetros da query
+      // Log removido por segurança
+// Construir parâmetros da query
       const queryParams = new URLSearchParams();
       if (filters.startDate) queryParams.append('startDate', filters.startDate);
       if (filters.endDate) queryParams.append('endDate', filters.endDate);
@@ -32,9 +31,8 @@ const ASOResults = ({ data, loading = false, filters = {} }) => {
         timeout: 30000,
       });
 
-      console.log('✅ Resposta recebida do backend');
-
-      // Verificar se a resposta é válida
+      // Log removido por segurança
+// Verificar se a resposta é válida
       if (!response.data || response.data.size === 0) {
         throw new Error('PDF vazio recebido do servidor');
       }
@@ -44,9 +42,8 @@ const ASOResults = ({ data, loading = false, filters = {} }) => {
         type: 'application/pdf' 
       });
 
-      console.log('📄 Blob criado, tamanho:', blob.size, 'bytes');
-
-      // Criar URL para download
+      // Log removido por segurança
+// Criar URL para download
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -73,9 +70,8 @@ const ASOResults = ({ data, loading = false, filters = {} }) => {
       });
 
     } catch (error) {
-      console.error('❌ Erro ao gerar PDF:', error);
-      
-      let errorMessage = 'Erro ao gerar PDF. Tente novamente.';
+      // Log removido por segurança
+let errorMessage = 'Erro ao gerar PDF. Tente novamente.';
       
       if (error.response?.status === 404) {
         errorMessage = 'Nenhum exame ASO encontrado para o período selecionado.';

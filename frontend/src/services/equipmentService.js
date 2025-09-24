@@ -6,7 +6,7 @@ export const getEquipments = async () => {
     const response = await api.get('/equipment');
     return response.data;
   } catch (error) {
-    console.error('Erro ao buscar EPIs:', error);
+    // Log removido por segurança
     throw error;
   }
 };
@@ -17,7 +17,7 @@ export const getEquipmentById = async (id) => {
     const response = await api.get(`/equipment/${id}`);
     return response.data;
   } catch (error) {
-    console.error('Erro ao buscar EPI:', error);
+    // Log removido por segurança
     throw error;
   }
 };
@@ -28,7 +28,7 @@ export const createEquipment = async (equipmentData) => {
     const response = await api.post('/equipment', equipmentData);
     return response.data;
   } catch (error) {
-    console.error('Erro ao criar EPI:', error);
+    // Log removido por segurança
     throw error;
   }
 };
@@ -39,7 +39,7 @@ export const updateEquipment = async (id, equipmentData) => {
     const response = await api.put(`/equipment/${id}`, equipmentData);
     return response.data;
   } catch (error) {
-    console.error('Erro ao atualizar EPI:', error);
+    // Log removido por segurança
     throw error;
   }
 };
@@ -50,7 +50,7 @@ export const deleteEquipment = async (id) => {
     const response = await api.delete(`/equipment/${id}`);
     return response.data;
   } catch (error) {
-    console.error('Erro ao excluir EPI:', error);
+    // Log removido por segurança
     throw error;
   }
 };
@@ -67,7 +67,7 @@ export const searchEquipments = async (filters) => {
     const response = await api.get(`/equipment/search?${params.toString()}`);
     return response.data;
   } catch (error) {
-    console.error('Erro ao buscar EPIs com filtros:', error);
+    // Log removido por segurança
     throw error;
   }
 };

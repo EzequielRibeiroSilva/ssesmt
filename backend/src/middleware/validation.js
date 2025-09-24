@@ -12,7 +12,7 @@ const validate = (req, res, next) => {
   console.log('📋 [VALIDATION] Body:', req.body);
 
   const errors = validationResult(req);
-  console.log('🔍 [VALIDATION] Errors encontrados:', errors.array());
+  // Debug log removido por segurança);
 
   if (!errors.isEmpty()) {
     console.log('❌ [VALIDATION] Validação falhou:', errors.array());

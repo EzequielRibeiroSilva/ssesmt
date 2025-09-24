@@ -110,8 +110,7 @@ exports.createMasterUser = async (req, res, next) => {
     });
 
     // Log de auditoria
-    console.log(`✅ Usuário MASTER criado por ${req.user.email}: ${email}`);
-
+    // Log removido por segurança
     return res.status(201).json({
       success: true,
       message: 'Usuário MASTER criado com sucesso',
@@ -252,8 +251,7 @@ exports.deactivateMasterUser = async (req, res, next) => {
     });
 
     // Log de auditoria
-    console.log(`⚠️ Usuário MASTER desativado por ${req.user.email}: ${masterUser.email}`);
-
+    // Log removido por segurança
     return res.status(200).json({
       success: true,
       message: 'Usuário MASTER desativado com sucesso'

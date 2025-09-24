@@ -63,8 +63,8 @@ const TrainingDeliveryDialog = ({ isOpen, onClose, onSave, delivery }) => {
   // Não é necessário enviar manualmente do frontend
   const sendWhatsAppConfirmation = async (deliveryId) => {
     // WhatsApp é enviado automaticamente pelo backend quando employeeConfirmation = true
-    console.log('📱 WhatsApp será enviado automaticamente pelo backend');
-    return { success: true, skipped: true, message: 'WhatsApp enviado automaticamente pelo backend' };
+    // Log removido por segurança
+return { success: true, skipped: true, message: 'WhatsApp enviado automaticamente pelo backend' };
   };
 
   const { toast } = useToast();
@@ -88,8 +88,8 @@ const TrainingDeliveryDialog = ({ isOpen, onClose, onSave, delivery }) => {
       setEmployees(employeesResponse || []);
       setTrainings(trainingsResponse.data || []);
     } catch (error) {
-      console.error('Erro ao carregar dados:', error);
-      toast({
+      // Log removido por segurança
+toast({
         title: "Erro",
         description: "Erro ao carregar funcionários e treinamentos",
         variant: "destructive",
@@ -253,7 +253,7 @@ const TrainingDeliveryDialog = ({ isOpen, onClose, onSave, delivery }) => {
       if (selectedEmployee && selectedEmployee.phone) {
         setEmployeeWhatsApp(selectedEmployee.phone);
         setWhatsappError('');
-        console.log(`📱 WhatsApp auto-preenchido: ${selectedEmployee.phone}`);
+        // Log removido por segurança
       }
     }
   }, [formData.employeeId, employees]);
@@ -279,11 +279,11 @@ const TrainingDeliveryDialog = ({ isOpen, onClose, onSave, delivery }) => {
 
       // WhatsApp é enviado automaticamente pelo backend quando employeeConfirmation = true
       if (result && result.id && useWhatsAppConfirmation) {
-        console.log('📱 WhatsApp enviado automaticamente pelo backend');
-      }
+        // Log removido por segurança
+}
     } catch (error) {
-      console.error('Erro ao salvar realização:', error);
-    } finally {
+      // Log removido por segurança
+} finally {
       setIsSubmitting(false);
     }
   };

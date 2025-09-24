@@ -57,7 +57,7 @@ const Equipment = () => {
       setEquipments(data);
       setFilteredEquipments(data);
     } catch (error) {
-      console.error("Erro ao carregar EPIs:", error);
+      // Log removido por segurança
     } finally {
       setLoading(false);
     }
@@ -210,7 +210,7 @@ const Equipment = () => {
       await fetchEquipments(); // Recarrega a lista
       toast.success("EPI excluído com sucesso");
     } catch (error) {
-      console.error("Erro ao excluir EPI:", error);
+      // Log removido por segurança
       toast.error("Erro ao excluir EPI. Tente novamente.");
     }
   };
@@ -225,7 +225,7 @@ const Equipment = () => {
       setSelectedEquipments([]);
       toast.success("EPIs excluídos com sucesso");
     } catch (error) {
-      console.error("Erro ao excluir EPIs:", error);
+      // Log removido por segurança
       toast.error("Erro ao excluir EPIs. Tente novamente.");
     }
   };

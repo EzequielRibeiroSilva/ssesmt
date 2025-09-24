@@ -30,8 +30,8 @@ const Functions = () => {
   const loadFunctions = async (forceRefresh = false) => {
     // Evitar múltiplas chamadas simultâneas
     if (loading || isRefreshing) {
-      console.log('⚠️ Carregamento já em andamento, ignorando nova chamada');
-      return;
+      // Log removido por segurança
+return;
     }
 
     try {
@@ -54,28 +54,23 @@ const Functions = () => {
         url += `?${params.join('&')}`;
       }
 
-      console.log(`📡 Carregando funções... ${forceRefresh ? '(forçado)' : ''}`, {
-        unitId: unitId,
-        url: url
-      });
-
-      const response = await api.get(url);
+      // Log removido por segurança
+const response = await api.get(url);
 
       const functionsData = response.data.data || [];
       setFunctions(functionsData);
       setLastUpdate(new Date());
 
-      console.log(`✅ ${functionsData.length} funções carregadas com sucesso`);
-
-      if (forceRefresh) {
+      // Log removido por segurança
+if (forceRefresh) {
         toast({
           title: "Atualizado",
           description: "Dados das funções atualizados com sucesso",
         });
       }
     } catch (error) {
-      console.error('❌ Erro ao carregar funções:', error);
-      toast({
+      // Log removido por segurança
+toast({
         title: "Erro",
         description: "Não foi possível carregar as funções",
         variant: "destructive",
@@ -102,8 +97,8 @@ const Functions = () => {
 
       // Debounce de 1 segundo para evitar múltiplas chamadas
       timeoutId = setTimeout(() => {
-        console.log('🔄 Página ganhou foco, atualizando dados...');
-        loadFunctions(true);
+        // Log removido por segurança
+loadFunctions(true);
       }, 1000);
     };
 
@@ -156,8 +151,8 @@ const Functions = () => {
       });
       loadFunctions(true); // Forçar refresh
     } catch (error) {
-      console.error('Erro ao excluir função:', error);
-      toast({
+      // Log removido por segurança
+toast({
         title: "Erro",
         description: error.response?.data?.message || "Não foi possível excluir a função",
         variant: "destructive",

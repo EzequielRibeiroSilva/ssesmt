@@ -89,8 +89,8 @@ const AnalyticsEmployees = () => {
       }
 
     } catch (err) {
-      console.error('Erro ao carregar analytics de funcionários:', err);
-      setError('Erro ao carregar dados dos funcionários. Tente novamente.');
+      // Log removido por segurança
+setError('Erro ao carregar dados dos funcionários. Tente novamente.');
     } finally {
       setLoading(false);
     }
@@ -156,11 +156,10 @@ const AnalyticsEmployees = () => {
   // Função para exportar relatório de funcionários em Excel
   const handleExportReport = async () => {
     try {
-      console.log('🔄 Iniciando exportação de relatório de funcionários...');
-      console.log('📊 Dados de funcionários:', employeesData);
-      console.log('📊 Estatísticas:', stats);
-      console.log('👤 Usuário logado:', user);
-
+      // Log removido por segurança
+// Log removido por segurança
+      // Log de objeto removido por segurança
+      // Log removido por segurança
       // Verificar se o usuário está logado
       if (!user) {
         toast.error('Usuário não está logado');
@@ -189,10 +188,9 @@ const AnalyticsEmployees = () => {
         params.unitId = selectedUnit.id;
       }
 
-      console.log('📊 Parâmetros da exportação:', params);
-      console.log('🌐 URL da requisição: /analytics/export/excel');
-
-      // Fazer download do arquivo usando a mesma abordagem das outras páginas
+      // Log de objeto removido por segurança
+      // Log removido por segurança
+// Fazer download do arquivo usando a mesma abordagem das outras páginas
       const response = await api.get('/analytics/export/excel', {
         params,
         responseType: 'blob',
@@ -201,9 +199,9 @@ const AnalyticsEmployees = () => {
         }
       });
 
-      console.log('✅ Resposta recebida:', response);
-      console.log('📁 Tipo de conteúdo:', response.headers['content-type']);
-      console.log('📏 Tamanho do arquivo:', response.data.size);
+      // Log removido por segurança
+      // Log removido por segurança
+      // Log removido por segurança - response data exposure;
 
       // Verificar se a resposta é um blob válido
       if (!response.data || response.data.size === 0) {
@@ -224,15 +222,14 @@ const AnalyticsEmployees = () => {
       // Limpar URL
       URL.revokeObjectURL(url);
 
-      console.log('✅ Download do relatório de funcionários iniciado com sucesso');
-      toast.success('Relatório Excel de funcionários exportado com sucesso!');
+      // Log removido por segurança
+toast.success('Relatório Excel de funcionários exportado com sucesso!');
     } catch (error) {
-      console.error('❌ Erro ao exportar relatório de funcionários:', error);
-      console.error('❌ Detalhes do erro:', error.response?.data);
-      console.error('❌ Status do erro:', error.response?.status);
-      console.error('❌ Headers do erro:', error.response?.headers);
-
-      let errorMessage = 'Erro desconhecido';
+      // Log removido por segurança
+// Log removido por segurança
+// Log removido por segurança
+// Log removido por segurança
+let errorMessage = 'Erro desconhecido';
 
       if (error.response?.status === 403) {
         errorMessage = 'Acesso negado. Você não tem permissão para exportar relatórios.';

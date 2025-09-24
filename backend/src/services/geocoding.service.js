@@ -273,7 +273,7 @@ class GeocodingService {
         }
       }
 
-      console.log(`✅ Geocodificação em lote concluída:`, results);
+      // Log removido por segurança
       return results;
 
     } catch (error) {

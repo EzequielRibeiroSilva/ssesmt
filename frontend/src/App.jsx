@@ -56,7 +56,7 @@ const SentryTest = () => {
       tags: { source: 'manual-test' },
       extra: { timestamp: new Date().toISOString() }
     });
-    alert('Evento enviado para o Sentry!');
+    // Alert removido por segurança
   };
 
   return (

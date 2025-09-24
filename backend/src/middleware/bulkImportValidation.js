@@ -250,8 +250,7 @@ const validateContext = (req, res, next) => {
     const origin = req.get('Origin');
     
     // Log para auditoria
-    console.log(`Importação em massa - User: ${req.user?.id}, IP: ${req.ip}, UserAgent: ${userAgent}`);
-    
+    // Log removido por segurança
     // Adicionar informações de contexto ao request
     req.context = {
       userAgent,

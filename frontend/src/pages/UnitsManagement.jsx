@@ -82,9 +82,9 @@ const UnitsManagement = () => {
       await refreshUnits();
       handleCloseModal();
     } catch (error) {
-      console.error('Erro ao salvar unidade:', error);
+      // Log removido por segurança
       setErrorMessage(
-        error.response?.data?.message || 
+        error.response?.data?.message ||
         'Erro ao salvar unidade. Verifique os dados e tente novamente.'
       );
     } finally {
@@ -111,7 +111,7 @@ const UnitsManagement = () => {
       setSuccessMessage('Unidade excluída com sucesso!');
       await refreshUnits();
     } catch (error) {
-      console.error('Erro ao excluir unidade:', error);
+      // Log removido por segurança
       setErrorMessage(
         error.response?.data?.message ||
         'Erro ao excluir unidade.'

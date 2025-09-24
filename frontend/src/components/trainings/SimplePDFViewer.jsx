@@ -22,15 +22,15 @@ const SimplePDFViewer = ({ isOpen, onClose, training, employee }) => {
     : null;
 
   const onDocumentLoadSuccess = ({ numPages }) => {
-    console.log('✅ PDF carregado com sucesso! Páginas:', numPages);
+    // Log de objeto removido por segurança
     setNumPages(numPages);
     setLoading(false);
     setError(null);
   };
 
   const onDocumentLoadError = (error) => {
-    console.error('🚨 Erro ao carregar PDF:', error);
-    setError('Erro ao carregar PDF');
+    // Log removido por segurança
+setError('Erro ao carregar PDF');
     setLoading(false);
   };
 

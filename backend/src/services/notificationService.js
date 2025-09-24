@@ -33,7 +33,7 @@ class NotificationService {
         systemAlerts: await this.processSystemAlerts()
       };
 
-      console.log('✅ Processamento de notificações concluído:', results);
+      // Log removido por segurança
       return results;
     } catch (error) {
       console.error('❌ Erro no processamento de notificações:', error);
@@ -98,7 +98,7 @@ class NotificationService {
         }
       }
 
-      console.log(`📧 Lembretes enviados:`, results);
+      // Log removido por segurança
       return results;
     } catch (error) {
       console.error('❌ Erro ao processar lembretes:', error);
@@ -187,8 +187,7 @@ class NotificationService {
       let alertsSent = 0;
       for (const confirmation of problematicConfirmations) {
         if (!confirmation.metadata?.systemAlertSent) {
-          await this.sendSystemAlert(confirmation);
-          
+          await this.sendSystem// Alert removido por segurança
           await confirmation.update({
             metadata: {
               ...confirmation.metadata,
@@ -294,7 +293,7 @@ class NotificationService {
         text: emailContent.text
       });
 
-      console.log(`⏰ Notificação de expiração enviada para ${employee.name}`);
+      // Log removido por segurança
     } catch (error) {
       console.error('❌ Erro ao enviar notificação de expiração:', error);
       throw error;
@@ -329,7 +328,7 @@ class NotificationService {
         });
       }
 
-      console.log(`🚨 Alerta do sistema enviado para administradores da empresa ${company.name}`);
+      // Log removido por segurança
     } catch (error) {
       console.error('❌ Erro ao enviar alerta do sistema:', error);
       throw error;
@@ -556,7 +555,7 @@ class NotificationService {
 
       return admins.map(admin => admin.email);
     } catch (error) {
-      console.error('❌ Erro ao buscar emails de administradores:', error);
+      console.error("Erro de segurança - detalhes removidos");
       return [];
     }
   }

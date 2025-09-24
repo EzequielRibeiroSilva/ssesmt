@@ -9,8 +9,8 @@ const userSettingsService = {
       const response = await api.get('/user-settings');
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar configurações do usuário:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   },
 
@@ -22,8 +22,8 @@ const userSettingsService = {
       const response = await api.put('/user-settings', settings);
       return response.data;
     } catch (error) {
-      console.error('Erro ao atualizar configurações do usuário:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   },
 
@@ -35,8 +35,8 @@ const userSettingsService = {
       const response = await api.put('/user-settings/analytics', analyticsSettings);
       return response.data;
     } catch (error) {
-      console.error('Erro ao atualizar configurações de analytics:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   },
 
@@ -48,8 +48,8 @@ const userSettingsService = {
       const response = await api.post('/user-settings/reset');
       return response.data;
     } catch (error) {
-      console.error('Erro ao resetar configurações:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   },
 
@@ -75,8 +75,8 @@ const userSettingsService = {
       
       return { success: true };
     } catch (error) {
-      console.error('Erro ao exportar configurações:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   },
 
@@ -106,7 +106,7 @@ const userSettingsService = {
         }
       }
     } catch (error) {
-      console.warn('Erro ao carregar configurações do backend, usando localStorage:', error);
+      // Log de objeto removido por segurança
     }
 
     // Fallback para localStorage se backend falhar
@@ -114,8 +114,8 @@ const userSettingsService = {
       const savedSettings = localStorage.getItem(settingsKey);
       return savedSettings ? JSON.parse(savedSettings) : {};
     } catch (error) {
-      console.error('Erro ao carregar configurações do localStorage:', error);
-      return {};
+      // Log removido por segurança
+return {};
     }
   },
 
@@ -150,11 +150,11 @@ const userSettingsService = {
       const response = await userSettingsService.updateUserSettings(backendData);
       
       if (response.success) {
-        console.log('✅ Configurações salvas no backend com sucesso');
-        return response;
+        // Log removido por segurança
+return response;
       }
     } catch (error) {
-      console.warn('⚠️ Erro ao salvar no backend, mantendo apenas localStorage:', error);
+      // Log de objeto removido por segurança
       // Não falha se o backend não estiver disponível
       return { success: true, source: 'localStorage' };
     }
@@ -165,9 +165,8 @@ const userSettingsService = {
    */
   syncSettings: async () => {
     try {
-      console.log('🔄 Sincronizando configurações...');
-      
-      // Carregar configurações do backend
+      // Log removido por segurança
+// Carregar configurações do backend
       const backendResponse = await userSettingsService.getUserSettings();
       
       if (backendResponse.success && backendResponse.data) {
@@ -187,11 +186,11 @@ const userSettingsService = {
           localStorage.setItem('ui_settings', JSON.stringify(backendSettings.uiSettings));
         }
         
-        console.log('✅ Configurações sincronizadas com sucesso');
-        return backendSettings;
+        // Log removido por segurança
+return backendSettings;
       }
     } catch (error) {
-      console.warn('⚠️ Erro na sincronização, mantendo configurações locais:', error);
+      // Log de objeto removido por segurança
       return null;
     }
   }

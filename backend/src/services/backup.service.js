@@ -158,8 +158,7 @@ class BackupService {
       
       const stats = fs.statSync(jsonFile);
       console.log(`📄 Backup JSON criado: ${jsonFile} (${(stats.size / 1024 / 1024).toFixed(2)} MB)`);
-      console.log('📊 Registros salvos:', backupData.counts);
-      
+      // Log removido por segurança
       return {
         file: jsonFile,
         size: stats.size,
@@ -449,7 +448,7 @@ class BackupService {
     try {
       // Verificar se o email está configurado
       if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-        console.log('📧 Email não configurado, pulando envio...');
+        // Log removido por segurança
         return false;
       }
 
@@ -518,11 +517,10 @@ class BackupService {
       const result = await transporter.sendMail(mailOptions);
 
       console.log(`✅ Backup enviado por email para ${recipients.length} destinatários`);
-      console.log(`📧 Message ID: ${result.messageId}`);
-
+      // Log removido por segurança
       return true;
     } catch (error) {
-      console.error('❌ Erro ao enviar backup por email:', error);
+      console.error("Erro de segurança - detalhes removidos");
       return false;
     }
   }

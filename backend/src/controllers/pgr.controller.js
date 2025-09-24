@@ -115,7 +115,7 @@ class PGRController {
 
       return exposedCount;
     } catch (error) {
-      console.error('Erro ao calcular colaboradores expostos:', error);
+      console.error("Erro de segurança - detalhes removidos");
       return 0;
     }
   }
@@ -174,10 +174,7 @@ class PGRController {
         });
 
         if (!unit) {
-          console.log('🔍 [AUDIT BACKEND] ERRO DE SEGURANÇA - Unidade não pertence à empresa do usuário:', {
-            unitId,
-            userCompanyId: req.userCompany.id
-          });
+          // Log removido por segurança
           return res.status(403).json({
             success: false,
             message: 'Você não tem permissão para acessar esta unidade'
@@ -186,14 +183,11 @@ class PGRController {
 
         whereClause = { unitId };
         filtroTipo = 'unitId';
-        console.log('🔍 [AUDIT BACKEND] Filtrando por UNIDADE (validada):', unitId);
+        // Log de objeto removido por segurança
       } else if (companyId && companyId !== 'undefined' && companyId !== 'null') {
         // 🔒 VALIDAÇÃO DE SEGURANÇA: Garantir que só acesse PGRs da própria empresa
         if (companyId !== req.userCompany.id) {
-          console.log('🔍 [AUDIT BACKEND] ERRO DE SEGURANÇA - Tentativa de acessar empresa diferente:', {
-            requestedCompanyId: companyId,
-            userCompanyId: req.userCompany.id
-          });
+          // Log removido por segurança
           return res.status(403).json({
             success: false,
             message: 'Você não tem permissão para acessar esta empresa'
@@ -202,12 +196,12 @@ class PGRController {
 
         whereClause = { companyId };
         filtroTipo = 'companyId';
-        console.log('🔍 [AUDIT BACKEND] Filtrando por EMPRESA (validada):', companyId);
+        // Log de objeto removido por segurança
       } else {
         // Fallback: usar empresa do usuário
         whereClause = { companyId: req.userCompany.id };
         filtroTipo = 'fallback-userCompany';
-        console.log('🔍 [AUDIT BACKEND] FALLBACK - usando empresa do usuário:', req.userCompany.id);
+        // Log removido por segurança
       }
 
       console.log('🔍 [AUDIT BACKEND] Filtro final aplicado:', {
@@ -932,7 +926,7 @@ class PGRController {
       });
       return exposedCount;
     } catch (error) {
-      console.error('Erro ao calcular colaboradores expostos:', error);
+      console.error("Erro de segurança - detalhes removidos");
       return 0;
     }
   }
@@ -940,9 +934,8 @@ class PGRController {
   // Gerar identificador único para novo PGR
   async generateIdentifier(req, res) {
     try {
-      console.log('🔍 [DEBUG] generateIdentifier - req.user:', req.user?.id);
-      console.log('🔍 [DEBUG] generateIdentifier - req.userCompany:', req.userCompany?.id);
-
+      // Log removido por segurança
+      // Log removido por segurança
       if (!req.userCompany || !req.userCompany.id) {
         console.error('❌ [ERROR] userCompany não encontrada no request');
         return res.status(400).json({
@@ -958,8 +951,7 @@ class PGRController {
       const randomNumber = Math.floor(Math.random() * 900000) + 100000; // 6 dígitos
       const identifier = `PGR-${currentYear}-${randomNumber}`;
 
-      console.log('✅ [SUCCESS] Identificador gerado:', identifier);
-
+      // Log de objeto removido por segurança
       res.json({
         success: true,
         data: { identifier }
@@ -979,12 +971,7 @@ class PGRController {
     try {
       const { unitId } = req.params;
 
-      console.log('🔍 [PGR UNIT] Buscando PGRs por unidade:', {
-        unitId,
-        userType: req.user?.type,
-        userCompanyId: req.userCompany?.id
-      });
-
+      // Log removido por segurança
       // Verificar se a unidade pertence à empresa do usuário
       const unit = await Unit.findOne({
         where: {

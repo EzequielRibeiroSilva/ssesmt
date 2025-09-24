@@ -18,9 +18,8 @@ const PlanningUnified = ({ data, loading = false, filters = {} }) => {
   const handlePrintList = async () => {
     try {
       setIsGeneratingPDF(true);
-      console.log('📄 Gerando PDF do planejamento de EPIs...');
-
-      // Construir parâmetros da query
+      // Log removido por segurança
+// Construir parâmetros da query
       const queryParams = new URLSearchParams();
       if (filters.startDate) queryParams.append('startDate', filters.startDate);
       if (filters.endDate) queryParams.append('endDate', filters.endDate);
@@ -33,11 +32,7 @@ const PlanningUnified = ({ data, loading = false, filters = {} }) => {
       });
 
       // Verificar se a resposta é válida
-      console.log('📊 Resposta recebida:', {
-        size: response.data.size || response.data.length,
-        type: response.headers['content-type'],
-        status: response.status
-      });
+      // Log removido por segurança - response data exposure;
 
       // Criar blob para download
       const blob = new Blob([response.data], { type: 'application/pdf' });
@@ -74,9 +69,8 @@ const PlanningUnified = ({ data, loading = false, filters = {} }) => {
       });
 
     } catch (error) {
-      console.error('❌ Erro ao gerar PDF do planejamento:', error);
-
-      let errorMessage = 'Erro ao gerar PDF do planejamento';
+      // Log removido por segurança
+let errorMessage = 'Erro ao gerar PDF do planejamento';
 
       if (error.response?.status === 404) {
         errorMessage = 'Nenhuma reposição encontrada para o período selecionado';

@@ -49,12 +49,7 @@ class TimestampService {
       timestampData.hash = timestampHash;
       timestampData.hash_algorithm = 'SHA-256';
       
-      console.log('✅ Timestamp seguro gerado:', {
-        utc: timestampData.utc,
-        local: timestampData.local,
-        ntp_used: !timestampData.system_fallback
-      });
-      
+      // Log removido por segurança
       return timestampData;
       
     } catch (error) {
@@ -167,12 +162,7 @@ class TimestampService {
         if (!timeValid) result.error = 'Timestamp fora do intervalo válido';
       }
       
-      console.log('✅ Validação de timestamp concluída:', {
-        valid: result.valid,
-        hash_valid: result.hash_valid,
-        time_valid: result.time_valid
-      });
-      
+      // Log removido por segurança
       return result;
       
     } catch (error) {

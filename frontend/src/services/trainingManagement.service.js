@@ -32,8 +32,8 @@ export const trainingManagementService = {
         stats: statsResponse.data || {}
       };
     } catch (error) {
-      console.error('Erro ao buscar status de treinamentos:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   },
 
@@ -45,8 +45,8 @@ export const trainingManagementService = {
       const response = await api.get(`/training-deliveries/employee/${employeeId}`);
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar histórico de treinamentos do colaborador:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   },
 
@@ -80,8 +80,8 @@ export const trainingManagementService = {
         return response.data;
       }
     } catch (error) {
-      console.error('Erro ao registrar treinamento:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   },
 
@@ -116,8 +116,8 @@ export const trainingManagementService = {
         data: response.data || []
       };
     } catch (error) {
-      console.error('Erro ao buscar tipos de treinamento:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   },
 
@@ -129,8 +129,8 @@ export const trainingManagementService = {
       const response = await api.post('/trainings', data);
       return response.data;
     } catch (error) {
-      console.error('Erro ao criar tipo de treinamento:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   },
 
@@ -162,8 +162,8 @@ export const trainingManagementService = {
         return response.data;
       }
     } catch (error) {
-      console.error('Erro ao atualizar treinamento:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   },
 
@@ -175,8 +175,8 @@ export const trainingManagementService = {
       const response = await api.put(`/training-deliveries/${id}/cancel`, { reason });
       return response.data;
     } catch (error) {
-      console.error('Erro ao cancelar treinamento:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 };
@@ -284,15 +284,14 @@ export const trainingUtils = {
    */
   markTrainingAsRenewed: async (trainingId, data) => {
     try {
-      console.log('🔄 Marcando treinamento como renovado:', { trainingId, data });
-
+      // Log removido por segurança
       const response = await api.put(`/training-deliveries/${trainingId}/mark-renewed`, data);
 
-      console.log('✅ Treinamento marcado como renovado:', response.data);
+      // Log removido por segurança - response data exposure;
       return response.data;
     } catch (error) {
-      console.error('❌ Erro ao marcar treinamento como renovado:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   },
 
@@ -301,15 +300,15 @@ export const trainingUtils = {
    */
   getTrainingRenewalChain: async (trainingId) => {
     try {
-      console.log('🔍 Buscando cadeia de renovações:', trainingId);
+      // Debug log removido por segurança;
 
       const response = await api.get(`/training-deliveries/${trainingId}/renewal-chain`);
 
-      console.log('✅ Cadeia de renovações encontrada:', response.data);
+      // Log removido por segurança - response data exposure;
       return response.data;
     } catch (error) {
-      console.error('❌ Erro ao buscar cadeia de renovações:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 };

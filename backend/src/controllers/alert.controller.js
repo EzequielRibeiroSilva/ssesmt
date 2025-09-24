@@ -457,8 +457,7 @@ exports.getPendingASOAlerts = async (req, res, next) => {
     const { unitId } = req.query;
     const userId = req.user.id;
 
-    console.log('🔍 [ASO ALERTS] Buscando alertas pendentes de ASO:', { userId, unitId });
-
+    // Log removido por segurança
     // Find the company associated with the current user
     const company = await Company.findOne({
       where: { UserId: userId }
@@ -496,8 +495,7 @@ exports.getASOAlertStats = async (req, res, next) => {
     const { unitId } = req.query;
     const userId = req.user.id;
 
-    console.log('📊 [ASO ALERTS] Buscando estatísticas de alertas de ASO:', { userId, unitId });
-
+    // Log removido por segurança
     // Find the company associated with the current user
     const company = await Company.findOne({
       where: { UserId: userId }
@@ -534,10 +532,7 @@ exports.getASOScheduleByPeriod = async (req, res, next) => {
     const { startDate, endDate, unitId } = req.query;
     const userId = req.user.id;
 
-    console.log('📅 [ASO SCHEDULE] Buscando cronograma de ASO por período:', {
-      userId, startDate, endDate, unitId
-    });
-
+    // Log removido por segurança
     // Validação de parâmetros obrigatórios
     if (!startDate || !endDate) {
       return res.status(400).json({
@@ -639,8 +634,7 @@ exports.getPendingPCMSOAlerts = async (req, res, next) => {
     const { unitId } = req.query;
     const userId = req.user.id;
 
-    console.log('🔍 [PCMSO ALERTS] Buscando alertas pendentes de PCMSO:', { userId, unitId });
-
+    // Log removido por segurança
     // Find the company associated with the current user
     const company = await Company.findOne({
       where: { UserId: userId }
@@ -678,8 +672,7 @@ exports.getPCMSOAlertStats = async (req, res, next) => {
     const { unitId } = req.query;
     const userId = req.user.id;
 
-    console.log('📊 [PCMSO ALERTS] Buscando estatísticas de alertas de PCMSO:', { userId, unitId });
-
+    // Log removido por segurança
     // Find the company associated with the current user
     const company = await Company.findOne({
       where: { UserId: userId }
@@ -716,10 +709,7 @@ exports.getPCMSOScheduleByPeriod = async (req, res, next) => {
     const { startDate, endDate, unitId } = req.query;
     const userId = req.user.id;
 
-    console.log('📅 [PCMSO SCHEDULE] Buscando cronograma de PCMSO por período:', {
-      userId, startDate, endDate, unitId
-    });
-
+    // Log removido por segurança
     // Validação de parâmetros obrigatórios
     if (!startDate || !endDate) {
       return res.status(400).json({
@@ -792,8 +782,7 @@ exports.getPendingTrainingAlerts = async (req, res, next) => {
     const { unitId } = req.query;
     const userId = req.user.id;
 
-    console.log('🔍 [TRAINING ALERTS] Buscando alertas pendentes de treinamento:', { userId, unitId });
-
+    // Log removido por segurança
     // Find the company associated with the current user
     const company = await Company.findOne({
       where: { UserId: userId }
@@ -831,8 +820,7 @@ exports.getTrainingAlertStats = async (req, res, next) => {
     const { unitId } = req.query;
     const userId = req.user.id;
 
-    console.log('📊 [TRAINING ALERTS] Buscando estatísticas de alertas de treinamento:', { userId, unitId });
-
+    // Log removido por segurança
     // Find the company associated with the current user
     const company = await Company.findOne({
       where: { UserId: userId }
@@ -870,8 +858,7 @@ exports.generateASOSchedulePDF = async (req, res, next) => {
     const userId = req.user.id;
 
     console.log('📄 [ASO REPORT] Gerando PDF do cronograma de ASO...');
-    console.log('🔍 Parâmetros recebidos:', { startDate, endDate, unitId, userId });
-
+    // Log removido por segurança
     // Validação de parâmetros obrigatórios
     if (!startDate || !endDate) {
       return res.status(400).json({
@@ -906,12 +893,7 @@ exports.generateASOSchedulePDF = async (req, res, next) => {
     // Buscar dados do cronograma de ASO
     console.log('🔍 Buscando dados do cronograma de ASO...');
     const asoData = await ASOReportService.getASOScheduleByPeriod(company.id, startDate, endDate, unitId);
-    console.log('📊 Dados encontrados:', {
-      hasData: !!asoData,
-      totalExams: asoData?.summary?.totalExams || 0,
-      uniqueEmployees: asoData?.summary?.uniqueEmployees || 0
-    });
-
+    // Log removido por segurança
     if (!asoData || !asoData.allASOs || asoData.allASOs.length === 0) {
       console.log('❌ Nenhum exame ASO encontrado');
       return res.status(404).json({
@@ -973,8 +955,7 @@ exports.generatePGRSchedulePDF = async (req, res, next) => {
     const userId = req.user.id;
 
     console.log('📄 [PGR REPORT] Gerando PDF do cronograma de PGR...');
-    console.log('🔍 Parâmetros recebidos:', { startDate, endDate, unitId, userId });
-
+    // Log removido por segurança
     // Validação de parâmetros obrigatórios
     if (!startDate || !endDate) {
       return res.status(400).json({
@@ -1009,12 +990,7 @@ exports.generatePGRSchedulePDF = async (req, res, next) => {
     // Buscar dados do cronograma de PGR
     console.log('🔍 Buscando dados do cronograma de PGR...');
     const pgrData = await PGRReportService.getPGRScheduleByPeriod(company.id, startDate, endDate, unitId);
-    console.log('📊 Dados encontrados:', {
-      hasData: !!pgrData,
-      totalPrograms: pgrData?.summary?.totalPrograms || 0,
-      uniqueUnits: pgrData?.summary?.uniqueUnits || 0
-    });
-
+    // Log removido por segurança
     if (!pgrData || !pgrData.allPGRs || pgrData.allPGRs.length === 0) {
       console.log('❌ Nenhum programa PGR encontrado');
       return res.status(404).json({
@@ -1076,8 +1052,7 @@ exports.generatePCMSOSchedulePDF = async (req, res, next) => {
     const userId = req.user.id;
 
     console.log('📄 [PCMSO REPORT] Gerando PDF do cronograma de PCMSO...');
-    console.log('🔍 Parâmetros recebidos:', { startDate, endDate, unitId, userId });
-
+    // Log removido por segurança
     // Validação de parâmetros obrigatórios
     if (!startDate || !endDate) {
       return res.status(400).json({
@@ -1112,12 +1087,7 @@ exports.generatePCMSOSchedulePDF = async (req, res, next) => {
     // Buscar dados do cronograma de PCMSO
     console.log('🔍 Buscando dados do cronograma de PCMSO...');
     const pcmsoData = await PCMSOReportService.getPCMSOScheduleByPeriod(company.id, startDate, endDate, unitId);
-    console.log('📊 Dados encontrados:', {
-      hasData: !!pcmsoData,
-      totalPrograms: pcmsoData?.summary?.totalPrograms || 0,
-      uniqueUnits: pcmsoData?.summary?.uniqueUnits || 0
-    });
-
+    // Log removido por segurança
     if (!pcmsoData || !pcmsoData.allPCMSOs || pcmsoData.allPCMSOs.length === 0) {
       console.log('❌ Nenhum programa PCMSO encontrado');
       return res.status(404).json({
@@ -1178,10 +1148,7 @@ exports.getTrainingScheduleByPeriod = async (req, res, next) => {
     const { startDate, endDate, unitId } = req.query;
     const userId = req.user.id;
 
-    console.log('📅 [TRAINING SCHEDULE] Buscando cronograma de treinamentos por período:', {
-      userId, startDate, endDate, unitId
-    });
-
+    // Log removido por segurança
     // Validação de parâmetros obrigatórios
     if (!startDate || !endDate) {
       return res.status(400).json({
@@ -1218,11 +1185,7 @@ exports.getTrainingScheduleByPeriod = async (req, res, next) => {
       trainingData = []; // Retorna array vazio em vez de erro
     }
 
-    console.log('📊 Dados encontrados:', {
-      hasData: !!trainingData,
-      totalTrainings: trainingData?.length || 0
-    });
-
+    // Log removido por segurança
     // Processar dados para o formato esperado pelo frontend
     const processedData = exports.processTrainingScheduleData(trainingData);
 

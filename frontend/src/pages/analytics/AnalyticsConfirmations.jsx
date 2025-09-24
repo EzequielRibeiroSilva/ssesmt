@@ -70,8 +70,8 @@ const AnalyticsConfirmations = () => {
       }
 
     } catch (err) {
-      console.error('Erro ao carregar analytics de confirmação:', err);
-      setError('Erro ao carregar dados de confirmação. Tente novamente.');
+      // Log removido por segurança
+setError('Erro ao carregar dados de confirmação. Tente novamente.');
     } finally {
       setLoading(false);
     }
@@ -89,10 +89,9 @@ const AnalyticsConfirmations = () => {
   // Função para exportar relatório de confirmações em Excel
   const handleExportReport = async () => {
     try {
-      console.log('🔄 Iniciando exportação de relatório de confirmações...');
-      console.log('📊 Dados de confirmações:', confirmationData);
-      console.log('👤 Usuário logado:', user);
-
+      // Log removido por segurança
+// Log removido por segurança
+      // Log removido por segurança
       // Verificar se o usuário está logado
       if (!user) {
         toast.error('Usuário não está logado');
@@ -119,10 +118,9 @@ const AnalyticsConfirmations = () => {
         params.unitId = selectedUnit.id;
       }
 
-      console.log('📊 Parâmetros da exportação:', params);
-      console.log('🌐 URL da requisição: /analytics/export/excel');
-
-      // Fazer download do arquivo usando a mesma abordagem da página de setores
+      // Log de objeto removido por segurança
+      // Log removido por segurança
+// Fazer download do arquivo usando a mesma abordagem da página de setores
       const response = await api.get('/analytics/export/excel', {
         params,
         responseType: 'blob',
@@ -131,9 +129,9 @@ const AnalyticsConfirmations = () => {
         }
       });
 
-      console.log('✅ Resposta recebida:', response);
-      console.log('📁 Tipo de conteúdo:', response.headers['content-type']);
-      console.log('📏 Tamanho do arquivo:', response.data.size);
+      // Log removido por segurança
+      // Log removido por segurança
+      // Log removido por segurança - response data exposure;
 
       // Verificar se a resposta é um blob válido
       if (!response.data || response.data.size === 0) {
@@ -154,15 +152,14 @@ const AnalyticsConfirmations = () => {
       // Limpar URL
       URL.revokeObjectURL(url);
 
-      console.log('✅ Download do relatório de confirmações iniciado com sucesso');
-      toast.success('Relatório Excel de confirmações exportado com sucesso!');
+      // Log removido por segurança
+toast.success('Relatório Excel de confirmações exportado com sucesso!');
     } catch (error) {
-      console.error('❌ Erro ao exportar relatório de confirmações:', error);
-      console.error('❌ Detalhes do erro:', error.response?.data);
-      console.error('❌ Status do erro:', error.response?.status);
-      console.error('❌ Headers do erro:', error.response?.headers);
-
-      let errorMessage = 'Erro desconhecido';
+      // Log removido por segurança
+// Log removido por segurança
+// Log removido por segurança
+// Log removido por segurança
+let errorMessage = 'Erro desconhecido';
 
       if (error.response?.status === 403) {
         errorMessage = 'Acesso negado. Você não tem permissão para exportar relatórios.';

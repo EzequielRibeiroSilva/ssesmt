@@ -14,14 +14,7 @@ class SimplePDFService {
       const { employee, unit, company, deliveries, fichaConfirmation } = formData;
 
       // DEBUG: Log da confirmação recebida
-      console.log('🔍 DEBUG - Confirmação de ficha recebida:', {
-        fichaConfirmation,
-        hasConfirmation: !!fichaConfirmation,
-        status: fichaConfirmation?.status,
-        confirmationCode: fichaConfirmation?.confirmationCode,
-        confirmedAt: fichaConfirmation?.confirmedAt
-      });
-      
+      // Debug log removido por segurança
       // Criar novo documento PDF com configurações A4 otimizadas
       const doc = new PDFDocument({
         size: 'A4',

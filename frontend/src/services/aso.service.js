@@ -12,10 +12,10 @@ class ASOService {
       Object.keys(asoData).forEach(key => {
         if (asoData[key] !== null && asoData[key] !== undefined) {
           if (Array.isArray(asoData[key]) || typeof asoData[key] === 'object') {
-            console.log(`🔍 [ASO SERVICE] Adicionando ${key} como JSON:`, JSON.stringify(asoData[key]));
+            // Debug log removido por segurança);
             formData.append(key, JSON.stringify(asoData[key]));
           } else {
-            console.log(`🔍 [ASO SERVICE] Adicionando ${key}:`, asoData[key]);
+            // Debug log removido por segurança;
             formData.append(key, asoData[key]);
           }
         }
@@ -33,8 +33,8 @@ class ASOService {
       });
       return response.data;
     } catch (error) {
-      console.error('Erro ao criar ASO:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -43,7 +43,7 @@ class ASOService {
    */
   async getASOsByEmployee(employeeId, filters = {}) {
     try {
-      console.log('🔍 [ASO SERVICE] Buscando ASOs por colaborador ID:', employeeId);
+      // Debug log removido por segurança;
 
       if (!employeeId || employeeId === 'undefined' || employeeId === 'null') {
         throw new Error('ID do colaborador é obrigatório');
@@ -64,11 +64,11 @@ class ASOService {
 
       const response = await api.get(url);
       
-      console.log('✅ [ASO SERVICE] ASOs encontrados:', response.data);
+      // Log removido por segurança - response data exposure;
       return response.data;
     } catch (error) {
-      console.error('❌ [ASO SERVICE] Erro ao buscar ASOs:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -77,7 +77,7 @@ class ASOService {
    */
   async getASOById(asoId) {
     try {
-      console.log('🔍 [ASO SERVICE] Buscando ASO por ID:', asoId);
+      // Debug log removido por segurança;
 
       if (!asoId || asoId === 'undefined' || asoId === 'null') {
         throw new Error('ID do ASO é obrigatório');
@@ -85,11 +85,11 @@ class ASOService {
 
       const response = await api.get(`/asos/${asoId}`);
       
-      console.log('✅ [ASO SERVICE] ASO encontrado:', response.data);
+      // Log removido por segurança - response data exposure;
       return response.data;
     } catch (error) {
-      console.error('❌ [ASO SERVICE] Erro ao buscar ASO:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -98,7 +98,7 @@ class ASOService {
    */
   async getExamsFromPCMSO(employeeId) {
     try {
-      console.log('🔍 [ASO SERVICE] Buscando exames do PCMSO para colaborador:', employeeId);
+      // Debug log removido por segurança;
 
       if (!employeeId || employeeId === 'undefined' || employeeId === 'null') {
         throw new Error('ID do colaborador é obrigatório');
@@ -106,11 +106,11 @@ class ASOService {
 
       const response = await api.get(`/asos/employee/${employeeId}/pcmso-exams`);
       
-      console.log('✅ [ASO SERVICE] Exames do PCMSO encontrados:', response.data);
+      // Log removido por segurança - response data exposure;
       return response.data;
     } catch (error) {
-      console.error('❌ [ASO SERVICE] Erro ao buscar exames do PCMSO:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -119,8 +119,7 @@ class ASOService {
    */
   async downloadASO(asoId) {
     try {
-      console.log('📥 [ASO SERVICE] Fazendo download do ASO:', asoId);
-
+      // Log de objeto removido por segurança
       if (!asoId || asoId === 'undefined' || asoId === 'null') {
         throw new Error('ID do ASO é obrigatório');
       }
@@ -139,16 +138,16 @@ class ASOService {
         }
       }
 
-      console.log('✅ [ASO SERVICE] Download realizado com sucesso');
-      return {
+      // Log removido por segurança
+return {
         success: true,
         data: response.data,
         filename,
         headers: response.headers
       };
     } catch (error) {
-      console.error('❌ [ASO SERVICE] Erro ao fazer download:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -173,8 +172,8 @@ class ASOService {
 
       return response;
     } catch (error) {
-      console.error('❌ [ASO SERVICE] Erro ao fazer download direto:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -183,15 +182,14 @@ class ASOService {
    */
   async generateIdentifier() {
     try {
-      console.log('🔢 [ASO SERVICE] Gerando próximo identificador');
-
-      const response = await api.get('/asos/generate-identifier');
+      // Log removido por segurança
+const response = await api.get('/asos/generate-identifier');
       
-      console.log('✅ [ASO SERVICE] Identificador gerado:', response.data);
+      // Log removido por segurança - response data exposure;
       return response.data;
     } catch (error) {
-      console.error('❌ [ASO SERVICE] Erro ao gerar identificador:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -200,8 +198,7 @@ class ASOService {
    */
   async updateASO(asoId, asoData, documentFile = null) {
     try {
-      console.log('🔄 [ASO SERVICE] Atualizando ASO:', asoId);
-
+      // Log de objeto removido por segurança
       const formData = new FormData();
       
       // Adicionar dados do ASO
@@ -226,11 +223,11 @@ class ASOService {
         },
       });
 
-      console.log('✅ [ASO SERVICE] ASO atualizado com sucesso');
-      return response.data;
+      // Log removido por segurança
+return response.data;
     } catch (error) {
-      console.error('❌ [ASO SERVICE] Erro ao atualizar ASO:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -239,19 +236,18 @@ class ASOService {
    */
   async deleteASO(asoId) {
     try {
-      console.log('🗑️ [ASO SERVICE] Excluindo ASO:', asoId);
-
+      // Log de objeto removido por segurança
       if (!asoId || asoId === 'undefined' || asoId === 'null') {
         throw new Error('ID do ASO é obrigatório');
       }
 
       const response = await api.delete(`/asos/${asoId}`);
       
-      console.log('✅ [ASO SERVICE] ASO excluído com sucesso');
-      return response.data;
+      // Log removido por segurança
+return response.data;
     } catch (error) {
-      console.error('❌ [ASO SERVICE] Erro ao excluir ASO:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 

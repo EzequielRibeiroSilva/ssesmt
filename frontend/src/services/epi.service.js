@@ -49,30 +49,16 @@ export const deleteEquipment = async (id) => {
 // Delivery functions
 export const registerDelivery = async (deliveryData) => {
   try {
-    console.log("🌐 registerDelivery - Enviando para API:", deliveryData);
+    // Log removido por segurança
     const response = await api.post('/epis/delivery', deliveryData);
-    console.log("🌐 registerDelivery - Resposta da API:", response.data);
+    // Log removido por segurança - response data exposure;
     return response.data.data;
   } catch (error) {
-    console.error("🌐 registerDelivery - Erro na API:", error);
-    console.error("🌐 registerDelivery - Detalhes do erro:", {
-      status: error.response?.status,
-      data: error.response?.data,
-      message: error.message,
-      fullResponse: error.response
-    });
+    // Log removido por segurança
 
-    // Log específico dos erros de validação
+    // Tratamento específico dos erros de validação
     if (error.response?.data?.errors) {
-      console.error("🌐 registerDelivery - Erros de validação:", error.response.data.errors);
-      error.response.data.errors.forEach((validationError, index) => {
-        console.error(`🌐 Erro ${index + 1}:`, {
-          field: validationError.path || validationError.field,
-          message: validationError.msg || validationError.message,
-          value: validationError.value,
-          location: validationError.location
-        });
-      });
+      // Log removido por segurança
     }
 
     throw error.response?.data?.message || error.message || 'Failed to register delivery';

@@ -104,8 +104,8 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
 
       setExamTypes(uniqueExamTypes);
     } catch (error) {
-      console.error('Erro ao buscar tipos de exames:', error);
-      toast.error("Não foi possível carregar os tipos de exames");
+      // Log removido por segurança
+toast.error("Não foi possível carregar os tipos de exames");
     } finally {
       setLoadingExamTypes(false);
     }
@@ -117,11 +117,11 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
       loadExamTypes(); // Carregar tipos de exames uma única vez
       if (editingPCMSO) {
         // MODO EDIÇÃO: Carregar dados do PCMSO existente
-        console.log('🔧 [PCMSO] Modo EDIÇÃO - Carregando dados:', editingPCMSO);
+        // Log de objeto removido por segurança
         loadPCMSOData(editingPCMSO.id);
       } else {
         // MODO CRIAÇÃO: Não herdar data de validade do PGR
-        console.log('🔧 [PCMSO] Modo CRIAÇÃO - Data de validade será definida pelo usuário');
+        // Log removido por segurança
       }
     }
   }, [open, editingPCMSO, pgr?.dataValidade]);
@@ -130,13 +130,12 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
   const loadPCMSOData = async (pcmsoId) => {
     try {
       setLoading(true);
-      console.log('🔍 [PCMSO] Carregando dados para edição, ID:', pcmsoId);
+      // Debug log removido por segurança;
 
       const response = await pcmsoService.getPCMSOById(pcmsoId);
       const pcmsoData = response.data;
 
-      console.log('📋 [PCMSO] Dados carregados:', pcmsoData);
-
+      // Log removido por segurança
       // Preencher formulário com dados existentes
       setFormData({
         identificador: pcmsoData.identificador || '',
@@ -168,10 +167,10 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
           });
         });
         setExamsPorSetor(examsBySector);
-        console.log('✅ [PCMSO] Exames por setor carregados:', examsBySector);
+        // Log de objeto removido por segurança
       } else {
-        console.log('⚠️ [PCMSO] Nenhum exame por setor encontrado');
-        setExamsPorSetor({});
+        // Log removido por segurança
+setExamsPorSetor({});
       }
 
       // Carregar exames por função (backend retorna como functionExams)
@@ -191,15 +190,15 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
           });
         });
         setExamsPorFuncao(examsByFunction);
-        console.log('✅ [PCMSO] Exames por função carregados:', examsByFunction);
+        // Log de objeto removido por segurança
       } else {
-        console.log('⚠️ [PCMSO] Nenhum exame por função encontrado');
-        setExamsPorFuncao({});
+        // Log removido por segurança
+setExamsPorFuncao({});
       }
 
     } catch (error) {
-      console.error('❌ [PCMSO] Erro ao carregar dados:', error);
-      toast.error("Não foi possível carregar os dados do PCMSO para edição");
+      // Log removido por segurança
+toast.error("Não foi possível carregar os dados do PCMSO para edição");
     } finally {
       setLoading(false);
     }
@@ -224,13 +223,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
   // Carregar próximo identificador quando modal abrir
   useEffect(() => {
     if (open && pgr) {
-      console.log('🔍 [PCMSO MODAL] PGR recebido:', {
-        id: pgr.id,
-        identificador: pgr.identificador,
-        pgrFunctionsCount: pgr.pgrFunctions?.length || 0,
-        pgrFunctions: pgr.pgrFunctions,
-        hasValidFunctions: pgr.pgrFunctions?.some(pf => pf.function && pf.sector)
-      });
+      // Debug log removido por segurança
 
       loadNextIdentifier();
       // Herdar dados do PGR (CORRIGIDO: Não herdar responsavelTecnico)
@@ -251,20 +244,20 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
 
   // Funções de navegação
   const nextStep = () => {
-    console.log('🔍 [PCMSO] nextStep chamado', { currentStep, nextStep: currentStep + 1 });
+    // Debug log removido por segurança;
     if (currentStep < 3) {
       setCurrentStep(currentStep + 1);
 
       // ✅ CORREÇÃO: Remover delay desnecessário
       if (currentStep + 1 === 3) {
-        console.log('🔍 [PCMSO] Chegou na etapa 3 - submit habilitado');
-        setCanSubmit(true);
+        // Log removido por segurança
+setCanSubmit(true);
       }
     }
   };
 
   const prevStep = () => {
-    console.log('🔍 [PCMSO] prevStep chamado', { currentStep, prevStep: currentStep - 1 });
+    // Debug log removido por segurança;
     if (currentStep > 1) {
       setCurrentStep(currentStep - 1);
     }
@@ -281,8 +274,8 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
         }));
       }
     } catch (error) {
-      console.error('Erro ao gerar identificador:', error);
-      toast.error("Não foi possível gerar identificador automático");
+      // Log removido por segurança
+toast.error("Não foi possível gerar identificador automático");
     }
   };
 
@@ -324,20 +317,20 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
 
     // PROTEÇÃO: Só permitir submit na etapa 3 E após delay E com click manual
     if (currentStep !== 3) {
-      console.error('🚨 [PCMSO] handleSubmit bloqueado - não está na etapa 3!', { currentStep });
-      return;
+      // Log removido por segurança
+return;
     }
 
     // ✅ CORREÇÃO: Simplificar validações - remover verificações desnecessárias
-    console.log('🔍 [PCMSO] Iniciando submit - etapa:', currentStep, 'canSubmit:', canSubmit);
+    // Debug log removido por segurança;
 
     const isEditing = !!editingPCMSO;
     const mode = isEditing ? 'EDIÇÃO' : 'CRIAÇÃO';
 
     // Para edição, não precisamos do PGR obrigatoriamente
     if (!isEditing && !pgr) {
-      console.error('❌ [PCMSO] PGR não encontrado para criação');
-      toast.error("PGR não encontrado");
+      // Log removido por segurança
+toast.error("PGR não encontrado");
       return;
     }
 
@@ -349,20 +342,19 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
     const validation = pcmsoService.validatePCMSOData(validationData, isEditing);
 
     if (!validation.isValid) {
-      console.error('❌ [PCMSO] Validação falhou:', validation.errors);
-      toast.error(`Erro de Validação: ${validation.errors.join(', ')}`);
+      // Log removido por segurança
+toast.error(`Erro de Validação: ${validation.errors.join(', ')}`);
       return;
     }
 
     try {
-      console.log(`🚀 [PCMSO] Iniciando ${isEditing ? 'edição' : 'criação'}...`);
-
-      // ✅ CORREÇÃO EMERGENCIAL: Desabilitar interceptor durante salvamento PCMSO
+      // Log removido por segurança
+// ✅ CORREÇÃO EMERGENCIAL: Desabilitar interceptor durante salvamento PCMSO
       setPCMSOModalLoading(true);
 
       // ✅ CORREÇÃO EMERGENCIAL: Timeout de segurança para resetar flag
       setTimeout(() => {
-        console.log('🔧 [PCMSO] Timeout de segurança - resetando flag PCMSO modal');
+        // Log removido por segurança
         setPCMSOModalLoading(false);
       }, 30000); // 30 segundos
 
@@ -385,18 +377,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
         pcmsoData.dataValidade = formData.dataValidade; // Usar data definida pelo usuário
       }
 
-      console.log(`🔍 [${isEditing ? 'EDIT' : 'CREATE'} PCMSO] Dados preparados:`, pcmsoData);
-      console.log(`🔍 [${isEditing ? 'EDIT' : 'CREATE'} PCMSO] Enviando dados:`, {
-        id: isEditing ? editingPCMSO.id : undefined,
-        pgrId: isEditing ? undefined : pgr.id,
-        identificador: formData.identificador,
-        hasDocument: !!documentFile
-      });
-
-      // ✅ CORREÇÃO: Log detalhado do payload JSON para debug
-      console.log(`🔍 [${isEditing ? 'EDIT' : 'CREATE'} PCMSO] Payload JSON completo:`, JSON.stringify(pcmsoData, null, 2));
-      console.log(`🔍 [${isEditing ? 'EDIT' : 'CREATE'} PCMSO] examsPorSetor:`, JSON.stringify(examsPorSetor, null, 2));
-      console.log(`🔍 [${isEditing ? 'EDIT' : 'CREATE'} PCMSO] examsPorFuncao:`, JSON.stringify(examsPorFuncao, null, 2));
+      // Log removido por segurança
 
 
 
@@ -412,14 +393,13 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
 
       let response;
       if (isEditing) {
-        console.log('📤 [PCMSO] Chamando pcmsoService.updatePCMSO...');
-        response = await pcmsoService.updatePCMSO(editingPCMSO.id, pcmsoData, documentFile);
+        // Log removido por segurança
+response = await pcmsoService.updatePCMSO(editingPCMSO.id, pcmsoData, documentFile);
       } else {
-        console.log('📤 [PCMSO] Chamando pcmsoService.createPCMSO...');
-        response = await pcmsoService.createPCMSO(pcmsoData, documentFile);
+        // Log removido por segurança
+response = await pcmsoService.createPCMSO(pcmsoData, documentFile);
       }
-      console.log('📥 [PCMSO] Resposta recebida:', response);
-
+      // Log removido por segurança
       if (response.success) {
         trace.info(`✅ [PCMSO] ${mode} bem-sucedido:`, response.data.identificador);
 
@@ -456,17 +436,15 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
         onClose();
       }
     } catch (error) {
-      console.error('🚨 [PCMSO] ERRO CAPTURADO NO CATCH PRINCIPAL:', error);
-      console.error('🚨 [PCMSO] Stack trace:', error.stack);
-      trace.error(`❌ [PCMSO] Erro ao ${mode}:`, error.response?.data || error.message);
-      console.error(`Erro ao ${isEditing ? 'editar' : 'criar'} PCMSO:`, error);
-
-      // Verificar se é erro de PCMSO já existente
+      // Log removido por segurança
+// Log removido por segurança
+trace.error(`❌ [PCMSO] Erro ao ${mode}:`, error.response?.data || error.message);
+      // Log removido por segurança
+// Verificar se é erro de PCMSO já existente
       if (error.response?.status === 409 && error.response?.data?.action === 'update') {
         trace.warn(`⚠️ [PCMSO] PCMSO já existe, carregando para edição`);
-        console.log('🔄 [PCMSO] PCMSO já existe, carregando para edição...');
-
-        const existingPCMSO = error.response.data.existingPCMSO;
+        // Log removido por segurança
+const existingPCMSO = error.response.data.existingPCMSO;
 
         toast.info(`PCMSO já existe. Carregando ${existingPCMSO.identificador} para edição...`);
 
@@ -491,8 +469,8 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
       toast.error(`Erro ao salvar PCMSO: ${errorMessage}`);
 
       // ✅ CORREÇÃO: NÃO fechar modal em caso de erro - deixar usuário corrigir
-      console.log('⚠️ [PCMSO] Modal permanece aberto para correção do erro');
-    } finally {
+      // Log removido por segurança
+} finally {
       // ✅ CORREÇÃO EMERGENCIAL: Reabilitar interceptor após salvamento
       setPCMSOModalLoading(false);
       setLoading(false);
@@ -501,7 +479,7 @@ const CreatePCMSOModal = ({ open, onClose, onSuccess, pgr, editingPCMSO = null }
   };
 
   const handleClose = () => {
-    console.log('🔍 [PCMSO] handleClose chamado', { loading, currentStep });
+    // Debug log removido por segurança;
     if (!loading) {
       setCurrentStep(1);
       setFormData({

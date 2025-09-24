@@ -48,7 +48,7 @@ exports.updateProfile = async (req, res, next) => {
 // Create a new user (master only)
 exports.createUser = async (req, res, next) => {
   try {
-    console.log('=== CREATE USER REQUEST ===');
+    // Log removido por segurança
     console.log('Request body:', req.body);
     const { email, password, type, status, companyName, cnpj, accountType, unitLimit } = req.body;
 

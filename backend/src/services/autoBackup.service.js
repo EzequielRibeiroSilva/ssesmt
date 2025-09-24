@@ -111,7 +111,7 @@ class AutoBackupService {
           console.log('✅ Backup em cloud concluído com sucesso');
         } else {
           this.log(`Backup em cloud com erros: ${cloudResult.errors.join(', ')}`, 'WARN');
-          console.warn('⚠️ Backup em cloud concluído com erros:', cloudResult.errors);
+          // Log removido por segurança
         }
       } catch (cloudError) {
         this.log(`Erro no backup em cloud: ${cloudError.message}`, 'ERROR');
@@ -121,7 +121,7 @@ class AutoBackupService {
 
       // Enviar backup por email
       try {
-        console.log('📧 Enviando backup por email...');
+        // Log removido por segurança
         const emailSent = await backupEmailService.sendBackupEmail({
           backupId: result.backupId,
           filename: result.filename,
@@ -139,7 +139,7 @@ class AutoBackupService {
         }
       } catch (emailError) {
         this.log(`Erro ao enviar backup por email: ${emailError.message}`, 'ERROR');
-        console.error('❌ Erro ao enviar backup por email:', emailError);
+        console.error("Erro de segurança - detalhes removidos");
         // Não falhar o backup por causa do email
       }
 
@@ -342,7 +342,7 @@ class AutoBackupService {
     });
 
     this.log(`Agendamento alterado para: ${cronExpression}`);
-    console.log(`📅 Agendamento de backup alterado para: ${cronExpression}`);
+    // Log removido por segurança
   }
 
   // Log de eventos

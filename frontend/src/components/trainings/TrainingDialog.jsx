@@ -125,8 +125,8 @@ const TrainingDialog = ({ isOpen, onClose, onSave, training }) => {
     try {
       await onSave(formData);
     } catch (error) {
-      console.error('Erro ao salvar treinamento:', error);
-    } finally {
+      // Log removido por segurança
+} finally {
       setIsSubmitting(false);
     }
   };

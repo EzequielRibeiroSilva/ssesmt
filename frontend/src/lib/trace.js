@@ -3,7 +3,7 @@ export const trace = {
   group(label, data) {
     if (import.meta.env.VITE_DEBUG_SST === 'true') {
       console.groupCollapsed(`🔎 ${label} @ ${new Date().toISOString()}`);
-      if (data !== undefined) console.log(data);
+      // Log removido por segurança
     }
   },
   

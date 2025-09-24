@@ -70,8 +70,8 @@ const ExamConfigurationPanel = ({
         onExamTypesUpdate(uniqueExamTypes);
       }
     } catch (error) {
-      console.error('Erro ao buscar tipos de exames:', error);
-      toast.error('Erro ao carregar tipos de exames');
+      // Log removido por segurança
+toast.error('Erro ao carregar tipos de exames');
     } finally {
       setLoading(false);
     }
@@ -143,7 +143,7 @@ const ExamConfigurationPanel = ({
       }
 
       trace.info('📤 Enviando payload para criação de exame:', newExamType);
-      console.log('🔍 [EXAM TYPE] Payload sendo enviado:', newExamType);
+      // Debug log removido por segurança;
       const response = await api.post('/exam-types', newExamType);
       
       if (response.data.success) {
@@ -162,9 +162,8 @@ const ExamConfigurationPanel = ({
       }
     } catch (error) {
       trace.error('❌ Erro ao criar tipo de exame:', error.response?.data || error.message);
-      console.error('Erro ao criar tipo de exame:', error);
-
-      // Tratamento específico para erro 409 (duplicidade)
+      // Log removido por segurança
+// Tratamento específico para erro 409 (duplicidade)
       if (error.response?.status === 409) {
         const existingExam = error.response.data.existingExam;
         trace.warn('⚠️ Exame já existe, selecionando automaticamente:', existingExam?.nome);

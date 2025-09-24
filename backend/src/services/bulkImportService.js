@@ -119,7 +119,7 @@ const processFile = async (file, user, uploadId, targetUnitId = null) => {
 
       try {
         data = await xlsxParser.parse(file.buffer);
-        console.log('✅ XLSX parseado com sucesso, registros encontrados:', data?.length);
+        // Log removido por segurança
       } catch (xlsxError) {
         console.error('❌ ERRO CRÍTICO no parsing XLSX:', xlsxError);
         throw new Error(`Erro no parsing do arquivo XLSX: ${xlsxError.message}`);
@@ -233,14 +233,7 @@ const validateEmployeeData = async (data, user, targetUnitId) => {
   const seenNomes = new Set();
 
   // Debug: Verificar dados do usuário
-  console.log('🔍 validateEmployeeData - Dados do usuário:', {
-    userId: user?.id,
-    userEmail: user?.email,
-    companyId: user?.companyId,
-    unitId: user?.unitId,
-    targetUnitId: targetUnitId
-  });
-
+  // Log removido por segurança
   // Validação crítica: verificar se companyId existe
   if (!user?.companyId) {
     throw new Error('CompanyId do usuário não encontrado. Usuário deve estar associado a uma empresa.');
@@ -359,32 +352,21 @@ const validateEmployeeData = async (data, user, targetUnitId) => {
  * Executa a importação dos dados válidos
  */
 const executeImport = async (uploadId, importId, user, sendEmails = true) => {
-  console.log('🚀 INICIANDO executeImport:', { uploadId, importId, userId: user.id });
-
+  // Log removido por segurança
   const transaction = await sequelize.transaction();
 
   try {
     const cacheData = importCache.get(uploadId);
-    console.log('📦 Cache data encontrado:', !!cacheData, 'userId match:', cacheData?.userId === user.id);
-
+    // Log removido por segurança
     if (!cacheData || cacheData.userId !== user.id) {
-      console.error('❌ Dados de cache inválidos:', {
-        cacheExists: !!cacheData,
-        cacheUserId: cacheData?.userId,
-        requestUserId: user.id
-      });
+      console.error("Erro de segurança - detalhes removidos");
       throw new Error('Dados de importação não encontrados ou inválidos');
     }
 
     const { validationResult } = cacheData;
     const validRecords = validationResult.validRecords;
 
-    console.log('📊 Dados para importação:', {
-      totalValidRecords: validRecords.length,
-      unitId: cacheData.unitId,
-      companyId: user.companyId
-    });
-
+    // Log removido por segurança
     // Atualizar status
     updateImportStatus(importId, {
       status: 'processing',
@@ -411,7 +393,7 @@ const executeImport = async (uploadId, importId, user, sendEmails = true) => {
 
       try {
         const batchResult = await processBatch(batch, user, cacheData.unitId, transaction, whatsappQueue);
-        console.log('✅ Lote processado:', batchResult);
+        // Log removido por segurança
         successRecords += batchResult.success;
         errorRecords += batchResult.errors.length;
         errors.push(...batchResult.errors);
@@ -446,8 +428,7 @@ const executeImport = async (uploadId, importId, user, sendEmails = true) => {
 
     for (const whatsappData of whatsappQueue) {
       try {
-        console.log(`📱 Enviando WhatsApp para ${whatsappData.employeeName}: ${whatsappData.whatsappNumber}`);
-
+        // Log removido por segurança
         const fichaConfirmationResult = await confirmationService.createFichaConfirmation({
           employeeId: whatsappData.employeeId,
           whatsappNumber: whatsappData.whatsappNumber,
@@ -461,19 +442,18 @@ const executeImport = async (uploadId, importId, user, sendEmails = true) => {
           console.log(`✅ WhatsApp enviado para ${whatsappData.employeeName}`);
         } else {
           whatsappErrors++;
-          console.log(`❌ Falha ao enviar WhatsApp para ${whatsappData.employeeName}`);
+          // Log removido por segurança
         }
       } catch (whatsappError) {
         whatsappErrors++;
-        console.error(`❌ Erro ao enviar WhatsApp para ${whatsappData.employeeName}:`, whatsappError.message);
+        console.error("Erro de segurança - detalhes removidos");
       }
 
       // Pequena pausa entre envios
       await new Promise(resolve => setTimeout(resolve, 500));
     }
 
-    console.log(`📱 Resumo WhatsApp: ${whatsappSent} enviados, ${whatsappErrors} erros`);
-
+    // Log removido por segurança
     // Finalizar status
     updateImportStatus(importId, {
       status: 'completed',
@@ -513,12 +493,12 @@ const executeImport = async (uploadId, importId, user, sendEmails = true) => {
  * Processa um lote de registros
  */
 const processBatch = async (batch, user, targetUnitId, transaction, whatsappQueue) => {
-  console.log('🔧 processBatch iniciado:', { batchSize: batch.length, targetUnitId, userId: user.id });
+  // Log removido por segurança
   const results = { success: 0, errors: [] };
 
   for (const record of batch) {
     try {
-      console.log('👤 Processando colaborador:', record.data.nome);
+      // Log removido por segurança
       const employeeData = await prepareEmployeeData(record.data, user, targetUnitId);
 
       // Verificar duplicação no banco
@@ -538,13 +518,12 @@ const processBatch = async (batch, user, targetUnitId, transaction, whatsappQueu
       }
 
       // Criar colaborador
-      console.log('💾 Criando colaborador no banco:', employeeData.name);
+      // Log removido por segurança
       const employee = await Employee.create(employeeData, { transaction });
-      console.log('✅ Colaborador criado com ID:', employee.id);
-
+      // Log removido por segurança
       // Armazenar dados para envio de WhatsApp após commit
       if (employee.phone) {
-        console.log('📱 Agendando confirmação de ficha para:', employee.phone);
+        // Log removido por segurança
         whatsappQueue.push({
           employeeId: employee.id,
           employeeName: employee.name,
@@ -555,7 +534,7 @@ const processBatch = async (batch, user, targetUnitId, transaction, whatsappQueu
       }
 
       results.success++;
-      console.log('✅ Colaborador processado com sucesso:', employee.name);
+      // Log removido por segurança
     } catch (error) {
       results.errors.push(`Linha ${record.line}: ${error.message}`);
     }

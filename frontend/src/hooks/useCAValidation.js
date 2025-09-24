@@ -110,8 +110,8 @@ const useCAValidation = (equipments = []) => {
       setLastValidation(new Date());
     } catch (error) {
       setError(error.message);
-      console.error('Erro na validação em lote:', error);
-    } finally {
+      // Log removido por segurança
+} finally {
       setLoading(false);
     }
   }, [equipments, validateSingleCA]);
@@ -147,8 +147,8 @@ const useCAValidation = (equipments = []) => {
       }
     } catch (error) {
       setError(error.message);
-      console.error('Erro na validação da empresa:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     } finally {
       setLoading(false);
     }

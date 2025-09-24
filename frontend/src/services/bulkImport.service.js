@@ -30,8 +30,8 @@ class BulkImportService {
         data: response.data
       };
     } catch (error) {
-      console.error('Erro no download do template:', error);
-      return {
+      // Log removido por segurança
+return {
         success: false,
         message: error.response?.data?.message || 'Erro no download do template'
       };
@@ -46,40 +46,34 @@ class BulkImportService {
    */
   async uploadFile(file, unitId = null) {
     try {
-      console.log('📤 BulkImportService.uploadFile:', {
-        fileName: file.name,
-        fileSize: file.size,
-        fileType: file.type,
-        unitId: unitId
-      });
-
-      const formData = new FormData();
+      // Log removido por segurança
+const formData = new FormData();
       formData.append('file', file);
 
       // Adicionar unitId se fornecido
       if (unitId) {
         formData.append('unitId', unitId);
-        console.log('✅ UnitId adicionado ao FormData:', unitId);
+        // Log removido por segurança
       } else {
-        console.warn('⚠️ UnitId não fornecido');
-      }
+        // Log removido por segurança
+}
 
-      console.log('🌐 Fazendo requisição para:', `${this.baseURL}/upload`);
-      const response = await api.post(`${this.baseURL}/upload`, formData, {
+      // Log removido por segurança
+const response = await api.post(`${this.baseURL}/upload`, formData, {
         headers: {
           'Content-Type': 'multipart/form-data'
         }
       });
 
-      console.log('✅ Resposta recebida:', response.data);
+      // Log removido por segurança - response data exposure;
 
       return {
         success: true,
         data: response.data
       };
     } catch (error) {
-      console.error('Erro no upload do arquivo:', error);
-      return {
+      // Log removido por segurança
+return {
         success: false,
         message: error.response?.data?.message || 'Erro no upload do arquivo'
       };
@@ -102,8 +96,8 @@ class BulkImportService {
         data: response.data
       };
     } catch (error) {
-      console.error('Erro na validação dos dados:', error);
-      return {
+      // Log removido por segurança
+return {
         success: false,
         message: error.response?.data?.message || 'Erro na validação dos dados'
       };
@@ -129,8 +123,8 @@ class BulkImportService {
         data: response.data
       };
     } catch (error) {
-      console.error('Erro na confirmação da importação:', error);
-      return {
+      // Log removido por segurança
+return {
         success: false,
         message: error.response?.data?.message || 'Erro na importação'
       };
@@ -151,8 +145,8 @@ class BulkImportService {
         data: response.data
       };
     } catch (error) {
-      console.error('Erro ao consultar status:', error);
-      return {
+      // Log removido por segurança
+return {
         success: false,
         message: error.response?.data?.message || 'Erro ao consultar status'
       };
@@ -172,8 +166,8 @@ class BulkImportService {
         data: response.data
       };
     } catch (error) {
-      console.error('Erro ao consultar status da funcionalidade:', error);
-      return {
+      // Log removido por segurança
+return {
         success: false,
         message: error.response?.data?.message || 'Erro ao consultar status'
       };
@@ -193,8 +187,8 @@ class BulkImportService {
         data: response.data
       };
     } catch (error) {
-      console.error('Erro ao consultar estatísticas:', error);
-      return {
+      // Log removido por segurança
+return {
         success: false,
         message: error.response?.data?.message || 'Erro ao consultar estatísticas'
       };
@@ -214,8 +208,8 @@ class BulkImportService {
         data: response.data
       };
     } catch (error) {
-      console.error('Erro ao limpar fila:', error);
-      return {
+      // Log removido por segurança
+return {
         success: false,
         message: error.response?.data?.message || 'Erro ao limpar fila'
       };

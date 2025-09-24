@@ -40,16 +40,16 @@ const ViewASOModal = ({ isOpen, onClose, aso: initialAso, onEdit }) => {
 
       asoService.getASOById(initialAso.id)
         .then(response => {
-          console.log('📋 [ASO INFO] Dados carregados:', response.data);
-          console.log('👤 [ASO INFO] Employee data:', response.data.employee);
-          console.log('🏢 [ASO INFO] Function data:', response.data.employee?.function);
-          console.log('🏭 [ASO INFO] Sector data:', response.data.employee?.sector);
+          // Log removido por segurança - response data exposure;
+          // Log removido por segurança - response data exposure;
+          // Log removido por segurança - response data exposure;
+          // Log removido por segurança - response data exposure;
           setAso(response.data);
           setLoading(false);
         })
         .catch(error => {
-          console.error('🚨 [ASO INFO] Erro ao carregar ASO:', error);
-          setError('Erro ao carregar informações do ASO');
+          // Log removido por segurança
+setError('Erro ao carregar informações do ASO');
           setLoading(false);
         });
     } else if (!isOpen) {
@@ -85,9 +85,8 @@ const ViewASOModal = ({ isOpen, onClose, aso: initialAso, onEdit }) => {
         });
 
         const blob = response.data;
-        console.log('✅ [ASO PDF] Blob recebido:', blob.size, 'bytes, tipo:', blob.type);
-
-        // Verificar se é realmente um PDF
+        // Log removido por segurança
+// Verificar se é realmente um PDF
         if (blob.type && !blob.type.includes('application/pdf')) {
           throw new Error(`Servidor retornou ${blob.type} em vez de PDF.`);
         }
@@ -97,8 +96,8 @@ const ViewASOModal = ({ isOpen, onClose, aso: initialAso, onEdit }) => {
         setShowDocumentViewer(true);
         setDocumentLoading(false);
       } catch (error) {
-        console.error('🚨 [ASO PDF] Erro ao carregar PDF:', error);
-        setDocumentLoading(false);
+        // Log removido por segurança
+setDocumentLoading(false);
         toast({
           title: "Erro",
           description: "Erro ao carregar o documento",
@@ -124,8 +123,8 @@ const ViewASOModal = ({ isOpen, onClose, aso: initialAso, onEdit }) => {
         link.click();
         URL.revokeObjectURL(url);
       } catch (error) {
-        console.error('Erro ao fazer download:', error);
-        toast({
+        // Log removido por segurança
+toast({
           title: "Erro",
           description: "Erro ao baixar o documento",
           variant: "destructive",

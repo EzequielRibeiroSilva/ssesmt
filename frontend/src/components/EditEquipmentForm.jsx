@@ -93,12 +93,12 @@ const EditEquipmentForm = ({ isOpen, onClose, onSave, formData, setFormData }) =
         description: formData.description,
         protectionType: formData.protectionType,
       });
-      console.log("EPI atualizado com sucesso:", updatedEquipment);
+      // Log de objeto removido por segurança
       toast.success("EPI atualizado com sucesso!");
       onSave(updatedEquipment);
     } catch (error) {
-      console.error("Erro ao atualizar EPI:", error);
-      toast.error("Erro ao atualizar EPI. Tente novamente.");
+      // Log removido por segurança
+toast.error("Erro ao atualizar EPI. Tente novamente.");
     } finally {
       setLoading(false);
     }

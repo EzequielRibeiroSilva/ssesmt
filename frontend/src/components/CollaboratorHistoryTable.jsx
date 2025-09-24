@@ -14,8 +14,8 @@ const CollaboratorHistoryTable = ({ isOpen, employeeId, onClose }) => {
         setHistory(historyData);
         setLoading(false);
       } catch (error) {
-        console.error("Erro ao buscar histórico de edições:", error);
-        setHistory([]);
+        // Log removido por segurança
+setHistory([]);
         setLoading(false);
       }
     };

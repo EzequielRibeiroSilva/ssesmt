@@ -42,7 +42,7 @@ class ExportService {
       workbook.created = new Date();
 
       // Aba 1: Resumo de Setores
-      console.log('📊 Criando aba: Resumo de Setores');
+      // Log removido por segurança
       const summarySheet = workbook.addWorksheet('Resumo de Setores');
       await this.createSectorsSummarySheet(summarySheet, sectorsData);
 
@@ -60,10 +60,10 @@ class ExportService {
       const filename = `relatorio_setores_${Date.now()}.xlsx`;
       const filepath = path.join(this.tempDir, filename);
 
-      console.log('💾 Salvando arquivo:', filepath);
+      // Log de objeto removido por segurança
       await workbook.xlsx.writeFile(filepath);
 
-      console.log('✅ Relatório de setores gerado com sucesso!');
+      // Log removido por segurança
       return { filename, filepath };
     } catch (error) {
       console.error('❌ Erro ao gerar relatório de setores:', error);
@@ -102,7 +102,7 @@ class ExportService {
       workbook.created = new Date();
 
       // Aba 1: Resumo de Tendências
-      console.log('📊 Criando aba: Resumo de Tendências');
+      // Log removido por segurança
       const summarySheet = workbook.addWorksheet('Resumo de Tendências');
       await this.createTrendsSummarySheet(summarySheet, trendsData);
 
@@ -120,7 +120,7 @@ class ExportService {
       const filename = `relatorio_tendencias_${Date.now()}.xlsx`;
       const filepath = path.join(this.tempDir, filename);
 
-      console.log('💾 Salvando arquivo:', filepath);
+      // Log de objeto removido por segurança
       await workbook.xlsx.writeFile(filepath);
 
       console.log('✅ Relatório de tendências gerado com sucesso!');
@@ -164,7 +164,7 @@ class ExportService {
       await this.createEmployeesDetailsSheet(detailsSheet, employeesData);
 
       // Aba 3: Análise de Performance
-      console.log('📊 Criando aba: Análise de Performance');
+      // Log removido por segurança
       const performanceSheet = workbook.addWorksheet('Análise de Performance');
       await this.createEmployeesPerformanceSheet(performanceSheet, employeesData);
 
@@ -172,7 +172,7 @@ class ExportService {
       const filename = `relatorio_funcionarios_${Date.now()}.xlsx`;
       const filepath = path.join(this.tempDir, filename);
 
-      console.log('💾 Salvando arquivo:', filepath);
+      // Log de objeto removido por segurança
       await workbook.xlsx.writeFile(filepath);
 
       console.log('✅ Relatório de funcionários gerado com sucesso!');
@@ -284,8 +284,7 @@ class ExportService {
       const filepath = path.join(this.tempDir, filename);
       await workbook.xlsx.writeFile(filepath);
 
-      console.log('✅ Arquivo Excel de confirmações gerado:', filename);
-
+      // Log de objeto removido por segurança
       return {
         filename,
         filepath,
@@ -321,7 +320,7 @@ class ExportService {
       workbook.created = new Date();
 
       // Aba 1: Resumo Executivo
-      console.log('📊 Criando aba: Resumo Executivo');
+      // Log removido por segurança
       const summarySheet = workbook.addWorksheet('Resumo Executivo');
       await this.createSummarySheet(summarySheet, analytics);
 
@@ -349,10 +348,10 @@ class ExportService {
       const filename = `relatorio_analytics_${Date.now()}.xlsx`;
       const filepath = path.join(this.tempDir, filename);
 
-      console.log('📊 Salvando arquivo Excel:', filepath);
+      // Log de objeto removido por segurança
       await workbook.xlsx.writeFile(filepath);
 
-      console.log('✅ Relatório Excel gerado:', filename);
+      // Log de objeto removido por segurança
       return { filename, filepath };
     } catch (error) {
       console.error('❌ Erro ao gerar relatório Excel:', error);
@@ -364,7 +363,7 @@ class ExportService {
    * Criar aba de resumo executivo
    */
   async createSummarySheet(sheet, analytics) {
-    console.log('📊 Criando aba de resumo executivo...');
+    // Log removido por segurança
     console.log('📊 Analytics recebidos:', JSON.stringify(analytics, null, 2));
 
     // Verificar se os dados existem
@@ -629,8 +628,7 @@ class ExportService {
    * Criar aba de performance
    */
   async createPerformanceSheet(sheet, analytics) {
-    console.log('📊 Criando aba de performance...');
-
+    // Log removido por segurança
     // Configurar colunas
     sheet.columns = [
       { header: 'Métrica', key: 'metric', width: 30 },
@@ -778,7 +776,7 @@ class ExportService {
       // Finalizar documento
       doc.end();
 
-      console.log('✅ Relatório PDF gerado:', filename);
+      // Log de objeto removido por segurança
       return { filename, filepath };
     } catch (error) {
       console.error('❌ Erro ao gerar relatório PDF:', error);
@@ -834,7 +832,7 @@ class ExportService {
 
       fs.writeFileSync(filepath, csvContent, 'utf8');
 
-      console.log('✅ Relatório CSV gerado:', filename);
+      // Log de objeto removido por segurança
       return { filename, filepath };
     } catch (error) {
       console.error('❌ Erro ao gerar relatório CSV:', error);
@@ -870,8 +868,7 @@ class ExportService {
    */
   async getSectorsData(companyId, unitId = null) {
     try {
-      console.log('📊 Carregando dados de setores...');
-
+      // Log removido por segurança
       // Buscar funcionários agrupados por setor
       const { Employee, Unit, EquipmentDelivery, Equipment } = require('../models');
 
@@ -950,7 +947,7 @@ class ExportService {
           : 0
       }));
 
-      console.log('📊 Dados de setores processados:', sectorsData.length, 'setores encontrados');
+      // Log removido por segurança
       return sectorsData;
     } catch (error) {
       console.error('❌ Erro ao carregar dados de setores:', error);
@@ -2105,7 +2102,7 @@ class ExportService {
             attributes: ['id', 'name', 'matricula', 'setor'],
             limit: 5
           });
-          console.log(`📊 Encontrados ${employees.length} funcionários para dados de demonstração`);
+          // Log removido por segurança
         } catch (empError) {
           console.log('⚠️ Erro ao buscar funcionários, usando dados fixos:', empError.message);
         }
@@ -2442,7 +2439,7 @@ class ExportService {
         column.width = 20;
       });
 
-      console.log('✅ Aba de resumo de tendências criada com sucesso');
+      // Log removido por segurança
     } catch (error) {
       console.error('❌ Erro ao criar aba de resumo de tendências:', error);
       throw error;
@@ -2817,7 +2814,7 @@ class ExportService {
         column.width = 20;
       });
 
-      console.log('✅ Aba de resumo de funcionários criada com sucesso');
+      // Log removido por segurança
     } catch (error) {
       console.error('❌ Erro ao criar aba de resumo de funcionários:', error);
       throw error;
@@ -3049,7 +3046,7 @@ class ExportService {
         column.width = 20;
       });
 
-      console.log('✅ Aba de análise de performance de funcionários criada com sucesso');
+      // Log removido por segurança
     } catch (error) {
       console.error('❌ Erro ao criar aba de análise de performance de funcionários:', error);
       throw error;

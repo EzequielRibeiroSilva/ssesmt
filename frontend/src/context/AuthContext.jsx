@@ -35,7 +35,7 @@ export const AuthProvider = ({ children }) => {
         setUser(userWithSuperAdminFlag);
       }
     } catch (error) {
-      console.error("Error getting current user:", error);
+      // Log removido por segurança
     } finally {
       setLoading(false);
     }
@@ -77,14 +77,11 @@ export const AuthProvider = ({ children }) => {
   const handleLogout = async () => {
     // Evitar múltiplas chamadas simultâneas
     if (isLoggingOut) {
-      console.warn('Logout já em andamento no contexto');
+      // Log removido por segurança
       return;
     }
 
-    // ✅ CORREÇÃO: Log detalhado para debug
-    console.warn('🚨 [AUTH CONTEXT] Iniciando logout - stack trace:');
-    console.trace();
-
+    // Log removido por segurança
     setIsLoggingOut(true);
 
     try {
@@ -96,7 +93,7 @@ export const AuthProvider = ({ children }) => {
       await logout();
 
     } catch (error) {
-      console.error("Erro durante logout:", error);
+      // Log removido por segurança
       // Garantir que o estado seja limpo mesmo em caso de erro
       setUser(null);
       localStorage.removeItem('selectedUnit');

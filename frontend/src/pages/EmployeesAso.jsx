@@ -44,10 +44,10 @@ const EmployeesAso = () => {
     try {
       const employeeData = await getEmployeeById(id);
       setEmployee(employeeData);
-      console.log("Dados do colaborador carregados:", employeeData);
+      // Log removido por segurança
     } catch (error) {
-      console.error("Erro ao buscar dados do colaborador:", error);
-      toast.error("Erro ao carregar dados do colaborador");
+      // Log removido por segurança
+toast.error("Erro ao carregar dados do colaborador");
     } finally {
       setLoading(false);
     }
@@ -74,8 +74,8 @@ const EmployeesAso = () => {
         setTotalAsos(response.data.pagination?.total || 0);
       }
     } catch (error) {
-      console.error("Erro ao buscar ASOs:", error);
-      toast.error("Erro ao carregar ASOs do colaborador");
+      // Log removido por segurança
+toast.error("Erro ao carregar ASOs do colaborador");
     } finally {
       setLoadingAsos(false);
     }
@@ -94,7 +94,7 @@ const EmployeesAso = () => {
   // Funções auxiliares
   const handleDownloadASO = async (aso) => {
     try {
-      console.log('🔍 [EMPLOYEES ASO] Baixando ASO:', aso.identificador);
+      // Debug log removido por segurança;
 
       const response = await asoService.downloadASO(aso.id);
 
@@ -112,8 +112,8 @@ const EmployeesAso = () => {
         toast.success("Documento baixado com sucesso!");
       }
     } catch (error) {
-      console.error("Erro ao fazer download:", error);
-      toast.error("Erro ao fazer download do ASO");
+      // Log removido por segurança
+toast.error("Erro ao fazer download do ASO");
     }
   };
 
@@ -124,19 +124,18 @@ const EmployeesAso = () => {
 
   const handleEditASO = async (aso) => {
     try {
-      console.log('🔄 [EDIT ASO] Carregando ASO para edição:', aso.id);
-
-      // Buscar dados completos do ASO
+      // Log removido por segurança
+// Buscar dados completos do ASO
       const response = await asoService.getASOById(aso.id);
 
       if (response.success) {
         setEditingAso(response.data);
         setShowCreateModal(true);
-        console.log('✅ [EDIT ASO] Dados carregados para edição:', response.data);
+        // Log removido por segurança - response data exposure;
       }
     } catch (error) {
-      console.error('❌ [EDIT ASO] Erro ao carregar ASO:', error);
-      toast.error("Erro ao carregar dados do ASO para edição");
+      // Log removido por segurança
+toast.error("Erro ao carregar dados do ASO para edição");
     }
   };
 
@@ -244,8 +243,8 @@ const EmployeesAso = () => {
           <div className="flex items-center space-x-2">
             <Button
               onClick={() => {
-                console.log('🔍 [EMPLOYEES ASO] Clicou em Novo Exame');
-                setShowCreateModal(true);
+                // Log removido por segurança
+setShowCreateModal(true);
               }}
               className="bg-[#1D493C] hover:bg-[#1D493C]/90"
             >
@@ -367,7 +366,7 @@ const EmployeesAso = () => {
               </p>
               <Button
                 onClick={() => {
-                  console.log('🔍 [EMPLOYEES ASO] Clicou em Cadastrar Primeiro ASO');
+                  // Log removido por segurança
                   setShowCreateModal(true);
                 }}
                 className="bg-[#1D493C] hover:bg-[#1D493C]/90"

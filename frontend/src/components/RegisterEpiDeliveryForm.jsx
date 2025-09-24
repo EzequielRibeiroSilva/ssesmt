@@ -53,14 +53,14 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
           if (employee.phone && employee.phone.trim() !== '') {
             setEmployeeWhatsApp(employee.phone);
             setWhatsappError('');
-            console.log("✅ WhatsApp do colaborador carregado:", employee.phone);
+            // Log removido por segurança
           } else {
-            console.warn("⚠️ Colaborador não possui WhatsApp cadastrado");
-            setWhatsappError('Colaborador não possui WhatsApp cadastrado. Adicione um número na edição do colaborador.');
+            // Log removido por segurança
+setWhatsappError('Colaborador não possui WhatsApp cadastrado. Adicione um número na edição do colaborador.');
           }
         } catch (error) {
-          console.error("❌ Erro ao buscar WhatsApp do colaborador:", error);
-          setWhatsappError('Erro ao carregar WhatsApp do colaborador');
+          // Log removido por segurança
+setWhatsappError('Erro ao carregar WhatsApp do colaborador');
         }
       }
     };
@@ -78,7 +78,7 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
 
         // Primeiro, tentar buscar EPIs filtrados por função
         const response = await api.get(`/functions/employee/${employeeId}/equipments`);
-        console.log("Resposta da API de EPIs por função:", response.data);
+        // Log removido por segurança - response data exposure;
 
         if (response.data && response.data.data) {
           const { employee, equipments, summary } = response.data.data;
@@ -87,18 +87,10 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
           setEquipmentList(equipments || []);
           setFilteredEquipments(equipments || []);
 
-          console.log("EPIs carregados para colaborador:", {
-            employee: employee.name,
-            function: employee.function?.name || 'Sem função',
-            equipmentCount: equipments?.length || 0,
-            hasFunction: summary?.hasFunction,
-            filtered: summary?.filtered
-          });
-
+          // Log removido por segurança
           // Se não tem função ou não há EPIs filtrados, mostrar aviso
           if (!summary?.hasFunction || equipments?.length === 0) {
-            console.log("Colaborador sem função ou sem EPIs específicos");
-
+            // Log removido por segurança
             // Se não tem função, carregar todos os EPIs como fallback
             if (!summary?.hasFunction) {
               try {
@@ -106,30 +98,29 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
                 setEquipmentList(equipment);
                 setFilteredEquipments(equipment);
                 setShowAllEquipments(true);
-                console.log("Colaborador sem função: carregando todos os EPIs");
+                // Log removido por segurança
               } catch (fallbackError) {
-                console.error("Erro ao carregar todos os EPIs:", fallbackError);
-              }
+                // Log removido por segurança
+}
             }
           }
         } else {
-          console.warn("Estrutura de resposta inesperada:", response.data);
+          // Log removido por segurança
           setEquipmentList([]);
           setFilteredEquipments([]);
         }
       } catch (error) {
-        console.error("Erro ao carregar EPIs por função:", error);
-
-        // Fallback: carregar todos os EPIs se a nova API falhar
+        // Log removido por segurança
+// Fallback: carregar todos os EPIs se a nova API falhar
         try {
           const equipment = await getAllEquipment();
           setEquipmentList(equipment);
           setFilteredEquipments(equipment);
           setShowAllEquipments(true);
-          console.log("Fallback: todos os EPIs carregados");
-        } catch (fallbackError) {
-          console.error("Erro no fallback:", fallbackError);
-          toast.error("Erro ao carregar lista de equipamentos");
+          // Log removido por segurança
+} catch (fallbackError) {
+          // Log removido por segurança
+toast.error("Erro ao carregar lista de equipamentos");
           setEquipmentList([]);
           setFilteredEquipments([]);
         }
@@ -154,8 +145,8 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
         setEquipmentList(allEquipments);
         setShowAllEquipments(true);
       } catch (error) {
-        console.error("Erro ao carregar todos os EPIs:", error);
-        toast.error("Erro ao carregar todos os EPIs");
+        // Log removido por segurança
+toast.error("Erro ao carregar todos os EPIs");
       }
     }
   };
@@ -167,7 +158,7 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
       setSelectedEquipmentId(equipmentId);
       setSelectedEquipment(equipment);
       setCa(equipment.ca);
-      console.log("EPI selecionado:", equipment);
+      // Log de objeto removido por segurança
     } else {
       setSelectedEquipmentId("");
       setSelectedEquipment(null);
@@ -187,7 +178,7 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
     setUseWhatsAppConfirmation(false);
     setEmployeeWhatsApp('');
     setWhatsappError('');
-    console.log("Campos do formulário foram limpos.");
+    // Log removido por segurança
   };
 
   // Função para validar WhatsApp
@@ -198,79 +189,57 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
 
   // Função para enviar confirmação por WhatsApp
   const sendWhatsAppConfirmation = async (deliveryId) => {
-    console.log('🚀 [WHATSAPP FRONTEND] === INICIANDO ENVIO DE CONFIRMAÇÃO ===');
-    console.log('🚀 [WHATSAPP FRONTEND] Parâmetros:', {
-      deliveryId,
-      useWhatsAppConfirmation,
-      employeeWhatsApp,
-      employeeId
-    });
-
+    // Log removido por segurança
+// Log removido por segurança
     if (!useWhatsAppConfirmation || !employeeWhatsApp) {
-      console.log('⏭️ [WHATSAPP FRONTEND] Pulando envio:', {
-        useWhatsAppConfirmation,
-        hasEmployeeWhatsApp: !!employeeWhatsApp
-      });
+      // Log removido por segurança
       return { success: true, skipped: true };
     }
 
     try {
       setSendingWhatsApp(true);
-      console.log('📱 [WHATSAPP FRONTEND] Enviando confirmação por WhatsApp...');
-
-      const payload = {
+      // Log removido por segurança
+const payload = {
         employeeId,
         documentId: deliveryId,
         whatsappNumber: employeeWhatsApp,
         expirationDays: 7
       };
 
-      console.log('📤 [WHATSAPP FRONTEND] Payload da requisição:', payload);
-      console.log('🌐 [WHATSAPP FRONTEND] URL da requisição: /confirmations/epi');
+      // Log de objeto removido por segurança
+      // Log removido por segurança
+const response = await api.post('/confirmations/epi', payload);
 
-      const response = await api.post('/confirmations/epi', payload);
-
-      console.log('📥 [WHATSAPP FRONTEND] Resposta da API:', {
-        status: response.status,
-        data: response.data,
-        headers: response.headers
-      });
+      // Log removido por segurança - response data exposure;
 
       if (response.data.success) {
-        console.log('✅ [WHATSAPP FRONTEND] WhatsApp de confirmação enviado com sucesso');
-        toast.success('WhatsApp de confirmação enviado com sucesso!');
+        // Log removido por segurança
+toast.success('WhatsApp de confirmação enviado com sucesso!');
         return { success: true, data: response.data.data };
       } else {
-        console.log('❌ [WHATSAPP FRONTEND] API retornou success: false:', response.data);
+        // Log removido por segurança - response data exposure;
         throw new Error(response.data.message || 'Erro ao enviar WhatsApp');
       }
     } catch (error) {
-      console.error('❌ [WHATSAPP FRONTEND] Erro ao enviar WhatsApp de confirmação:', {
-        message: error.message,
-        response: error.response?.data,
-        status: error.response?.status,
-        stack: error.stack
-      });
-      toast.error(`Erro ao enviar WhatsApp: ${error.response?.data?.message || error.message}`);
+      // Log removido por segurança
+toast.error(`Erro ao enviar WhatsApp: ${error.response?.data?.message || error.message}`);
       return { success: false, error: error.response?.data?.message || error.message };
     } finally {
       setSendingWhatsApp(false);
-      console.log('🏁 [WHATSAPP FRONTEND] Finalizando envio de confirmação');
-    }
+      // Log removido por segurança
+}
   };
 
   const saveToAPI = async (formData) => {
-    console.log("🔄 saveToAPI iniciado");
-
+    // Log removido por segurança
     if (!employeeId) {
-        console.error("❌ Erro: employeeId está indefinido.");
-        toast.error("Erro ao salvar os dados. ID do colaborador não encontrado.");
+        // Log removido por segurança
+toast.error("Erro ao salvar os dados. ID do colaborador não encontrado.");
         return null;
     }
 
     try {
-        console.log("📝 Preparando dados para salvar na API...");
-
+        // Log removido por segurança
         // Validar dados obrigatórios
         if (!employeeId) {
             throw new Error("ID do funcionário é obrigatório");
@@ -289,9 +258,8 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
         }
 
         // Validar e formatar datas
-        console.log("📅 Data original:", formData.data);
-        console.log("📅 Próxima reposição original:", formData.proximaReposicao);
-
+        // Log removido por segurança
+        // Log removido por segurança
         // Para entregas: deliveryDate = data do formulário, returnDate = null
         // Para devoluções: deliveryDate = null, returnDate = data do formulário
         const deliveryDate = formData.tipoMovimentacao === "entrega" && formData.data
@@ -304,10 +272,9 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
             ? new Date(formData.data + 'T12:00:00.000Z').toISOString()
             : null;
 
-        console.log("📅 Data formatada:", deliveryDate);
-        console.log("📅 Próxima reposição formatada:", nextReplacement);
-        console.log("📅 Data de retorno formatada:", returnDate);
-
+        // Log removido por segurança
+        // Log removido por segurança
+        // Log removido por segurança
         const deliveryData = {
             employeeId,
             equipmentId: formData.selectedEquipmentId,
@@ -322,34 +289,18 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
         };
 
         // Log dos dados que serão enviados (sem dados sensíveis)
-        console.log("Dados formatados para API:", {
-            employeeId: deliveryData.employeeId,
-            equipmentId: deliveryData.equipmentId,
-            quantity: deliveryData.quantity,
-            deliveryDate: deliveryData.deliveryDate,
-            deliveryType: deliveryData.deliveryType,
-            hasNextReplacement: !!deliveryData.nextReplacement,
-            hasReturnDate: !!deliveryData.returnDate,
-            hasSignature: !!deliveryData.signature,
-            status: deliveryData.status
-        });
-
-        console.log("📡 Chamando createDelivery...");
-        const result = await createDelivery(deliveryData);
-        console.log("📨 Resposta do createDelivery:", result);
-
-        console.log("✅ Entrega salva com sucesso:", {
-            id: result?.id,
-            status: result?.status
-        });
+        // Log removido por segurança
+        // Log removido por segurança
+const result = await createDelivery(deliveryData);
+        // Log removido por segurança
+        // Log removido por segurança
         return result;
     } catch (error) {
-        console.error("❌ Erro ao salvar na API:", error);
-        console.error("❌ Tipo do erro:", typeof error);
-        console.error("❌ Mensagem do erro:", error?.message);
-        console.error("❌ String do erro:", String(error));
-
-        // Mensagens de erro mais específicas
+        // Log removido por segurança
+// Log removido por segurança
+// Log removido por segurança
+// Log removido por segurança
+// Mensagens de erro mais específicas
         const errorMessage = error?.message || String(error) || '';
         if (errorMessage.includes("UUID")) {
             toast.error("Erro nos dados do formulário. Verifique se todos os campos estão preenchidos corretamente.");
@@ -368,9 +319,8 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
   
 
   const handleSave = async () => {
-    console.log("🔄 handleSave iniciado");
-
-    try {
+    // Log removido por segurança
+try {
       const formData = {
         ca,
         quantidade,
@@ -381,75 +331,64 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
 
       };
 
-      console.log("📋 Dados capturados pelo formulário:", formData);
-      console.log("📱 useWhatsAppConfirmation:", useWhatsAppConfirmation);
-
+      // Log removido por segurança
+      // Log de objeto removido por segurança
       // Verifica campos obrigatórios antes de salvar
       if (!formData.selectedEquipmentId || !formData.quantidade || !formData.data) {
-        console.log("❌ Campos obrigatórios faltando");
-        toast.error("Por favor, preencha todos os campos obrigatórios.");
-        console.log("Formulário incompleto:", formData);
+        // Log removido por segurança
+toast.error("Por favor, preencha todos os campos obrigatórios.");
+        // Log removido por segurança
         return;
       }
-      console.log("✅ Campos obrigatórios OK");
-
-      // Sistema agora usa apenas confirmação por WhatsApp
-      console.log("✅ Validação OK - Sistema usa confirmação por WhatsApp");
-
-      // Validar WhatsApp se confirmação por WhatsApp estiver habilitada
+      // Log removido por segurança
+// Sistema agora usa apenas confirmação por WhatsApp
+      // Log removido por segurança
+// Validar WhatsApp se confirmação por WhatsApp estiver habilitada
       if (useWhatsAppConfirmation) {
-        console.log("📱 Validando WhatsApp...");
-        if (!employeeWhatsApp) {
-          console.log("❌ WhatsApp vazio");
-          setWhatsappError('WhatsApp é obrigatório para confirmação digital');
+        // Log removido por segurança
+if (!employeeWhatsApp) {
+          // Log removido por segurança
+setWhatsappError('WhatsApp é obrigatório para confirmação digital');
           return;
         }
         if (!validateWhatsApp(employeeWhatsApp)) {
-          console.log("❌ WhatsApp inválido");
-          setWhatsappError('Número de WhatsApp inválido');
+          // Log removido por segurança
+setWhatsappError('Número de WhatsApp inválido');
           return;
         }
         setWhatsappError('');
-        console.log("✅ WhatsApp válido");
-      }
+        // Log removido por segurança
+}
 
-      console.log("🚀 Iniciando salvamento na API...");
-      // Salvar entrega na API tradicional primeiro
+      // Log removido por segurança
+// Salvar entrega na API tradicional primeiro
       const deliveryResult = await saveToAPI(formData);
-      console.log("📤 Resultado da API:", deliveryResult);
-
+      // Log removido por segurança
       if (!deliveryResult || !deliveryResult.id) {
-        console.log("❌ Resultado inválido da API:", deliveryResult);
+        // Log removido por segurança
         throw new Error("Falha ao criar entrega - ID não retornado");
       }
 
-      console.log("✅ Entrega criada com ID:", deliveryResult.id);
-
+      // Log removido por segurança
       // Sistema migrado para confirmação por WhatsApp - assinatura avançada removida
 
       // Enviar confirmação por WhatsApp se habilitado
       if (useWhatsAppConfirmation) {
-        console.log("📱 [FORM HANDLER] Iniciando processo de envio de WhatsApp...");
-        console.log("📱 [FORM HANDLER] Dados da entrega criada:", {
-          deliveryId: deliveryResult.id,
-          employeeId,
-          whatsappNumber: employeeWhatsApp
-        });
-
+        // Log removido por segurança
+        // Log removido por segurança
         const whatsappResult = await sendWhatsAppConfirmation(deliveryResult.id);
 
-        console.log("📱 [FORM HANDLER] Resultado do envio de WhatsApp:", whatsappResult);
-
+        // Log removido por segurança
         if (!whatsappResult.success && !whatsappResult.skipped) {
-          console.warn("⚠️ [FORM HANDLER] Falha no envio de WhatsApp, mas entrega foi salva:", whatsappResult.error);
+          // Log removido por segurança
           // Não bloquear o processo se o WhatsApp falhar
         } else if (whatsappResult.skipped) {
-          console.log("⏭️ [FORM HANDLER] Envio de WhatsApp foi pulado");
+          // Log removido por segurança
         } else {
-          console.log("✅ [FORM HANDLER] WhatsApp enviado com sucesso!");
-        }
+          // Log removido por segurança
+}
       } else {
-        console.log("🚫 [FORM HANDLER] Confirmação por WhatsApp está desabilitada");
+        // Log removido por segurança
       }
 
       // Passar os dados para o componente pai (caso necessário)
@@ -462,14 +401,9 @@ const RegisterEpiDeliveryForm = ({ onClose, onSave, employeeId, registeredBy }) 
       onClose();
 
     } catch (error) {
-      console.error("❌ Erro no handleSave:", error);
-      console.error("❌ Detalhes do erro:", {
-        message: error?.message,
-        name: error?.name,
-        stack: error?.stack
-      });
-
-      const errorMessage = error?.message || 'Erro desconhecido';
+      // Log removido por segurança
+// Log removido por segurança
+const errorMessage = error?.message || 'Erro desconhecido';
       toast.error(`Erro ao processar: ${errorMessage}`);
     }
   };

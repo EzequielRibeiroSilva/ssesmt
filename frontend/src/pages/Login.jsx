@@ -30,7 +30,7 @@ const Login = () => {
 
     // Evitar submissões muito rápidas (menos de 1 segundo)
     if (timeSinceLastSubmit < 1000) {
-      console.warn('Submissão muito rápida, ignorando...');
+      // Log removido por segurança
       return;
     }
 
@@ -41,7 +41,7 @@ const Login = () => {
 
     // Se já está carregando, ignorar nova submissão
     if (isLoading) {
-      console.warn('Login já em andamento, ignorando nova submissão');
+      // Log removido por segurança
       return;
     }
 

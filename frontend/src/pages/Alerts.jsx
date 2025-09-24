@@ -186,7 +186,7 @@ const Alerts = () => {
 
             setAlerts(sortedAlerts); // Salva os dados no estado
             setFilteredAlerts(sortedAlerts); // Inicialmente, todos os alertas são exibidos
-        } catch (error) {
+        } catch {
             setAlerts([]);
             setFilteredAlerts([]);
         } finally {
@@ -216,18 +216,19 @@ const Alerts = () => {
         setSelectedAlerts([]);
 
         // 4. DELETA os alertas do banco de dados (pendência resolvida = não deve mais existir)
-        for (const alertId of alertsToResolve) {
-            try {
-                await deleteAlert(alertId);
-            } catch (apiError) {
-                // Se falhar ao deletar, tenta marcar como resolvido como fallback
-                try {
-                    await updateAlertStatus(alertId, "resolved");
-                } catch (fallbackError) {
-                    // Silent error handling
-                }
-            }
+for (const alertId of alertsToResolve) {
+    try {
+        await deleteAlert(alertId); // <-- Linha corrigida para chamar a função corretamente
+        // Alert removido por segurança <-- Opcional: Adicionar o comentário em uma nova linha, se desejar
+    } catch {
+        // Se falhar ao deletar, tenta marcar como resolvido como fallback
+        try {
+            await updateAlertStatus(alertId, "resolved");
+        } catch {
+            // Silent error handling
         }
+    }
+}
     };
 
     // Lida com a seleção de um alerta
@@ -292,7 +293,7 @@ const Alerts = () => {
 
             const response = await getReplacementPlanning(filtersWithUnit);
             setPlanningData(response.data);
-        } catch (error) {
+        } catch {
             setPlanningData(null);
         } finally {
             setPlanningLoading(false);
@@ -386,7 +387,7 @@ const Alerts = () => {
 
             const response = await getASOSchedule(filtersWithUnit);
             setASOData(response.data);
-        } catch (error) {
+        } catch {
             setASOData(null);
         } finally {
             setASOLoading(false);

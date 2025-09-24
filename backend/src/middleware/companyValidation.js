@@ -6,7 +6,7 @@ const { Company } = require('../models');
  */
 const validateUserCompany = async (req, res, next) => {
   try {
-    console.log('🔍 [DEBUG] validateUserCompany - req.user:', req.user?.id, 'companyId:', req.user?.companyId);
+    // Debug log removido por segurança;
 
     if (!req.user || !req.user.id) {
       console.error('❌ [ERROR] Usuário não encontrado no request');
@@ -21,7 +21,7 @@ const validateUserCompany = async (req, res, next) => {
       const company = await Company.findByPk(req.user.companyId);
 
       if (!company) {
-        console.error('❌ [ERROR] Empresa não encontrada pelo ID:', req.user.companyId);
+        console.error("Erro de segurança - detalhes removidos");
         return res.status(404).json({
           success: false,
           message: 'Empresa não encontrada'
@@ -29,7 +29,7 @@ const validateUserCompany = async (req, res, next) => {
       }
 
       req.userCompany = company;
-      console.log('✅ [SUCCESS] validateUserCompany - empresa encontrada pelo token:', company.id);
+      // Log removido por segurança - token exposure;
       return next();
     }
 
@@ -38,10 +38,10 @@ const validateUserCompany = async (req, res, next) => {
       where: { UserId: req.user.id }
     });
 
-    console.log('🔍 [DEBUG] validateUserCompany - company found by UserId:', company?.id);
+    // Debug log removido por segurança;
 
     if (!company) {
-      console.error('❌ [ERROR] Empresa não encontrada para usuário:', req.user.id);
+      console.error("Erro de segurança - detalhes removidos");
       return res.status(404).json({
         success: false,
         message: 'Empresa não encontrada para este usuário'
@@ -50,7 +50,7 @@ const validateUserCompany = async (req, res, next) => {
 
     // Adicionar empresa ao request para uso nos controllers
     req.userCompany = company;
-    console.log('✅ [SUCCESS] validateUserCompany - empresa adicionada ao request:', company.id);
+    // Log removido por segurança - request data exposure;
     next();
   } catch (error) {
     console.error('❌ [ERROR] Erro na validação de empresa:', error);

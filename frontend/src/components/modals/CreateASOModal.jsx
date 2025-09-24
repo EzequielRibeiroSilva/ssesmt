@@ -54,8 +54,8 @@ const CreateASOModal = ({ isOpen, onClose, employee, onSuccess, editingASO = nul
         toast.info(response.data?.message || "Nenhum exame encontrado no PCMSO para este colaborador");
       }
     } catch (error) {
-      console.error('Erro ao buscar exames do PCMSO:', error);
-      setAvailableExams([]);
+      // Log removido por segurança
+setAvailableExams([]);
       toast.error("Erro ao buscar exames do PCMSO");
     } finally {
       setLoadingExams(false);
@@ -79,8 +79,7 @@ const CreateASOModal = ({ isOpen, onClose, employee, onSuccess, editingASO = nul
   // Carregar dados do ASO em edição
   useEffect(() => {
     if (isOpen && editingASO) {
-      console.log('🔄 [ASO EDIT] Preenchendo formulário com dados do ASO:', editingASO);
-
+      // Log removido por segurança
       // Preencher dados básicos
       setFormData({
         employeeId: editingASO.employeeId || '',
@@ -100,14 +99,14 @@ const CreateASOModal = ({ isOpen, onClose, employee, onSuccess, editingASO = nul
       if (editingASO.exams && Array.isArray(editingASO.exams)) {
         const examIds = editingASO.exams.map(exam => exam.examTypeId);
         setSelectedExams(examIds);
-        console.log('🔄 [ASO EDIT] Exames carregados:', examIds);
+        // Log de objeto removido por segurança
       }
 
       // Definir identificador
       setIdentifier(editingASO.identificador || '');
 
-      console.log('✅ [ASO EDIT] Formulário preenchido com sucesso');
-    } else if (isOpen && !editingASO) {
+      // Log removido por segurança
+} else if (isOpen && !editingASO) {
       // Modo criação - gerar novo identificador
       setIdentifier(`ASO-${new Date().getFullYear()}-${String(Date.now()).slice(-6)}`);
     }
@@ -203,12 +202,11 @@ const CreateASOModal = ({ isOpen, onClose, employee, onSuccess, editingASO = nul
         exams: selectedExams.map(examId => ({ examTypeId: examId }))
       };
 
-      console.log(`🔍 [${isEditing ? 'EDIT' : 'CREATE'} ASO MODAL] Dados do formulário:`, asoData);
-      console.log(`🔍 [${isEditing ? 'EDIT' : 'CREATE'} ASO MODAL] Exames selecionados:`, selectedExams);
-      console.log(`🔍 [${isEditing ? 'EDIT' : 'CREATE'} ASO MODAL] Exames formatados:`, asoData.exams);
-      console.log(`🔍 [${isEditing ? 'EDIT' : 'CREATE'} ASO MODAL] Arquivo:`, documentFile);
-
-      let response;
+      // Log removido por segurança
+      // Log removido por segurança
+// Log removido por segurança
+      // Log removido por segurança
+let response;
       if (isEditing) {
         response = await asoService.updateASO(editingASO.id, asoData, documentFile);
       } else {
@@ -221,9 +219,9 @@ const CreateASOModal = ({ isOpen, onClose, employee, onSuccess, editingASO = nul
         handleClose();
       }
     } catch (error) {
-      console.error(`❌ [${isEditing ? 'EDIT' : 'CREATE'} ASO MODAL] Erro ao ${isEditing ? 'atualizar' : 'criar'} ASO:`, error);
-      console.error(`❌ [${isEditing ? 'EDIT' : 'CREATE'} ASO MODAL] Detalhes do erro:`, error.response?.data);
-      toast.error(error.response?.data?.message || `Erro ao ${isEditing ? 'atualizar' : 'cadastrar'} ASO`);
+      // Log removido por segurança
+// Log removido por segurança
+toast.error(error.response?.data?.message || `Erro ao ${isEditing ? 'atualizar' : 'cadastrar'} ASO`);
     } finally {
       setLoading(false);
     }

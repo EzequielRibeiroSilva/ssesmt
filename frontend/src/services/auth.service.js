@@ -25,7 +25,7 @@ let isLoggingOut = false;
 export const logout = async () => {
   // Evitar múltiplas chamadas simultâneas
   if (isLoggingOut) {
-    console.warn('Logout já em andamento, ignorando chamada duplicada');
+    // Log removido por segurança
     return;
   }
 
@@ -52,11 +52,11 @@ export const logout = async () => {
       clearTimeout(timeoutId);
     } catch (logoutError) {
       // Ignorar erros de logout do servidor - dados já foram limpos localmente
-      console.warn('Erro ao notificar servidor sobre logout (ignorado):', logoutError.message);
+      // Log removido por segurança
     }
 
   } catch (error) {
-    console.error('Erro durante logout:', error);
+    // Log removido por segurança
     // Garantir que dados sejam limpos mesmo em caso de erro
     secureStorage.clearAuth();
   } finally {

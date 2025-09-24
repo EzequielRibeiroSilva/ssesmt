@@ -54,7 +54,7 @@ const ManageAuxiliares = () => {
       const data = await getAllAuxiliares();
       setAuxiliares(data);
     } catch (error) {
-      console.error('Erro ao carregar auxiliares:', error);
+      // Log removido por segurança
       toast({
         title: "Erro",
         description: "Não foi possível carregar a lista de auxiliares.",
@@ -83,7 +83,7 @@ const ManageAuxiliares = () => {
         description: `Auxiliar ${!currentStatus ? 'ativado' : 'desativado'} com sucesso.`,
       });
     } catch (error) {
-      console.error('Erro ao alterar status:', error);
+      // Log removido por segurança
       toast({
         title: "Erro",
         description: "Não foi possível alterar o status do auxiliar.",
@@ -100,22 +100,16 @@ const ManageAuxiliares = () => {
   };
 
   const handleAuxiliarCreated = () => {
-    console.log('🎯 [MANAGE] handleAuxiliarCreated chamado');
+    // Log removido por segurança
 
     // Fechar modal e forçar re-render
-    console.log('🔒 [MANAGE] Fechando modal...');
     setShowCreateModal(false);
     setModalKey(prev => prev + 1);
-    console.log('🔄 [MANAGE] Modal key incrementada');
 
     // Recarregar lista após um pequeno delay
-    console.log('⏰ [MANAGE] Agendando reload da lista...');
     setTimeout(() => {
-      console.log('📋 [MANAGE] Executando reload da lista...');
       loadAuxiliares();
     }, 100);
-
-    console.log('✅ [MANAGE] handleAuxiliarCreated concluído');
   };
 
   const handleAuxiliarUpdated = () => {

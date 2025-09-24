@@ -9,9 +9,8 @@ const CreatePCMSOModalDebug = ({ open, onClose, onSuccess, pgr }) => {
   const { toast } = useToast();
 
   const handleSubmitDebug = async () => {
-    console.log('🚀 [DEBUG] handleSubmit chamado!');
-    
-    try {
+    // Log removido por segurança
+try {
       setLoading(true);
       
       // Dados mínimos para teste
@@ -31,12 +30,10 @@ const CreatePCMSOModalDebug = ({ open, onClose, onSuccess, pgr }) => {
         examsPorFuncao: {}
       };
 
-      console.log('📤 [DEBUG] Enviando dados:', pcmsoData);
-
+      // Log removido por segurança
       const response = await pcmsoService.createPCMSO(pcmsoData);
       
-      console.log('📥 [DEBUG] Resposta:', response);
-
+      // Log removido por segurança
       if (response.success) {
         toast({
           title: "Sucesso",
@@ -50,8 +47,8 @@ const CreatePCMSOModalDebug = ({ open, onClose, onSuccess, pgr }) => {
         onClose();
       }
     } catch (error) {
-      console.error('❌ [DEBUG] Erro:', error);
-      toast({
+      // Log removido por segurança
+toast({
         title: "Erro",
         description: error.response?.data?.message || "Erro ao criar PCMSO",
         variant: "destructive",

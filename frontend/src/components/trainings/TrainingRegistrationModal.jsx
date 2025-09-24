@@ -58,13 +58,7 @@ const TrainingRegistrationModal = ({
   // Resetar formulário quando modal abrir/fechar
   useEffect(() => {
     if (isOpen && employee) {
-      console.log('🔄 Configurando formulário:', {
-        employee: employee.name,
-        renewingTraining,
-        trainingId: renewingTraining?.TrainingId,
-        trainingName: renewingTraining?.trainingName
-      });
-
+      // Log removido por segurança
       setFormData({
         employeeId: employee.id,
         trainingId: renewingTraining?.TrainingId || renewingTraining?.trainingId || '',
@@ -191,8 +185,8 @@ const TrainingRegistrationModal = ({
     // Para renovações, verificar se temos trainingId
     if (formData.isRenewal && !formData.trainingId) {
       newErrors.trainingId = 'ID do tipo de treinamento é obrigatório para renovações';
-      console.error('❌ Renovação sem trainingId:', formData);
-    }
+      // Log removido por segurança
+}
 
     if (!formData.trainingDate) {
       newErrors.trainingDate = 'Data do treinamento é obrigatória';
@@ -243,14 +237,14 @@ const TrainingRegistrationModal = ({
       if (formData.isRenewal) {
         // Para renovações, DEVE ter trainingId
         if (!finalTrainingId) {
-          console.error('❌ Renovação sem trainingId válido:', formData);
-          throw new Error('Erro interno: ID do tipo de treinamento não encontrado para renovação');
+          // Log removido por segurança
+throw new Error('Erro interno: ID do tipo de treinamento não encontrado para renovação');
         }
-        console.log('🔄 Processando renovação com trainingId:', finalTrainingId);
+        // Log de objeto removido por segurança
       } else {
         // Para novos treinamentos, criar tipo se necessário
         if (!finalTrainingId && formData.trainingName) {
-          console.log('🆕 Criando novo tipo de treinamento:', formData.trainingName);
+          // Log removido por segurança
           const newType = await trainingManagementService.createTrainingType({
             name: formData.trainingName,
             category: newTrainingType.category,
@@ -268,13 +262,12 @@ const TrainingRegistrationModal = ({
         trainingId: finalTrainingId
       };
 
-      console.log('📤 DADOS COMPLETOS PARA SALVAMENTO:', submissionData);
-
+      // Log removido por segurança
       await onSave(submissionData);
       onClose();
     } catch (error) {
-      console.error('Erro ao salvar treinamento:', error);
-      setErrors({
+      // Log removido por segurança
+setErrors({
         submit: error.response?.data?.message || 'Erro ao salvar treinamento'
       });
     } finally {

@@ -534,8 +534,7 @@ exports.getAutomatedInsights = async (req, res, next) => {
 exports.exportToExcel = async (req, res, next) => {
   try {
     console.log('📊 Requisição de exportação Excel recebida');
-    console.log('👤 Usuário:', req.user?.email, 'Tipo:', req.user?.type);
-
+    // Log removido por segurança
     // Verificar se é admin ou master - permitindo também usuários comuns temporariamente
     if (req.user.type !== 'admin' && req.user.type !== 'master' && req.user.type !== 'common') {
       console.log('❌ Acesso negado - usuário não tem permissão');
@@ -548,17 +547,15 @@ exports.exportToExcel = async (req, res, next) => {
     console.log('✅ Usuário autorizado para exportação');
 
     const { period = 30, unitId, type = 'analytics', format = 'excel' } = req.query;
-    console.log('📊 Parâmetros recebidos:', { period, unitId, type, format });
-
+    // Log removido por segurança
     // Encontrar a empresa do usuário
     const company = await Company.findOne({
       where: { UserId: req.user.id }
     });
 
-    console.log('🏢 Empresa encontrada:', company ? { id: company.id, name: company.name } : 'Não encontrada');
-
+    // Log removido por segurança
     if (!company) {
-      console.log('❌ Empresa não encontrada para o usuário:', req.user.id);
+      // Log removido por segurança
       return res.status(404).json({
         success: false,
         message: 'Empresa não encontrada para este usuário'
@@ -566,8 +563,7 @@ exports.exportToExcel = async (req, res, next) => {
     }
 
     console.log('📊 Iniciando geração do arquivo Excel...');
-    console.log('📊 Tipo de relatório:', type);
-
+    // Log de objeto removido por segurança
     let result;
 
     // Gerar arquivo Excel baseado no tipo
@@ -589,8 +585,7 @@ exports.exportToExcel = async (req, res, next) => {
       result = await exportService.exportToExcel(company.id, unitId, parseInt(period));
     }
 
-    console.log('✅ Arquivo Excel gerado:', result.filename);
-
+    // Log removido por segurança
     // Log de auditoria
     await AuditService.log({
       user: req.user,

@@ -87,9 +87,8 @@ const EditEquipmentConfigDialog = ({ open, onOpenChange, functionData, equipment
 
       onUpdated();
     } catch (error) {
-      console.error('Erro ao atualizar configuração:', error);
-      
-      if (error.response?.data?.errors) {
+      // Log removido por segurança
+if (error.response?.data?.errors) {
         const backendErrors = {};
         error.response.data.errors.forEach(err => {
           const field = err.path || err.param;

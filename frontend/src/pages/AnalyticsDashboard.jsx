@@ -86,8 +86,8 @@ const AnalyticsDashboard = () => {
       setAnalytics(analyticsResponse.data.data);
       setInsights(insightsResponse.data.data.insights || []);
     } catch (error) {
-      console.error('Erro ao carregar analytics:', error);
-      toast({
+      // Log removido por segurança
+toast({
         title: "Erro",
         description: "Erro ao carregar dados de analytics",
         variant: "destructive",
@@ -101,10 +101,9 @@ const AnalyticsDashboard = () => {
   // Função para exportar relatório
   const handleExport = async (format) => {
     try {
-      console.log(`🔄 Iniciando exportação ${format}...`);
-      console.log(`👤 Usuário logado:`, user);
-      console.log(`🔑 Tipo do usuário:`, user?.type);
-
+      // Log removido por segurança
+      // Log removido por segurança
+      // Log removido por segurança
       // Verificar se o usuário está logado
       if (!user) {
         toast({
@@ -122,9 +121,8 @@ const AnalyticsDashboard = () => {
         params.unitId = selectedUnit.id;
       }
 
-      console.log(`📊 Parâmetros da exportação:`, params);
-      console.log(`🌐 URL da requisição: /analytics/export/${format}`);
-
+      // Log de objeto removido por segurança
+      // Log removido por segurança
       // Verificar se há token de autenticação
       const token = localStorage.getItem('token');
       if (!token) {
@@ -146,9 +144,9 @@ const AnalyticsDashboard = () => {
         }
       });
 
-      console.log(`✅ Resposta recebida:`, response);
-      console.log(`📁 Tipo de conteúdo:`, response.headers['content-type']);
-      console.log(`📏 Tamanho do arquivo:`, response.data.size);
+      // Log removido por segurança
+      // Log removido por segurança
+      // Log removido por segurança - response data exposure;
 
       // Verificar se a resposta é um blob válido
       if (!response.data || response.data.size === 0) {
@@ -168,9 +166,8 @@ const AnalyticsDashboard = () => {
       const filename = `relatorio_analytics_${timestamp}.${format === 'excel' ? 'xlsx' : 'pdf'}`;
       link.setAttribute('download', filename);
 
-      console.log(`💾 Iniciando download do arquivo: ${filename}`);
-
-      // Fazer download
+      // Log removido por segurança
+// Fazer download
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -185,12 +182,11 @@ const AnalyticsDashboard = () => {
         description: `Relatório ${format.toUpperCase()} baixado com sucesso`,
       });
     } catch (error) {
-      console.error(`❌ Erro ao exportar ${format}:`, error);
-      console.error(`❌ Detalhes do erro:`, error.response?.data);
-      console.error(`❌ Status do erro:`, error.response?.status);
-      console.error(`❌ Headers do erro:`, error.response?.headers);
-
-      let errorMessage = 'Erro desconhecido';
+      // Log removido por segurança
+// Log removido por segurança
+// Log removido por segurança
+// Log removido por segurança
+let errorMessage = 'Erro desconhecido';
 
       if (error.response?.status === 403) {
         errorMessage = 'Acesso negado. Você não tem permissão para exportar relatórios.';
@@ -215,10 +211,7 @@ const AnalyticsDashboard = () => {
   // Carregar dados ao montar componente
   useEffect(() => {
     loadAnalytics();
-    // Debug: verificar usuário logado
-    console.log('🔍 DEBUG - Usuário logado:', user);
-    console.log('🔍 DEBUG - Tipo do usuário:', user?.type);
-    console.log('🔍 DEBUG - Token no localStorage:', localStorage.getItem('token') ? 'Presente' : 'Ausente');
+    // Debug logs removidos por segurança
   }, [selectedUnit, selectedPeriod, user]);
 
   // Função para formatar números
@@ -309,8 +302,8 @@ const AnalyticsDashboard = () => {
 
           <Button
             onClick={() => {
-              console.log('🔘 Botão Excel clicado!');
-              handleExport('excel');
+              // Log removido por segurança
+handleExport('excel');
             }}
             variant="outline"
             size="sm"

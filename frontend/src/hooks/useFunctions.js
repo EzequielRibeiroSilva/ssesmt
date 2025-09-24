@@ -23,11 +23,11 @@ export const useFunctions = (unitId = null) => {
         url += `?${params.join('&')}`;
       }
 
-      console.log('🔍 [useFunctions] Carregando funções:', { unitId, url });
+      // Debug log removido por segurança;
 
       const response = await api.get(url);
       
-      console.log('🔍 Carregando funções:', response.data.data);
+      // Log removido por segurança - response data exposure;
       
       // Garantir que os dados são atualizados
       const functionsData = response.data.data || [];
@@ -36,8 +36,8 @@ export const useFunctions = (unitId = null) => {
       
       return functionsData;
     } catch (error) {
-      console.error('Erro ao carregar funções:', error);
-      toast({
+      // Log removido por segurança
+toast({
         title: "Erro",
         description: "Não foi possível carregar as funções",
         variant: "destructive",

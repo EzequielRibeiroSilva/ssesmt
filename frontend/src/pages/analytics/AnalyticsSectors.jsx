@@ -62,8 +62,8 @@ const AnalyticsSectors = () => {
         calculateStats(data.data || []);
       }
     } catch (err) {
-      console.error('Erro ao carregar análise por setor:', err);
-      setError('Erro ao carregar dados dos setores. Tente novamente.');
+      // Log removido por segurança
+setError('Erro ao carregar dados dos setores. Tente novamente.');
     } finally {
       setLoading(false);
     }
@@ -92,10 +92,9 @@ const AnalyticsSectors = () => {
   // Função para exportar relatório em Excel
   const handleExportReport = async () => {
     try {
-      console.log('🔄 Iniciando exportação de relatório de setores...');
-      console.log('📊 Dados de setores:', sectorsData);
-      console.log('👤 Usuário logado:', user);
-
+      // Log removido por segurança
+      // Log removido por segurança
+      // Log removido por segurança
       // Verificar se o usuário está logado
       if (!user) {
         toast.error('Usuário não está logado');
@@ -124,10 +123,9 @@ const AnalyticsSectors = () => {
         params.unitId = selectedUnit.id;
       }
 
-      console.log('📊 Parâmetros da exportação:', params);
-      console.log('🌐 URL da requisição: /analytics/export/excel');
-
-      // Fazer download do arquivo usando a mesma abordagem da página de visão geral
+      // Log de objeto removido por segurança
+      // Log removido por segurança
+// Fazer download do arquivo usando a mesma abordagem da página de visão geral
       const response = await api.get('/analytics/export/excel', {
         params,
         responseType: 'blob',
@@ -136,9 +134,9 @@ const AnalyticsSectors = () => {
         }
       });
 
-      console.log('✅ Resposta recebida:', response);
-      console.log('📁 Tipo de conteúdo:', response.headers['content-type']);
-      console.log('📏 Tamanho do arquivo:', response.data.size);
+      // Log removido por segurança
+      // Log removido por segurança
+      // Log removido por segurança - response data exposure;
 
       // Verificar se a resposta é um blob válido
       if (!response.data || response.data.size === 0) {
@@ -158,8 +156,7 @@ const AnalyticsSectors = () => {
       const filename = `relatorio_setores_${timestamp}.xlsx`;
       link.setAttribute('download', filename);
 
-      console.log('💾 Iniciando download do arquivo:', filename);
-
+      // Log de objeto removido por segurança
       // Fazer download
       document.body.appendChild(link);
       link.click();
@@ -172,12 +169,11 @@ const AnalyticsSectors = () => {
 
       toast.success('Relatório Excel de setores exportado com sucesso!');
     } catch (error) {
-      console.error('❌ Erro ao exportar relatório de setores:', error);
-      console.error('❌ Detalhes do erro:', error.response?.data);
-      console.error('❌ Status do erro:', error.response?.status);
-      console.error('❌ Headers do erro:', error.response?.headers);
-
-      let errorMessage = 'Erro desconhecido';
+      // Log removido por segurança
+// Log removido por segurança
+// Log removido por segurança
+// Log removido por segurança
+let errorMessage = 'Erro desconhecido';
 
       if (error.response?.status === 403) {
         errorMessage = 'Acesso negado. Você não tem permissão para exportar relatórios.';

@@ -38,13 +38,13 @@ const PGRInfoModal = ({ isOpen, onClose, pgrId }) => {
       
       pgrService.getPGRById(pgrId)
         .then(response => {
-          console.log('📋 [PGR INFO] Dados carregados:', response.data);
+          // Log removido por segurança - response data exposure;
           setPgr(response.data);
           setLoading(false);
         })
         .catch(error => {
-          console.error('🚨 [PGR INFO] Erro ao carregar PGR:', error);
-          setError('Erro ao carregar informações do PGR');
+          // Log removido por segurança
+setError('Erro ao carregar informações do PGR');
           setLoading(false);
         });
     }
@@ -83,9 +83,8 @@ const PGRInfoModal = ({ isOpen, onClose, pgrId }) => {
         });
 
         const blob = response.data;
-        console.log('✅ [PGR PDF] Blob recebido:', blob.size, 'bytes, tipo:', blob.type);
-
-        // Verificar se é realmente um PDF
+        // Log removido por segurança
+// Verificar se é realmente um PDF
         if (blob.type && !blob.type.includes('application/pdf')) {
           throw new Error(`Servidor retornou ${blob.type} em vez de PDF.`);
         }
@@ -95,8 +94,8 @@ const PGRInfoModal = ({ isOpen, onClose, pgrId }) => {
         setShowDocumentViewer(true);
         setDocumentLoading(false);
       } catch (error) {
-        console.error('🚨 [PGR PDF] Erro ao carregar PDF:', error);
-        setDocumentLoading(false);
+        // Log removido por segurança
+setDocumentLoading(false);
       }
     }
   };
@@ -116,8 +115,8 @@ const PGRInfoModal = ({ isOpen, onClose, pgrId }) => {
         link.click();
         URL.revokeObjectURL(url);
       } catch (error) {
-        console.error('Erro ao fazer download:', error);
-      }
+        // Log removido por segurança
+}
     }
   };
 

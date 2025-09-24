@@ -9,8 +9,7 @@ const newMethod = `
 exports.getEmployeeEPIFormData = async (req, res, next) => {
   try {
     const { employeeId } = req.params;
-    console.log('📊 Buscando dados da ficha de EPI para:', employeeId);
-
+    // Log removido por segurança
     // Buscar dados do funcionário
     const employee = await Employee.findByPk(employeeId, {
       include: [
@@ -74,12 +73,7 @@ exports.getEmployeeEPIFormData = async (req, res, next) => {
       }))
     };
 
-    console.log('✅ Dados da ficha preparados:', {
-      funcionario: formData.employee.name,
-      empresa: formData.company.name,
-      totalEPIs: formData.epis.length
-    });
-
+    // Log removido por segurança
     return res.json({
       success: true,
       data: formData

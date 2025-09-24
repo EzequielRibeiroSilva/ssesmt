@@ -90,7 +90,7 @@ class PCMSOAlertService {
       pcmsos.forEach(pcmso => {
         // Verificar alerta de validade
         if (pcmso.dataValidade) {
-          const validityAlert = this.calculateAlert(pcmso.dataValidade, 'validade');
+          const validityAlert = this.calculate// Alert removido por segurança
           alerts.push({
             id: `pcmso-${pcmso.id}-validade`,
             type: 'pcmso',
@@ -114,7 +114,7 @@ class PCMSOAlertService {
 
         // Verificar alerta de próxima revisão
         if (pcmso.dataProximaRevisao) {
-          const reviewAlert = this.calculateAlert(pcmso.dataProximaRevisao, 'proxima_revisao');
+          const reviewAlert = this.calculate// Alert removido por segurança
           alerts.push({
             id: `pcmso-${pcmso.id}-proxima_revisao`,
             type: 'pcmso',
@@ -352,7 +352,7 @@ class PCMSOAlertService {
         stats.byUnit[unitName]++;
       });
 
-      console.log('📊 [PCMSO ALERT] Estatísticas calculadas:', stats);
+      // Log de objeto removido por segurança
       return stats;
 
     } catch (error) {

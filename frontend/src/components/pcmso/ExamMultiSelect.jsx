@@ -75,8 +75,8 @@ const ExamMultiSelect = ({
       const response = await api.get('/exam-types');
       setAvailableExams(response.data.data || []);
     } catch (error) {
-      console.error('Erro ao carregar tipos de exames:', error);
-      toast.error('Erro ao carregar tipos de exames');
+      // Log removido por segurança
+toast.error('Erro ao carregar tipos de exames');
     }
   };
 
@@ -198,8 +198,8 @@ const ExamMultiSelect = ({
       setShowCreateExamModal(false);
       toast.success('Novo tipo de exame criado com sucesso');
     } catch (error) {
-      console.error('Erro ao criar tipo de exame:', error);
-      toast.error(error.response?.data?.message || 'Erro ao criar tipo de exame');
+      // Log removido por segurança
+toast.error(error.response?.data?.message || 'Erro ao criar tipo de exame');
     } finally {
       setLoading(false);
     }

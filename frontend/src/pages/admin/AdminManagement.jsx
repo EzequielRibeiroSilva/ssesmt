@@ -70,8 +70,8 @@ const AdminManagement = () => {
       const users = await getAllMasterUsers();
       setMasterUsers(users);
     } catch (error) {
-      console.error("Erro ao buscar usuários MASTER:", error);
-      toast.error("Erro ao carregar usuários administradores");
+      // Log removido por segurança
+toast.error("Erro ao carregar usuários administradores");
     } finally {
       setLoading(false);
     }
@@ -101,8 +101,8 @@ const AdminManagement = () => {
       });
       toast.success("Usuário MASTER criado com sucesso!");
     } catch (error) {
-      console.error("Erro ao criar usuário MASTER:", error);
-      toast.error("Erro ao criar usuário MASTER");
+      // Log removido por segurança
+toast.error("Erro ao criar usuário MASTER");
     }
   };
 
@@ -133,8 +133,8 @@ const AdminManagement = () => {
       setEditingUser(null);
       toast.success("Usuário MASTER atualizado com sucesso!");
     } catch (error) {
-      console.error("Erro ao atualizar usuário MASTER:", error);
-      toast.error("Erro ao atualizar usuário MASTER");
+      // Log removido por segurança
+toast.error("Erro ao atualizar usuário MASTER");
     }
   };
 
@@ -167,8 +167,8 @@ const AdminManagement = () => {
       setPasswordData({ newPassword: "", confirmPassword: "" });
       toast.success("Senha redefinida com sucesso!");
     } catch (error) {
-      console.error("Erro ao redefinir senha:", error);
-      toast.error("Erro ao redefinir senha");
+      // Log removido por segurança
+toast.error("Erro ao redefinir senha");
     }
   };
 
@@ -184,8 +184,8 @@ const AdminManagement = () => {
       await fetchMasterUsers();
       toast.success("Usuário MASTER desativado com sucesso!");
     } catch (error) {
-      console.error("Erro ao desativar usuário MASTER:", error);
-      toast.error("Erro ao desativar usuário MASTER");
+      // Log removido por segurança
+toast.error("Erro ao desativar usuário MASTER");
     }
   };
 

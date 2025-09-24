@@ -41,7 +41,7 @@ const invalidateDashboardCache = (req, res, next) => {
           }
         });
 
-        console.log(`🗑️ [CACHE] Cache do dashboard invalidado para usuário ${userId} após modificação de dados`);
+        // Log removido por segurança
       }
     }
 

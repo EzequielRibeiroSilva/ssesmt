@@ -62,16 +62,16 @@ const NotificationDashboard = () => {
       // Carregar dados com tratamento individual de erros
       const promises = [
         api.get('/notifications/stats', { params }).catch(err => {
-          console.error('❌ Erro ao carregar stats:', err);
-          return { data: { data: null } };
+          // Log removido por segurança
+return { data: { data: null } };
         }),
         api.get('/notifications/job/status').catch(err => {
-          console.error('❌ Erro ao carregar job status:', err);
-          return { data: { data: null } };
+          // Log removido por segurança
+return { data: { data: null } };
         }),
         api.get('/notifications/metrics').catch(err => {
-          console.error('❌ Erro ao carregar metrics:', err);
-          return { data: { data: null } };
+          // Log removido por segurança
+return { data: { data: null } };
         })
       ];
 
@@ -88,8 +88,8 @@ const NotificationDashboard = () => {
         setMetrics(metricsResponse.data.data);
       }
     } catch (error) {
-      console.error('Erro ao carregar dashboard:', error);
-      toast({
+      // Log removido por segurança
+toast({
         title: "Erro",
         description: "Falha ao carregar dados do dashboard. Verifique sua conexão e permissões.",
         variant: "destructive",
@@ -118,8 +118,8 @@ const NotificationDashboard = () => {
         }, 2000);
       }
     } catch (error) {
-      console.error('Erro ao executar job:', error);
-      toast({
+      // Log removido por segurança
+toast({
         title: "Erro",
         description: error.response?.data?.message || "Erro ao executar job",
         variant: "destructive",
@@ -146,8 +146,8 @@ const NotificationDashboard = () => {
         loadDashboardData();
       }
     } catch (error) {
-      console.error('Erro ao processar notificações:', error);
-      toast({
+      // Log removido por segurança
+toast({
         title: "Erro",
         description: error.response?.data?.message || "Erro ao processar notificações",
         variant: "destructive",

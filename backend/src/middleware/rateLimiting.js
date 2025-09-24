@@ -260,7 +260,7 @@ const suspiciousActivityDetector = (req, res, next) => {
                          !isMobileApp;
 
   if (isSuspiciousBot) {
-    console.warn(`🚨 Bot suspeito detectado: ${userAgent} - IP: ${ip}`);
+    // Log removido por segurança
     return res.status(403).json({
       success: false,
       message: 'Acesso negado'

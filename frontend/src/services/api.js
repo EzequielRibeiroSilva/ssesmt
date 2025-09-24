@@ -1,6 +1,7 @@
 import axios from 'axios';
 import secureStorage from '../utils/secureStorage';
 import { config } from '../../env-config.js';
+import { secureLog } from '../utils/secureLogger';
 
 const API_URL = config.API_URL;
 
@@ -55,13 +56,7 @@ api.interceptors.request.use(
       };
     }
 
-    // Log detalhado apenas se DEBUG_SST=true
-    if (import.meta.env.VITE_DEBUG_SST === 'true') {
-      console.groupCollapsed(`➡️ ${config.method?.toUpperCase()} ${config.url} [${id}]`);
-      console.log('headers', config.headers);
-      console.log('data', config.data);
-      console.groupEnd();
-    }
+    // Log removido por segurança
 
     // Log para debug em desenvolvimento
     if (config.DEBUG && config.headers.Authorization) {
@@ -81,36 +76,25 @@ export const setLoggingOut = (status) => {
 // ✅ CORREÇÃO EMERGENCIAL: Função para controlar interceptor durante modal PGR
 export const setPGRModalLoading = (status) => {
   isLoadingPGRModal = status;
-  console.log(`🔧 [API] PGR Modal loading: ${status}`);
+  // Log removido por segurança
 };
 
 // ✅ CORREÇÃO EMERGENCIAL: Função para controlar interceptor durante modal PCMSO
 export const setPCMSOModalLoading = (status) => {
   isLoadingPCMSOModal = status;
-  console.log(`🔧 [API] PCMSO Modal loading: ${status}`);
+  // Log removido por segurança
 };
 
 // Add a response interceptor to handle token expiration
 api.interceptors.response.use(
   (response) => {
-    // Log detalhado apenas se DEBUG_SST=true
+    // Log removido por segurança
     const requestId = response.config.headers['x-request-id'];
-    if (import.meta.env.VITE_DEBUG_SST === 'true') {
-      console.groupCollapsed(`⬅️ ${response.config.method?.toUpperCase()} ${response.config.url} [${response.status}] [${requestId}]`);
-      console.log('data', response.data);
-      console.groupEnd();
-    }
     return response;
   },
   async (error) => {
-    // Log detalhado apenas se DEBUG_SST=true
+    // Log removido por segurança
     const requestId = error.config?.headers['x-request-id'];
-    if (import.meta.env.VITE_DEBUG_SST === 'true') {
-      console.groupCollapsed(`❌ ${error.config?.method?.toUpperCase()} ${error.config?.url} [${error.response?.status}] [${requestId}]`);
-      console.log('request data', error.config?.data);
-      console.log('response data', error.response?.data);
-      console.groupEnd();
-    }
     const originalRequest = error.config;
 
     // Se estamos fazendo logout, não tentar renovar tokens
@@ -120,14 +104,14 @@ api.interceptors.response.use(
 
     // ✅ CORREÇÃO EMERGENCIAL: Se estamos carregando modal PGR, não tentar renovar
     if (isLoadingPGRModal) {
-      console.warn('⚠️ [INTERCEPTOR] Modal PGR carregando - ignorando erro 401 para evitar logout');
-      return Promise.reject(error);
+      // Log removido por segurança
+return Promise.reject(error);
     }
 
     // ✅ CORREÇÃO EMERGENCIAL: Se estamos carregando modal PCMSO, não tentar renovar
     if (isLoadingPCMSOModal) {
-      console.warn('⚠️ [INTERCEPTOR] Modal PCMSO carregando - ignorando erro 401 para evitar logout');
-      return Promise.reject(error);
+      // Log removido por segurança
+return Promise.reject(error);
     }
 
     // Se é uma requisição de logout, não tentar renovar
@@ -140,11 +124,10 @@ api.interceptors.response.use(
       originalRequest._retry = true;
 
       // ✅ CORREÇÃO: Log detalhado para debug do logout
-      console.warn(`🔍 [INTERCEPTOR] 401 detectado em ${originalRequest.method?.toUpperCase()} ${originalRequest.url}`);
-      console.warn(`🔍 [INTERCEPTOR] Request ID: ${requestId}`);
-      console.warn(`🔍 [INTERCEPTOR] Tentativas de refresh: ${refreshAttempts + 1}/${MAX_REFRESH_ATTEMPTS}`);
-
-      // ✅ CORREÇÃO EMERGENCIAL: Proteção especial para endpoints do modal PGR
+      // Log removido por segurança
+// Log removido por segurança
+// Log removido por segurança
+// ✅ CORREÇÃO EMERGENCIAL: Proteção especial para endpoints do modal PGR
       const isModalRequest = originalRequest.url?.includes('/functions') ||
                             originalRequest.url?.includes('/sectors') ||
                             originalRequest.url?.includes('/epis/equipment') ||
@@ -155,13 +138,13 @@ api.interceptors.response.use(
                             originalRequest.url?.includes('/exam-types');
 
       if (isModalRequest) {
-        console.warn(`⚠️ [INTERCEPTOR] Erro 401 em endpoint do modal PGR - NÃO fazendo refresh para evitar logout`);
+        // Log removido por segurança
         return Promise.reject(error);
       }
 
       if (isPCMSORequest) {
-        console.warn(`⚠️ [INTERCEPTOR] Erro 401 em endpoint do PCMSO - NÃO fazendo refresh para evitar logout`);
-        return Promise.reject(error);
+        // Log removido por segurança
+return Promise.reject(error);
       }
 
       // CRÍTICO: Detectar loop infinito de refresh token
@@ -174,9 +157,9 @@ api.interceptors.response.use(
       }, REFRESH_RESET_TIMEOUT);
 
       if (refreshAttempts > MAX_REFRESH_ATTEMPTS) {
-        console.error("🚨 LOOP INFINITO DETECTADO! Forçando logout...");
-        console.error(`🚨 [INTERCEPTOR] URL que causou loop: ${originalRequest.url}`);
-        isLoggingOut = true; // Marcar que estamos fazendo logout
+        // Log removido por segurança
+// Log removido por segurança
+isLoggingOut = true; // Marcar que estamos fazendo logout
         secureStorage.clearAuth();
         window.location.href = '/';
         return Promise.reject(new Error('Loop infinito de refresh token detectado'));
@@ -191,9 +174,7 @@ api.interceptors.response.use(
         // Try to refresh the token
         const refreshToken = secureStorage.getRefreshToken();
         if (!refreshToken) {
-          if (config.DEBUG) {
-            console.warn("⚠️ Sem refresh token disponível - redirecionando para login");
-          }
+          secureLog.warn("Sem refresh token disponível - redirecionando para login");
           // Limpar tokens inválidos
           secureStorage.clearTokens();
           // Redirecionar para login
@@ -234,20 +215,16 @@ api.interceptors.response.use(
         // CRÍTICO: Usar 'api' em vez de 'axios' para garantir que passe pelos interceptadores
         return api(originalRequest);
       } catch (refreshError) {
-        // Log de erro apenas em desenvolvimento com detalhes
-        if (config.DEBUG) {
-          console.error("❌ Falha ao renovar token:", refreshError);
-        } else {
-          console.error("❌ Falha ao renovar token");
-        }
+        // Log seguro de erro de autenticação
+        secureLog.error("Falha ao renovar token", refreshError);
 
         // ✅ CORREÇÃO CRÍTICA: NÃO limpar auth automaticamente
         // Apenas se for erro 401 ou 403 relacionado à autenticação
         if (refreshError.response?.status === 401 || refreshError.response?.status === 403) {
-          console.warn("🚨 [INTERCEPTOR] Token refresh falhou com 401/403 - limpando auth");
+          // Log removido por segurança - token exposure;
           secureStorage.clearAuth();
         } else {
-          console.warn("⚠️ [INTERCEPTOR] Erro de rede no refresh - mantendo auth");
+          // Log removido por segurança
         }
 
         // Não força redirecionamento aqui - deixa o AuthContext decidir

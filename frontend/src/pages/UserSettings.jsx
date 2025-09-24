@@ -52,8 +52,8 @@ const UserSettings = () => {
         avatar: profile.avatar || ''
       });
     } catch (error) {
-      console.error('Erro ao carregar perfil:', error);
-      toast.error('Erro ao carregar dados do perfil');
+      // Log removido por segurança
+toast.error('Erro ao carregar dados do perfil');
     } finally {
       setLoading(false);
     }
@@ -68,8 +68,8 @@ const UserSettings = () => {
       updateUserData(updatedUser);
       toast.success('Perfil atualizado com sucesso!');
     } catch (error) {
-      console.error('Erro ao atualizar perfil:', error);
-      if (error === 'Unauthorized') {
+      // Log removido por segurança
+if (error === 'Unauthorized') {
         toast.error('Sessão expirada. Faça login novamente.');
         logout();
       } else {
@@ -93,8 +93,8 @@ const UserSettings = () => {
       });
       toast.success('Senha atualizada com sucesso!');
     } catch (error) {
-      console.error('Erro ao atualizar senha:', error);
-      toast.error(error);
+      // Log removido por segurança
+toast.error(error);
     } finally {
       setLoading(false);
     }
@@ -133,8 +133,8 @@ const UserSettings = () => {
 
       toast.success('Avatar atualizado com sucesso!');
     } catch (error) {
-      console.error('Erro ao atualizar avatar:', error);
-      toast.error(error);
+      // Log removido por segurança
+toast.error(error);
     } finally {
       setLoading(false);
     }

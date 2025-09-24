@@ -76,8 +76,8 @@ const MasterDashboard = () => {
       const companies = users.filter(user => user.type === 'common');
       setCompanies(companies);
     } catch (error) {
-      console.error("Erro ao buscar empresas:", error);
-    }
+      // Log removido por segurança
+}
   };
 
   useEffect(() => {
@@ -148,8 +148,8 @@ const MasterDashboard = () => {
       setSuccessMessage("Empresa criada com sucesso!");
       setTimeout(() => setSuccessMessage(""), 3000);
     } catch (error) {
-      console.error("Erro ao criar empresa:", error);
-      toast.error("Erro ao criar empresa. Verifique os dados e tente novamente.");
+      // Log removido por segurança
+toast.error("Erro ao criar empresa. Verifique os dados e tente novamente.");
     }
   };
 
@@ -193,8 +193,8 @@ const MasterDashboard = () => {
       setSuccessMessage("Usuário atualizado com sucesso!");
       setTimeout(() => setSuccessMessage(""), 3000);
     } catch (error) {
-      console.error("Erro ao atualizar usuário:", error);
-      setErrorMessage("Erro ao atualizar usuário. Tente novamente.");
+      // Log removido por segurança
+setErrorMessage("Erro ao atualizar usuário. Tente novamente.");
       setTimeout(() => setErrorMessage(""), 3000);
     }
   };
@@ -230,8 +230,8 @@ const MasterDashboard = () => {
       setSuccessMessage("Senha redefinida com sucesso!");
       setTimeout(() => setSuccessMessage(""), 3000);
     } catch (error) {
-      console.error("Erro ao redefinir senha:", error);
-      setErrorMessage("Erro ao redefinir senha. Tente novamente.");
+      // Log removido por segurança
+setErrorMessage("Erro ao redefinir senha. Tente novamente.");
       setTimeout(() => setErrorMessage(""), 3000);
     }
   };

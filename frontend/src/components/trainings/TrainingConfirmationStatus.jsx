@@ -17,8 +17,8 @@ const TrainingConfirmationStatus = ({ trainingId, className = "" }) => {
       const response = await api.get(`/confirmations/training/document/${trainingId}`);
       setConfirmation(response.data);
     } catch (error) {
-      console.error('Erro ao buscar confirmação de treinamento:', error);
-      setConfirmation({ found: false, confirmation: null });
+      // Log removido por segurança
+setConfirmation({ found: false, confirmation: null });
     } finally {
       setLoading(false);
     }

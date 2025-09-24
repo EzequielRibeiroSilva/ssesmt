@@ -23,7 +23,7 @@ const EditAuxiliarModal = ({ open, onClose, auxiliar, onSuccess }) => {
       const unitsData = await getAllUnits();
       setUnits(unitsData);
     } catch (error) {
-      console.error('Erro ao carregar unidades:', error);
+      // Log removido por segurança
       toast({
         title: "Erro",
         description: "Não foi possível carregar as unidades.",
@@ -67,7 +67,7 @@ const EditAuxiliarModal = ({ open, onClose, auxiliar, onSuccess }) => {
       await updateAuxiliarUnits(auxiliar.id, selectedUnitIds);
       onSuccess();
     } catch (error) {
-      console.error('Erro ao atualizar auxiliar:', error);
+      // Log removido por segurança
       toast({
         title: "Erro",
         description: error.message || "Não foi possível atualizar o auxiliar.",

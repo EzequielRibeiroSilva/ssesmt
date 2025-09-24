@@ -101,7 +101,7 @@ class RecoveryService {
       
       console.log(isValid ? '✅ Backup íntegro' : '❌ Problemas encontrados no backup');
       if (!isValid) {
-        console.log('🔍 Problemas:', issues);
+        // Log de objeto removido por segurança
       }
 
       return {
@@ -260,13 +260,12 @@ class RecoveryService {
       }
 
       if (discrepancies.length > 0) {
-        console.log('⚠️ Discrepâncias encontradas:', discrepancies);
+        // Log de objeto removido por segurança
       } else {
         console.log('✅ Dados verificados - contagens corretas');
       }
 
-      console.log('📊 Contagens atuais:', actualCounts);
-      
+      // Log de objeto removido por segurança
       return {
         expectedCounts,
         actualCounts,

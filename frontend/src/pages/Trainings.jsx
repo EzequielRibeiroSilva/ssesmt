@@ -65,8 +65,8 @@ const Trainings = () => {
       setStats(response.stats || {});
 
     } catch (error) {
-      console.error('Erro ao carregar estatísticas:', error);
-      toast({
+      // Log removido por segurança
+toast({
         title: "Erro",
         description: "Erro ao carregar estatísticas de treinamentos",
         variant: "destructive",
@@ -91,48 +91,36 @@ const Trainings = () => {
 
       const response = await trainingManagementService.getEmployeesTrainingStatus(params);
 
-      console.log('📊 Resposta da API getEmployeesTrainingStatus:', response);
-      console.log('📊 Parâmetros enviados:', params);
-      console.log('📊 Dados recebidos:', response.data?.length, 'colaboradores');
+      // Log removido por segurança
+      // Log de objeto removido por segurança
+      // Log removido por segurança - response data exposure;
 
       // Log específico para Andrade Nunes
       const andradeEmployee = response.data?.find(emp => emp.name?.toLowerCase().includes('andrade'));
       if (andradeEmployee) {
-        console.log('🎯 ANDRADE NUNES ENCONTRADO:', {
-          name: andradeEmployee.name,
-          overallStatus: andradeEmployee.overallStatus,
-          trainings: andradeEmployee.trainings,
-          fullObject: andradeEmployee
-        });
+        // Log removido por segurança
       }
 
       // Log específico para investigar histórico de treinamentos
       if (response.data && response.data.length > 0) {
         const firstEmployee = response.data[0];
-        console.log('🎓 Investigando histórico do primeiro colaborador:', {
-          name: firstEmployee.name,
-          matricula: firstEmployee.matricula,
-          trainings: firstEmployee.trainings,
-          trainingsLength: firstEmployee.trainings?.length || 0
-        });
-        console.log('📊 Estrutura completa do colaborador:', firstEmployee);
-        console.log('🔑 Chaves do objeto colaborador:', Object.keys(firstEmployee));
+        // Log removido por segurança
 
         // Testar API específica para esse colaborador
         if (firstEmployee.id) {
-          console.log('🔍 Testando API específica para colaborador:', firstEmployee.id);
+          // Log removido por segurança
           trainingManagementService.getEmployeeTrainingDeliveries(firstEmployee.id)
             .then(specificResponse => {
-              console.log('🎯 Resposta da API específica:', specificResponse);
+              // Log removido por segurança
               if (specificResponse.data && specificResponse.data.length > 0) {
-                console.log('📋 Detalhes do primeiro treinamento:', specificResponse.data[0]);
-                console.log('📋 Status do treinamento:', specificResponse.data[0].status);
-                console.log('📋 Data de expiração:', specificResponse.data[0].expirationDate);
+                // Log removido por segurança - response data exposure;
+                // Log removido por segurança - response data exposure;
+                // Log removido por segurança - response data exposure;
               }
             })
             .catch(error => {
-              console.error('❌ Erro na API específica:', error);
-            });
+              // Log removido por segurança
+});
         }
       }
 
@@ -141,8 +129,8 @@ const Trainings = () => {
       setPagination(response.pagination || {});
 
     } catch (error) {
-      console.error('Erro ao carregar dados de treinamentos:', error);
-      toast({
+      // Log removido por segurança
+toast({
         title: "Erro",
         description: "Erro ao carregar dados de treinamentos",
         variant: "destructive",
@@ -156,14 +144,14 @@ const Trainings = () => {
   const loadTrainingTypes = async () => {
     try {
       if (!selectedUnit?.id) {
-        console.warn('Unidade não selecionada para carregar tipos de treinamento');
-        return;
+        // Log removido por segurança
+return;
       }
       const response = await trainingManagementService.getTrainingTypes({ unitId: selectedUnit.id });
       setExistingTrainingTypes(response.data || []);
     } catch (error) {
-      console.error('Erro ao carregar tipos de treinamento:', error);
-    }
+      // Log removido por segurança
+}
   };
 
   useEffect(() => {
@@ -223,12 +211,7 @@ const Trainings = () => {
 
   // Registrar novo treinamento (ou renovação)
   const handleRegisterTraining = (employee, renewingTrainingData = null) => {
-    console.log('🔄 Abrindo modal de registro:', {
-      employee: employee?.name,
-      isRenewal: !!renewingTrainingData,
-      renewingTraining: renewingTrainingData
-    });
-
+    // Log removido por segurança
     setSelectedEmployee(employee);
     setRenewingTraining(renewingTrainingData);
     setRegistrationModalOpen(true);
@@ -236,14 +219,10 @@ const Trainings = () => {
 
   const handleSaveTraining = async (data) => {
     try {
-      console.log('💾 Salvando treinamento:', {
-        isRenewal: data.isRenewal,
-        renewsDeliveryId: data.renewsDeliveryId
-      });
-
+      // Log removido por segurança
       // Registrar o novo treinamento (backend já cria vínculos automaticamente)
       const response = await trainingManagementService.registerTraining(data);
-      console.log('✅ Treinamento registrado com sucesso:', response.data?.id);
+      // Log removido por segurança - response data exposure;
 
       toast({
         title: "Sucesso",
@@ -256,8 +235,8 @@ const Trainings = () => {
       loadEmployeesTrainingData(pagination.currentPage);
 
     } catch (error) {
-      console.error('❌ Erro ao registrar treinamento:', error);
-      toast({
+      // Log removido por segurança
+toast({
         title: "Erro",
         description: error.response?.data?.message || "Erro ao registrar treinamento",
         variant: "destructive",

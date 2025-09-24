@@ -9,8 +9,8 @@ class CaepiService {
       const response = await api.get(`/caepi/search/${ca}`);
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar certificado:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -22,8 +22,8 @@ class CaepiService {
       const response = await api.get(`/caepi/validate/${ca}`);
       return response.data;
     } catch (error) {
-      console.error('Erro ao validar certificado:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -35,8 +35,8 @@ class CaepiService {
       const response = await api.get('/caepi/validate-company-equipments');
       return response.data;
     } catch (error) {
-      console.error('Erro ao validar EPIs da empresa:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -48,8 +48,8 @@ class CaepiService {
       const response = await api.post('/caepi/force-update');
       return response.data;
     } catch (error) {
-      console.error('Erro ao forçar atualização:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -61,8 +61,8 @@ class CaepiService {
       const response = await api.get('/caepi/status');
       return response.data;
     } catch (error) {
-      console.error('Erro ao obter status:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -82,8 +82,8 @@ class CaepiService {
       const response = await api.get(`/caepi/certificates?${params.toString()}`);
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar certificados:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 

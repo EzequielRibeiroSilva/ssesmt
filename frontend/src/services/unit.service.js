@@ -6,7 +6,7 @@ export const getAllUnits = async () => {
     const response = await api.get('/units');
     return response.data.data;
   } catch (error) {
-    console.error('Erro ao buscar unidades:', error);
+    // Log removido por segurança
     throw error;
   }
 };
@@ -17,7 +17,7 @@ export const getUnitById = async (id) => {
     const response = await api.get(`/units/${id}`);
     return response.data.data;
   } catch (error) {
-    console.error('Erro ao buscar unidade:', error);
+    // Log removido por segurança
     throw error;
   }
 };
@@ -28,7 +28,7 @@ export const createUnit = async (unitData) => {
     const response = await api.post('/units', unitData);
     return response.data.data;
   } catch (error) {
-    console.error('Erro ao criar unidade:', error);
+    // Log removido por segurança
     throw error;
   }
 };
@@ -39,7 +39,7 @@ export const updateUnit = async (id, unitData) => {
     const response = await api.put(`/units/${id}`, unitData);
     return response.data.data;
   } catch (error) {
-    console.error('Erro ao atualizar unidade:', error);
+    // Log removido por segurança
     throw error;
   }
 };
@@ -50,7 +50,7 @@ export const deleteUnit = async (id) => {
     const response = await api.delete(`/units/${id}`);
     return response.data;
   } catch (error) {
-    console.error('Erro ao deletar unidade:', error);
+    // Log removido por segurança
     throw error;
   }
 };
@@ -61,7 +61,7 @@ export const getUserLimitInfo = async () => {
     const response = await api.get('/units/limit-info');
     return response.data.data;
   } catch (error) {
-    console.error('Erro ao buscar informações de limite:', error);
+    // Log removido por segurança
     throw error;
   }
 };
@@ -78,7 +78,7 @@ export const checkUnitLimit = async () => {
       accountType: limitInfo.accountType
     };
   } catch (error) {
-    console.error('Erro ao verificar limite de unidades:', error);
+    // Log removido por segurança
     throw error;
   }
 };

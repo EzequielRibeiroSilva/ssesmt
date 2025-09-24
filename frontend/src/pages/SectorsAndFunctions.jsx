@@ -50,15 +50,15 @@ const SectorsAndFunctions = () => {
 
   // Carregar setores
   const loadSectors = useCallback(async () => {
-    console.log('🔄 Carregando setores...');
+    // Log removido por segurança
     try {
       setSectorsLoading(true);
       const response = await sectorService.getAllSectors();
-      console.log('✅ Setores carregados:', response.data?.length || 0);
+      // Log removido por segurança - response data exposure;
       setSectors(response.data || []);
     } catch (error) {
-      console.error('❌ Erro ao carregar setores:', error);
-      toast({
+      // Log removido por segurança
+toast({
         title: "Erro",
         description: "Não foi possível carregar os setores",
         variant: "destructive",
@@ -112,8 +112,8 @@ const SectorsAndFunctions = () => {
       });
       loadSectors();
     } catch (error) {
-      console.error('Erro ao excluir setor:', error);
-      toast({
+      // Log removido por segurança
+toast({
         title: "Erro",
         description: error.response?.data?.message || "Não foi possível excluir o setor",
         variant: "destructive",
@@ -159,8 +159,8 @@ const SectorsAndFunctions = () => {
       });
       refreshFunctions();
     } catch (error) {
-      console.error('Erro ao excluir função:', error);
-      toast({
+      // Log removido por segurança
+toast({
         title: "Erro",
         description: error.response?.data?.message || "Não foi possível excluir a função",
         variant: "destructive",

@@ -37,8 +37,8 @@ const BackupManagement = () => {
         ...historyResponse.data.data.pagination
       }));
     } catch (error) {
-      console.error('Erro ao carregar dados:', error);
-      toast.error("Erro ao carregar dados de backup");
+      // Log removido por segurança
+toast.error("Erro ao carregar dados de backup");
     } finally {
       setLoading(false);
     }
@@ -58,8 +58,8 @@ const BackupManagement = () => {
       // Recarregar dados
       await loadData();
     } catch (error) {
-      console.error('Erro ao criar backup:', error);
-      toast.error(error.response?.data?.message || "Erro ao criar backup");
+      // Log removido por segurança
+toast.error(error.response?.data?.message || "Erro ao criar backup");
     } finally {
       setCreating(false);
     }

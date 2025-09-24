@@ -43,8 +43,7 @@ const requireSuperAdmin = (req, res, next) => {
     }
 
     // Log de auditoria
-    console.log(`🔐 Super Admin access granted: ${req.user.email} - ${req.method} ${req.originalUrl}`);
-
+    // Log removido por segurança
     next();
   } catch (error) {
     console.error('❌ Erro no middleware Super Admin:', error);

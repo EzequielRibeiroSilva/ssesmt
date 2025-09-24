@@ -57,8 +57,8 @@ const MyUnits = () => {
       setUnits(unitsData);
       setLimitInfo(limitData);
     } catch (error) {
-      console.error('Erro ao carregar dados:', error);
-      toast.error('Erro ao carregar dados. Tente novamente.');
+      // Log removido por segurança
+toast.error('Erro ao carregar dados. Tente novamente.');
     } finally {
       setLoading(false);
     }
@@ -94,8 +94,8 @@ const MyUnits = () => {
       await refreshUnits();
       handleCloseModal();
     } catch (error) {
-      console.error('Erro ao salvar unidade:', error);
-      toast.error(
+      // Log removido por segurança
+toast.error(
         error.response?.data?.message ||
         'Erro ao salvar unidade. Verifique os dados e tente novamente.'
       );
@@ -122,8 +122,8 @@ const MyUnits = () => {
       await loadData();
       await refreshUnits();
     } catch (error) {
-      console.error('Erro ao excluir unidade:', error);
-      toast.error(
+      // Log removido por segurança
+toast.error(
         error.response?.data?.message ||
         'Erro ao excluir unidade.'
       );

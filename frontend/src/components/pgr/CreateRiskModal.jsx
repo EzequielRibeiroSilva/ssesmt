@@ -76,8 +76,8 @@ const CreateRiskModal = ({ open, onClose, onSuccess }) => {
       onSuccess(response.data);
       onClose();
     } catch (error) {
-      console.error('Erro ao criar risco:', error);
-      toast({
+      // Log removido por segurança
+toast({
         title: "Erro",
         description: error.response?.data?.message || "Não foi possível criar o risco",
         variant: "destructive",

@@ -41,8 +41,8 @@ const TrainingHistoryModal = ({ isOpen, onClose, employee }) => {
         setStats(trainingRenewalService.calculateHistoryStats(response.data));
       }
     } catch (error) {
-      console.error('Erro ao carregar histórico:', error);
-    } finally {
+      // Log removido por segurança
+} finally {
       setLoading(false);
     }
   };

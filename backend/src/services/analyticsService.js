@@ -373,8 +373,7 @@ class AnalyticsService {
    */
   async getSystemPerformanceMetrics(companyId, unitId = null, period = this.defaultPeriod) {
     try {
-      console.log(`⚡ Calculando métricas de performance do sistema`);
-
+      // Log removido por segurança
       const whereClause = { CompanyId: companyId };
       if (unitId) {
         whereClause.UnitId = unitId;

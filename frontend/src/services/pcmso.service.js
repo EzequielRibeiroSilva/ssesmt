@@ -31,8 +31,8 @@ class PCMSOService {
       });
       return response.data;
     } catch (error) {
-      console.error('Erro ao criar PCMSO:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -41,7 +41,7 @@ class PCMSOService {
    */
   async getPCMSOByPGR(pgrId) {
     try {
-      console.log('🔍 [PCMSO SERVICE] Buscando PCMSO por PGR ID:', pgrId);
+      // Debug log removido por segurança;
 
       if (!pgrId || pgrId === 'undefined' || pgrId === 'null') {
         throw new Error('ID do PGR é obrigatório');
@@ -49,17 +49,12 @@ class PCMSOService {
 
       const response = await api.get(`/pcmso/pgr/${pgrId}`);
       
-      console.log('🔍 [PCMSO SERVICE] Resposta recebida:', {
-        success: response.data?.success,
-        hasData: !!response.data?.data,
-        pcmsoId: response.data?.data?.id,
-        pcmsoIdentificador: response.data?.data?.identificador
-      });
+      // Log removido por segurança - response data exposure;
 
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar PCMSO por PGR:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -68,21 +63,16 @@ class PCMSOService {
    */
   async getPCMSOById(id) {
     try {
-      console.log('🔍 [PCMSO SERVICE] Buscando PCMSO por ID:', id);
+      // Debug log removido por segurança;
 
       const response = await api.get(`/pcmso/${id}`);
       
-      console.log('🔍 [PCMSO SERVICE] PCMSO encontrado:', {
-        success: response.data?.success,
-        pcmsoId: response.data?.data?.id,
-        pcmsoIdentificador: response.data?.data?.identificador,
-        status: response.data?.data?.status
-      });
+      // Log removido por segurança - response data exposure;
 
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar PCMSO:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -99,8 +89,8 @@ class PCMSOService {
       const response = await api.get(`/pcmso/company/${companyId}?${params.toString()}`);
       return response.data;
     } catch (error) {
-      console.error('Erro ao listar PCMSOs por empresa:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -117,8 +107,8 @@ class PCMSOService {
       const response = await api.get(`/pcmso/unit/${unitId}?${params.toString()}`);
       return response.data;
     } catch (error) {
-      console.error('Erro ao listar PCMSOs por unidade:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -152,8 +142,8 @@ class PCMSOService {
       });
       return response.data;
     } catch (error) {
-      console.error('Erro ao atualizar PCMSO:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -165,8 +155,8 @@ class PCMSOService {
       const response = await api.delete(`/pcmso/${id}`);
       return response.data;
     } catch (error) {
-      console.error('Erro ao excluir PCMSO:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -180,8 +170,8 @@ class PCMSOService {
       });
       return response;
     } catch (error) {
-      console.error('Erro ao fazer download do PCMSO:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -193,8 +183,8 @@ class PCMSOService {
       const response = await api.post('/pcmso/generate-identifier');
       return response.data;
     } catch (error) {
-      console.error('Erro ao gerar identificador PCMSO:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -210,8 +200,8 @@ class PCMSOService {
       const response = await api.get(`/pcmso/alerts/pending?${params.toString()}`);
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar alertas PCMSO:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 

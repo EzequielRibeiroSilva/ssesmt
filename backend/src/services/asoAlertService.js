@@ -98,7 +98,7 @@ class ASOAlertService {
       asos.forEach(aso => {
         // Verificar alerta de validade
         if (aso.dataValidade) {
-          const validityAlert = this.calculateAlert(aso.dataValidade, 'validade');
+          const validityAlert = this.calculate// Alert removido por segurança
           alerts.push({
             id: `aso-${aso.id}-validade`,
             type: 'aso',
@@ -125,7 +125,7 @@ class ASOAlertService {
 
         // Verificar alerta de próximo exame
         if (aso.proximoExame) {
-          const examAlert = this.calculateAlert(aso.proximoExame, 'proximo_exame');
+          const examAlert = this.calculate// Alert removido por segurança
           alerts.push({
             id: `aso-${aso.id}-proximo_exame`,
             type: 'aso',
@@ -251,7 +251,7 @@ class ASOAlertService {
         stats.byTipoASO[tipo]++;
       });
 
-      console.log('📊 [ASO ALERT] Estatísticas calculadas:', stats);
+      // Log de objeto removido por segurança
       return stats;
 
     } catch (error) {

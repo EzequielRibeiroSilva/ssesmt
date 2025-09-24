@@ -46,7 +46,7 @@ const EditCollaboratorForm = ({
 
       setFunctions(response.data.data || []);
     } catch (error) {
-      console.error('Erro ao carregar funções:', error);
+      // Log removido por segurança
       setFunctions([]);
     } finally {
       setLoadingFunctions(false);
@@ -60,7 +60,7 @@ const EditCollaboratorForm = ({
       const response = await api.get('/sectors');
       setSectors(response.data.data || []);
     } catch (error) {
-      console.error('Erro ao carregar setores:', error);
+      // Log removido por segurança
       setSectors([]);
     } finally {
       setLoadingSectors(false);
@@ -110,10 +110,7 @@ const EditCollaboratorForm = ({
 
   // Função para obter nome legível de um valor
   const getDisplayValue = (field, value) => {
-    // Debug para investigar problema
-    console.log(`🔍 getDisplayValue: field=${field}, value=${value}`);
-    console.log(`🔍 functions disponíveis:`, functions.length, functions.map(f => ({id: f.id, name: f.name})));
-    console.log(`🔍 sectors disponíveis:`, sectors.length, sectors.map(s => ({id: s.id, name: s.name})));
+    // Log removido por segurança
 
     // Se valor é null ou undefined, tratar adequadamente
     if (value === null || value === undefined) {
@@ -136,14 +133,14 @@ const EditCollaboratorForm = ({
 
         // PRIMEIRO: Tentar usar objeto sector do originalData se disponível
         if (originalData?.sector && originalData.sector.id === value) {
-          console.log(`🔍 sectorId ${value} → ${originalData.sector.name} (via originalData.sector)`);
+          // Log removido por segurança
           return originalData.sector.name;
         }
 
         // SEGUNDO: Buscar na lista de setores carregados
         const sector = sectors.find(s => s.id === value);
         const sectorResult = sector ? sector.name : `Setor ID: ${value}`;
-        console.log(`🔍 sectorId ${value} → ${sectorResult} (via sectors array)`);
+        // Log removido por segurança
         return sectorResult;
 
       case 'functionId':
@@ -151,14 +148,14 @@ const EditCollaboratorForm = ({
 
         // PRIMEIRO: Tentar usar objeto function do originalData se disponível
         if (originalData?.function && originalData.function.id === value) {
-          console.log(`🔍 functionId ${value} → ${originalData.function.name} (via originalData.function)`);
+          // Log removido por segurança
           return originalData.function.name;
         }
 
         // SEGUNDO: Buscar na lista de funções carregadas
         const func = functions.find(f => f.id === value);
         const funcResult = func ? func.name : `Função ID: ${value}`;
-        console.log(`🔍 functionId ${value} → ${funcResult} (via functions array)`);
+        // Log removido por segurança
         return funcResult;
 
       default:
@@ -247,7 +244,7 @@ const EditCollaboratorForm = ({
       // Fechar o modal de edição para forçar atualização da página pai
       onClose();
     } catch (error) {
-      console.error("Erro ao registrar mudança:", error);
+      // Log removido por segurança
       toast.error("Erro ao registrar mudança. Tente novamente.");
     } finally {
       setIsCreatingEvent(false);

@@ -10,7 +10,7 @@ const dashboardService = {
       const response = await api.get(`/dashboard/overview?${params.toString()}`);
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar estatísticas gerais:', error);
+      // Log removido por segurança
       throw error;
     }
   },
@@ -25,7 +25,7 @@ const dashboardService = {
       const response = await api.get(`/dashboard/compliance-stats?${params.toString()}`);
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar estatísticas de conformidade:', error);
+      // Log removido por segurança
       throw error;
     }
   },
@@ -40,7 +40,7 @@ const dashboardService = {
       const response = await api.get(`/dashboard/trends?${params.toString()}`);
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar dados de tendência:', error);
+      // Log removido por segurança
       throw error;
     }
   },
@@ -54,7 +54,7 @@ const dashboardService = {
       const response = await api.get(`/dashboard/sector-analysis?${params.toString()}`);
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar análise por setor:', error);
+      // Log removido por segurança
       throw error;
     }
   },
@@ -65,11 +65,11 @@ const dashboardService = {
       const params = new URLSearchParams();
       if (unitId) params.append('unitId', unitId);
       params.append('period', period);
-      
+
       const response = await api.get(`/dashboard/epi-ranking?${params.toString()}`);
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar ranking de EPIs:', error);
+      // Log removido por segurança
       throw error;
     }
   },
@@ -80,11 +80,11 @@ const dashboardService = {
       const params = new URLSearchParams();
       if (unitId) params.append('unitId', unitId);
       params.append('limit', limit);
-      
+
       const response = await api.get(`/dashboard/employee-events?${params.toString()}`);
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar eventos de colaboradores:', error);
+      // Log removido por segurança
       throw error;
     }
   },
@@ -98,7 +98,7 @@ const dashboardService = {
       const response = await api.get(`/dashboard/critical-alerts?${params.toString()}`);
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar alertas críticos:', error);
+      // Log removido por segurança
       throw error;
     }
   },
@@ -109,11 +109,11 @@ const dashboardService = {
       const params = new URLSearchParams();
       if (unitId) params.append('unitId', unitId);
       params.append('days', days);
-      
+
       const response = await api.get(`/dashboard/upcoming-expirations?${params.toString()}`);
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar próximos vencimentos:', error);
+      // Log removido por segurança
       throw error;
     }
   },
@@ -124,11 +124,11 @@ const dashboardService = {
       const params = new URLSearchParams();
       if (unitId) params.append('unitId', unitId);
       params.append('period', period);
-      
+
       const response = await api.get(`/dashboard/kpis?${params.toString()}`);
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar KPIs:', error);
+      // Log removido por segurança
       throw error;
     }
   },
@@ -148,7 +148,7 @@ const dashboardService = {
       });
       return response.data;
     } catch (error) {
-      console.error('Erro ao gerar relatório de conformidade:', error);
+      // Log removido por segurança
       throw error;
     }
   },
@@ -159,13 +159,13 @@ const dashboardService = {
       const params = new URLSearchParams();
       if (unitId) params.append('unitId', unitId);
       params.append('format', format);
-      
+
       const response = await api.get(`/reports/expirations?${params.toString()}`, {
         responseType: 'blob'
       });
       return response.data;
     } catch (error) {
-      console.error('Erro ao exportar lista de vencimentos:', error);
+      // Log removido por segurança
       throw error;
     }
   },
@@ -218,7 +218,7 @@ const dashboardService = {
         }
       };
     } catch (error) {
-      console.error('Erro ao buscar dados consolidados da dashboard:', error);
+      // Log removido por segurança
       throw error;
     }
   },
@@ -233,7 +233,7 @@ const dashboardService = {
       });
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar análise por setor:', error);
+      // Log removido por segurança
       throw error;
     }
   },
@@ -246,7 +246,7 @@ const dashboardService = {
       });
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar analytics de confirmação:', error);
+      // Log removido por segurança
       throw error;
     }
   },
@@ -259,7 +259,7 @@ const dashboardService = {
       });
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar analytics de funcionários:', error);
+      // Log removido por segurança
       throw error;
     }
   },
@@ -272,7 +272,7 @@ const dashboardService = {
       });
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar tendências e insights:', error);
+      // Log removido por segurança
       throw error;
     }
   },
@@ -285,7 +285,7 @@ const dashboardService = {
       });
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar dados de relatórios:', error);
+      // Log removido por segurança
       throw error;
     }
   },
@@ -298,7 +298,7 @@ const dashboardService = {
       });
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar configurações avançadas:', error);
+      // Log removido por segurança
       throw error;
     }
   },
@@ -313,7 +313,7 @@ const dashboardService = {
       const response = await api.get(`/dashboard/consolidated?${params.toString()}`);
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar dashboard consolidado:', error);
+      // Log removido por segurança
       throw error;
     }
   }

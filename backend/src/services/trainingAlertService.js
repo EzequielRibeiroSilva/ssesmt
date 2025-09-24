@@ -109,8 +109,7 @@ class TrainingAlertService {
       console.log(`✅ Alertas de treinamento processados:`);
       console.log(`   - Criados: ${alertsCreated}`);
       console.log(`   - Atualizados: ${alertsUpdated}`);
-      console.log(`   - Resolvidos: ${resolvedCount}`);
-
+      // Log removido por segurança
       return {
         created: alertsCreated,
         updated: alertsUpdated,

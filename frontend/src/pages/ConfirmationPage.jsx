@@ -57,7 +57,7 @@ const ConfirmationPage = () => {
         };
         setGeolocation(locationData);
         setRequestingLocation(false);
-        console.log('📍 Geolocalização capturada:', locationData);
+        // Log removido por segurança
       },
       (error) => {
         let errorMessage = 'Erro ao obter localização';
@@ -74,8 +74,8 @@ const ConfirmationPage = () => {
         }
         setGeolocationError(errorMessage);
         setRequestingLocation(false);
-        console.error('❌ Erro de geolocalização:', error);
-      },
+        // Log removido por segurança
+},
       {
         enableHighAccuracy: true,
         timeout: 10000,
@@ -123,8 +123,8 @@ const ConfirmationPage = () => {
         }
       }
     } catch (error) {
-      console.error('Erro ao validar token:', error);
-      setError({
+      // Log removido por segurança
+setError({
         type: 'network',
         message: 'Erro de conexão. Tente novamente.'
       });
@@ -195,8 +195,8 @@ const ConfirmationPage = () => {
         }
       }
     } catch (error) {
-      console.error('Erro ao processar confirmação:', error);
-      setError({
+      // Log removido por segurança
+setError({
         type: 'network',
         message: 'Erro de conexão. Tente novamente.'
       });

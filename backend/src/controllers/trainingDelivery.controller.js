@@ -213,8 +213,7 @@ exports.registerTrainingDelivery = async (req, res, next) => {
     console.log('=== REGISTER TRAINING DELIVERY REQUEST ===');
     console.log('📝 REGISTRO DE TREINAMENTO - Request body:', JSON.stringify(req.body, null, 2));
     console.log('📝 REGISTRO DE TREINAMENTO - Request file:', req.file);
-    console.log('📝 REGISTRO DE TREINAMENTO - User:', req.user?.id, req.user?.email);
-
+    // Log removido por segurança
     const {
       employeeId,
       trainingId,
@@ -330,19 +329,10 @@ exports.registerTrainingDelivery = async (req, res, next) => {
       finalExpirationDate = new Date(trainingDateObj);
       finalExpirationDate.setMonth(finalExpirationDate.getMonth() + validityInMonths);
 
-      console.log('📅 CALCULANDO DATA DE VENCIMENTO POR MESES:', {
-        validityMonthsReceived: validityMonths,
-        trainingDefaultValidity: training.defaultValidityMonths,
-        finalValidityInMonths: validityInMonths,
-        calculatedExpirationDate: finalExpirationDate.toISOString()
-      });
+      // Log removido por segurança
     }
 
-    console.log('📅 DATA DE VENCIMENTO FINAL:', {
-      expirationDate: finalExpirationDate.toISOString(),
-      expirationDateFormatted: finalExpirationDate.toLocaleDateString('pt-BR'),
-      validityMonths: validityInMonths
-    });
+    // Log removido por segurança
 
     // Calcular próxima data de treinamento (30 dias antes do vencimento)
     const nextTrainingDate = new Date(finalExpirationDate);
@@ -389,8 +379,7 @@ exports.registerTrainingDelivery = async (req, res, next) => {
 
     // Se é uma renovação, criar o vínculo bidirecional
     if (isRenewal && renewsDeliveryId) {
-      console.log('🔄 Criando vínculo bidirecional para renovação:', renewsDeliveryId);
-
+      // Log de objeto removido por segurança
       try {
         await TrainingDelivery.update(
           {
@@ -450,8 +439,7 @@ exports.registerTrainingDelivery = async (req, res, next) => {
 
     // 📱 ENVIAR WHATSAPP DE CONFIRMAÇÃO DE TREINAMENTO
     try {
-      console.log('📱 Criando confirmação digital de treinamento para:', employee.name);
-
+      // Log removido por segurança
       const confirmationService = require('../services/confirmationService');
       const confirmationResult = await confirmationService.createTrainingConfirmation({
         employeeId: employee.id,
@@ -462,12 +450,7 @@ exports.registerTrainingDelivery = async (req, res, next) => {
         expirationDays: 7
       });
 
-      console.log('📱 Resultado da confirmação de treinamento:', {
-        success: confirmationResult.success,
-        confirmationId: confirmationResult.confirmationId,
-        whatsappSent: confirmationResult.whatsappSent
-      });
-
+      // Log removido por segurança
       // Log de auditoria para o WhatsApp
       await AuditService.log({
         user: req.user,
@@ -914,14 +897,9 @@ exports.getEmployeesTrainingStatus = async (req, res, next) => {
       order: [['name', 'ASC']]
     });
 
-    console.log('🔍 [TRAINING STATUS] Colaboradores encontrados:', employees.length);
+    // Log removido por segurança
     if (employees.length > 0) {
-      console.log('🔍 [TRAINING STATUS] Primeiro colaborador:', {
-        name: employees[0].name,
-        matricula: employees[0].matricula,
-        trainingDeliveries: employees[0].trainingDeliveries?.length || 0,
-        trainingDeliveriesData: employees[0].trainingDeliveries
-      });
+      // Log removido por segurança
     }
 
     // Processar dados para incluir status calculados
@@ -1025,7 +1003,7 @@ exports.getEmployeesTrainingStatus = async (req, res, next) => {
     });
 
   } catch (error) {
-    console.error('Erro em getEmployeesTrainingStatus:', error);
+    console.error("Erro de segurança - detalhes removidos");
     next(error);
   }
 };
@@ -1205,8 +1183,7 @@ exports.getTrainingRenewalChain = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    console.log('🔍 Buscando cadeia de renovações para treinamento:', id);
-
+    // Log de objeto removido por segurança
     // Buscar o treinamento original
     const training = await TrainingDelivery.findByPk(id, {
       include: [

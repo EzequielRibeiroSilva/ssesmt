@@ -41,7 +41,7 @@ const createASO = async (req, res) => {
     if (examsRaw) {
       try {
         exams = typeof examsRaw === 'string' ? JSON.parse(examsRaw) : examsRaw;
-        console.log('📋 [ASO CONTROLLER] Exames parseados:', exams);
+        // Log de objeto removido por segurança
       } catch (error) {
         console.error('❌ [ASO CONTROLLER] Erro ao fazer parse dos exames:', error);
         exams = [];
@@ -77,13 +77,7 @@ const createASO = async (req, res) => {
       });
     }
 
-    console.log('👤 [ASO CONTROLLER] Colaborador encontrado:', {
-      id: employee.id,
-      name: employee.name,
-      CompanyId: employee.CompanyId,
-      UnitId: employee.UnitId
-    });
-
+    // Log removido por segurança
     // Gerar identificador único
     const nextIdentifier = await generateNextIdentifier(employee.CompanyId);
 
@@ -123,8 +117,7 @@ const createASO = async (req, res) => {
     // Criar exames se fornecidos
     if (exams && Array.isArray(exams) && exams.length > 0) {
       console.log('📋 [ASO CONTROLLER] Criando exames para ASO:', newASO.id);
-      console.log('📋 [ASO CONTROLLER] Exames a serem criados:', exams);
-
+      // Log de objeto removido por segurança
       const examPromises = exams.map(exam => {
         return ASOExam.create({
           asoId: newASO.id,

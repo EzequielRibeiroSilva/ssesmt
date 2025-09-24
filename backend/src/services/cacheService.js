@@ -141,7 +141,7 @@ class CacheService {
 
     try {
       await this.delPattern(`audit:*:${companyId}:*`);
-      console.log(`🗑️  Cache de auditoria invalidado para empresa ${companyId}`);
+      // Log removido por segurança
       return true;
     } catch (error) {
       console.error('Erro ao invalidar cache de auditoria:', error);

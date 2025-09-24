@@ -89,10 +89,10 @@ class FrontendMonitoringService {
       });
 
       this.isInitialized = true;
-      console.log('Frontend monitoring initialized');
-    } else {
-      console.warn('Sentry DSN not configured - frontend monitoring disabled');
-    }
+      // Log removido por segurança
+} else {
+      // Log removido por segurança
+}
   }
 
   /**
@@ -125,8 +125,8 @@ class FrontendMonitoringService {
 
     // Log local em desenvolvimento
     if (this.isDevelopment) {
-      console.error('Error captured:', error, context);
-    }
+      // Log removido por segurança
+}
   }
 
   /**
@@ -156,7 +156,7 @@ class FrontendMonitoringService {
     }
 
     if (this.isDevelopment) {
-      console.log(`[${level.toUpperCase()}] ${message}`, context);
+      // Log de objeto removido por segurança
     }
   }
 
@@ -224,7 +224,7 @@ class FrontendMonitoringService {
     }
 
     if (this.isDevelopment) {
-      console.log(`Performance: ${name} = ${value}${unit}`);
+      // Log removido por segurança
     }
   }
 

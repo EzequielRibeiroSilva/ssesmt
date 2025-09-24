@@ -19,8 +19,8 @@ const Header = () => {
       await logout(); // Realiza o logout usando o auth service
       navigate("/", { replace: true }); // Redireciona para login e limpa o histórico
     } catch (error) {
-      console.error("Erro ao realizar logout:", error);
-    }
+      // Log removido por segurança
+}
   };
   
 
@@ -35,22 +35,20 @@ const Header = () => {
 const checkPendingAlerts = useCallback(async () => {
   try {
     if (!user) {
-      console.warn("Usuário não encontrado ou não logado.");
-      setHasPendingAlerts(false);
+      // Log removido por segurança
+setHasPendingAlerts(false);
       return;
     }
 
-    console.log("🔍 Verificando pendências de EPIs...");
-
-    // Buscar alertas pendentes usando o serviço com filtro de unidade
+    // Log removido por segurança
+// Buscar alertas pendentes usando o serviço com filtro de unidade
     const unitId = selectedUnit?.id || null;
     const alerts = await getPendingAlerts(unitId);
-    console.log(`📊 Total de alertas recebidos: ${alerts?.length || 0}`);
-
-    if (!alerts || alerts.length === 0) {
+    // Log removido por segurança
+if (!alerts || alerts.length === 0) {
       setHasPendingAlerts(false);
-      console.log("✅ Nenhum alerta encontrado");
-      return;
+      // Log removido por segurança
+return;
     }
 
     // Data atual
@@ -74,15 +72,14 @@ const checkPendingAlerts = useCallback(async () => {
     const hasPending = urgentAlerts.length > 0;
     setHasPendingAlerts(hasPending);
 
-    console.log(`📋 Pendências encontradas: ${urgentAlerts.length} EPIs próximos do vencimento (≤7 dias)`);
-    console.log(`🚨 Animação ativa: ${hasPending ? 'SIM' : 'NÃO'}`);
-  } catch (error) {
-    console.error("❌ Erro ao verificar pendências de EPIs:", error);
-    console.error("Detalhes do erro:", error.response?.data || error.message);
-
-    // Se for erro 401, não fazer logout automático aqui
+    // Log removido por segurança
+// Log removido por segurança
+} catch (error) {
+    // Log removido por segurança
+// Log removido por segurança
+// Se for erro 401, não fazer logout automático aqui
     if (error.response?.status === 401) {
-      console.warn("⚠️ Erro 401 - Token pode ter expirado, mas não forçando logout do Header");
+      // Log removido por segurança - não expor informações sobre tokens
     }
 
     setHasPendingAlerts(false);
@@ -98,8 +95,8 @@ const checkPendingAlerts = useCallback(async () => {
         setCnpj(formatCNPJ(user.company.cnpj) || "CNPJ não disponível");
       }
     } catch (error) {
-      console.error("Erro ao buscar CNPJ:", error);
-    }
+      // Log removido por segurança
+}
   }, [user]);
 
   useEffect(() => {

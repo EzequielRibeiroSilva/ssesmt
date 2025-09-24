@@ -5,35 +5,25 @@ class PGRService {
   async getPGRsByUnit(unitId) {
     try {
       // 🔍 AUDITORIA LOG 5: Chamada API getPGRsByUnit
-      console.log('🔍 [AUDIT] PGRService.getPGRsByUnit chamado:', {
-        unitId,
-        unitIdType: typeof unitId,
-        isValidUnitId: unitId && unitId !== 'undefined' && unitId !== 'null',
-        timestamp: new Date().toISOString()
-      });
+      // Debug log removido por segurança
 
       // 🔧 VALIDAÇÃO MELHORADA
       if (!unitId || unitId === 'undefined' || unitId === 'null' || typeof unitId !== 'string') {
-        console.log('🔍 [AUDIT] Erro: Unit ID inválido:', { unitId, type: typeof unitId });
+        // Debug log removido por segurança;
         throw new Error('ID da unidade é obrigatório e deve ser válido');
       }
 
       const url = `/pgr/unit/${encodeURIComponent(unitId)}?_t=${Date.now()}`;
-      console.log('🔍 [AUDIT] Fazendo requisição GET para:', url);
+      // Debug log removido por segurança;
 
       const response = await api.get(url);
 
-      console.log('🔍 [AUDIT] Resposta recebida:', {
-        status: response.status,
-        dataSuccess: response.data?.success,
-        dataLength: response.data?.data?.length || 0,
-        fullResponse: response.data
-      });
+      // Log removido por segurança - response data exposure;
 
       return response.data;
     } catch (error) {
-      console.error('🔍 [AUDIT] Erro ao buscar PGRs por unidade:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -41,35 +31,25 @@ class PGRService {
   async getPGRsByCompany(companyId) {
     try {
       // 🔍 AUDITORIA LOG 5B: Chamada API getPGRsByCompany
-      console.log('🔍 [AUDIT] PGRService.getPGRsByCompany chamado:', {
-        companyId,
-        companyIdType: typeof companyId,
-        isValidCompanyId: companyId && companyId !== 'undefined' && companyId !== 'null',
-        timestamp: new Date().toISOString()
-      });
+      // Debug log removido por segurança
 
       // 🔧 VALIDAÇÃO MELHORADA
       if (!companyId || companyId === 'undefined' || companyId === 'null' || typeof companyId !== 'string') {
-        console.log('🔍 [AUDIT] Erro: Company ID inválido:', { companyId, type: typeof companyId });
+        // Debug log removido por segurança;
         throw new Error('ID da empresa é obrigatório e deve ser válido');
       }
 
       const url = `/pgr?companyId=${encodeURIComponent(companyId)}&_t=${Date.now()}`;
-      console.log('🔍 [AUDIT] Fazendo requisição GET para:', url);
+      // Debug log removido por segurança;
 
       const response = await api.get(url);
 
-      console.log('🔍 [AUDIT] Resposta recebida:', {
-        status: response.status,
-        dataSuccess: response.data?.success,
-        dataLength: response.data?.data?.length || 0,
-        fullResponse: response.data
-      });
+      // Log removido por segurança - response data exposure;
 
       return response.data;
     } catch (error) {
-      console.error('🔍 [AUDIT] Erro ao buscar PGRs por empresa:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -77,31 +57,19 @@ class PGRService {
   async getPGRById(id) {
     try {
       // 🔍 AUDITORIA LOG 6: Chamada API getPGRById
-      console.log('🔍 [AUDIT] PGRService.getPGRById chamado:', {
-        pgrId: id,
-        timestamp: new Date().toISOString()
-      });
+      // Debug log removido por segurança
 
       const url = `/pgr/${id}`;
-      console.log('🔍 [AUDIT] Fazendo requisição GET para:', url);
+      // Debug log removido por segurança;
 
       const response = await api.get(url);
 
-      console.log('🔍 [AUDIT] Resposta getPGRById recebida:', {
-        status: response.status,
-        dataSuccess: response.data?.success,
-        hasData: !!response.data?.data,
-        pgrId: response.data?.data?.id,
-        pgrIdentificador: response.data?.data?.identificador,
-        pgrFunctionsCount: response.data?.data?.pgrFunctions?.length || 0,
-        pgrRisksCount: response.data?.data?.pgrRisks?.length || 0,
-        pgrEquipmentsCount: response.data?.data?.pgrEquipments?.length || 0
-      });
+      // Log removido por segurança - response data exposure;
 
       return response.data;
     } catch (error) {
-      console.error('🔍 [AUDIT] Erro ao buscar PGR por ID:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -134,8 +102,8 @@ class PGRService {
 
       return response.data;
     } catch (error) {
-      console.error('Erro ao criar PGR:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -167,8 +135,8 @@ class PGRService {
       });
       return response.data;
     } catch (error) {
-      console.error('Erro ao atualizar PGR:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -178,8 +146,8 @@ class PGRService {
       const response = await api.delete(`/pgr/${id}`);
       return response.data;
     } catch (error) {
-      console.error('Erro ao excluir PGR:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -191,8 +159,8 @@ class PGRService {
       });
       return response;
     } catch (error) {
-      console.error('Erro ao fazer download:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -206,8 +174,8 @@ class PGRService {
       const response = await api.get(`/pgr/risks/all?${params.toString()}`);
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar riscos:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -217,8 +185,8 @@ class PGRService {
       const response = await api.get('/pgr/generate-identifier');
       return response.data;
     } catch (error) {
-      console.error('Erro ao gerar identificador:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -228,8 +196,8 @@ class PGRService {
       const response = await api.get('/pgr/risks/grouped');
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar riscos agrupados:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -239,8 +207,8 @@ class PGRService {
       const response = await api.get('/pgr/risks/types');
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar tipos de risco:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -250,8 +218,8 @@ class PGRService {
       const response = await api.post('/pgr/risks', riskData);
       return response.data;
     } catch (error) {
-      console.error('Erro ao criar risco:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -261,8 +229,8 @@ class PGRService {
       const response = await api.put(`/pgr/risks/${id}`, riskData);
       return response.data;
     } catch (error) {
-      console.error('Erro ao atualizar risco:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -272,8 +240,8 @@ class PGRService {
       const response = await api.delete(`/pgr/risks/${id}`);
       return response.data;
     } catch (error) {
-      console.error('Erro ao desativar risco:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 
@@ -366,8 +334,8 @@ class PGRService {
       });
       return response.data;
     } catch (error) {
-      console.error('Erro ao baixar PGR:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 }

@@ -10,8 +10,8 @@ export const getAllAuxiliares = async () => {
     const response = await api.get('/auxiliares');
     return response.data.data || [];
   } catch (error) {
-    console.error('Erro ao buscar auxiliares:', error);
-    throw new Error(error.response?.data?.message || 'Erro ao buscar auxiliares');
+    // Log removido por segurança
+throw new Error(error.response?.data?.message || 'Erro ao buscar auxiliares');
   }
 };
 
@@ -20,8 +20,8 @@ export const getAuxiliarById = async (id) => {
     const response = await api.get(`/auxiliares/${id}`);
     return response.data.data;
   } catch (error) {
-    console.error('Erro ao buscar auxiliar:', error);
-    throw new Error(error.response?.data?.message || 'Erro ao buscar auxiliar');
+    // Log removido por segurança
+throw new Error(error.response?.data?.message || 'Erro ao buscar auxiliar');
   }
 };
 
@@ -30,8 +30,8 @@ export const createAuxiliar = async (auxiliarData) => {
     const response = await api.post('/auxiliares', auxiliarData);
     return response.data.data;
   } catch (error) {
-    console.error('Erro ao criar auxiliar:', error);
-    throw new Error(error.response?.data?.message || 'Erro ao criar auxiliar');
+    // Log removido por segurança
+throw new Error(error.response?.data?.message || 'Erro ao criar auxiliar');
   }
 };
 
@@ -40,8 +40,8 @@ export const updateAuxiliarUnits = async (auxiliarId, unitIds) => {
     const response = await api.put(`/auxiliares/${auxiliarId}/units`, { unitIds });
     return response.data.data;
   } catch (error) {
-    console.error('Erro ao atualizar unidades do auxiliar:', error);
-    throw new Error(error.response?.data?.message || 'Erro ao atualizar unidades do auxiliar');
+    // Log removido por segurança
+throw new Error(error.response?.data?.message || 'Erro ao atualizar unidades do auxiliar');
   }
 };
 
@@ -50,8 +50,8 @@ export const toggleAuxiliarStatus = async (auxiliarId) => {
     const response = await api.patch(`/auxiliares/${auxiliarId}/status`);
     return response.data.data;
   } catch (error) {
-    console.error('Erro ao alterar status do auxiliar:', error);
-    throw new Error(error.response?.data?.message || 'Erro ao alterar status do auxiliar');
+    // Log removido por segurança
+throw new Error(error.response?.data?.message || 'Erro ao alterar status do auxiliar');
   }
 };
 
@@ -61,8 +61,8 @@ export const getMyUnits = async () => {
     const response = await api.get('/auxiliares/my/units');
     return response.data.data || [];
   } catch (error) {
-    console.error('Erro ao buscar minhas unidades:', error);
-    throw new Error(error.response?.data?.message || 'Erro ao buscar minhas unidades');
+    // Log removido por segurança
+throw new Error(error.response?.data?.message || 'Erro ao buscar minhas unidades');
   }
 };
 
@@ -71,8 +71,8 @@ export const getMyPermissions = async () => {
     const response = await api.get('/auxiliares/my/permissions');
     return response.data.data;
   } catch (error) {
-    console.error('Erro ao buscar minhas permissões:', error);
-    throw new Error(error.response?.data?.message || 'Erro ao buscar minhas permissões');
+    // Log removido por segurança
+throw new Error(error.response?.data?.message || 'Erro ao buscar minhas permissões');
   }
 };
 

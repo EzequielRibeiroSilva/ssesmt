@@ -51,8 +51,8 @@ const AddEquipmentForm = ({ isOpen, onClose, onSave }) => {
       const response = await api.get('/functions');
       setFunctions(response.data.data || []);
     } catch (error) {
-      console.error('Erro ao carregar funções:', error);
-      toast.error("Erro ao carregar funções");
+      // Log removido por segurança
+toast.error("Erro ao carregar funções");
     } finally {
       setLoadingFunctions(false);
     }
@@ -106,8 +106,8 @@ const AddEquipmentForm = ({ isOpen, onClose, onSave }) => {
         });
       }
     } catch (error) {
-      console.error('Erro ao buscar dados do CAEPI:', error);
-      setCaValidation({
+      // Log removido por segurança
+setCaValidation({
         found: false,
         valid: false,
         status: 'ERROR',
@@ -292,8 +292,8 @@ const AddEquipmentForm = ({ isOpen, onClose, onSave }) => {
       newErrors.ca = "C.A. não encontrado na base oficial do Ministério do Trabalho";
     } else if (caValidation && caValidation.found && !caValidation.valid) {
       // Permitir cadastro mesmo com C.A. vencido/inativo, mas mostrar aviso
-      console.warn("C.A. com status:", caValidation.status, "-", caValidation.message);
-    }
+      // Log removido por segurança
+}
 
     if (!formData.description.trim()) {
       newErrors.description = "Descrição do EPI é obrigatória";
@@ -349,8 +349,8 @@ const AddEquipmentForm = ({ isOpen, onClose, onSave }) => {
               notes: 'Vinculado durante o cadastro do EPI'
             });
           } catch (linkError) {
-            console.error(`Erro ao vincular EPI à função ${functionId}:`, linkError);
-            // Não interrompe o processo se falhar o vínculo
+            // Log removido por segurança
+// Não interrompe o processo se falhar o vínculo
           }
         }
 
@@ -374,9 +374,8 @@ const AddEquipmentForm = ({ isOpen, onClose, onSave }) => {
       // Passar dados do EPI e validação para o componente pai
       onSave(newEquipment, caValidation);
     } catch (error) {
-      console.error("Erro ao cadastrar EPI:", error);
-
-      // Tratamento de erro mais específico
+      // Log removido por segurança
+// Tratamento de erro mais específico
       if (error.response?.status === 400) {
         const message = error.response.data?.message || "Dados inválidos";
         toast.error(`Erro: ${message}`);

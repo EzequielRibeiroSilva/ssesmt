@@ -10,17 +10,16 @@ const DebugFunctions = () => {
     try {
       setLoading(true);
       setError(null);
-      console.log('🔍 Carregando funções...');
-      
-      const response = await api.get('/functions');
-      console.log('🔍 Resposta completa:', response);
-      console.log('🔍 Dados da resposta:', response.data);
-      console.log('🔍 Array de funções:', response.data.data);
+      // Log removido por segurança
+const response = await api.get('/functions');
+      // Debug log removido por segurança;
+      // Log removido por segurança - response data exposure;
+      // Log removido por segurança - response data exposure;
       
       setFunctions(response.data.data || []);
     } catch (err) {
-      console.error('❌ Erro ao carregar funções:', err);
-      setError(err.message);
+      // Log removido por segurança
+setError(err.message);
     } finally {
       setLoading(false);
     }

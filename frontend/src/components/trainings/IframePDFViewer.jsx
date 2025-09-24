@@ -16,7 +16,7 @@ const IframePDFViewer = ({ isOpen, onClose, training, employee }) => {
   // Carregar PDF com autenticação
   useEffect(() => {
     if (isOpen && certificateUrl) {
-      console.log('🔍 [IFRAME PDF] Iniciando requisição para:', certificateUrl);
+      // Debug log removido por segurança;
       setLoading(true);
       setError(null);
 
@@ -25,13 +25,12 @@ const IframePDFViewer = ({ isOpen, onClose, training, employee }) => {
         responseType: 'blob' // Importante para receber blob
       })
       .then(response => {
-        console.log('🔍 [IFRAME PDF] Response status:', response.status);
-        console.log('🔍 [IFRAME PDF] Response headers:', response.headers['content-type']);
+        // Debug log removido por segurança;
+        // Debug log removido por segurança;
 
         const blob = response.data;
-        console.log('✅ [IFRAME PDF] Blob recebido:', blob.size, 'bytes, tipo:', blob.type);
-
-        // Verificar se é realmente um PDF
+        // Log removido por segurança
+// Verificar se é realmente um PDF
         if (blob.type && !blob.type.includes('application/pdf')) {
           throw new Error(`Servidor retornou ${blob.type} em vez de PDF.`);
         }
@@ -41,8 +40,8 @@ const IframePDFViewer = ({ isOpen, onClose, training, employee }) => {
         setLoading(false);
       })
       .catch(error => {
-        console.error('🚨 [IFRAME PDF] Erro ao carregar PDF:', error);
-        setError('Erro ao carregar certificado: ' + (error.response?.data?.message || error.message));
+        // Log removido por segurança
+setError('Erro ao carregar certificado: ' + (error.response?.data?.message || error.message));
         setLoading(false);
       });
     }
@@ -67,7 +66,7 @@ const IframePDFViewer = ({ isOpen, onClose, training, employee }) => {
   const handleTestUrl = () => {
     if (certificateUrl) {
       const fullUrl = `http://localhost:5002/api${certificateUrl}`;
-      console.log('🔍 [IFRAME PDF] Testando URL diretamente:', fullUrl);
+      // Debug log removido por segurança;
       window.open(fullUrl, '_blank');
     }
   };

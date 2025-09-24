@@ -7,8 +7,8 @@ const employeeEventService = {
       const response = await api.post('/employee-events', eventData);
       return response.data;
     } catch (error) {
-      console.error('Erro ao criar evento:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   },
 
@@ -18,8 +18,8 @@ const employeeEventService = {
       const response = await api.get(`/employee-events/employee/${employeeId}`);
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar eventos do colaborador:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   },
 
@@ -37,8 +37,8 @@ const employeeEventService = {
       const response = await api.get(`/employee-events/all?${params.toString()}`);
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar todos os eventos:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   },
 
@@ -48,8 +48,8 @@ const employeeEventService = {
       const response = await api.get(`/employee-events/stats?period=${period}`);
       return response.data;
     } catch (error) {
-      console.error('Erro ao buscar estatísticas:', error);
-      throw error;
+      // Log removido por segurança
+throw error;
     }
   }
 };

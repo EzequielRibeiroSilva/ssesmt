@@ -67,8 +67,8 @@ class SecureStorage {
       // Manter localStorage temporariamente para compatibilidade
       localStorage.setItem('user', JSON.stringify(user));
     } catch (error) {
-      console.error('Erro ao armazenar dados do usuário:', error);
-    }
+      // Log removido por segurança
+}
   }
 
   /**
@@ -91,8 +91,8 @@ class SecureStorage {
 
       return null;
     } catch (error) {
-      console.error('Erro ao obter dados do usuário:', error);
-      return null;
+      // Log removido por segurança
+return null;
     }
   }
 
@@ -101,9 +101,8 @@ class SecureStorage {
    */
   clearAuth() {
     // ✅ CORREÇÃO: Log detalhado para debug
-    console.warn('🚨 [SECURE STORAGE] clearAuth() chamado - stack trace:');
-    console.trace();
-
+    // Log removido por segurança
+// Trace removido por segurança
     // Limpar cookies (será feito pelo servidor no logout)
     // Limpar localStorage
     localStorage.removeItem('token');
@@ -117,8 +116,8 @@ class SecureStorage {
     Cookies.remove('accessToken');
     Cookies.remove('refreshToken');
 
-    console.warn('🚨 [SECURE STORAGE] Auth data cleared');
-  }
+    // Log removido por segurança
+}
 
   /**
    * Verificar se o usuário está autenticado
@@ -152,10 +151,10 @@ class SecureStorage {
         sessionStorage.setItem('user', localUser);
       }
 
-      console.log('✅ Migração de dados concluída');
-    } catch (error) {
-      console.error('Erro na migração de dados:', error);
-    }
+      // Log removido por segurança
+} catch (error) {
+      // Log removido por segurança
+}
   }
 
   /**
@@ -194,13 +193,7 @@ class SecureStorage {
    */
   debugInfo() {
     if (!this.isProduction) {
-      console.log('🔐 SecureStorage Debug Info:', {
-        hasAccessToken: !!this.getAccessToken(),
-        hasRefreshToken: !!this.getRefreshToken(),
-        hasUser: !!this.getUser(),
-        cookieSupport: this.testCookieSupport(),
-        isAuthenticated: this.isAuthenticated()
-      });
+      // Log removido por segurança - token exposure
     }
   }
 }

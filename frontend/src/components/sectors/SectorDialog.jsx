@@ -75,8 +75,8 @@ const SectorDialog = ({ open, onOpenChange, sectorData, onSaved }) => {
 
       onSaved();
     } catch (error) {
-      console.error('Erro ao salvar setor:', error);
-      toast({
+      // Log removido por segurança
+toast({
         title: "Erro",
         description: error.response?.data?.message || "Não foi possível salvar o setor",
         variant: "destructive",

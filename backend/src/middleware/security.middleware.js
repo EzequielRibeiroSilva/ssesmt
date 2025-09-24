@@ -67,12 +67,12 @@ const createSecurityMiddleware = () => {
     // Hide Powered By
     hidePoweredBy: true,
 
-    // HSTS (HTTP Strict Transport Security)
-    hsts: isProduction ? {
+    // HSTS (HTTP Strict Transport Security) - Ativado também em desenvolvimento para testes
+    hsts: {
       maxAge: 31536000, // 1 ano
       includeSubDomains: true,
       preload: true
-    } : false,
+    },
 
     // IE No Open
     ieNoOpen: true,
@@ -103,6 +103,9 @@ const additionalSecurityHeaders = (req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Download-Options', 'noopen');
   res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+  res.setHeader('X-XSS-Protection', '1; mode=block');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   
   // Cache control para recursos sensíveis
   if (req.path.includes('/api/')) {

@@ -75,8 +75,8 @@ const AuditPage = () => {
         setPagination(response.data.pagination);
       }
     } catch (error) {
-      console.error('Erro ao carregar logs de auditoria:', error);
-      toast.error('Erro ao carregar logs de auditoria');
+      // Log removido por segurança
+toast.error('Erro ao carregar logs de auditoria');
     } finally {
       setLoading(false);
     }
@@ -90,8 +90,8 @@ const AuditPage = () => {
         setStats(response.data.data);
       }
     } catch (error) {
-      console.error('Erro ao carregar estatísticas:', error);
-    }
+      // Log removido por segurança
+}
   };
 
   useEffect(() => {
@@ -224,8 +224,8 @@ const AuditPage = () => {
         toast.success('Relatório exportado com sucesso!');
       }
     } catch (error) {
-      console.error('Erro ao exportar relatório:', error);
-      toast.error('Erro ao exportar relatório');
+      // Log removido por segurança
+toast.error('Erro ao exportar relatório');
     } finally {
       setLoading(false);
     }

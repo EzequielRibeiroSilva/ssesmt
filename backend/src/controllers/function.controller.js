@@ -22,12 +22,7 @@ exports.getAllFunctions = async (req, res, next) => {
     // 🔥 CORREÇÃO CRÍTICA: Obter unitId da query string
     const { unitId } = req.query;
 
-    console.log('🔍 [FUNCTIONS] Parâmetros recebidos:', {
-      companyId: company.id,
-      unitId: unitId,
-      userId: req.user.id
-    });
-
+    // Log removido por segurança
     // Buscar funções da empresa
     const functions = await Function.findAll({
       where: {

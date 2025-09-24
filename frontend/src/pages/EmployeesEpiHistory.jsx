@@ -62,11 +62,11 @@ const EmployeesEpiHistory = () => {
 
   const handleOpenEditForm = () => {
     // DEBUG: Verificar estrutura dos dados do colaborador
-    console.log("🔍 DADOS COMPLETOS DO COLABORADOR:", employee);
-    console.log("🔍 functionId:", employee?.functionId);
-    console.log("🔍 function object:", employee?.function);
-    console.log("🔍 sectorId:", employee?.sectorId);
-    console.log("🔍 sector object:", employee?.sector);
+    // Debug log removido por segurança;
+    // Debug log removido por segurança;
+    // Debug log removido por segurança;
+    // Debug log removido por segurança;
+    // Debug log removido por segurança;
 
     setEditFormData(employee); // Preenche com os dados atuais do colaborador
     setOriginalEmployeeData({...employee}); // CORREÇÃO: Cópia profunda dos dados originais
@@ -101,8 +101,7 @@ const EmployeesEpiHistory = () => {
 
       // Atualizar o colaborador usando a API
       await updateEmployee(id, updateData);
-      console.log("Colaborador atualizado com sucesso:", updateData);
-
+      // Log removido por segurança
       // Mostrar mensagem de sucesso
       toast.success("Colaborador atualizado com sucesso!");
 
@@ -111,8 +110,8 @@ const EmployeesEpiHistory = () => {
       await fetchDeliveryHistory();
       setIsEditFormOpen(false);
     } catch (error) {
-      console.error("Erro ao atualizar colaborador:", error);
-      toast.error("Erro ao atualizar colaborador. Tente novamente.");
+      // Log removido por segurança
+toast.error("Erro ao atualizar colaborador. Tente novamente.");
     }
   };
 
@@ -128,33 +127,27 @@ const EmployeesEpiHistory = () => {
   const generateEPIFormPDF = async () => {
     try {
       setIsGeneratingPDF(true);
-      console.log(`📄 Gerando PDF da ficha de EPI para funcionário: ${id}`);
-
-      // Fazer requisição para o endpoint backend (usando PDFKit que é mais confiável)
+      // Log removido por segurança
+// Fazer requisição para o endpoint backend (usando PDFKit que é mais confiável)
       const response = await api.get(`/epis/delivery/employee/${id}/generate-pdf-simple`, {
         responseType: 'blob', // Importante para receber o PDF como blob
         timeout: 30000, // 30 segundos de timeout
       });
 
       // Verificar se a resposta é válida
-      console.log('📊 Resposta recebida:', {
-        size: response.data.size || response.data.length,
-        type: response.headers['content-type'],
-        status: response.status,
-        headers: response.headers
-      });
+      // Log removido por segurança - response data exposure;
 
       // Verificar se realmente recebemos um PDF
       const contentType = response.headers['content-type'];
       if (!contentType || !contentType.includes('application/pdf')) {
-        console.error('❌ Resposta não é um PDF válido:', contentType);
-        throw new Error('Resposta do servidor não é um PDF válido');
+        // Log removido por segurança
+throw new Error('Resposta do servidor não é um PDF válido');
       }
 
       // Verificar se os dados não estão vazios
       if (!response.data || response.data.size === 0) {
-        console.error('❌ Dados do PDF estão vazios');
-        throw new Error('PDF recebido está vazio');
+        // Log removido por segurança
+throw new Error('PDF recebido está vazio');
       }
 
       // Criar blob com tipo específico
@@ -162,12 +155,8 @@ const EmployeesEpiHistory = () => {
         type: 'application/pdf'
       });
 
-      console.log('📄 Blob criado:', {
-        size: blob.size,
-        type: blob.type
-      });
-
-      // Verificar se o blob não está vazio
+      // Log removido por segurança
+// Verificar se o blob não está vazio
       if (blob.size === 0) {
         throw new Error('PDF processado está vazio');
       }
@@ -196,20 +185,13 @@ const EmployeesEpiHistory = () => {
       }
 
       toast.success('Ficha de EPI gerada com sucesso!');
-      console.log('✅ PDF da ficha gerado e baixado com sucesso');
-
-    } catch (error) {
-      console.error('❌ Erro ao gerar PDF da ficha de EPI:', error);
-
-      // Log mais detalhado do erro
+      // Log removido por segurança
+} catch (error) {
+      // Log removido por segurança
+// Log mais detalhado do erro
       if (error.response) {
-        console.error('❌ Detalhes da resposta de erro:', {
-          status: error.response.status,
-          statusText: error.response.statusText,
-          headers: error.response.headers,
-          data: error.response.data
-        });
-      }
+        // Log removido por segurança
+}
 
       if (error.response?.status === 404) {
         toast.error('Funcionário não encontrado.');
@@ -231,10 +213,10 @@ const EmployeesEpiHistory = () => {
     try {
       const employeeData = await getEmployeeById(id);
       setEmployee(employeeData);
-      console.log("Dados do colaborador carregados:", employeeData);
+      // Log removido por segurança
     } catch (error) {
-      console.error("Erro ao buscar dados do colaborador:", error);
-    }
+      // Log removido por segurança
+}
   };
 
 
@@ -308,18 +290,9 @@ const EmployeesEpiHistory = () => {
       setDeliveryHistory(deliveries);
       setFilteredDeliveryHistory(deliveries); // Inicializa o filtro com todos os dados
 
-      console.log("Histórico de entregas e devoluções (ordenado por createdAt):", deliveries);
-      console.log("Ordem dos registros (mais recente primeiro):",
-        deliveries.map(d => ({
-          id: d.id,
-          createdAt: d.createdAt,
-          deliveryDate: d.deliveryDate,
-          deliveryType: d.deliveryType,
-          description: d.description
-        }))
-      );
+      // Log removido por segurança
     } catch (error) {
-      console.error("Erro ao buscar histórico de entregas e devoluções:", error);
+      // Log removido por segurança
     }
   };
 
@@ -328,10 +301,10 @@ const EmployeesEpiHistory = () => {
     try {
       const response = await employeeEventService.getEmployeeEvents(id);
       setEmployeeEvents(response.data || []);
-      console.log("Eventos do colaborador carregados:", response.data);
+      // Log removido por segurança - response data exposure;
     } catch (error) {
-      console.error("Erro ao buscar eventos do colaborador:", error);
-      // Não mostrar toast de erro para eventos, pois é funcionalidade nova
+      // Log removido por segurança
+// Não mostrar toast de erro para eventos, pois é funcionalidade nova
     }
   };
 
@@ -340,10 +313,10 @@ const EmployeesEpiHistory = () => {
     try {
       const response = await api.get(`/confirmations/ficha/employee/${id}`);
       setFichaConfirmation(response.data);
-      console.log("Status de confirmação da ficha carregado:", response.data);
+      // Log removido por segurança - response data exposure;
     } catch (error) {
-      console.error("Erro ao buscar confirmação da ficha:", error);
-      // Se não encontrar confirmação, define como null (aguardando confirmação)
+      // Log removido por segurança
+// Se não encontrar confirmação, define como null (aguardando confirmação)
       setFichaConfirmation(null);
     }
   };
@@ -369,8 +342,8 @@ const EmployeesEpiHistory = () => {
         await fetchEmployeeEvents();
         await fetchFichaConfirmation();
       } catch (error) {
-        console.error("Erro ao carregar os dados:", error);
-      } finally {
+        // Log removido por segurança
+} finally {
         setLoading(false);
       }
     };
@@ -390,8 +363,7 @@ const EmployeesEpiHistory = () => {
   };
 
   const handleSaveFormData = async (formData) => {
-    console.log("Dados do formulário recebidos:", formData);
-
+    // Log removido por segurança
     // Recarrega o histórico para garantir que o novo registro apareça no topo
     await fetchDeliveryHistory();
     await fetchEmployeeEvents();
@@ -399,8 +371,8 @@ const EmployeesEpiHistory = () => {
     // Fecha o formulário
     setIsRegisterFormOpen(false);
 
-    console.log("Histórico atualizado após salvar novo registro");
-  };
+    // Log removido por segurança
+};
 
   // Função para filtrar histórico de entregas por EPI
   const handleSearchChange = (value) => {

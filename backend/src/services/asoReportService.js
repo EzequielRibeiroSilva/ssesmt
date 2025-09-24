@@ -71,7 +71,7 @@ class ASOReportService {
       // Usar dataVencimento que já vem processado do ASOAlertService
       const dueDate = aso.dataVencimento || aso.vencimento;
       if (!dueDate) {
-        console.warn('⚠️ [ASO REPORT] ASO sem data de vencimento:', aso.asoId || aso.id);
+        // Log removido por segurança
         return; // Pular este ASO
       }
 

@@ -146,7 +146,7 @@ exports.updatePassword = async (req, res, next) => {
       message: 'Senha atualizada com sucesso'
     });
   } catch (error) {
-    console.error('Erro ao atualizar senha:', error);
+    console.error("Erro de segurança - detalhes removidos");
     next(error);
   }
 };

@@ -50,13 +50,13 @@ const CodeSearch = () => {
       
       if (response.data.success) {
         setSearchResult(response.data.data);
-        console.log('🔍 Resultado da busca:', response.data.data);
+        // Log removido por segurança - response data exposure;
       } else {
         setError('Confirmação não encontrada');
       }
     } catch (error) {
-      console.error('❌ Erro na busca:', error);
-      if (error.response?.status === 404) {
+      // Log removido por segurança
+if (error.response?.status === 404) {
         setError('Código de confirmação não encontrado');
       } else {
         setError('Erro ao buscar confirmação. Tente novamente.');
@@ -133,8 +133,7 @@ const CodeSearch = () => {
     }
 
     try {
-      console.log(`📄 Iniciando download do card para código: ${searchResult.verificationCode}`);
-
+      // Log removido por segurança
       // Fazer requisição para o endpoint de download
       const response = await api.get(`/confirmations/download-card/${searchResult.verificationCode}`, {
         responseType: 'blob',
@@ -165,11 +164,10 @@ const CodeSearch = () => {
         description: "O card de confirmação foi baixado com sucesso",
       });
 
-      console.log('✅ Download do card concluído com sucesso');
-
-    } catch (error) {
-      console.error('❌ Erro ao baixar card:', error);
-      toast({
+      // Log removido por segurança
+} catch (error) {
+      // Log removido por segurança
+toast({
         title: "Erro no download",
         description: "Não foi possível baixar o card de confirmação",
         variant: "destructive",

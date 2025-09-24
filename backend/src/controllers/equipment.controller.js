@@ -97,10 +97,9 @@ const getEquipmentById = async (req, res) => {
 const createEquipment = async (req, res) => {
   try {
     console.log('=== CREATE EQUIPMENT REQUEST ===');
-    console.log('User:', req.user);
+    // Log removido por segurança
     console.log('Body:', req.body);
-    console.log('Headers:', req.headers.authorization);
-
+    // Log removido por segurança
     const { ca, description, protectionType } = req.body;
 
     // Validações

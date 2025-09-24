@@ -108,7 +108,7 @@ const ViewPCMSOModal = ({ open, onClose, onSuccess, pcmsoId }) => {
     try {
       setLoading(true);
       setError(null);
-      console.log('🔍 [VIEW PCMSO] Carregando PCMSO ID:', pcmsoId);
+      // Debug log removido por segurança;
 
       const response = await pcmsoService.getPCMSOById(pcmsoId);
 
@@ -127,13 +127,13 @@ const ViewPCMSOModal = ({ open, onClose, onSuccess, pcmsoId }) => {
           periodicidadeExames: response.data.periodicidadeExames || 'anual'
         });
 
-        console.log('✅ [VIEW PCMSO] PCMSO carregado:', response.data.identificador);
+        // Log removido por segurança - response data exposure;
       } else {
         setError(response.message || 'Erro ao carregar PCMSO');
       }
     } catch (error) {
-      console.error('Erro ao carregar PCMSO:', error);
-      setError(error.response?.data?.message || 'Não foi possível carregar os dados do PCMSO');
+      // Log removido por segurança
+setError(error.response?.data?.message || 'Não foi possível carregar os dados do PCMSO');
     } finally {
       setLoading(false);
     }
@@ -214,7 +214,7 @@ const ViewPCMSOModal = ({ open, onClose, onSuccess, pcmsoId }) => {
         return;
       }
 
-      console.log('🔍 [EDIT PCMSO] Atualizando PCMSO:', pcmso.id);
+      // Debug log removido por segurança;
 
       const response = await pcmsoService.updatePCMSO(pcmso.id, editData, documentFile);
 
@@ -235,8 +235,8 @@ const ViewPCMSOModal = ({ open, onClose, onSuccess, pcmsoId }) => {
         }
       }
     } catch (error) {
-      console.error('Erro ao atualizar PCMSO:', error);
-      toast({
+      // Log removido por segurança
+toast({
         title: "Erro",
         description: error.response?.data?.message || "Erro ao atualizar PCMSO",
         variant: "destructive",
@@ -257,9 +257,8 @@ const ViewPCMSOModal = ({ open, onClose, onSuccess, pcmsoId }) => {
         return;
       }
 
-      console.log('📥 [DOWNLOAD PCMSO] Iniciando download:', pcmso.id);
-
-      const response = await pcmsoService.downloadPCMSO(pcmso.id);
+      // Log removido por segurança
+const response = await pcmsoService.downloadPCMSO(pcmso.id);
       
       // Criar URL para download
       const url = window.URL.createObjectURL(new Blob([response.data]));
@@ -276,8 +275,8 @@ const ViewPCMSOModal = ({ open, onClose, onSuccess, pcmsoId }) => {
         description: "Download iniciado",
       });
     } catch (error) {
-      console.error('Erro ao fazer download:', error);
-      toast({
+      // Log removido por segurança
+toast({
         title: "Erro",
         description: "Erro ao fazer download do documento",
         variant: "destructive",

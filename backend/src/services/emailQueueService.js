@@ -16,7 +16,7 @@ const emailStats = {
  */
 const queueConfirmationEmail = async (emailData) => {
   try {
-    console.log('⚠️ [EMAIL QUEUE] Sistema migrado para WhatsApp - Email não será enviado');
+    // Log removido por segurança
     console.log('📧 [EMAIL QUEUE] Dados do email (ignorados):', {
       to: emailData.email,
       type: emailData.type || 'confirmation'
@@ -35,7 +35,7 @@ const queueConfirmationEmail = async (emailData) => {
 
     return emailJob.id;
   } catch (error) {
-    console.error('❌ [EMAIL QUEUE] Erro ao simular enfileiramento:', error);
+    console.error("Erro de segurança - detalhes removidos");
     emailStats.failed++;
     throw error;
   }
@@ -60,7 +60,7 @@ const queueBulkConfirmationEmails = async (emailsData) => {
 
     return results;
   } catch (error) {
-    console.error('❌ [EMAIL QUEUE] Erro no processamento em lote:', error);
+    console.error("Erro de segurança - detalhes removidos");
     throw error;
   }
 };
@@ -82,7 +82,7 @@ const getQueueStats = () => {
  * Limpa a fila (não faz nada)
  */
 const clearQueue = () => {
-  console.log('⚠️ [EMAIL QUEUE] Limpeza de fila solicitada - Sistema migrado para WhatsApp');
+  // Log removido por segurança
   return { cleared: 0, note: 'Sistema migrado para WhatsApp' };
 };
 
@@ -90,7 +90,7 @@ const clearQueue = () => {
  * Obtém jobs por status (retorna vazio)
  */
 const getJobsByStatus = (status) => {
-  console.log(`⚠️ [EMAIL QUEUE] Busca por jobs com status '${status}' - Sistema migrado para WhatsApp`);
+  // Log removido por segurança
   return [];
 };
 
@@ -98,7 +98,7 @@ const getJobsByStatus = (status) => {
  * Remove job (não faz nada)
  */
 const removeJob = (jobId) => {
-  console.log(`⚠️ [EMAIL QUEUE] Remoção de job '${jobId}' solicitada - Sistema migrado para WhatsApp`);
+  // Log removido por segurança
   return { removed: false, note: 'Sistema migrado para WhatsApp' };
 };
 

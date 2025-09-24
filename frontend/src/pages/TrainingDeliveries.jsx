@@ -58,14 +58,9 @@ const TrainingDeliveries = () => {
         totalPages: response.totalPages || 0
       });
     } catch (error) {
-      console.error('Erro ao carregar realizações:', error);
-      console.error('Detalhes do erro:', {
-        message: error.message,
-        response: error.response?.data,
-        status: error.response?.status,
-        params
-      });
-      toast({
+      // Log removido por segurança
+// Log removido por segurança
+toast({
         title: "Erro",
         description: error.response?.data?.message || "Erro ao carregar realizações de treinamento",
         variant: "destructive",
@@ -138,8 +133,8 @@ const TrainingDeliveries = () => {
       // Retornar o resultado para o dialog poder usar o ID
       return result.data || result;
     } catch (error) {
-      console.error('Erro ao salvar realização:', error);
-      toast({
+      // Log removido por segurança
+toast({
         title: "Erro",
         description: error.response?.data?.message || "Erro ao salvar realização",
         variant: "destructive",
@@ -168,8 +163,8 @@ const TrainingDeliveries = () => {
         description: "Certificado baixado com sucesso",
       });
     } catch (error) {
-      console.error('Erro ao baixar certificado:', error);
-      toast({
+      // Log removido por segurança
+toast({
         title: "Erro",
         description: "Erro ao baixar certificado",
         variant: "destructive",

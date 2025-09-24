@@ -15,7 +15,7 @@ class PGRAlertService {
    */
   static async getPendingPGRAlerts(companyId, unitId = null) {
     try {
-      console.log('🔍 [PGR ALERT] Buscando alertas pendentes:', { companyId, unitId });
+      // Log removido por segurança
 
       // Construir filtros para PGR
       const pgrWhere = {
@@ -77,7 +77,7 @@ class PGRAlertService {
         order: [['dataValidade', 'ASC']]
       });
 
-      console.log(`🔍 [PGR ALERT] Encontrados ${pgrs.length} PGRs com alertas`);
+      // Log removido por segurança
 
       // Processar e formatar alertas
       const alerts = pgrs.map(pgr => {
@@ -87,7 +87,6 @@ class PGRAlertService {
 
         // Determinar qual alerta é mais urgente
         const primaryAlert = this.getPrimaryAlert(validityAlert, revisionAlert);
-
         return {
           id: `pgr-${pgr.id}-${primaryAlert.type}`,
           type: 'pgr',
@@ -108,7 +107,7 @@ class PGRAlertService {
       return alerts;
 
     } catch (error) {
-      console.error('❌ [PGR ALERT] Erro ao buscar alertas:', error);
+      // Log removido por segurança
       throw error;
     }
   }
@@ -123,7 +122,7 @@ class PGRAlertService {
    */
   static async getPGRScheduleByPeriod(companyId, startDate, endDate, unitId = null) {
     try {
-      console.log('📅 [PGR SCHEDULE] Buscando cronograma por período:', { companyId, startDate, endDate, unitId });
+      // Log removido por segurança
 
       const start = new Date(startDate);
       const end = new Date(endDate);
@@ -172,7 +171,7 @@ class PGRAlertService {
         ]
       });
 
-      console.log(`📅 [PGR SCHEDULE] Encontrados ${pgrs.length} PGRs no período`);
+      // Log removido por segurança
 
       // Formatar dados para o cronograma
       const schedule = pgrs.map(pgr => {
@@ -213,7 +212,7 @@ class PGRAlertService {
       return schedule;
 
     } catch (error) {
-      console.error('❌ [PGR SCHEDULE] Erro ao buscar cronograma:', error);
+      // Log removido por segurança
       throw error;
     }
   }
@@ -307,7 +306,7 @@ class PGRAlertService {
       return stats;
 
     } catch (error) {
-      console.error('❌ [PGR ALERT] Erro ao calcular estatísticas:', error);
+      // Log removido por segurança
       throw error;
     }
   }
@@ -328,7 +327,7 @@ class PGRAlertService {
       return urgentAlerts.length > 0;
 
     } catch (error) {
-      console.error('❌ [PGR ALERT] Erro ao verificar alertas urgentes:', error);
+      // Log removido por segurança
       return false;
     }
   }

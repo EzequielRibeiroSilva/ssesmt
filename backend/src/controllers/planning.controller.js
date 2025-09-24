@@ -246,8 +246,7 @@ exports.generatePlanningPDF = async (req, res, next) => {
     const userId = req.user.id;
 
     console.log('📄 Gerando PDF do planejamento de EPIs...');
-    console.log('🔍 Parâmetros recebidos:', { startDate, endDate, unitId, userId });
-
+    // Log removido por segurança
     // Validação de parâmetros obrigatórios
     if (!startDate || !endDate) {
       return res.status(400).json({
@@ -259,12 +258,7 @@ exports.generatePlanningPDF = async (req, res, next) => {
     // Buscar dados do planejamento usando a mesma lógica do endpoint principal
     console.log('🔍 Buscando dados do planejamento...');
     const planningData = await exports.getReplacementPlanningData(req);
-    console.log('📊 Dados encontrados:', {
-      hasData: !!planningData,
-      byDateLength: planningData?.byDate?.length || 0,
-      summary: planningData?.summary
-    });
-
+    // Log removido por segurança
     if (!planningData || !planningData.byDate || planningData.byDate.length === 0) {
       console.log('❌ Nenhuma reposição encontrada');
       return res.status(404).json({

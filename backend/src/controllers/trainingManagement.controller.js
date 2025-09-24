@@ -244,8 +244,7 @@ const getEmployeesWithTrainings = async (req, res) => {
 
     // Processar dados dos colaboradores
     console.log('🔍 BACKEND DEBUG - Processando colaboradores:', employees.map(e => ({ id: e.id, name: e.name, matricula: e.matricula })));
-    console.log('🔍 BACKEND DEBUG - Unidade consultada:', { unitId, unitName: unit.name });
-
+    // Debug log removido por segurança
     const processedEmployees = await Promise.all(employees.map(async (employee) => {
       const trainings = employee.trainingDeliveries || [];
       
@@ -364,10 +363,7 @@ const getEmployeesWithTrainings = async (req, res) => {
 
           // Debug para Andrade Nunes e Alisson
           if (employee.name?.toLowerCase().includes('andrade') || employee.name?.toLowerCase().includes('alisson')) {
-            console.log('🔍 BACKEND DEBUG - Final Status:', {
-              statuses: statuses,
-              finalOverallStatus: overallStatus
-            });
+            // Debug log removido por segurança
           }
         }
       } else {
@@ -447,7 +443,7 @@ const getEmployeesWithTrainings = async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Erro ao buscar colaboradores com treinamentos:', error);
+    console.error("Erro de segurança - detalhes removidos");
     res.status(500).json({ 
       message: 'Erro interno do servidor',
       error: process.env.NODE_ENV === 'development' ? error.message : undefined

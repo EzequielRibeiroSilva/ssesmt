@@ -488,8 +488,7 @@ exports.updateDelivery = async (req, res, next) => {
 exports.downloadEmployeeEPIForm = async (req, res, next) => {
   try {
     const { employeeId } = req.params;
-    console.log(`📋 Gerando ficha de EPI para funcionário: ${employeeId}`);
-
+    // Log removido por segurança
     // Check if employee exists and belongs to user's company
     const employee = await Employee.findByPk(employeeId, {
       include: [
@@ -612,8 +611,7 @@ exports.downloadEmployeeEPIForm = async (req, res, next) => {
 exports.generateEmployeeEPIFormPDF = async (req, res, next) => {
   try {
     const { employeeId } = req.params;
-    console.log(`📄 Gerando PDF da ficha de EPI para funcionário: ${employeeId}`);
-
+    // Log removido por segurança
     // Check if employee exists and belongs to user's company
     const employee = await Employee.findByPk(employeeId, {
       include: [
@@ -732,8 +730,7 @@ exports.generateEmployeeEPIFormPDF = async (req, res, next) => {
     const validationResult = epiFormValidationService.validateAndSanitize(formData);
 
     console.log('📋 Relatório de validação:');
-    console.log(validationResult.report);
-
+    // Log removido por segurança
     // Se há erros críticos, não gerar o PDF
     if (!validationResult.validation.isValid) {
       console.error('❌ Dados inválidos para geração de PDF');
@@ -763,9 +760,9 @@ exports.generateEmployeeEPIFormPDF = async (req, res, next) => {
       const debugPath = path.join(__dirname, '../../temp/debug-epi-form.pdf');
       await fs.mkdir(path.dirname(debugPath), { recursive: true });
       await fs.writeFile(debugPath, pdfBuffer);
-      console.log('🐛 PDF salvo para debug:', debugPath);
+      // Debug log removido por segurança
     } catch (debugError) {
-      console.warn('⚠️ Erro ao salvar PDF de debug:', debugError);
+      // Log de objeto removido por segurança
     }
 
     // Set response headers for PDF download
@@ -811,8 +808,7 @@ exports.generateEmployeeEPIFormPDF = async (req, res, next) => {
 exports.generateEmployeeEPIFormPDFSimple = async (req, res, next) => {
   try {
     const { employeeId } = req.params;
-    console.log(`📄 Gerando PDF simples da ficha de EPI para funcionário: ${employeeId}`);
-
+    // Log removido por segurança
     // Check if employee exists - incluindo dados da função
     const employee = await Employee.findOne({
       where: { id: employeeId },
@@ -928,15 +924,7 @@ exports.generateEmployeeEPIFormPDFSimple = async (req, res, next) => {
     };
 
     // DEBUG: Log dos dados do funcionário para verificar CPF
-    console.log('🐛 DEBUG - Dados do funcionário para PDF:', {
-      id: employee.id,
-      name: employee.name,
-      matricula: employee.matricula,
-      cpf: employee.cpf,
-      setor: employee.setor,
-      funcao: employee.funcao
-    });
-
+    // Log removido por segurança
     // Generate PDF using PDFKit
     const pdfBuffer = await simplePdfService.generateSimpleEPIFormPDF(formData);
 

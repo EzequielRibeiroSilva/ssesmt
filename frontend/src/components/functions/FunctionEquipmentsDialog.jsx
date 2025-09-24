@@ -38,8 +38,8 @@ const FunctionEquipmentsDialog = ({ open, onOpenChange, functionData, onUpdated 
       const data = response.data.data?.equipments || {};
       setFunctionEquipments(data);
     } catch (error) {
-      console.error('Erro ao carregar EPIs da função:', error);
-      toast({
+      // Log removido por segurança
+toast({
         title: "Erro",
         description: "Não foi possível carregar os EPIs da função",
         variant: "destructive",
@@ -90,8 +90,8 @@ const FunctionEquipmentsDialog = ({ open, onOpenChange, functionData, onUpdated 
         onUpdated();
       }
     } catch (error) {
-      console.error('Erro ao remover EPI:', error);
-      toast({
+      // Log removido por segurança
+toast({
         title: "Erro",
         description: error.response?.data?.message || "Não foi possível remover o EPI",
         variant: "destructive",
