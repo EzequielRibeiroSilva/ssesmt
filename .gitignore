@@ -87,6 +87,22 @@ test-*.js
 test-*.html
 !scripts/clean-logs-for-production.js
 
+# Arquivos de auditoria de segurança e relatórios temporários
+RELATORIO_*.md
+PLANO_*.md
+RESUMO_*.md
+*.backup.emergency/
+*.backup.logs/
+logs-security-audit-report.json
+scripts/audit-*.js
+scripts/emergency-*.js
+scripts/comprehensive-*.js
+scripts/remove-*.js
+scripts/fix-*.js
+scripts/security-*.js
+scripts/setup-*.js
+scripts/build-*.sh
+
 # Arquivos de banco de dados local
 backend/database.sqlite
 backend/*.sql
@@ -115,10 +131,14 @@ logs/
 temp/
 cache/
 
-# Arquivos de configuração sensível do WhatsApp/Evolution API
-*whatsapp*
-*evolution*
+# Arquivos de configuração sensível do WhatsApp/Evolution API (exceto serviços)
+*whatsapp*.env
+*whatsapp*.config
+*evolution*.env
+*evolution*.config
 *qrcode*
+# Manter serviços WhatsApp essenciais
+!backend/src/services/whatsappService.js
 
 # Arquivos de email (sistema legado)
 email-templates/

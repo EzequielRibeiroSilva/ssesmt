@@ -7,8 +7,7 @@ const { Op } = require('sequelize');
  */
 const autoDeliverMandatoryEPIs = async (employeeId, functionId, userId) => {
   try {
-    console.log(`🔄 Iniciando entrega automática de EPIs para funcionário ${employeeId}, função ${functionId}`);
-
+    // Log removido por segurança
     // Buscar EPIs obrigatórios da função
     const mandatoryEPIs = await FunctionEquipment.findAll({
       where: {
@@ -86,8 +85,7 @@ const autoDeliverMandatoryEPIs = async (employeeId, functionId, userId) => {
         });
 
         deliveries.push(delivery);
-        console.log(`✅ EPI ${functionEPI.equipment.description} entregue automaticamente para ${employee.name}`);
-
+        // Log removido por segurança
       } catch (epiError) {
         console.error(`❌ Erro ao entregar EPI ${functionEPI.equipment.description}:`, epiError);
         // Continuar com os próximos EPIs mesmo se um falhar
@@ -358,11 +356,10 @@ const normalizeWhatsApp = (phone) => {
 // Create a new employee
 exports.createEmployee = async (req, res, next) => {
   console.log('🚀 [EMPLOYEE CONTROLLER] === INICIANDO CRIAÇÃO DE COLABORADOR ===');
-  console.log('📋 [EMPLOYEE CONTROLLER] Dados recebidos:', req.body);
-  console.log('🔑 [EMPLOYEE CONTROLLER] Headers:', req.headers);
-  console.log('🌐 [EMPLOYEE CONTROLLER] URL:', req.url);
-  console.log('📍 [EMPLOYEE CONTROLLER] Method:', req.method);
-
+  // Log removido por segurança
+  // Log removido por segurança
+  // Log removido por segurança
+  // Log removido por segurança
   try {
     const { name, matricula, cpf, setor, funcao, admissao, status, unitId, functionId, sectorId, phone, isPcd } = req.body;
 
@@ -396,21 +393,7 @@ exports.createEmployee = async (req, res, next) => {
     }
 
     // DEBUG: Log dos dados recebidos
-    console.log('📝 Dados recebidos para criação de funcionário:', {
-      name,
-      matricula,
-      cpf,
-      phone,
-      setor,
-      funcao,
-      admissao,
-      status,
-      unitId,
-      functionId,
-      sectorId,
-      isPcd
-    });
-
+    // Log removido por segurança
     // Find the company associated with the current user
     const company = await Company.findOne({
       where: { UserId: req.user.id }
@@ -470,16 +453,7 @@ exports.createEmployee = async (req, res, next) => {
       }
     });
 
-    console.log('🔍 DEBUG - Resultado da busca por matrícula:', {
-      found: !!existingEmployeeByMatricula,
-      existingEmployee: existingEmployeeByMatricula ? {
-        id: existingEmployeeByMatricula.id,
-        name: existingEmployeeByMatricula.name,
-        matricula: existingEmployeeByMatricula.matricula,
-        UnitId: existingEmployeeByMatricula.UnitId
-      } : null
-    });
-
+    // Log removido por segurança
     if (existingEmployeeByMatricula) {
       return res.status(400).json({
         success: false,
@@ -512,7 +486,7 @@ exports.createEmployee = async (req, res, next) => {
           finalSetor = sector.name;
         }
       } catch (error) {
-        console.warn('Erro ao buscar setor:', error);
+        // Log de objeto removido por segurança
       }
     }
 
@@ -575,12 +549,7 @@ exports.createEmployee = async (req, res, next) => {
           expirationDays: 7
         });
 
-        console.log(`📱 WhatsApp de confirmação de ficha enviado para: ${phone}`, {
-          success: fichaConfirmationResult.success,
-          confirmationId: fichaConfirmationResult.confirmationId,
-          whatsappSent: fichaConfirmationResult.whatsappSent
-        });
-
+        // Log removido por segurança
         // Armazenar resultado para incluir na resposta
         whatsappConfirmationResult = {
           sent: fichaConfirmationResult.whatsappSent || false,
@@ -611,11 +580,20 @@ exports.createEmployee = async (req, res, next) => {
       } catch (whatsappError) {
         console.error('⚠️ Erro ao enviar WhatsApp de confirmação de ficha:', whatsappError);
 
+        // Verificar se é erro de conexão perdida
+        const isConnectionError = whatsappError.message?.includes('Connection Closed') ||
+                                 whatsappError.message?.includes('WhatsApp temporariamente indisponível');
+
         // Armazenar erro para incluir na resposta
         whatsappConfirmationResult = {
           sent: false,
           whatsappNumber: phone.trim(),
-          error: whatsappError.message || 'Erro desconhecido ao enviar WhatsApp'
+          error: whatsappError.message || 'Erro desconhecido ao enviar WhatsApp',
+          errorType: isConnectionError ? 'CONNECTION_LOST' : 'UNKNOWN',
+          needsManualIntervention: isConnectionError,
+          userMessage: isConnectionError ?
+            `⚠️ WhatsApp temporariamente indisponível. A colaboradora ${newEmployee.name} (${phone.trim()}) não recebeu a mensagem automaticamente. Reenvie manualmente quando a conexão for restaurada.` :
+            'Erro ao enviar WhatsApp. Verifique o número e tente novamente.'
         };
       }
     } else {
@@ -715,7 +693,7 @@ exports.updateEmployee = async (req, res, next) => {
           finalSetor = sector.name;
         }
       } catch (error) {
-        console.warn('Erro ao buscar setor:', error);
+        // Log de objeto removido por segurança
       }
     }
 
@@ -805,8 +783,7 @@ exports.applyAutoEPIDelivery = async (req, res, next) => {
       });
     }
 
-    console.log(`📋 Encontrados ${employeesWithFunction.length} funcionários com função definida`);
-
+    // Log removido por segurança
     let processed = 0;
     let totalDelivered = 0;
     let errors = 0;
@@ -835,8 +812,7 @@ exports.applyAutoEPIDelivery = async (req, res, next) => {
 
       } catch (error) {
         errors++;
-        console.error(`❌ Erro ao processar funcionário ${employee.name}:`, error);
-
+        console.error("Erro de segurança - detalhes removidos");
         results.push({
           employeeId: employee.id,
           employeeName: employee.name,
