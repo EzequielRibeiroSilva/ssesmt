@@ -160,7 +160,7 @@ module.exports = (sequelize) => {
 
       // Criptografar telefone se foi alterado
       if (user.phone && (user.changed && user.changed('phone'))) {
-        console.log('🔐 Criptografando telefone do usuário...');
+        // Log removido por segurança
         user.phone_encrypted = encryptionService.encryptField(user.phone);
       }
 

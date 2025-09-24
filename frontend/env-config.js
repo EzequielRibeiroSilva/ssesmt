@@ -48,18 +48,10 @@ export const switchToLocalhost = () => {
 };
 
 export const switchToServer = () => {
-  console.log('🔄 Trocando para servidor:', config.SERVER_API);
+  // Log removido por segurança
   return config.SERVER_API;
 };
 
-// Log da configuração atual (apenas em desenvolvimento)
-if (config.IS_DEVELOPMENT) {
-  console.log('🔧 Configuração de ambiente:', {
-    MODE: import.meta.env.MODE,
-    API_URL: config.API_URL,
-    DEBUG: config.DEBUG,
-    CACHE_ENABLED: config.CACHE_ENABLED
-  });
-}
+// Log removido por segurança
 
 export default config;

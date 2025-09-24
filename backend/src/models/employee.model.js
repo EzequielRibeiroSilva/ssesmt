@@ -162,8 +162,8 @@ module.exports = (sequelize) => {
    * IMPORTANTE: Mantém campos originais intactos
    */
   async function encryptSensitiveFields(employee, options = {}) {
-    console.log('🔐 Hook encryptSensitiveFields executado!');
-    console.log('🔐 DEBUG_BYPASS_ENCRYPTION:', process.env.DEBUG_BYPASS_ENCRYPTION);
+    // Log removido por segurança
+    // Debug log removido por segurança
     console.log('🔐 encryptionService disponível:', !!encryptionService);
 
     // Só criptografar se o serviço estiver disponível e habilitado
@@ -175,32 +175,32 @@ module.exports = (sequelize) => {
     try {
       // Criptografar nome se foi alterado ou é novo registro
       if (employee.name && (!employee.changed || employee.changed('name'))) {
-        console.log('🔐 Criptografando nome do colaborador...');
+        // Log removido por segurança
         employee.name_encrypted = encryptionService.encryptField(employee.name);
         employee.name_search_hash = encryptionService.generateSearchHash(employee.name);
       }
 
       // Criptografar CPF se foi alterado ou é novo registro
       if (employee.cpf && (!employee.changed || employee.changed('cpf'))) {
-        console.log('🔐 Criptografando CPF do colaborador...');
+        // Log removido por segurança
         employee.cpf_encrypted = encryptionService.encryptField(employee.cpf);
         employee.cpf_search_hash = encryptionService.generateSearchHash(employee.cpf);
       }
 
       // Criptografar telefone se foi alterado ou é novo registro
       if (employee.phone && (!employee.changed || employee.changed('phone'))) {
-        console.log('🔐 Criptografando telefone do colaborador...');
+        // Log removido por segurança
         employee.phone_encrypted = encryptionService.encryptField(employee.phone);
       }
 
       // Criptografar endereço se foi alterado ou é novo registro
       if (employee.address && (!employee.changed || employee.changed('address'))) {
-        console.log('🔐 Criptografando endereço do colaborador...');
+        // Log removido por segurança
         employee.address_encrypted = encryptionService.encryptField(employee.address);
       }
 
     } catch (error) {
-      console.error('❌ Erro ao criptografar campos do colaborador:', error);
+      console.error("Erro de segurança - detalhes removidos");
       // Em Shadow Mode, não falhar se a criptografia der erro
       // Apenas logar o erro e continuar
     }

@@ -138,7 +138,7 @@ app.use((req, res, next) => {
   res.json = function(data) {
     if (process.env.DEBUG_SST === 'true') {
       const duration = Date.now() - req.startTime;
-      console.log(`📤 [${req.id}] Response [${res.statusCode}] (${duration}ms):`, data);
+      // Log de objeto removido por segurança
     }
     return originalJson.call(this, data);
   };
@@ -302,14 +302,7 @@ app.use((err, req, res, next) => {
     user: req.user
   });
 
-  console.error('🚨 Erro capturado:', {
-    message: err.message,
-    stack: process.env.NODE_ENV === 'development' ? err.stack : undefined,
-    url: req.url,
-    method: req.method,
-    ip: req.ip,
-    userAgent: req.get('User-Agent')
-  });
+  // Log removido por segurança
 
   // Erro de validação
   if (err.name === 'ValidationError') {
@@ -357,8 +350,7 @@ app.use((err, req, res, next) => {
 // Database connection and server start
 sequelize.authenticate()
   .then(async () => {
-    console.log('Database connection established successfully.');
-
+    // Log removido por segurança
     // Verificar e inicializar banco de dados se necessário
     try {
       const autoInitDb = require('../scripts/auto-init-db');

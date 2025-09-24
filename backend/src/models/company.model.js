@@ -120,33 +120,33 @@ module.exports = (sequelize) => {
     try {
       // Criptografar nome se foi alterado
       if (company.name && (company.changed && company.changed('name'))) {
-        console.log('🔐 Criptografando nome da empresa...');
+        // Log removido por segurança
         company.name_encrypted = encryptionService.encryptField(company.name);
         company.name_search_hash = encryptionService.generateSearchHash(company.name);
       }
 
       // Criptografar CNPJ se foi alterado
       if (company.cnpj && (company.changed && company.changed('cnpj'))) {
-        console.log('🔐 Criptografando CNPJ da empresa...');
+        // Log removido por segurança
         company.cnpj_encrypted = encryptionService.encryptField(company.cnpj);
         company.cnpj_search_hash = encryptionService.generateSearchHash(company.cnpj);
       }
 
       // Criptografar telefone se foi alterado
       if (company.phone && (company.changed && company.changed('phone'))) {
-        console.log('🔐 Criptografando telefone da empresa...');
+        // Log removido por segurança
         company.phone_encrypted = encryptionService.encryptField(company.phone);
       }
 
       // Criptografar endereço se foi alterado
       if (company.address && (company.changed && company.changed('address'))) {
-        console.log('🔐 Criptografando endereço da empresa...');
+        // Log removido por segurança
         company.address_encrypted = encryptionService.encryptField(company.address);
       }
 
       // Criptografar email se foi alterado
       if (company.email && (company.changed && company.changed('email'))) {
-        console.log('🔐 Criptografando email da empresa...');
+        // Log removido por segurança
         company.email_encrypted = encryptionService.encryptField(company.email);
       }
 

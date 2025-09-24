@@ -1,68 +1,58 @@
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
 
-// https://vite.dev/config/
-export default defineConfig(({ command, mode }) => {
-  // Carregar variáveis de ambiente baseadas no modo
-  const env = loadEnv(mode, '../', '')
-
+// Plugin para remover logs em produção
+const removeLogsPlugin = () => {
   return {
-  plugins: [react()],
-  server: {
-    host: '0.0.0.0',
-    port: 5173,
-    strictPort: false,
-    open: false, // ✅ NUNCA abrir navegador automaticamente
-    cors: true,
-    hmr: {
-      port: 5175,
-      overlay: false // ✅ Evitar overlay que pode causar conflitos
-    },
-    // ✅ Configurações para evitar conflitos de terminal
-    middlewareMode: false,
-    fs: {
-      strict: false
+    name: 'remove-logs',
+    transform(code, id) {
+      if (process.env.NODE_ENV === 'production') {
+        // Remover console.log, console.debug, console.info
+        code = code.replace(/console.(log|debug|info)\s*\([^)]*\);?/g, '');
+        
+        // Manter apenas console.error e console.warn críticos
+        // Remover logs que podem expor dados sensíveis
+        code = code.replace(/console\.(error|warn)\s*\([^)]*(?:token|password|jwt|api[_-]?key)[^)]*\);?/gi, '');
+      }
+      return code;
     }
-  },
+  }
+}
+
+export default defineConfig({
+  plugins: [
+    react(),
+    removeLogsPlugin()
+  ],
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      '@': path.resolve(__dirname, './src'),
     },
   },
-  optimizeDeps: {
-    include: ['react', 'react-dom', 'react-router-dom'],
-    force: false, // ✅ Não forçar re-otimização
-    esbuildOptions: {
-      target: 'es2015'
-    }
-  },
   build: {
-    // Otimizações para acelerar o build
-    target: 'es2015',
-    minify: 'esbuild',
-    sourcemap: false,
-    cssCodeSplit: false,
-    reportCompressedSize: false,
-    chunkSizeWarningLimit: 1000,
+    // Configurações de build seguras
+    sourcemap: false, // Não gerar sourcemaps em produção
+    minify: 'terser',
+    terserOptions: {
+      compress: {
+        // Remover console.log automaticamente
+        drop_console: ['log', 'debug', 'info'],
+        drop_debugger: true,
+        pure_funcs: ['console.log', 'console.debug', 'console.info']
+      }
+    },
     rollupOptions: {
       output: {
-        manualChunks: {
-          vendor: ['react', 'react-dom'],
-          router: ['react-router-dom']
-        }
+        // Ofuscar nomes de arquivos
+        entryFileNames: 'assets/[name]-[hash].js',
+        chunkFileNames: 'assets/[name]-[hash].js',
+        assetFileNames: 'assets/[name]-[hash].[ext]'
       }
     }
   },
-  // ✅ Configurações para evitar problemas de encoding
-  define: {
-    global: 'globalThis',
-    // Disponibilizar variáveis de ambiente para o cliente
-    __API_URL__: JSON.stringify(env.VITE_API_URL || 'http://localhost:5002/api'),
-    __NODE_ENV__: JSON.stringify(env.NODE_ENV || mode),
-  },
-  // Configurações específicas por ambiente
-  envPrefix: 'VITE_',
-  envDir: '.',
+  server: {
+    port: 5173,
+    host: true
   }
 })

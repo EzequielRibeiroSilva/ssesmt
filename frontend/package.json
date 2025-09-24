@@ -5,11 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "npx vite --host 0.0.0.0 --port 5173",
-    "build": "npx vite build",
+    "build": "vite build",
     "lint": "eslint .",
-    "preview": "npx vite preview",
+    "preview": "vite preview",
     "start": "serve -s dist -l 5173",
-    "setup": "chmod +x *.sh && echo '✅ Scripts configurados com sucesso!'"
+    "setup": "chmod +x *.sh && echo '✅ Scripts configurados com sucesso!'",
+    "build:secure": "NODE_ENV=production vite build",
+    "lint:security": "node ../scripts/audit-logs-security.js",
+    "clean:logs": "node ../scripts/remove-dangerous-logs.js"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
@@ -59,7 +62,7 @@
     "sonner": "^2.0.5",
     "tailwind-merge": "^3.3.0",
     "tailwindcss-animate": "^1.0.7",
-    "vite": "^5.4.10",
+    "vite": "^7.1.7",
     "zod": "^3.25.50"
   },
   "devDependencies": {

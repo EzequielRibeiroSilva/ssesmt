@@ -142,14 +142,14 @@ module.exports = (sequelize) => {
 
       // Criptografar CNPJ se foi alterado
       if (unit.cnpj && (unit.changed && unit.changed('cnpj'))) {
-        console.log('🔐 Criptografando CNPJ da unidade...');
+        // Log removido por segurança
         unit.cnpj_encrypted = encryptionService.encryptField(unit.cnpj);
         unit.cnpj_search_hash = encryptionService.generateSearchHash(unit.cnpj);
       }
 
       // Criptografar telefone se foi alterado
       if (unit.phone && (unit.changed && unit.changed('phone'))) {
-        console.log('🔐 Criptografando telefone da unidade...');
+        // Log removido por segurança
         unit.phone_encrypted = encryptionService.encryptField(unit.phone);
       }
 
@@ -161,7 +161,7 @@ module.exports = (sequelize) => {
 
       // Criptografar email se foi alterado
       if (unit.email && (unit.changed && unit.changed('email'))) {
-        console.log('🔐 Criptografando email da unidade...');
+        // Log removido por segurança
         unit.email_encrypted = encryptionService.encryptField(unit.email);
       }
 

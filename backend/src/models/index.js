@@ -224,11 +224,11 @@ TrainingDelivery.belongsTo(Training, { foreignKey: 'TrainingId', as: 'training' 
 User.hasMany(TrainingDelivery, { foreignKey: 'registeredBy', as: 'registeredTrainingDeliveries' });
 TrainingDelivery.belongsTo(User, { foreignKey: 'registeredBy', as: 'registeredByUser' });
 
-// Employee → TrainingAlert (1:N)
+// Employee → Training// Alert removido por segurança
 Employee.hasMany(TrainingAlert, { foreignKey: 'EmployeeId', as: 'trainingAlerts' });
 TrainingAlert.belongsTo(Employee, { foreignKey: 'EmployeeId', as: 'employee' });
 
-// TrainingDelivery → TrainingAlert (1:N)
+// TrainingDelivery → Training// Alert removido por segurança
 TrainingDelivery.hasMany(TrainingAlert, { foreignKey: 'TrainingDeliveryId', as: 'alerts' });
 TrainingAlert.belongsTo(TrainingDelivery, { foreignKey: 'TrainingDeliveryId', as: 'trainingDelivery' });
 
