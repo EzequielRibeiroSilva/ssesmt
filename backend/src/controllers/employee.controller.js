@@ -24,11 +24,11 @@ const autoDeliverMandatoryEPIs = async (employeeId, functionId, userId) => {
     });
 
     if (mandatoryEPIs.length === 0) {
-      console.log(`ℹ️ Nenhum EPI obrigatório encontrado para a função ${functionId}`);
+      // Log removido por segurança
       return;
     }
 
-    console.log(`📦 Encontrados ${mandatoryEPIs.length} EPIs obrigatórios para entrega automática`);
+    // Log removido por segurança
 
     // Buscar informações do funcionário para logs
     const employee = await Employee.findByPk(employeeId, {
@@ -60,7 +60,7 @@ const autoDeliverMandatoryEPIs = async (employeeId, functionId, userId) => {
         });
 
         if (existingDelivery) {
-          console.log(`⚠️ EPI ${functionEPI.equipment.description} já entregue ao funcionário ${employee.name}`);
+          // Log removido por segurança
           continue;
         }
 
@@ -87,16 +87,16 @@ const autoDeliverMandatoryEPIs = async (employeeId, functionId, userId) => {
         deliveries.push(delivery);
         // Log removido por segurança
       } catch (epiError) {
-        console.error(`❌ Erro ao entregar EPI ${functionEPI.equipment.description}:`, epiError);
+        // Log removido por segurança
         // Continuar com os próximos EPIs mesmo se um falhar
       }
     }
 
-    console.log(`🎉 Entrega automática concluída: ${deliveries.length}/${mandatoryEPIs.length} EPIs entregues`);
+    // Log removido por segurança
     return deliveries;
 
   } catch (error) {
-    console.error('❌ Erro na entrega automática de EPIs:', error);
+    // Log removido por segurança
     throw error;
   }
 };
@@ -355,10 +355,6 @@ const normalizeWhatsApp = (phone) => {
 
 // Create a new employee
 exports.createEmployee = async (req, res, next) => {
-  console.log('🚀 [EMPLOYEE CONTROLLER] === INICIANDO CRIAÇÃO DE COLABORADOR ===');
-  // Log removido por segurança
-  // Log removido por segurança
-  // Log removido por segurança
   // Log removido por segurança
   try {
     const { name, matricula, cpf, setor, funcao, admissao, status, unitId, functionId, sectorId, phone, isPcd } = req.body;
@@ -439,11 +435,7 @@ exports.createEmployee = async (req, res, next) => {
     }
 
     // VALIDAÇÃO CRÍTICA: Verificar duplicação de matrícula na mesma unidade
-    console.log('🔍 DEBUG - Verificando duplicação de matrícula:', {
-      matricula: matricula.trim(),
-      validatedUnitId,
-      companyId: company.id
-    });
+    // Log removido por segurança
 
     const existingEmployeeByMatricula = await Employee.findOne({
       where: {
@@ -578,7 +570,7 @@ exports.createEmployee = async (req, res, next) => {
         });
 
       } catch (whatsappError) {
-        console.error('⚠️ Erro ao enviar WhatsApp de confirmação de ficha:', whatsappError);
+        // Log removido por segurança
 
         // Verificar se é erro de conexão perdida
         const isConnectionError = whatsappError.message?.includes('Connection Closed') ||
@@ -597,7 +589,7 @@ exports.createEmployee = async (req, res, next) => {
         };
       }
     } else {
-      console.warn('⚠️ Colaborador criado sem WhatsApp - não foi possível enviar confirmação de ficha');
+      // Log removido por segurança
       whatsappConfirmationResult = {
         sent: false,
         whatsappNumber: null,
@@ -741,7 +733,7 @@ exports.updateEmployee = async (req, res, next) => {
  */
 exports.applyAutoEPIDelivery = async (req, res, next) => {
   try {
-    console.log('🔄 Iniciando aplicação de entrega automática de EPIs para funcionários existentes...');
+    // Log removido por segurança
 
     // Encontrar a empresa do usuário
     const company = await Company.findOne({
@@ -793,7 +785,7 @@ exports.applyAutoEPIDelivery = async (req, res, next) => {
     for (const employee of employeesWithFunction) {
       try {
         processed++;
-        console.log(`🔄 Processando funcionário ${employee.name} (${employee.matricula}) - Função: ${employee.function.name}`);
+        // Log removido por segurança
 
         const deliveries = await autoDeliverMandatoryEPIs(employee.id, employee.functionId, req.user.id);
         const deliveredCount = deliveries ? deliveries.length : 0;
@@ -808,11 +800,11 @@ exports.applyAutoEPIDelivery = async (req, res, next) => {
           success: true
         });
 
-        console.log(`✅ Funcionário ${employee.name}: ${deliveredCount} EPIs entregues`);
+        // Log removido por segurança
 
       } catch (error) {
         errors++;
-        console.error("Erro de segurança - detalhes removidos");
+        // Log removido por segurança
         results.push({
           employeeId: employee.id,
           employeeName: employee.name,
@@ -825,10 +817,7 @@ exports.applyAutoEPIDelivery = async (req, res, next) => {
       }
     }
 
-    console.log(`🎉 Aplicação de entrega automática concluída:`);
-    console.log(`   - Funcionários processados: ${processed}`);
-    console.log(`   - Total de EPIs entregues: ${totalDelivered}`);
-    console.log(`   - Erros: ${errors}`);
+    // Log removido por segurança
 
     return res.json({
       success: true,
@@ -842,7 +831,7 @@ exports.applyAutoEPIDelivery = async (req, res, next) => {
     });
 
   } catch (error) {
-    console.error('❌ Erro na aplicação de entrega automática:', error);
+    // Log removido por segurança
     next(error);
   }
 };

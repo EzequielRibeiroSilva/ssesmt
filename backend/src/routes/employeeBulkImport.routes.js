@@ -35,7 +35,7 @@ const validateBulkImportUser = (req, res, next) => {
 
     next();
   } catch (error) {
-    console.error('Erro na validação do usuário:', error);
+    // Log removido por segurança
     res.status(500).json({
       success: false,
       message: 'Erro interno na validação do usuário'
@@ -80,7 +80,7 @@ router.get('/template', authenticate, apiLimiter, (req, res) => {
     const fileStream = fs.createReadStream(templatePath);
     fileStream.pipe(res);
   } catch (error) {
-    console.error('Erro no download do template:', error);
+    // Log removido por segurança
     res.status(500).json({
       success: false,
       message: 'Erro interno do servidor',
@@ -171,7 +171,6 @@ router.get('/status',
 router.post('/test',
   authenticate,
   (req, res) => {
-    console.log('🧪 Endpoint de teste chamado');
     // Log removido por segurança
     res.json({
       success: true,
