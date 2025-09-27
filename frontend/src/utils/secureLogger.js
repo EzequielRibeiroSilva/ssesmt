@@ -72,8 +72,7 @@ class SecureLogger {
    */
   static debug(message, data = null) {
     if (isDevelopment && isDebugMode) {
-      const sanitizedData = data ? sanitizeData(data) : '';
-      // Debug log removido por segurança;
+      // Debug log removido por segurança
     }
   }
   
@@ -82,8 +81,7 @@ class SecureLogger {
    */
   static info(message, data = null) {
     if (isDevelopment) {
-      const sanitizedData = data ? sanitizeData(data) : '';
-      console.log(`ℹ️ [INFO] ${message}`, sanitizedData);
+      // Log removido por segurança
     }
   }
   
@@ -92,8 +90,7 @@ class SecureLogger {
    */
   static warn(message, data = null) {
     if (isDevelopment) {
-      const sanitizedData = data ? sanitizeData(data) : '';
-      console.warn(`⚠️ [WARN] ${message}`, sanitizedData);
+      // Log removido por segurança
     }
   }
   
@@ -128,8 +125,7 @@ class SecureLogger {
    */
   static api(method, url, status, data = null) {
     if (isDevelopment) {
-      const sanitizedData = data ? sanitizeData(data) : '';
-      console.log(`🌐 [API] ${method} ${url} - ${status}`, sanitizedData);
+      // Log removido por segurança
     }
   }
   
@@ -138,8 +134,7 @@ class SecureLogger {
    */
   static auth(message, userId = null) {
     if (isDevelopment) {
-      const safeUserId = userId ? `User:${userId}` : 'Anonymous';
-      console.log(`🔐 [AUTH] ${message} - ${safeUserId}`);
+      // Log removido por segurança
     }
   }
   
@@ -148,8 +143,7 @@ class SecureLogger {
    */
   static component(componentName, action, data = null) {
     if (isDevelopment) {
-      const sanitizedData = data ? sanitizeData(data) : '';
-      console.log(`⚛️ [${componentName}] ${action}`, sanitizedData);
+      // Log removido por segurança
     }
   }
   
@@ -158,10 +152,7 @@ class SecureLogger {
    */
   static state(action, oldState = null, newState = null) {
     if (isDevelopment && isDebugMode) {
-      console.group(`🔄 [STATE] ${action}`);
-      if (oldState) console.log('Old:', sanitizeData(oldState));
-      if (newState) console.log('New:', sanitizeData(newState));
-      console.groupEnd();
+      // Logs removidos por segurança
     }
   }
   
