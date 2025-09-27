@@ -306,7 +306,7 @@ exports.getOverviewStats = async (req, res, next) => {
     });
 
   } catch (error) {
-    console.error('Erro ao buscar estatísticas gerais:', error);
+    // Log removido por segurança
     next(error);
   }
 };
@@ -373,7 +373,7 @@ exports.getComplianceStats = async (req, res, next) => {
     });
 
   } catch (error) {
-    console.error('Erro ao buscar estatísticas de conformidade:', error);
+    // Log removido por segurança
     next(error);
   }
 };
@@ -448,7 +448,7 @@ exports.getSectorAnalysis = async (req, res, next) => {
     });
 
   } catch (error) {
-    console.error('Erro ao buscar análise por setor:', error);
+    // Log removido por segurança
     next(error);
   }
 };
@@ -544,7 +544,7 @@ exports.getEpiRanking = async (req, res, next) => {
     });
 
   } catch (error) {
-    console.error('Erro ao buscar ranking de EPIs:', error);
+    // Log removido por segurança
     next(error);
   }
 };
@@ -643,7 +643,7 @@ exports.getRecentEmployeeEvents = async (req, res, next) => {
     });
 
   } catch (error) {
-    console.error("Erro de segurança - detalhes removidos");
+    // Log removido por segurança
     next(error);
   }
 };
@@ -880,7 +880,7 @@ exports.getCriticalAlerts = async (req, res, next) => {
     });
 
   } catch (error) {
-    console.error('Erro ao buscar alertas críticos:', error);
+    // Log removido por segurança
     next(error);
   }
 };
@@ -1004,7 +1004,7 @@ exports.getKPIs = async (req, res, next) => {
     });
 
   } catch (error) {
-    console.error('Erro ao buscar KPIs:', error);
+    // Log removido por segurança
     next(error);
   }
 };
@@ -1124,7 +1124,7 @@ exports.getTrendData = async (req, res, next) => {
     });
 
   } catch (error) {
-    console.error('Erro ao buscar dados de tendência:', error);
+    // Log removido por segurança
     next(error);
   }
 };
@@ -1271,7 +1271,7 @@ exports.getUpcomingExpirations = async (req, res, next) => {
     });
 
   } catch (error) {
-    console.error('Erro ao buscar próximos vencimentos:', error);
+    // Log removido por segurança
     next(error);
   }
 };
@@ -1375,7 +1375,7 @@ exports.getSectorsAnalysis = async (req, res, next) => {
     });
 
   } catch (error) {
-    console.error('Erro ao buscar análise por setor:', error);
+    // Log removido por segurança
     next(error);
   }
 };
@@ -1520,7 +1520,7 @@ exports.getConfirmationsAnalytics = async (req, res, next) => {
     });
 
   } catch (error) {
-    console.error('Erro ao buscar analytics de confirmação:', error);
+    // Log removido por segurança
     next(error);
   }
 };
@@ -1657,7 +1657,7 @@ exports.getEmployeesAnalytics = async (req, res, next) => {
     });
 
   } catch (error) {
-    console.error('Erro ao buscar analytics de funcionários:', error);
+    // Log removido por segurança
     next(error);
   }
 };
@@ -1834,7 +1834,7 @@ exports.getTrendsInsights = async (req, res, next) => {
     });
 
   } catch (error) {
-    console.error('Erro ao buscar tendências e insights:', error);
+    // Log removido por segurança
     next(error);
   }
 };
@@ -2044,7 +2044,7 @@ exports.getReportsData = async (req, res, next) => {
     });
 
   } catch (error) {
-    console.error('Erro ao buscar dados de relatórios:', error);
+    // Log removido por segurança
     next(error);
   }
 };
@@ -2174,7 +2174,7 @@ exports.getAdvancedConfig = async (req, res, next) => {
     });
 
   } catch (error) {
-    console.error('Erro ao buscar configurações avançadas:', error);
+    // Log removido por segurança
     next(error);
   }
 };
@@ -2297,7 +2297,7 @@ const getOverviewStatsInternal = async (user, unitId) => {
       totalTrainings
     };
   } catch (error) {
-    console.error('Erro ao buscar overview stats interno:', error);
+    // Log removido por segurança
     return null;
   }
 };
@@ -2376,7 +2376,7 @@ const getCriticalAlertsInternal = async (user, unitId) => {
       }
     };
   } catch (error) {
-    console.error('Erro ao buscar alertas críticos interno:', error);
+    // Log removido por segurança
     return null;
   }
 };
@@ -2464,7 +2464,7 @@ const getComplianceStatsInternal = async (user, unitId, period) => {
     };
 
   } catch (error) {
-    console.error('Erro ao calcular estatísticas de conformidade:', error);
+    // Log removido por segurança
     return {
       currentRate: 0,
       previousRate: 0,
@@ -2555,7 +2555,7 @@ const getRecentEmployeeEventsInternal = async (user, unitId, limit = 10) => {
     };
 
   } catch (error) {
-    console.error('Erro ao buscar eventos recentes:', error);
+    // Log removido por segurança
     return {
       activities: [],
       summary: { today: 0, thisWeek: 0, thisMonth: 0 }
@@ -2655,7 +2655,7 @@ async function getProgramsDataInternal(user, unitId = null) {
       compliant
     };
   } catch (error) {
-    console.error('❌ Erro ao buscar dados de programas SST:', error);
+    // Log removido por segurança
     return { total: 0, pending: 0, expiring: 0, compliant: 0 };
   }
 }
@@ -2729,7 +2729,7 @@ async function getAsoDataInternal(user, unitId = null) {
       compliant
     };
   } catch (error) {
-    console.error('❌ Erro ao buscar dados de ASOs:', error);
+    // Log removido por segurança
     return { total: 0, pending: 0, expiring: 0, compliant: 0 };
   }
 }
@@ -2935,7 +2935,7 @@ exports.getConsolidatedDashboard = async (req, res, next) => {
     });
 
   } catch (error) {
-    console.error('Erro ao buscar dashboard consolidado:', error);
+    // Log removido por segurança
     next(error);
   }
 };
