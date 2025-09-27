@@ -35,8 +35,27 @@ module.exports = (sequelize) => {
       allowNull: false
     },
     admissao: {
-      type: DataTypes.DATE,
-      allowNull: false
+      type: DataTypes.DATEONLY,
+      allowNull: false,
+      set(value) {
+        this.setDataValue('admissao', value);
+      },
+      get() {
+        const value = this.getDataValue('admissao');
+
+        // CORREÇÃO CRÍTICA: Para DATEONLY, retornar apenas a data ISO sem conversão de timezone
+        if (value instanceof Date) {
+          // Para DATEONLY, extrair apenas a parte da data (YYYY-MM-DD)
+          const year = value.getUTCFullYear();
+          const month = String(value.getUTCMonth() + 1).padStart(2, '0');
+          const day = String(value.getUTCDate()).padStart(2, '0');
+          const isoDateString = `${year}-${month}-${day}`;
+
+          return isoDateString;
+        }
+
+        return value;
+      }
     },
     status: {
       type: DataTypes.ENUM('ativo', 'afastado', 'desligado'),
@@ -161,14 +180,9 @@ module.exports = (sequelize) => {
    * Criptografar campos sensíveis em Shadow Mode
    * IMPORTANTE: Mantém campos originais intactos
    */
-  async function encryptSensitiveFields(employee, options = {}) {
-    // Log removido por segurança
-    // Debug log removido por segurança
-    console.log('🔐 encryptionService disponível:', !!encryptionService);
-
+  async function encryptSensitiveFields(employee) {
     // Só criptografar se o serviço estiver disponível e habilitado
     if (!encryptionService || process.env.DEBUG_BYPASS_ENCRYPTION === 'true') {
-      console.log('🔓 Criptografia bypassed - modo debug ativo');
       return;
     }
 

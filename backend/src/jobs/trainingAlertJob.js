@@ -64,9 +64,9 @@ class TrainingAlertJob {
       this.stats.lastError = null;
 
       console.log('✅ Job de alertas de treinamento concluído com sucesso!');
-      console.log(`   - Alertas criados: ${result.created}`);
-      console.log(`   - Alertas atualizados: ${result.updated}`);
-      console.log(`   - Alertas resolvidos: ${result.resolved}`);
+      // Log removido por segurança
+      // Log removido por segurança
+      // Log removido por segurança
       console.log(`   - Duração: ${duration}ms`);
 
       // Atualizar próxima execução

@@ -46,6 +46,12 @@ if (process.env.DB_TYPE === 'sqlite') {
       host: process.env.DB_HOST,
       port: process.env.DB_PORT || 5432,
       dialect: 'postgres',
+      timezone: '-03:00', // Timezone do Brasil (GMT-3)
+      dialectOptions: {
+        useUTC: false, // Para não usar UTC
+        dateStrings: true,
+        typeCast: true
+      },
       logging: process.env.NODE_ENV === 'development' ? (msg) => logger.debug('SQL Query', { query: msg }) : false,
       pool: {
         max: 20,

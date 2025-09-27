@@ -2,10 +2,11 @@ const passport = require('passport');
 const { Strategy: JwtStrategy, ExtractJwt } = require('passport-jwt');
 const jwt = require('jsonwebtoken');
 const { User, Company } = require('../models');
+const { secureLog } = require('../utils/secureLogger');
 
 // Validar JWT_SECRET
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
-  console.error('❌ JWT_SECRET não configurado ou muito fraco. Use: openssl rand -base64 64');
+  secureLog.error('JWT_SECRET não configurado ou muito fraco');
   process.exit(1);
 }
 
@@ -123,7 +124,7 @@ passport.use(
 
         return done(null, userWithCompanyId);
       } catch (error) {
-        console.error('❌ Erro na autenticação JWT:', error);
+        secureLog.error('Erro na autenticação JWT', error);
         return done(error, false);
       }
     }

@@ -147,10 +147,9 @@ const Employees = () => {
         throw new Error("Usuário não autenticado.");
       }
 
-      // Converte o campo `admissao` para uma data válida
-      const admissaoDate = new Date(formData.admissao);
-      if (isNaN(admissaoDate)) {
-        throw new Error("Data de admissão inválida.");
+      // Validar formato da data de admissão
+      if (!formData.admissao || !/^\d{4}-\d{2}-\d{2}$/.test(formData.admissao)) {
+        throw new Error("Data de admissão deve estar no formato YYYY-MM-DD.");
       }
 
       // Prepara os dados para envio
@@ -165,7 +164,7 @@ const Employees = () => {
         sectorId: formData.sectorId, // Novo campo para setor estruturado
         phone: formData.phone, // WhatsApp do colaborador
         isPcd: formData.isPcd || false, // Campo PCD
-        admissao: admissaoDate.toISOString(),
+        admissao: formData.admissao, // Enviar string da data diretamente
         unitId: formData.unitId || selectedUnit?.id || null, // Usar unidade do formulário ou a selecionada
       };
 
@@ -235,16 +234,13 @@ const Employees = () => {
 
       const collaboratorsList = await getAllEmployees(unitId);
 
-      // Convert date strings to Date objects for display
-      const processedList = collaboratorsList.map(collaborator => ({
-        ...collaborator,
-        admissao: new Date(collaborator.admissao)
-      }));
+      // CORREÇÃO CRÍTICA: Não converter para Date para evitar problemas de timezone
+      // As datas já vêm no formato correto do backend (YYYY-MM-DD)
 
       // Log removido por segurança
 
-      setCollaborators(processedList);
-      setFilteredCollaborators(processedList); // Inicializa com todos os colaboradores
+      setCollaborators(collaboratorsList);
+      setFilteredCollaborators(collaboratorsList); // Inicializa com todos os colaboradores
     } catch (error) {
       // Log removido por segurança
       // Em caso de erro, garantir que o estado seja limpo
@@ -462,9 +458,9 @@ const Employees = () => {
                                 <div className="flex justify-between">
                                   <span className="text-muted-foreground">Admissão:</span>
                                   <span className="font-mono">
-                                    {colaborador.admissao instanceof Date
-                                      ? colaborador.admissao.toLocaleDateString('pt-BR')
-                                      : new Date(colaborador.admissao).toLocaleDateString('pt-BR')}
+                                    {colaborador.admissao && typeof colaborador.admissao === 'string'
+                                      ? colaborador.admissao.split('-').reverse().join('/')
+                                      : 'Data inválida'}
                                   </span>
                                 </div>
                                 <div className="flex justify-between">
@@ -624,9 +620,9 @@ const Employees = () => {
                         <div className="flex items-center space-x-2 mt-1">
                           <Calendar className="h-3 w-3 text-muted-foreground" />
                           <p className="font-medium">
-                            {colaborador.admissao instanceof Date
-                              ? colaborador.admissao.toLocaleDateString('pt-BR')
-                              : new Date(colaborador.admissao).toLocaleDateString('pt-BR')}
+                            {colaborador.admissao && typeof colaborador.admissao === 'string'
+                              ? colaborador.admissao.split('-').reverse().join('/')
+                              : 'Data inválida'}
                           </p>
                         </div>
                       </div>

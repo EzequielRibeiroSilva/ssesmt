@@ -20,7 +20,7 @@ const createSecurityMiddleware = () => {
         fontSrc: ["'self'", "data:"],
         objectSrc: ["'none'"],
         mediaSrc: ["'self'"],
-        frameSrc: ["'none'"]
+        frameSrc: ["'self'", "blob:"] // ✅ CORREÇÃO CSP: Permitir iframes do mesmo domínio e blob URLs para PDFs
       },
       reportOnly: false
     },
@@ -61,8 +61,8 @@ const createSecurityMiddleware = () => {
       sync_xhr: []
     },
 
-    // Frame Options
-    frameguard: { action: 'deny' },
+    // Frame Options - ✅ CORREÇÃO: Permitir iframes do mesmo domínio
+    frameguard: { action: 'sameorigin' },
 
     // Hide Powered By
     hidePoweredBy: true,
@@ -104,7 +104,7 @@ const additionalSecurityHeaders = (req, res, next) => {
   res.setHeader('X-Download-Options', 'noopen');
   res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
   res.setHeader('X-XSS-Protection', '1; mode=block');
-  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN'); // ✅ CORREÇÃO: Permitir iframes do mesmo domínio
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   
   // Cache control para recursos sensíveis

@@ -22,7 +22,7 @@ async function migrateToUnitsSimple() {
       `);
       console.log('✅ Coluna UnitId adicionada à tabela Employees');
     } catch (error) {
-      console.log('ℹ️  Coluna UnitId já existe na tabela Employees');
+      // Log removido por segurança
     }
 
     // Buscar todas as empresas existentes
@@ -90,15 +90,14 @@ async function migrateToUnitsSimple() {
           }
         );
 
-        console.log(`   ✅ ${employeesToMigrate.length} colaboradores migrados para a unidade principal`);
+        // Log removido por segurança
       } else {
-        console.log(`   ℹ️  Nenhum colaborador para migrar`);
+        // Log removido por segurança
       }
     }
 
     console.log('\n🎉 Migração simplificada concluída com sucesso!');
-    console.log('\n📋 Resumo da migração:');
-    
+    // Log removido por segurança
     // Estatísticas finais
     const totalUnits = await Unit.count();
     const totalEmployeesWithUnit = await Employee.count({
@@ -109,11 +108,10 @@ async function migrateToUnitsSimple() {
     });
 
     console.log(`   📊 Total de unidades criadas: ${totalUnits}`);
-    console.log(`   👥 Colaboradores com unidade: ${totalEmployeesWithUnit}`);
-    console.log(`   ⚠️  Colaboradores sem unidade: ${totalEmployeesWithoutUnit}`);
-
+    // Log removido por segurança
+    // Log removido por segurança
     if (totalEmployeesWithoutUnit > 0) {
-      console.log('\n⚠️  ATENÇÃO: Ainda existem colaboradores sem unidade!');
+      // Log removido por segurança
       console.log('   Execute o script novamente ou verifique os dados manualmente.');
     }
 
@@ -131,7 +129,7 @@ async function migrateToUnitsSimple() {
     });
 
     if (testUnit) {
-      console.log(`   ✅ Teste bem-sucedido: Unidade "${testUnit.name}" com ${testUnit.employees?.length || 0} colaboradores`);
+      // Log removido por segurança
     }
 
   } catch (error) {

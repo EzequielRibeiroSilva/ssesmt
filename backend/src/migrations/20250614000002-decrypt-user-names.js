@@ -39,8 +39,7 @@ module.exports = {
         { transaction }
       );
 
-      console.log(`Encontrados ${users.length} usuários com nomes criptografados`);
-
+      // Log removido por segurança
       for (const user of users) {
         try {
           let decryptedName = user.name;
@@ -51,7 +50,7 @@ module.exports = {
               const encryptedData = JSON.parse(user.name);
               decryptedName = decrypt(encryptedData);
             } catch (parseError) {
-              console.log(`Não foi possível parsear nome do usuário ${user.id}, mantendo original`);
+              // Log removido por segurança
               decryptedName = 'Nome Descriptografado';
             }
           }
@@ -67,7 +66,7 @@ module.exports = {
 
           console.log(`✅ Nome descriptografado para usuário ${user.id}: ${decryptedName}`);
         } catch (error) {
-          console.error(`❌ Erro ao descriptografar usuário ${user.id}:`, error);
+          console.error("Erro de segurança - detalhes removidos");
           // Definir um nome padrão em caso de erro
           await queryInterface.sequelize.query(
             `UPDATE "Users" SET name = :name WHERE id = :id`,

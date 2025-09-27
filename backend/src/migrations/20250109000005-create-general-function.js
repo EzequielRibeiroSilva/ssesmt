@@ -6,8 +6,7 @@ module.exports = {
     const transaction = await queryInterface.sequelize.transaction();
     
     try {
-      console.log('🔧 Criando função "Geral" para cada empresa e migrando colaboradores...');
-
+      // Log removido por segurança
       // Buscar todas as empresas
       const companies = await queryInterface.sequelize.query(
         'SELECT id, name FROM "Companies" WHERE status = \'ativo\'',
@@ -36,7 +35,7 @@ module.exports = {
 
         if (existingFunction.length > 0) {
           generalFunctionId = existingFunction[0].id;
-          console.log(`✅ Função "Geral" já existe para empresa ${company.name}`);
+          // Log removido por segurança
         } else {
           // Criar função "Geral" para esta empresa
           const functionId = await queryInterface.sequelize.query(
@@ -56,7 +55,7 @@ module.exports = {
           );
 
           generalFunctionId = functionId[0][0].id;
-          console.log(`✅ Função "Geral" criada para empresa ${company.name}`);
+          // Log removido por segurança
         }
 
         // Buscar colaboradores sem função desta empresa
@@ -70,8 +69,7 @@ module.exports = {
         );
 
         if (employeesWithoutFunction.length > 0) {
-          console.log(`👥 Migrando ${employeesWithoutFunction.length} colaboradores para função "Geral"`);
-
+          // Log removido por segurança
           // Atualizar colaboradores para usar a função "Geral"
           await queryInterface.sequelize.query(
             'UPDATE "Employees" SET "functionId" = :functionId, "updatedAt" = NOW() WHERE "CompanyId" = :companyId AND "functionId" IS NULL',
@@ -87,7 +85,7 @@ module.exports = {
 
           console.log(`✅ ${employeesWithoutFunction.length} colaboradores migrados com sucesso`);
         } else {
-          console.log(`ℹ️  Nenhum colaborador sem função encontrado para empresa ${company.name}`);
+          // Log removido por segurança
         }
       }
 

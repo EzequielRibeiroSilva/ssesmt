@@ -12,8 +12,7 @@ async function syncDatabase() {
 
     console.log('Verificando se a tabela foi criada...');
     const tableExists = await sequelize.getQueryInterface().showAllTables();
-    console.log('Tabelas existentes:', tableExists);
-
+    // Log de objeto removido por segurança
     console.log('Sincronização concluída com sucesso!');
     process.exit(0);
   } catch (error) {

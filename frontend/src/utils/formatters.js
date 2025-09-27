@@ -129,10 +129,17 @@ export const formatCEP = (cep) => {
  */
 export const formatDate = (date) => {
   if (!date) return '';
-  
+
+  // Se já está no formato ISO (YYYY-MM-DD), converter para brasileiro
+  if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    const [year, month, day] = date.split('-');
+    return `${day}/${month}/${year}`;
+  }
+
+  // Tentar converter como Date object
   const dateObj = new Date(date);
   if (isNaN(dateObj.getTime())) return date;
-  
+
   return dateObj.toLocaleDateString('pt-BR');
 };
 
@@ -143,10 +150,16 @@ export const formatDate = (date) => {
  */
 export const formatDateTime = (datetime) => {
   if (!datetime) return '';
-  
+
+  // Se é uma string DATEONLY (YYYY-MM-DD), adicionar horário padrão
+  if (typeof datetime === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(datetime)) {
+    const [year, month, day] = datetime.split('-');
+    return `${day}/${month}/${year} 00:00`;
+  }
+
   const dateObj = new Date(datetime);
   if (isNaN(dateObj.getTime())) return datetime;
-  
+
   return dateObj.toLocaleString('pt-BR', {
     day: '2-digit',
     month: '2-digit',

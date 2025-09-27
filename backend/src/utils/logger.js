@@ -37,7 +37,7 @@ class Logger {
   debug(message, data = null) {
     if (this.isDevelopment) {
       const sanitizedData = data ? this.sanitizeData(data) : null;
-      console.log(`[DEBUG] ${message}`, sanitizedData || '');
+      // Log removido por segurança
     }
   }
 
@@ -46,7 +46,7 @@ class Logger {
    */
   info(message, data = null) {
     const sanitizedData = this.isProduction && data ? this.sanitizeData(data) : data;
-    console.log(`[INFO] ${message}`, sanitizedData || '');
+    // Log removido por segurança
   }
 
   /**
@@ -54,7 +54,7 @@ class Logger {
    */
   warn(message, data = null) {
     const sanitizedData = this.isProduction && data ? this.sanitizeData(data) : data;
-    console.warn(`[WARN] ${message}`, sanitizedData || '');
+    // Log removido por segurança
   }
 
   /**
@@ -78,7 +78,7 @@ class Logger {
    */
   audit(message, data = null) {
     const sanitizedData = this.isProduction && data ? this.sanitizeData(data) : data;
-    console.log(`[AUDIT] ${message}`, sanitizedData || '');
+    // Log removido por segurança
   }
 
   /**
@@ -86,7 +86,7 @@ class Logger {
    */
   security(message, data = null) {
     const sanitizedData = this.isProduction && data ? this.sanitizeData(data) : data;
-    console.log(`[SECURITY] ${message}`, sanitizedData || '');
+    // Log removido por segurança
   }
 }
 

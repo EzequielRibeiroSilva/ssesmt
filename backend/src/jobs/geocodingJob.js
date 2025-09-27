@@ -74,9 +74,9 @@ class GeocodingJob {
       
       if (result.processed > 0) {
         console.log(`✅ Geocodificação concluída!`);
-        console.log(`📊 Processadas: ${result.processed}`);
+        // Log removido por segurança
         console.log(`✅ Sucessos: ${result.success}`);
-        console.log(`❌ Falhas: ${result.failed}`);
+        // Log removido por segurança
         console.log(`⏱️  Tempo de execução: ${duration.toFixed(2)}s`);
         console.log(`📈 Total processado: ${this.processedCount}`);
         console.log(`⏰ Próxima execução: ${this.nextRun}`);

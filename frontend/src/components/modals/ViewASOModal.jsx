@@ -76,34 +76,35 @@ setError('Erro ao carregar informações do ASO');
 
   // Função para visualizar documento (igual ao PGR)
   const handleViewDocument = async () => {
-    if (aso?.documentoPath) {
-      setDocumentLoading(true);
-      try {
-        // Usar api do axios que tem interceptors de autenticação
-        const response = await api.get(`/asos/${aso.id}/download`, {
-          responseType: 'blob' // Importante para receber blob
-        });
+    if (!aso?.documentoPath) {
+      toast({
+        title: "Aviso",
+        description: "Nenhum documento disponível para este ASO",
+        variant: "destructive",
+      });
+      return;
+    }
 
-        const blob = response.data;
-        // Log removido por segurança
-// Verificar se é realmente um PDF
-        if (blob.type && !blob.type.includes('application/pdf')) {
-          throw new Error(`Servidor retornou ${blob.type} em vez de PDF.`);
-        }
+    setDocumentLoading(true);
+    try {
+      const response = await api.get(`/asos/${aso.id}/download`, {
+        responseType: 'blob'
+      });
 
-        const url = URL.createObjectURL(blob);
-        setDocumentBlob(url);
-        setShowDocumentViewer(true);
-        setDocumentLoading(false);
-      } catch (error) {
-        // Log removido por segurança
-setDocumentLoading(false);
-        toast({
-          title: "Erro",
-          description: "Erro ao carregar o documento",
-          variant: "destructive",
-        });
-      }
+      const blob = new Blob([response.data], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      setDocumentBlob(url);
+      setShowDocumentViewer(true);
+
+    } catch (error) {
+      console.error('❌ [ASO] Erro ao carregar documento:', error);
+      toast({
+        title: "Erro",
+        description: "Não foi possível carregar o documento",
+        variant: "destructive",
+      });
+    } finally {
+      setDocumentLoading(false);
     }
   };
 

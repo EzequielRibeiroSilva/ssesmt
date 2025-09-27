@@ -44,7 +44,7 @@ async function migrateToUnitsManual() {
       `);
       console.log('✅ Coluna UnitId adicionada à tabela Employees');
     } catch (error) {
-      console.log('ℹ️  Coluna UnitId já existe na tabela Employees');
+      // Log removido por segurança
     }
 
     // 4. Buscar empresas e criar unidades principais
@@ -95,7 +95,7 @@ async function migrateToUnitsManual() {
         }
       });
 
-      console.log(`   ✅ ${updateResult.rowCount || 0} colaboradores migrados para a unidade principal`);
+      // Log removido por segurança
     }
 
     // 5. Estatísticas finais
@@ -104,11 +104,10 @@ async function migrateToUnitsManual() {
     const [employeesWithoutUnit] = await sequelize.query(`SELECT COUNT(*) as count FROM "Employees" WHERE "UnitId" IS NULL`);
 
     console.log('\n🎉 Migração manual concluída com sucesso!');
-    console.log('\n📋 Resumo da migração:');
+    // Log removido por segurança
     console.log(`   📊 Total de unidades: ${unitsCount[0].count}`);
-    console.log(`   👥 Colaboradores com unidade: ${employeesWithUnit[0].count}`);
-    console.log(`   ⚠️  Colaboradores sem unidade: ${employeesWithoutUnit[0].count}`);
-
+    // Log removido por segurança
+    // Log removido por segurança
     // 6. Teste de funcionalidade
     console.log('\n🧪 Testando funcionalidade...');
     

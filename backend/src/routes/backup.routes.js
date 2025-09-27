@@ -49,8 +49,7 @@ router.post('/create', async (req, res) => {
   try {
     const { reason = 'manual' } = req.body;
 
-    console.log(`🔄 Usuário ${req.user.email} solicitou backup manual`);
-
+    // Log removido por segurança
     const result = await backupService.createFullBackup(reason);
 
     res.json({

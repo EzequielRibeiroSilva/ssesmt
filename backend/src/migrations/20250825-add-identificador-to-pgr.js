@@ -16,8 +16,7 @@ module.exports = {
     );
 
     if (pgrs.length > 0) {
-      console.log(`🔄 Gerando identificadores para ${pgrs.length} PGRs existentes...`);
-      
+      // Log removido por segurança
       const updates = [];
       const companyCounters = {};
 

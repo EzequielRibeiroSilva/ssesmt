@@ -96,40 +96,19 @@ const normalizeWhatsAppForBulk = (phone) => {
  */
 const processFile = async (file, user, uploadId, targetUnitId = null) => {
   try {
-    console.log('🔍 Iniciando processamento do arquivo:', {
-      originalname: file.originalname,
-      mimetype: file.mimetype,
-      size: file.size,
-      bufferLength: file.buffer?.length
-    });
-
     let data;
 
     // Parse do arquivo baseado no tipo
     if (file.mimetype === 'text/csv') {
-      console.log('📄 Processando arquivo CSV...');
       data = await csvParser.parse(file.buffer);
     } else {
-      console.log('📊 Processando arquivo XLSX...');
-      console.log('🔍 Buffer info:', {
-        isBuffer: Buffer.isBuffer(file.buffer),
-        length: file.buffer?.length,
-        firstBytes: file.buffer?.slice(0, 10)
-      });
-
       try {
         data = await xlsxParser.parse(file.buffer);
-        // Log removido por segurança
       } catch (xlsxError) {
         console.error('❌ ERRO CRÍTICO no parsing XLSX:', xlsxError);
         throw new Error(`Erro no parsing do arquivo XLSX: ${xlsxError.message}`);
       }
     }
-
-    console.log('✅ Arquivo parseado com sucesso:', {
-      registros: data?.length,
-      primeiroRegistro: data?.[0] ? Object.keys(data[0]) : 'Nenhum'
-    });
 
     // Validar estrutura básica
     if (!data || data.length === 0) {
@@ -169,8 +148,6 @@ const processFile = async (file, user, uploadId, targetUnitId = null) => {
     if (!targetUnit) {
       throw new Error('Unidade não pertence à empresa do usuário ou não existe');
     }
-
-    console.log('✅ Unidade validada no serviço:', targetUnit.name);
 
     // Validar dados linha por linha
     const validationResult = await validateEmployeeData(data, user, unitId);
@@ -283,9 +260,11 @@ const validateEmployeeData = async (data, user, targetUnitId) => {
 
     // Validar CPF se fornecido
     if (record.cpf && record.cpf.trim()) {
-      const cpfClean = record.cpf.replace(/[^\d]/g, '');
-      if (cpfClean.length !== 11 || !isValidCPF(cpfClean)) {
-        errors.push('CPF inválido');
+      const cpfClean = normalizeCPF(record.cpf);
+      if (!cpfClean) {
+        errors.push('CPF deve conter exatamente 11 dígitos (formato aceito: 000.000.000-00 ou 00000000000)');
+      } else if (!isValidCPF(cpfClean)) {
+        errors.push('CPF inválido (algoritmo de validação falhou)');
       }
     }
 
@@ -301,8 +280,13 @@ const validateEmployeeData = async (data, user, targetUnitId) => {
     // Validar data de admissão
     if (record.admissao) {
       const date = parseDate(record.admissao);
-      if (!date || isNaN(date.getTime())) {
+      if (!date) {
         errors.push('Data de admissão inválida (use formato YYYY-MM-DD ou DD/MM/YYYY)');
+      } else if (typeof date === 'string') {
+        // Validar formato ISO string (YYYY-MM-DD)
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+          errors.push('Data de admissão inválida (use formato YYYY-MM-DD ou DD/MM/YYYY)');
+        }
       }
     }
 
@@ -386,14 +370,11 @@ const executeImport = async (uploadId, importId, user, sendEmails = true) => {
     const errors = [];
 
     // Processar em lotes
-    console.log('🔄 Iniciando processamento em lotes...');
     for (let i = 0; i < validRecords.length; i += batchSize) {
       const batch = validRecords.slice(i, i + batchSize);
-      console.log(`📦 Processando lote ${Math.floor(i/batchSize) + 1}/${Math.ceil(validRecords.length/batchSize)} (${batch.length} registros)`);
 
       try {
         const batchResult = await processBatch(batch, user, cacheData.unitId, transaction, whatsappQueue);
-        // Log removido por segurança
         successRecords += batchResult.success;
         errorRecords += batchResult.errors.length;
         errors.push(...batchResult.errors);
@@ -422,7 +403,6 @@ const executeImport = async (uploadId, importId, user, sendEmails = true) => {
     await transaction.commit();
 
     // Processar fila de WhatsApp após commit
-    console.log(`📱 Processando ${whatsappQueue.length} mensagens WhatsApp de confirmação...`);
     let whatsappSent = 0;
     let whatsappErrors = 0;
 
@@ -439,10 +419,8 @@ const executeImport = async (uploadId, importId, user, sendEmails = true) => {
 
         if (fichaConfirmationResult.success) {
           whatsappSent++;
-          console.log(`✅ WhatsApp enviado para ${whatsappData.employeeName}`);
         } else {
           whatsappErrors++;
-          // Log removido por segurança
         }
       } catch (whatsappError) {
         whatsappErrors++;
@@ -498,32 +476,42 @@ const processBatch = async (batch, user, targetUnitId, transaction, whatsappQueu
 
   for (const record of batch) {
     try {
-      // Log removido por segurança
       const employeeData = await prepareEmployeeData(record.data, user, targetUnitId);
 
       // Verificar duplicação no banco
       const existing = await Employee.findOne({
         where: {
-          [Op.or]: [
-            { matricula: employeeData.matricula, UnitId: targetUnitId },
-            { name_search_hash: employeeData.name_search_hash, UnitId: targetUnitId }
+          [Op.and]: [
+            { matricula: employeeData.matricula },
+            { UnitId: targetUnitId }
           ]
         },
-        transaction
+        transaction,
+        raw: true
       });
 
       if (existing) {
-        results.errors.push(`Linha ${record.line}: Colaborador já existe (matrícula ou nome duplicado)`);
-        continue;
+        // Verificação direta no banco para confirmar duplicação
+        const directCheck = await Employee.sequelize.query(
+          'SELECT id, name, matricula FROM "Employees" WHERE id = :id',
+          {
+            replacements: { id: existing.id },
+            type: Employee.sequelize.QueryTypes.SELECT,
+            transaction
+          }
+        );
+
+        if (directCheck && directCheck.length > 0) {
+          results.errors.push(`Linha ${record.line}: Colaborador já existe (matrícula ou nome duplicado)`);
+          continue;
+        }
       }
 
       // Criar colaborador
-      // Log removido por segurança
       const employee = await Employee.create(employeeData, { transaction });
-      // Log removido por segurança
+
       // Armazenar dados para envio de WhatsApp após commit
       if (employee.phone) {
-        // Log removido por segurança
         whatsappQueue.push({
           employeeId: employee.id,
           employeeName: employee.name,
@@ -534,8 +522,13 @@ const processBatch = async (batch, user, targetUnitId, transaction, whatsappQueu
       }
 
       results.success++;
-      // Log removido por segurança
     } catch (error) {
+      console.error('❌ [PROCESS BATCH] Erro ao processar registro:', {
+        line: record.line,
+        nome: record.data?.nome,
+        error: error.message,
+        stack: error.stack
+      });
       results.errors.push(`Linha ${record.line}: ${error.message}`);
     }
   }
@@ -583,7 +576,7 @@ const prepareEmployeeData = async (data, user, targetUnitId) => {
 
   // Campos opcionais
   if (data.cpf && data.cpf.trim()) {
-    employeeData.cpf = data.cpf.replace(/[^\d]/g, '');
+    employeeData.cpf = normalizeCPF(data.cpf);
   }
   if (data.telefone && data.telefone.trim()) {
     // Aplicar normalização de WhatsApp (mesma lógica do cadastro unitário)
@@ -631,8 +624,16 @@ const getValidationResult = async (uploadId, user) => {
  * Funções utilitárias
  */
 const isValidCPF = (cpf) => {
-  if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
+  // Verificar se é string e tem 11 dígitos
+  if (typeof cpf !== 'string' || cpf.length !== 11) return false;
 
+  // Verificar se todos os dígitos são iguais (CPF inválido)
+  if (/^(\d)\1{10}$/.test(cpf)) return false;
+
+  // Verificar se contém apenas números
+  if (!/^\d{11}$/.test(cpf)) return false;
+
+  // Calcular primeiro dígito verificador
   let sum = 0;
   for (let i = 0; i < 9; i++) {
     sum += parseInt(cpf.charAt(i)) * (10 - i);
@@ -641,6 +642,7 @@ const isValidCPF = (cpf) => {
   if (remainder === 10 || remainder === 11) remainder = 0;
   if (remainder !== parseInt(cpf.charAt(9))) return false;
 
+  // Calcular segundo dígito verificador
   sum = 0;
   for (let i = 0; i < 10; i++) {
     sum += parseInt(cpf.charAt(i)) * (11 - i);
@@ -650,21 +652,55 @@ const isValidCPF = (cpf) => {
   return remainder === parseInt(cpf.charAt(10));
 };
 
+/**
+ * Normaliza CPF removendo pontuação e validando formato
+ * @param {string} cpf - CPF com ou sem pontuação
+ * @returns {string} CPF normalizado (apenas números)
+ */
+const normalizeCPF = (cpf) => {
+  if (!cpf || typeof cpf !== 'string') return '';
+
+  // Remover todos os caracteres não numéricos
+  const cleanCPF = cpf.replace(/[^\d]/g, '');
+
+  // Retornar apenas se tiver 11 dígitos
+  return cleanCPF.length === 11 ? cleanCPF : '';
+};
+
 const parseDate = (dateStr) => {
-  if (!dateStr) return null;
+  if (!dateStr) {
+    return null;
+  }
 
-  // Formato ISO (YYYY-MM-DD)
+  // Formato ISO (YYYY-MM-DD) - retornar string para DATEONLY
   if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-    return new Date(dateStr);
+    // Validar se é uma data válida
+    const [year, month, day] = dateStr.split('-').map(Number);
+    const testDate = new Date(year, month - 1, day);
+
+    if (testDate.getFullYear() === year &&
+        testDate.getMonth() === month - 1 &&
+        testDate.getDate() === day) {
+      return dateStr; // Data válida, retornar string ISO
+    }
+    return null; // Data inválida
   }
 
-  // Formato brasileiro (DD/MM/YYYY)
+  // Formato brasileiro (DD/MM/YYYY) - converter para ISO string
   if (/^\d{2}\/\d{2}\/\d{4}$/.test(dateStr)) {
-    const [day, month, year] = dateStr.split('/');
-    return new Date(year, month - 1, day);
+    const [day, month, year] = dateStr.split('/').map(Number);
+
+    // Validar se é uma data válida
+    const testDate = new Date(year, month - 1, day);
+    if (testDate.getFullYear() === year &&
+        testDate.getMonth() === month - 1 &&
+        testDate.getDate() === day) {
+      return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+    return null; // Data inválida
   }
 
-  return null;
+  return null; // Formato não reconhecido
 };
 
 const parseBooleanField = (value) => {

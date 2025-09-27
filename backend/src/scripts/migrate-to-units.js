@@ -78,15 +78,14 @@ async function migrateToUnits() {
           }
         );
 
-        console.log(`   ✅ ${employeesToMigrate.length} colaboradores migrados para a unidade principal`);
+        // Log removido por segurança
       } else {
-        console.log(`   ℹ️  Nenhum colaborador para migrar`);
+        // Log removido por segurança
       }
     }
 
     console.log('\n🎉 Migração concluída com sucesso!');
-    console.log('\n📋 Resumo da migração:');
-    
+    // Log removido por segurança
     // Estatísticas finais
     const totalUnits = await Unit.count();
     const totalEmployeesWithUnit = await Employee.count({
@@ -97,11 +96,10 @@ async function migrateToUnits() {
     });
 
     console.log(`   📊 Total de unidades criadas: ${totalUnits}`);
-    console.log(`   👥 Colaboradores com unidade: ${totalEmployeesWithUnit}`);
-    console.log(`   ⚠️  Colaboradores sem unidade: ${totalEmployeesWithoutUnit}`);
-
+    // Log removido por segurança
+    // Log removido por segurança
     if (totalEmployeesWithoutUnit > 0) {
-      console.log('\n⚠️  ATENÇÃO: Ainda existem colaboradores sem unidade!');
+      // Log removido por segurança
       console.log('   Execute o script novamente ou verifique os dados manualmente.');
     }
 

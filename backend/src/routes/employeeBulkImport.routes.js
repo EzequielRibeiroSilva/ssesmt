@@ -172,7 +172,7 @@ router.post('/test',
   authenticate,
   (req, res) => {
     console.log('🧪 Endpoint de teste chamado');
-    console.log('👤 Usuário:', req.user?.email);
+    // Log removido por segurança
     res.json({
       success: true,
       message: 'Endpoint de teste funcionando',

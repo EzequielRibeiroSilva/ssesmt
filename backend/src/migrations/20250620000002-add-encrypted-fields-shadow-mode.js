@@ -11,8 +11,7 @@ module.exports = {
       // ========================================
       // EMPLOYEES - Campos criptografados
       // ========================================
-      console.log('👥 Adicionando campos criptografados para EMPLOYEES...');
-      
+      // Log removido por segurança
       await queryInterface.addColumn('Employees', 'name_encrypted', {
         type: Sequelize.TEXT,
         allowNull: true,
@@ -58,8 +57,7 @@ module.exports = {
       // ========================================
       // USERS - Campos criptografados
       // ========================================
-      console.log('👤 Adicionando campos criptografados para USERS...');
-      
+      // Log removido por segurança
       await queryInterface.addColumn('Users', 'name_encrypted', {
         type: Sequelize.TEXT,
         allowNull: true,

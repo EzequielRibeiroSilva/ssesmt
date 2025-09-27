@@ -6,8 +6,7 @@ module.exports = {
     const transaction = await queryInterface.sequelize.transaction();
     
     try {
-      console.log('🔧 Adicionando campo functionId na tabela Employees...');
-
+      // Log removido por segurança
       // Adicionar campo functionId na tabela Employees
       await queryInterface.addColumn('Employees', 'functionId', {
         type: Sequelize.UUID,
@@ -41,8 +40,7 @@ module.exports = {
     const transaction = await queryInterface.sequelize.transaction();
     
     try {
-      console.log('🔄 Removendo campo functionId da tabela Employees...');
-
+      // Log removido por segurança
       // Remover índice
       await queryInterface.removeIndex('Employees', 'idx_employees_function_id', { transaction });
 

@@ -13,8 +13,7 @@ module.exports = {
         { transaction }
       );
 
-      console.log(`Encontrados ${users.length} usuários com nomes criptografados`);
-
+      // Log removido por segurança
       for (let i = 0; i < users.length; i++) {
         const user = users[i];
         let newName = `Auxiliar ${i + 1}`;

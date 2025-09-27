@@ -67,7 +67,7 @@ module.exports = {
       unique: true
     });
 
-    console.log('✅ Tabela UserSettings criada com sucesso!');
+    // Log removido por segurança
   },
 
   down: async (queryInterface, Sequelize) => {

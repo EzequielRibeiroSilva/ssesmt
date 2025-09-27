@@ -173,13 +173,13 @@ module.exports = {
       try {
         await queryInterface.removeIndex('Employees', 'idx_employees_name_search', { transaction });
       } catch (error) {
-        console.log('Índice idx_employees_name_search não existe');
+        // Log removido por segurança
       }
       
       try {
         await queryInterface.removeIndex('Employees', 'idx_employees_cpf_search', { transaction });
       } catch (error) {
-        console.log('Índice idx_employees_cpf_search não existe');
+        // Log removido por segurança
       }
       
       try {
@@ -191,7 +191,7 @@ module.exports = {
       try {
         await queryInterface.removeIndex('Companies', 'idx_companies_cnpj_search', { transaction });
       } catch (error) {
-        console.log('Índice idx_companies_cnpj_search não existe');
+        // Log removido por segurança
       }
       
       try {
@@ -203,7 +203,7 @@ module.exports = {
       try {
         await queryInterface.removeIndex('Units', 'idx_units_cnpj_search', { transaction });
       } catch (error) {
-        console.log('Índice idx_units_cnpj_search não existe');
+        // Log removido por segurança
       }
       
       // Remover campos de hash

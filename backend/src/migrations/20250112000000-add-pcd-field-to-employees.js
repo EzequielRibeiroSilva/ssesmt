@@ -6,8 +6,7 @@ module.exports = {
     const transaction = await queryInterface.sequelize.transaction();
     
     try {
-      console.log('🔧 Adicionando campo isPcd na tabela Employees...');
-
+      // Log removido por segurança
       // Adicionar campo isPcd na tabela Employees
       await queryInterface.addColumn('Employees', 'isPcd', {
         type: Sequelize.BOOLEAN,
@@ -35,8 +34,7 @@ module.exports = {
     const transaction = await queryInterface.sequelize.transaction();
     
     try {
-      console.log('🔧 Removendo campo isPcd da tabela Employees...');
-
+      // Log removido por segurança
       // Remover índice primeiro
       await queryInterface.removeIndex('Employees', 'idx_employees_is_pcd', { transaction });
       

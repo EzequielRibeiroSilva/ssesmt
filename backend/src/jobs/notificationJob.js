@@ -65,9 +65,9 @@ class NotificationJob {
       this.stats.lastError = null;
 
       console.log('✅ Job de notificações concluído com sucesso!');
-      console.log(`   - Lembretes enviados:`, result.confirmationReminders);
-      console.log(`   - Confirmações expiradas: ${result.expiredNotifications}`);
-      console.log(`   - Alertas do sistema: ${result.systemAlerts}`);
+      // Log removido por segurança
+      // Log removido por segurança
+      // Log removido por segurança
       console.log(`   - Duração: ${duration}ms`);
 
       // Atualizar próxima execução

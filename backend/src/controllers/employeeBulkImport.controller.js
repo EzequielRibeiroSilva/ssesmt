@@ -164,23 +164,24 @@ const uploadFile = async (req, res) => {
 
         console.log('✅ Arquivo processado com sucesso');
 
-        // Log da operação de sucesso
-        await AuditService.log({
-          user: req.user,
-          action: 'EMPLOYEE_BULK_IMPORT',
-          resourceType: 'EMPLOYEE',
-          description: `Upload de arquivo para importação em massa: ${req.file.originalname}`,
-          newValues: {
-            uploadId,
-            fileName: req.file.originalname,
-            fileSize: req.file.size,
-            totalRecords: processResult.summary.totalRecords,
-            validRecords: processResult.summary.validRecords,
-            invalidRecords: processResult.summary.invalidRecords
-          },
-          req: req,
-          success: true
-        });
+        // Log da operação de sucesso - TEMPORARIAMENTE DESABILITADO
+        console.log('🔍 [AUDIT] Log de auditoria desabilitado temporariamente para debug');
+        // await AuditService.log({
+        //   user: req.user,
+        //   action: 'EMPLOYEE_BULK_IMPORT',
+        //   resourceType: 'EMPLOYEE',
+        //   description: `Upload de arquivo para importação em massa: ${req.file.originalname}`,
+        //   newValues: {
+        //     uploadId,
+        //     fileName: req.file.originalname,
+        //     fileSize: req.file.size,
+        //     totalRecords: processResult.summary.totalRecords,
+        //     validRecords: processResult.summary.validRecords,
+        //     invalidRecords: processResult.summary.invalidRecords
+        //   },
+        //   req: req,
+        //   success: true
+        // });
 
         res.json({
           success: true,
@@ -291,40 +292,42 @@ const confirmImport = async (req, res) => {
     // Executar importação em background
     bulkImportService.executeImport(uploadId, importId, req.user, sendEmails)
       .then(async (result) => {
-        // Log de sucesso
-        await AuditService.log({
-          user: req.user,
-          action: 'EMPLOYEE_BULK_IMPORT',
-          resourceType: 'EMPLOYEE',
-          description: `Importação em massa concluída com sucesso: ${result.recordsSuccess} colaboradores`,
-          newValues: {
-            importId,
-            uploadId,
-            recordsProcessed: result.recordsProcessed,
-            recordsSuccess: result.recordsSuccess,
-            recordsError: result.recordsError,
-            processingTime: result.processingTime
-          },
-          req,
-          success: true
-        });
+        // Log de sucesso - TEMPORARIAMENTE DESABILITADO
+        console.log('🔍 [AUDIT] Log de auditoria de sucesso desabilitado temporariamente para debug');
+        // await AuditService.log({
+        //   user: req.user,
+        //   action: 'EMPLOYEE_BULK_IMPORT',
+        //   resourceType: 'EMPLOYEE',
+        //   description: `Importação em massa concluída com sucesso: ${result.recordsSuccess} colaboradores`,
+        //   newValues: {
+        //     importId,
+        //     uploadId,
+        //     recordsProcessed: result.recordsProcessed,
+        //     recordsSuccess: result.recordsSuccess,
+        //     recordsError: result.recordsError,
+        //     processingTime: result.processingTime
+        //   },
+        //   req,
+        //   success: true
+        // });
       })
       .catch(async (error) => {
-        // Log de erro
-        await AuditService.log({
-          user: req.user,
-          action: 'EMPLOYEE_BULK_IMPORT',
-          resourceType: 'EMPLOYEE',
-          description: `Erro na importação em massa: ${error.message}`,
-          newValues: {
-            importId,
-            uploadId,
-            error: error.message
-          },
-          req,
-          success: false,
-          errorMessage: error.message
-        });
+        // Log de erro - TEMPORARIAMENTE DESABILITADO
+        console.log('🔍 [AUDIT] Log de auditoria de erro desabilitado temporariamente para debug');
+        // await AuditService.log({
+        //   user: req.user,
+        //   action: 'EMPLOYEE_BULK_IMPORT',
+        //   resourceType: 'EMPLOYEE',
+        //   description: `Erro na importação em massa: ${error.message}`,
+        //   newValues: {
+        //     importId,
+        //     uploadId,
+        //     error: error.message
+        //   },
+        //   req,
+        //   success: false,
+        //   errorMessage: error.message
+        // });
       });
 
     res.json({

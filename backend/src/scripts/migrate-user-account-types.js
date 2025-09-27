@@ -75,10 +75,9 @@ async function migrateUserAccountTypes() {
     `);
 
     console.log('\n🎉 Migração de tipos de conta concluída!');
-    console.log('\n📋 Resumo:');
-    console.log(`   🏪 Contas simples: ${simpleUsers[0].count}`);
-    console.log(`   🏢 Contas multi: ${multiUsers[0].count}`);
-
+    // Log removido por segurança
+    // Log removido por segurança
+    // Log removido por segurança
   } catch (error) {
     console.error('❌ Erro durante a migração:', error);
     throw error;

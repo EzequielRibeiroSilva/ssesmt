@@ -80,10 +80,20 @@ const formatCellValue = (cell) => {
         return String(cell.value).trim();
         
       case ExcelJS.ValueType.Date:
-        // Formatar data como YYYY-MM-DD
+        // CORREÇÃO CRÍTICA: Usar métodos UTC para evitar problemas de timezone
         const date = new Date(cell.value);
-        if (isNaN(date.getTime())) return String(cell.value);
-        return date.toISOString().split('T')[0];
+        if (isNaN(date.getTime())) {
+          console.log('❌ [XLSX PARSER] Data inválida:', cell.value);
+          return String(cell.value);
+        }
+
+        // CORREÇÃO: Usar métodos UTC para preservar a data original do Excel
+        const year = date.getUTCFullYear();
+        const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+        const day = String(date.getUTCDate()).padStart(2, '0');
+        const result = `${year}-${month}-${day}`;
+
+        return result;
         
       case ExcelJS.ValueType.Boolean:
         return String(cell.value);
@@ -103,7 +113,7 @@ const formatCellValue = (cell) => {
         return String(cell.value).trim();
     }
   } catch (error) {
-    console.warn('Erro ao formatar célula:', error);
+    // Log removido por segurança
     return String(cell.value || '').trim();
   }
 };
