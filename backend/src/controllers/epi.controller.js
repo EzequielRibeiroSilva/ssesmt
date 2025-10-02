@@ -715,6 +715,9 @@ exports.generateEmployeeEPIFormPDF = async (req, res, next) => {
       });
     }
 
+    // CORREÇÃO: Buscar company para TODOS os tipos de usuário
+    let company;
+
     // Check authorization based on user type
     if (req.user.type === 'auxiliar') {
       // Para auxiliares, verificar se o colaborador está em uma unidade permitida
@@ -732,9 +735,19 @@ exports.generateEmployeeEPIFormPDF = async (req, res, next) => {
           message: 'Você não tem autorização para gerar a ficha de EPI deste colaborador'
         });
       }
+
+      // CORREÇÃO: Buscar company através do colaborador para auxiliares
+      company = await Company.findByPk(employee.CompanyId);
+
+      if (!company) {
+        return res.status(404).json({
+          success: false,
+          message: 'Empresa do colaborador não encontrada'
+        });
+      }
     } else {
       // Para usuários comuns, verificar se o colaborador pertence à empresa do usuário
-      const company = await Company.findOne({
+      company = await Company.findOne({
         where: { UserId: req.user.id }
       });
 
@@ -1042,6 +1055,9 @@ exports.generateEmployeeEPIFormPDFSimple = async (req, res, next) => {
       });
     }
 
+    // CORREÇÃO: Buscar company para TODOS os tipos de usuário
+    let company;
+
     // Check authorization based on user type
     if (req.user.type === 'auxiliar') {
       // Para auxiliares, verificar se o colaborador está em uma unidade permitida
@@ -1059,9 +1075,19 @@ exports.generateEmployeeEPIFormPDFSimple = async (req, res, next) => {
           message: 'Você não tem autorização para gerar a ficha de EPI deste colaborador'
         });
       }
+
+      // CORREÇÃO: Buscar company através do colaborador para auxiliares
+      company = await Company.findByPk(employee.CompanyId);
+
+      if (!company) {
+        return res.status(404).json({
+          success: false,
+          message: 'Empresa do colaborador não encontrada'
+        });
+      }
     } else {
       // Para usuários comuns, verificar se o colaborador pertence à empresa do usuário
-      const company = await Company.findOne({
+      company = await Company.findOne({
         where: { UserId: req.user.id }
       });
 

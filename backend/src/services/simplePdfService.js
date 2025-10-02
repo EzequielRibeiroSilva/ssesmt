@@ -13,6 +13,19 @@ class SimplePDFService {
 
       const { employee, unit, company, deliveries, fichaConfirmation } = formData;
 
+      // VALIDAÇÕES: Verificar dados obrigatórios
+      if (!company) {
+        throw new Error('Dados da empresa são obrigatórios para gerar a ficha de EPI');
+      }
+
+      if (!employee) {
+        throw new Error('Dados do colaborador são obrigatórios para gerar a ficha de EPI');
+      }
+
+      if (!employee.name) {
+        throw new Error('Nome do colaborador é obrigatório para gerar a ficha de EPI');
+      }
+
       // DEBUG: Log da confirmação recebida
       // Debug log removido por segurança
       // Criar novo documento PDF com configurações A4 otimizadas
