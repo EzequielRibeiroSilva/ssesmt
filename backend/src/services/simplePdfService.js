@@ -1,6 +1,7 @@
 const PDFDocument = require('pdfkit');
 const fs = require('fs');
 const path = require('path');
+const { formatCNPJ, formatCPF } = require('../utils/formatters');
 
 class SimplePDFService {
 
@@ -100,7 +101,10 @@ class SimplePDFService {
       doc.text(`EMPRESA: ${company.name || 'Não informado'}`, margin, currentY);
       currentY += 12;
 
-      doc.text(`CNPJ: ${unit.cnpj || company.cnpj || 'Não informado'}`, margin, currentY);
+      // Formatar CNPJ antes de exibir
+      const cnpjValue = unit.cnpj || company.cnpj;
+      const formattedCNPJ = cnpjValue ? formatCNPJ(cnpjValue) : 'Não informado';
+      doc.text(`CNPJ: ${formattedCNPJ}`, margin, currentY);
       currentY += 12;
 
       doc.text(`UNIDADE: ${unit.name || 'Unidade Principal'}`, margin, currentY);
@@ -140,7 +144,9 @@ class SimplePDFService {
       doc.text(`MATRÍCULA: ${employee.matricula || 'Não informado'}`, rightCol, currentY);
       currentY += 12;
 
-      doc.text(`CPF: ${employee.cpf || 'Não informado'}`, leftCol, currentY);
+      // Formatar CPF antes de exibir
+      const formattedCPF = employee.cpf ? formatCPF(employee.cpf) : 'Não informado';
+      doc.text(`CPF: ${formattedCPF}`, leftCol, currentY);
       doc.text(`SETOR: ${employee.setor || 'Não informado'}`, rightCol, currentY);
       currentY += 12;
 
