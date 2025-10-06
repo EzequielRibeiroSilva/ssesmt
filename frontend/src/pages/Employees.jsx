@@ -117,7 +117,7 @@ const Employees = () => {
 
     // 🚨 PROTEÇÃO CRÍTICA: Previne múltiplas submissões
     if (isSubmitting) {
-      console.log('⚠️ Submissão já em andamento, ignorando...');
+      // Log removido por segurança
       return;
     }
 
@@ -170,18 +170,9 @@ const Employees = () => {
       };
 
       // Salva usando a API
-      console.log("📤 [EMPLOYEES] === INICIANDO CRIAÇÃO DE COLABORADOR ===");
-      console.log("📤 [EMPLOYEES] Enviando dados do colaborador:", employeeData);
-      console.log("🔑 [EMPLOYEES] Token presente:", !!token);
-      console.log("🔑 [EMPLOYEES] Token (primeiros 20 chars):", token?.substring(0, 20) + "...");
-      console.log("🌐 [EMPLOYEES] Chamando createEmployee...");
-      console.log("🔍 [EMPLOYEES] Função createEmployee:", createEmployee);
-
-      console.log("📡 [EMPLOYEES] Executando createEmployee...");
+      // Logs removidos por segurança
       const result = await createEmployee(employeeData);
-
-      console.log("✅ [EMPLOYEES] Resultado recebido:", result);
-      console.log("✅ [EMPLOYEES] === CRIAÇÃO CONCLUÍDA ===");
+      // Logs removidos por segurança
 
       // Recarrega a lista completa da API para garantir sincronização
       await fetchCollaborators();
@@ -201,12 +192,12 @@ const Employees = () => {
         }
       }
     } catch (error) {
-      console.error("Erro ao salvar colaborador:", error);
+      // Log removido por segurança
 
       // Verificar se é erro de autenticação
       if (error.response?.status === 401) {
         toast.error("Erro de autenticação. Verifique se você está logado.");
-        console.error("❌ Erro 401 - Token inválido ou expirado");
+        // Log removido por segurança
         return;
       }
 
@@ -214,7 +205,7 @@ const Employees = () => {
       if (error.response?.status === 400) {
         const errorMessage = error.response?.data?.message || error.message || "Dados de entrada inválidos";
         toast.error("Erro de validação: " + errorMessage);
-        console.error("Detalhes do erro 400:", error.response?.data);
+        // Log removido por segurança
         return;
       }
 
@@ -249,7 +240,7 @@ const Employees = () => {
       setCollaborators(processedList);
       setFilteredCollaborators(processedList); // Inicializa com todos os colaboradores
     } catch (error) {
-      console.error("❌ Erro ao buscar colaboradores:", error);
+      // Log removido por segurança
       // Em caso de erro, garantir que o estado seja limpo
       setCollaborators([]);
       setFilteredCollaborators([]);
