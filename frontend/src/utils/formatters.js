@@ -130,17 +130,32 @@ export const formatCEP = (cep) => {
 export const formatDate = (date) => {
   if (!date) return '';
 
-  // Se já está no formato ISO (YYYY-MM-DD), converter para brasileiro
-  if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    const [year, month, day] = date.split('-');
-    return `${day}/${month}/${year}`;
+  // CORREÇÃO CRÍTICA: Sempre priorizar formato ISO string para evitar problemas de timezone
+  if (typeof date === 'string') {
+    // Formato ISO (YYYY-MM-DD) - conversão direta sem timezone
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      const [year, month, day] = date.split('-');
+      return `${day}/${month}/${year}`;
+    }
+
+    // Formato ISO com horário (YYYY-MM-DDTHH:mm:ss) - extrair apenas a data
+    if (/^\d{4}-\d{2}-\d{2}T/.test(date)) {
+      const [datePart] = date.split('T');
+      const [year, month, day] = datePart.split('-');
+      return `${day}/${month}/${year}`;
+    }
   }
 
-  // Tentar converter como Date object
+  // Fallback para Date objects (usar com cuidado devido a timezone)
   const dateObj = new Date(date);
   if (isNaN(dateObj.getTime())) return date;
 
-  return dateObj.toLocaleDateString('pt-BR');
+  // CORREÇÃO: Usar UTC para evitar conversões de timezone
+  const year = dateObj.getUTCFullYear();
+  const month = String(dateObj.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(dateObj.getUTCDate()).padStart(2, '0');
+
+  return `${day}/${month}/${year}`;
 };
 
 /**
@@ -151,22 +166,34 @@ export const formatDate = (date) => {
 export const formatDateTime = (datetime) => {
   if (!datetime) return '';
 
-  // Se é uma string DATEONLY (YYYY-MM-DD), adicionar horário padrão
-  if (typeof datetime === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(datetime)) {
-    const [year, month, day] = datetime.split('-');
-    return `${day}/${month}/${year} 00:00`;
+  // CORREÇÃO: Priorizar strings para evitar problemas de timezone
+  if (typeof datetime === 'string') {
+    // String DATEONLY (YYYY-MM-DD) - adicionar horário padrão
+    if (/^\d{4}-\d{2}-\d{2}$/.test(datetime)) {
+      const [year, month, day] = datetime.split('-');
+      return `${day}/${month}/${year} 00:00`;
+    }
+
+    // String com horário ISO (YYYY-MM-DDTHH:mm:ss) - processar sem timezone
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(datetime)) {
+      const [datePart, timePart] = datetime.split('T');
+      const [year, month, day] = datePart.split('-');
+      const [hour, minute] = timePart.split(':');
+      return `${day}/${month}/${year} ${hour}:${minute}`;
+    }
   }
 
+  // Fallback para Date objects (usar UTC para evitar timezone)
   const dateObj = new Date(datetime);
   if (isNaN(dateObj.getTime())) return datetime;
 
-  return dateObj.toLocaleString('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  });
+  const year = dateObj.getUTCFullYear();
+  const month = String(dateObj.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(dateObj.getUTCDate()).padStart(2, '0');
+  const hour = String(dateObj.getUTCHours()).padStart(2, '0');
+  const minute = String(dateObj.getUTCMinutes()).padStart(2, '0');
+
+  return `${day}/${month}/${year} ${hour}:${minute}`;
 };
 
 /**

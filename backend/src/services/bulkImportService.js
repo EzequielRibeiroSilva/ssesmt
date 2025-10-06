@@ -739,6 +739,7 @@ module.exports = {
   executeImport,
   getImportStatus,
   getValidationResult,
+  parseDate,
   BATCH_SIZE,
   CACHE_TTL
 };

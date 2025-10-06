@@ -1,0 +1,6 @@
+nome,cpf,matricula,status,setor,funcao,pcd,admissao,telefone
+João Silva,12345678901,MAT001,ativo,Produção,Operador,não,2024-01-15,+5511999999001
+Maria Santos,12345678902,MAT002,ativo,Administração,Assistente,não,15/01/2024,+5511999999002
+Pedro Costa,12345678903,MAT003,ativo,Manutenção,Técnico,não,2024-12-25,+5511999999003
+Ana Oliveira,12345678904,MAT004,ativo,Qualidade,Analista,não,25/12/2024,+5511999999004
+Carlos Ferreira,12345678905,MAT005,ativo,Segurança,Supervisor,não,2024-06-10,+5511999999005
