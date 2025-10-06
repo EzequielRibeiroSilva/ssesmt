@@ -1,55 +1,58 @@
 import api from './api';
+import { secureLog } from '@/utils/secureLogger';
 
 class PGRService {
   // Listar PGRs da unidade
   async getPGRsByUnit(unitId) {
     try {
-      // 🔍 AUDITORIA LOG 5: Chamada API getPGRsByUnit
-      // Debug log removido por segurança
+      secureLog.api('GET', 'getPGRsByUnit', null, { unitId });
 
       // 🔧 VALIDAÇÃO MELHORADA
       if (!unitId || unitId === 'undefined' || unitId === 'null' || typeof unitId !== 'string') {
-        // Debug log removido por segurança;
+        secureLog.warn('ID da unidade inválido', { unitId });
         throw new Error('ID da unidade é obrigatório e deve ser válido');
       }
 
       const url = `/pgr/unit/${encodeURIComponent(unitId)}?_t=${Date.now()}`;
-      // Debug log removido por segurança;
+      secureLog.debug('Fazendo requisição para', { url });
 
       const response = await api.get(url);
 
-      // Log removido por segurança - response data exposure;
+      secureLog.success('PGRs da unidade carregados', {
+        count: response.data?.data?.length || 0
+      });
 
       return response.data;
     } catch (error) {
-      // Log removido por segurança
-throw error;
+      secureLog.error('Erro ao buscar PGRs da unidade', error);
+      throw error;
     }
   }
 
   // Método para buscar por empresa (fallback)
   async getPGRsByCompany(companyId) {
     try {
-      // 🔍 AUDITORIA LOG 5B: Chamada API getPGRsByCompany
-      // Debug log removido por segurança
+      secureLog.api('GET', 'getPGRsByCompany', null, { companyId });
 
       // 🔧 VALIDAÇÃO MELHORADA
       if (!companyId || companyId === 'undefined' || companyId === 'null' || typeof companyId !== 'string') {
-        // Debug log removido por segurança;
+        secureLog.warn('ID da empresa inválido', { companyId });
         throw new Error('ID da empresa é obrigatório e deve ser válido');
       }
 
       const url = `/pgr?companyId=${encodeURIComponent(companyId)}&_t=${Date.now()}`;
-      // Debug log removido por segurança;
+      secureLog.debug('Fazendo requisição para', { url });
 
       const response = await api.get(url);
 
-      // Log removido por segurança - response data exposure;
+      secureLog.success('PGRs da empresa carregados', {
+        count: response.data?.data?.length || 0
+      });
 
       return response.data;
     } catch (error) {
-      // Log removido por segurança
-throw error;
+      secureLog.error('Erro ao buscar PGRs da empresa', error);
+      throw error;
     }
   }
 
@@ -102,14 +105,19 @@ throw error;
 
       return response.data;
     } catch (error) {
-      // Log removido por segurança
-throw error;
+      secureLog.error('Erro ao criar PGR', error);
+      throw error;
     }
   }
 
   // Atualizar PGR existente
   async updatePGR(pgrId, pgrData, documentFile = null) {
     try {
+      secureLog.api('PUT', `updatePGR/${pgrId}`, null, {
+        hasDocument: !!documentFile,
+        dataKeys: Object.keys(pgrData)
+      });
+
       const formData = new FormData();
 
       // Adicionar dados do PGR
@@ -133,10 +141,12 @@ throw error;
           'Content-Type': 'multipart/form-data',
         },
       });
+
+      secureLog.success('PGR atualizado com sucesso', { pgrId });
       return response.data;
     } catch (error) {
-      // Log removido por segurança
-throw error;
+      secureLog.error('Erro ao atualizar PGR', error);
+      throw error;
     }
   }
 
@@ -172,21 +182,24 @@ throw error;
       if (filters.search) params.append('search', filters.search);
 
       const response = await api.get(`/pgr/risks/all?${params.toString()}`);
+      secureLog.success('Riscos carregados', { count: response.data?.data?.length || 0 });
       return response.data;
     } catch (error) {
-      // Log removido por segurança
-throw error;
+      secureLog.error('Erro ao carregar riscos', error);
+      throw error;
     }
   }
 
   // Gerar identificador único para novo PGR
   async generateIdentifier() {
     try {
+      secureLog.debug('Gerando identificador único para PGR');
       const response = await api.get('/pgr/generate-identifier');
+      secureLog.success('Identificador gerado', { identifier: response.data?.data?.identifier });
       return response.data;
     } catch (error) {
-      // Log removido por segurança
-throw error;
+      secureLog.error('Erro ao gerar identificador', error);
+      throw error;
     }
   }
 

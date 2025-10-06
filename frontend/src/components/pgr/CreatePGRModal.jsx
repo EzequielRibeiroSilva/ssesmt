@@ -19,6 +19,7 @@ import SectorDialog from "@/components/sectors/SectorDialog";
 import CreateRiskModal from "@/components/pgr/CreateRiskModal";
 import { useAuth } from "@/context/AuthContext";
 import { useUnit } from "@/context/UnitContext";
+import { secureLog } from "@/utils/secureLogger";
 
 const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null }) => {
   const [currentStep, setCurrentStep] = useState(1);
@@ -33,49 +34,53 @@ const CreatePGRModal = ({ open, onClose, onSuccess, companyId, editingPGR = null
 
   // Função para obter nome da empresa
   const getCompanyName = () => {
-    // Log removido por segurança
+    secureLog.debug('Obtendo nome da empresa', {
+      userType: user?.type,
+      hasSelectedUnit: !!selectedUnit,
+      hasUserCompany: !!user?.company
+    });
 
     // CORREÇÃO: Para usuários common, PRIORIZAR unidade selecionada
     if (user?.type === 'common') {
       // 1. Tentar nome da unidade selecionada (que representa a empresa)
       if (selectedUnit?.name) {
-        // Log removido por segurança
-return selectedUnit.name;
+        secureLog.debug('Usando nome da unidade selecionada');
+        return selectedUnit.name;
       }
 
       // 2. Tentar companyName da unidade
       if (selectedUnit?.companyName) {
-        // Log removido por segurança
-return selectedUnit.companyName;
+        secureLog.debug('Usando companyName da unidade');
+        return selectedUnit.companyName;
       }
 
       // 3. Tentar company.name da unidade
       if (selectedUnit?.company?.name) {
-        // Log removido por segurança
-return selectedUnit.company.name;
+        secureLog.debug('Usando company.name da unidade');
+        return selectedUnit.company.name;
       }
 
       // 4. Fallback para empresa do usuário
       if (user?.company?.name) {
-        // Log removido por segurança
+        secureLog.warn('Fallback para empresa do usuário');
         return user.company.name;
       }
     }
 
     // Para usuários master, usar o nome da empresa da unidade selecionada
     if (selectedUnit?.companyName) {
-      // Log removido por segurança
-return selectedUnit.companyName;
+      secureLog.debug('Master - usando companyName');
+      return selectedUnit.companyName;
     }
 
     // Tentar outras propriedades possíveis
     if (user?.Company?.name) {
-      // Log removido por segurança
+      secureLog.warn('Usando Company (capital)');
       return user.Company.name;
     }
 
     // Fallback
-    // Log removido por segurança
+    secureLog.warn('Nenhuma empresa encontrada - usando fallback');
     return 'Empresa não identificada';
   };
 
@@ -119,22 +124,20 @@ return selectedUnit.companyName;
   // Carregar dados necessários
   useEffect(() => {
     if (open) {
-      // Log removido por segurança
-// Debug log removido por segurança
+      secureLog.component('CreatePGRModal', 'Modal aberto, carregando dados');
 
       try {
         loadInitialData();
 
         // ✅ CORREÇÃO EMERGENCIAL: Timeout de segurança para resetar flag
         setTimeout(() => {
-          // Log removido por segurança
+          secureLog.debug('Timeout de segurança - resetando flag PGR modal');
           setPGRModalLoading(false);
         }, 10000); // 10 segundos
 
       } catch (error) {
-        // Log removido por segurança
-// Log removido por segurança
-setPGRModalLoading(false); // Resetar flag em caso de erro
+        secureLog.error('Erro no useEffect do modal', error);
+        setPGRModalLoading(false); // Resetar flag em caso de erro
       }
     } else {
       // ✅ CORREÇÃO: Resetar flag quando modal fechar
@@ -145,10 +148,13 @@ setPGRModalLoading(false); // Resetar flag em caso de erro
   // Preencher formulário quando estiver editando
   useEffect(() => {
     if (editingPGR && open) {
-      // Log removido por segurança
-      // 📦 QA LOG 6: Dados recebidos do backend para edição
-      // Log removido por segurança
-// Extrair arrays de IDs das associações
+      secureLog.component('CreatePGRModal', 'Preenchendo formulário para edição', {
+        pgrId: editingPGR.id,
+        hasFunctions: !!editingPGR.pgrFunctions?.length,
+        hasRisks: !!editingPGR.pgrRisks?.length
+      });
+
+      // Extrair arrays de IDs das associações
       const selectedFunctions = editingPGR.pgrFunctions?.map(pf => pf.functionId) || [];
       const selectedSectors = [...new Set(editingPGR.pgrFunctions?.map(pf => pf.sectorId).filter(Boolean))] || [];
       const selectedRisks = editingPGR.pgrRisks?.map(pr => pr.riskId) || [];
@@ -175,8 +181,8 @@ setPGRModalLoading(false); // Resetar flag em caso de erro
         dataProximaRevisao: editingPGR.dataProximaRevisao ? new Date(editingPGR.dataProximaRevisao).toISOString().split('T')[0] : ''
       });
 
-      // Log removido por segurança
-}
+      secureLog.success('Formulário preenchido para edição');
+    }
   }, [editingPGR, open]);
 
   // Atualizar nome da empresa quando modal abrir ou dados mudarem
@@ -184,7 +190,7 @@ setPGRModalLoading(false); // Resetar flag em caso de erro
     if (open) {
       const companyName = getCompanyName();
       setCurrentCompanyName(companyName);
-      // Log removido por segurança
+      secureLog.info('Empresa atualizada no modal', { companyName });
     } else {
       // Limpar estado quando modal fechar para forçar atualização na próxima abertura
       setCurrentCompanyName('');
@@ -197,8 +203,8 @@ setPGRModalLoading(false); // Resetar flag em caso de erro
       const response = await pgrService.generateIdentifier();
       return response.data.identifier;
     } catch (error) {
-      // Log removido por segurança
-// Fallback: usar timestamp
+      secureLog.error('Erro ao gerar identificador via API', error);
+      // Fallback: usar timestamp
       const currentYear = new Date().getFullYear();
       const timestamp = Date.now().toString().slice(-6);
       return `PGR-${currentYear}-${timestamp}`;
@@ -214,45 +220,48 @@ setPGRModalLoading(false); // Resetar flag em caso de erro
       const unitId = selectedUnit?.id;
       const functionsUrl = unitId ? `/functions?unitId=${unitId}` : '/functions';
 
-      // Debug log removido por segurança;
+      secureLog.component('CreatePGRModal', 'Carregando dados iniciais', {
+        unitId,
+        functionsUrl
+      });
 
       // ✅ CORREÇÃO EMERGENCIAL: Carregar dados individualmente para evitar logout
       let functionsResponse, sectorsResponse, equipmentsData, risksData;
 
       try {
-        // Log removido por segurança
-functionsResponse = await api.get(functionsUrl);
-        // Log removido por segurança - response data exposure;
+        secureLog.debug('Carregando funções');
+        functionsResponse = await api.get(functionsUrl);
+        secureLog.success('Funções carregadas', { count: functionsResponse.data?.data?.length || 0 });
       } catch (error) {
-        // Log removido por segurança
-functionsResponse = { data: { data: [] } };
+        secureLog.error('Erro ao carregar funções', error);
+        functionsResponse = { data: { data: [] } };
       }
 
       try {
-        // Log removido por segurança
-sectorsResponse = await sectorService.getAllSectors();
-        // Log removido por segurança - response data exposure;
+        secureLog.debug('Carregando setores');
+        sectorsResponse = await sectorService.getAllSectors();
+        secureLog.success('Setores carregados', { count: sectorsResponse.data?.length || 0 });
       } catch (error) {
-        // Log removido por segurança
-sectorsResponse = { data: [] };
+        secureLog.error('Erro ao carregar setores', error);
+        sectorsResponse = { data: [] };
       }
 
       try {
-        // Log removido por segurança
-equipmentsData = await getAllEquipment();
-        // Log removido por segurança
+        secureLog.debug('Carregando equipamentos');
+        equipmentsData = await getAllEquipment();
+        secureLog.success('Equipamentos carregados', { count: equipmentsData?.length || 0 });
       } catch (error) {
-        // Log removido por segurança
-equipmentsData = [];
+        secureLog.error('Erro ao carregar equipamentos', error);
+        equipmentsData = [];
       }
 
       try {
-        // Log removido por segurança
-risksData = await pgrService.getAllRisks();
-        // Log removido por segurança
+        secureLog.debug('Carregando riscos');
+        risksData = await pgrService.getAllRisks();
+        secureLog.success('Riscos carregados', { count: risksData.data?.length || 0 });
       } catch (error) {
-        // Log removido por segurança
-risksData = { data: [] };
+        secureLog.error('Erro ao carregar riscos', error);
+        risksData = { data: [] };
       }
 
       setFunctions(functionsResponse.data.data || []);
@@ -265,29 +274,28 @@ risksData = { data: [] };
         try {
           const identifier = await generateNextIdentifier();
           setNextIdentifier(identifier);
-          // Log de objeto removido por segurança
+          secureLog.success('Identificador gerado', { identifier });
         } catch (error) {
-          // Log removido por segurança
-// Fallback para identificador local
+          secureLog.error('Erro ao gerar identificador', error);
+          // Fallback para identificador local
           const fallbackId = `PGR-${new Date().getFullYear()}-${Date.now().toString().slice(-6)}`;
           setNextIdentifier(fallbackId);
-          // Log de objeto removido por segurança
+          secureLog.warn('Usando identificador fallback', { fallbackId });
         }
       }
 
-      // Log removido por segurança
-} catch (error) {
-      // Log removido por segurança
-// Log removido por segurança
-// ✅ CORREÇÃO: NÃO mostrar toast de erro que pode causar problemas
+      secureLog.success('Dados iniciais carregados com sucesso');
+    } catch (error) {
+      secureLog.error('Erro ao carregar dados iniciais', error);
+      // ✅ CORREÇÃO: NÃO mostrar toast de erro que pode causar problemas
       // toast({
       //   title: "Erro",
       //   description: "Não foi possível carregar os dados necessários",
       //   variant: "destructive",
       // });
 
-      // Log removido por segurança
-setFunctions([]);
+      // Limpar dados em caso de erro
+      setFunctions([]);
       setSectors([]);
       setEquipments([]);
       setRisks([]);
@@ -399,8 +407,8 @@ setFunctions([]);
         toast.success(`Função "${newFunction.name}" criada e adicionada ao PGR`);
       }
     } catch (error) {
-      // Log removido por segurança
-}
+      secureLog.error('Erro ao criar função', error);
+    }
 
     // Fechar modal
     setShowFunctionModal(false);
@@ -426,8 +434,8 @@ setFunctions([]);
         toast.success(`Setor "${newSector.name}" criado e adicionado ao PGR`);
       }
     } catch (error) {
-      // Log removido por segurança
-}
+      secureLog.error('Erro ao criar setor', error);
+    }
 
     // Fechar modal
     setShowSectorModal(false);
@@ -453,8 +461,8 @@ setFunctions([]);
         toast.success(`Risco "${newRisk.nome}" criado e adicionado ao PGR`);
       }
     } catch (error) {
-      // Log removido por segurança
-}
+      secureLog.error('Erro ao criar risco', error);
+    }
 
     // Fechar modal
     setShowRiskModal(false);
@@ -489,8 +497,10 @@ setFunctions([]);
       });
     }
 
-    // 🔍 LOG para debug
-    // Debug log removido por segurança
+    secureLog.debug('Total de colaboradores calculado', {
+      selectedFunctionsCount: formData.selectedFunctions.length,
+      estimatedEmployees
+    });
 
     return estimatedEmployees;
   };
@@ -598,19 +608,21 @@ setFunctions([]);
   const handleSubmit = async () => {
     // 🚨 PROTEÇÃO CRÍTICA: Previne múltiplas submissões
     if (loading) {
-      // Log removido por segurança
-return;
+      secureLog.warn('Tentativa de submissão múltipla bloqueada');
+      return;
     }
 
     try {
       setLoading(true); // 🔒 Bloqueia novas submissões
 
-      // 🔍 QA LOG 1: Estado completo do formulário antes da validação
-      // Debug log removido por segurança;
+      secureLog.component('CreatePGRModal', 'Iniciando submissão do formulário', {
+        isEditing: !!editingPGR,
+        hasDocument: !!formData.documento
+      });
 
       // Validações básicas
       if (!formData.dataElaboracao || !formData.dataValidade || !formData.responsavelTecnico || !formData.cargoResponsavel) {
-        // Log removido por segurança
+        secureLog.warn('Campos obrigatórios não preenchidos');
         toast.error("Preencha todos os campos obrigatórios");
         return;
       }
@@ -618,8 +630,13 @@ return;
       // Calcular total de expostos
       const totalExpostos = totalEmployees;
 
-      // 🔍 QA LOG 2: Validação de arrays de relacionamentos
-      // Debug log removido por segurança;
+      secureLog.debug('Validação de arrays de relacionamentos', {
+        functionsCount: formData.selectedFunctions.length,
+        sectorsCount: formData.selectedSectors.length,
+        risksCount: formData.selectedRisks.length,
+        equipmentsCount: formData.selectedEquipments.length,
+        totalExpostos
+      });
 
       // Preparar dados para envio
       const pgrData = {
@@ -663,8 +680,10 @@ return;
         }))
       };
 
-      // Log removido por segurança
-      // Debug log removido por segurança;
+      secureLog.debug('Dados preparados para envio', {
+        hasDocument: !!formData.documento,
+        isEditing: !!editingPGR
+      });
 
       if (editingPGR) {
         // Editar PGR existente
@@ -701,15 +720,16 @@ return;
       }
 
     } catch (error) {
-      // ✅ CORREÇÃO: Log detalhado para debug
-      // Log removido por segurança
-// Log removido por segurança
-// Log removido por segurança
-// Log removido por segurança
-// ✅ CORREÇÃO: NÃO fazer logout em erros de PGR
+      secureLog.error('Erro ao submeter PGR', {
+        message: error.message,
+        status: error.response?.status,
+        isEditing: !!editingPGR
+      });
+
+      // ✅ CORREÇÃO: NÃO fazer logout em erros de PGR
       if (error.response?.status === 401) {
-        // Log removido por segurança
-}
+        secureLog.warn('Erro de autenticação durante submissão de PGR');
+      }
 
       toast.error(error.response?.data?.message || "Não foi possível criar o PGR");
     } finally {

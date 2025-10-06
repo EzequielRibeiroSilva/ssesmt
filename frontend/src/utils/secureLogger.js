@@ -12,6 +12,9 @@
 const isDevelopment = import.meta.env.MODE === 'development';
 const isDebugMode = import.meta.env.VITE_DEBUG_SST === 'true';
 
+// CORREÇÃO CRÍTICA: Logs só devem aparecer quando AMBAS as condições forem verdadeiras
+const shouldLog = isDevelopment && isDebugMode;
+
 /**
  * Sanitizar dados sensíveis antes do log
  */
@@ -71,26 +74,29 @@ class SecureLogger {
    * Log de debug - só funciona se VITE_DEBUG_SST=true
    */
   static debug(message, data = null) {
-    if (isDevelopment && isDebugMode) {
-      // Debug log removido por segurança
+    if (shouldLog) {
+      const sanitizedData = data ? sanitizeData(data) : '';
+      console.debug(`🔍 [DEBUG] ${message}`, sanitizedData);
     }
   }
-  
+
   /**
    * Log de informação - só funciona em desenvolvimento
    */
   static info(message, data = null) {
-    if (isDevelopment) {
-      // Log removido por segurança
+    if (shouldLog) {
+      const sanitizedData = data ? sanitizeData(data) : '';
+      console.info(`ℹ️ [INFO] ${message}`, sanitizedData);
     }
   }
-  
+
   /**
    * Log de aviso - funciona sempre, mas sanitiza dados
    */
   static warn(message, data = null) {
-    if (isDevelopment) {
-      // Log removido por segurança
+    if (shouldLog) {
+      const sanitizedData = data ? sanitizeData(data) : '';
+      console.warn(`⚠️ [WARN] ${message}`, sanitizedData);
     }
   }
   
@@ -98,14 +104,14 @@ class SecureLogger {
    * Log de erro - funciona sempre, mas sanitiza dados
    */
   static error(message, error = null) {
-    if (isDevelopment) {
+    if (shouldLog) {
       const sanitizedError = error ? {
         message: error.message,
         stack: error.stack,
         code: error.code,
         status: error.status
       } : '';
-      
+
       console.error(`❌ [ERROR] ${message}`, sanitizedError);
     }
   }
@@ -114,7 +120,7 @@ class SecureLogger {
    * Log de sucesso - só funciona em desenvolvimento
    */
   static success(message, data = null) {
-    if (isDevelopment) {
+    if (shouldLog) {
       const sanitizedData = data ? sanitizeData(data) : '';
       console.log(`✅ [SUCCESS] ${message}`, sanitizedData);
     }
@@ -124,35 +130,41 @@ class SecureLogger {
    * Log de API - sanitiza automaticamente requests/responses
    */
   static api(method, url, status, data = null) {
-    if (isDevelopment) {
-      // Log removido por segurança
+    if (shouldLog) {
+      const sanitizedData = data ? sanitizeData(data) : '';
+      const statusIcon = status >= 200 && status < 300 ? '✅' : '❌';
+      console.log(`${statusIcon} [API] ${method} ${url} (${status})`, sanitizedData);
     }
   }
-  
+
   /**
    * Log de autenticação - extra cuidado com dados sensíveis
    */
   static auth(message, userId = null) {
-    if (isDevelopment) {
-      // Log removido por segurança
+    if (shouldLog) {
+      const sanitizedUserId = userId ? `[USER:${String(userId).substring(0, 8)}...]` : '';
+      console.log(`🔐 [AUTH] ${message}`, sanitizedUserId);
     }
   }
-  
+
   /**
    * Log de componente React
    */
   static component(componentName, action, data = null) {
-    if (isDevelopment) {
-      // Log removido por segurança
+    if (shouldLog) {
+      const sanitizedData = data ? sanitizeData(data) : '';
+      console.log(`⚛️ [${componentName}] ${action}`, sanitizedData);
     }
   }
-  
+
   /**
    * Log de estado/store
    */
   static state(action, oldState = null, newState = null) {
-    if (isDevelopment && isDebugMode) {
-      // Logs removidos por segurança
+    if (shouldLog) {
+      const sanitizedOld = oldState ? sanitizeData(oldState) : null;
+      const sanitizedNew = newState ? sanitizeData(newState) : null;
+      console.log(`🔄 [STATE] ${action}`, { old: sanitizedOld, new: sanitizedNew });
     }
   }
   
@@ -160,14 +172,14 @@ class SecureLogger {
    * Verificar se logging está ativo
    */
   static isEnabled() {
-    return isDevelopment;
+    return shouldLog;
   }
-  
+
   /**
    * Verificar se debug está ativo
    */
   static isDebugEnabled() {
-    return isDevelopment && isDebugMode;
+    return shouldLog;
   }
 }
 

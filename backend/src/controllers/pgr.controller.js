@@ -16,6 +16,35 @@ const { Op } = require('sequelize');
 const path = require('path');
 const fs = require('fs').promises;
 
+// Sistema de logging seguro para produção
+const secureLog = {
+  debug: (message, data = null) => {
+    if (process.env.NODE_ENV === 'development') {
+      console.debug(`🔍 [DEBUG] ${message}`, data || '');
+    }
+  },
+  info: (message, data = null) => {
+    if (process.env.NODE_ENV === 'development') {
+      console.info(`ℹ️ [INFO] ${message}`, data || '');
+    }
+  },
+  warn: (message, data = null) => {
+    if (process.env.NODE_ENV === 'development') {
+      console.warn(`⚠️ [WARN] ${message}`, data || '');
+    }
+  },
+  error: (message, error = null) => {
+    if (process.env.NODE_ENV === 'development') {
+      console.error(`❌ [ERROR] ${message}`, error || '');
+    }
+  },
+  success: (message, data = null) => {
+    if (process.env.NODE_ENV === 'development') {
+      console.log(`✅ [SUCCESS] ${message}`, data || '');
+    }
+  }
+};
+
 class PGRController {
   // Gerar identificador único para PGR
   async generatePGRIdentifier(companyId) {
@@ -50,7 +79,7 @@ class PGRController {
 
       return identifier;
     } catch (error) {
-      console.error('Erro ao gerar identificador PGR:', error);
+      secureLog.error('Erro ao gerar identificador PGR', error);
       // Fallback: usar timestamp
       const timestamp = Date.now().toString().slice(-6);
       return `PGR-${new Date().getFullYear()}-${timestamp}`;
@@ -115,7 +144,7 @@ class PGRController {
 
       return exposedCount;
     } catch (error) {
-      console.error("Erro de segurança - detalhes removidos");
+      secureLog.error("Erro ao calcular colaboradores expostos");
       return 0;
     }
   }
@@ -123,23 +152,18 @@ class PGRController {
   // Listar PGRs da unidade selecionada
   async index(req, res) {
     try {
-      // 🔍 AUDITORIA LOG 7: Listagem de PGRs
-      console.log('🔍 [AUDIT] Backend - Listando PGRs:', {
+      secureLog.info('Listando PGRs', {
         userCompanyId: req.userCompany.id,
-        userCompanyName: req.userCompany.name,
-        queryParams: req.query,
-        userEmail: req.user?.email,
-        timestamp: new Date().toISOString()
+        hasQueryParams: !!Object.keys(req.query).length
       });
 
       // 🔧 AUDITORIA: Filtro inteligente por unitId ou companyId
       const { unitId, companyId } = req.query;
 
-      console.log('🔍 [AUDIT BACKEND] Parâmetros recebidos:', {
-        unitId,
-        companyId,
-        userCompanyId: req.userCompany.id,
-        timestamp: new Date().toISOString()
+      secureLog.debug('Parâmetros de filtro recebidos', {
+        hasUnitId: !!unitId,
+        hasCompanyId: !!companyId,
+        userCompanyId: req.userCompany.id
       });
 
       // Validação de parâmetros
@@ -174,7 +198,7 @@ class PGRController {
         });
 
         if (!unit) {
-          // Log removido por segurança
+          secureLog.warn('Acesso negado à unidade');
           return res.status(403).json({
             success: false,
             message: 'Você não tem permissão para acessar esta unidade'
@@ -183,7 +207,7 @@ class PGRController {
 
         whereClause = { unitId };
         filtroTipo = 'unitId';
-        // Log de objeto removido por segurança
+        secureLog.debug('Filtro por unidade aplicado');
       } else if (companyId && companyId !== 'undefined' && companyId !== 'null') {
         // 🔒 VALIDAÇÃO DE SEGURANÇA: Garantir que só acesse PGRs da própria empresa
         if (companyId !== req.userCompany.id) {
