@@ -5,6 +5,7 @@ import { useUnit } from "../context/UnitContext";
 import { getAllEmployees, createEmployee } from "../services/employee.service";
 import { toast } from "sonner";
 import secureStorage from "../utils/secureStorage";
+import { formatDateFixed } from "../utils/formatters";
 
 // ShadCN UI Components
 import { Button } from "@/components/ui/button";
@@ -458,9 +459,7 @@ const Employees = () => {
                                 <div className="flex justify-between">
                                   <span className="text-muted-foreground">Admissão:</span>
                                   <span className="font-mono">
-                                    {colaborador.admissao && typeof colaborador.admissao === 'string'
-                                      ? colaborador.admissao.split('-').reverse().join('/')
-                                      : 'Data inválida'}
+                                    {formatDateFixed(colaborador.admissao)}
                                   </span>
                                 </div>
                                 <div className="flex justify-between">
@@ -620,9 +619,7 @@ const Employees = () => {
                         <div className="flex items-center space-x-2 mt-1">
                           <Calendar className="h-3 w-3 text-muted-foreground" />
                           <p className="font-medium">
-                            {colaborador.admissao && typeof colaborador.admissao === 'string'
-                              ? colaborador.admissao.split('-').reverse().join('/')
-                              : 'Data inválida'}
+                            {formatDateFixed(colaborador.admissao)}
                           </p>
                         </div>
                       </div>
