@@ -284,6 +284,18 @@ class WhatsAppService {
           error.response?.status === 500) {
         console.warn('🔄 [EVOLUTION API] Problema de conexão detectado. Implementando fallback...');
 
+        // Log detalhado do erro para auditoria
+        console.error('📊 [EVOLUTION API] Detalhes do erro de conexão:', {
+          url: error.config?.url,
+          method: error.config?.method,
+          status: error.response?.status,
+          statusText: error.response?.statusText,
+          responseData: error.response?.data,
+          instanceName: this.instanceName,
+          baseURL: this.baseURL,
+          timestamp: new Date().toISOString()
+        });
+
         return {
           success: false,
           error: 'WhatsApp temporariamente indisponível - Conexão perdida com Evolution API',
@@ -293,11 +305,17 @@ class WhatsAppService {
           technicalDetails: {
             evolutionApiStatus: 'Connection Closed',
             instanceName: this.instanceName,
-            timestamp: new Date().toISOString()
+            baseURL: this.baseURL,
+            timestamp: new Date().toISOString(),
+            errorDetails: {
+              status: error.response?.status,
+              message: error.response?.data?.response?.message,
+              url: error.config?.url
+            }
           },
           userFriendlyMessage: `❌ WhatsApp indisponível no momento.
 
-📱 A colaboradora ${phone} não receberá a mensagem automaticamente.
+📱 O colaborador não receberá a mensagem automaticamente.
 
 🔧 Ação necessária:
 1. Verifique a conexão WhatsApp no painel administrativo

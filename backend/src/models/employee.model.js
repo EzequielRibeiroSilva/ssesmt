@@ -37,25 +37,7 @@ module.exports = (sequelize) => {
     admissao: {
       type: DataTypes.DATEONLY,
       allowNull: false,
-      set(value) {
-        this.setDataValue('admissao', value);
-      },
-      get() {
-        const value = this.getDataValue('admissao');
-
-        // CORREÇÃO CRÍTICA: Para DATEONLY, retornar apenas a data ISO sem conversão de timezone
-        if (value instanceof Date) {
-          // Para DATEONLY, extrair apenas a parte da data (YYYY-MM-DD)
-          const year = value.getUTCFullYear();
-          const month = String(value.getUTCMonth() + 1).padStart(2, '0');
-          const day = String(value.getUTCDate()).padStart(2, '0');
-          const isoDateString = `${year}-${month}-${day}`;
-
-          return isoDateString;
-        }
-
-        return value;
-      }
+      comment: 'Data de admissão do colaborador (apenas data, sem horário)'
     },
     status: {
       type: DataTypes.ENUM('ativo', 'afastado', 'desligado'),
