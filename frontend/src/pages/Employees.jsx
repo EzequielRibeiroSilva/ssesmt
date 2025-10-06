@@ -5,7 +5,6 @@ import { useUnit } from "../context/UnitContext";
 import { getAllEmployees, createEmployee } from "../services/employee.service";
 import { toast } from "sonner";
 import secureStorage from "../utils/secureStorage";
-import { formatDateFixed } from "../utils/formatters";
 
 // ShadCN UI Components
 import { Button } from "@/components/ui/button";
@@ -118,7 +117,7 @@ const Employees = () => {
 
     // 🚨 PROTEÇÃO CRÍTICA: Previne múltiplas submissões
     if (isSubmitting) {
-      // Log removido por segurança
+      console.log('⚠️ Submissão já em andamento, ignorando...');
       return;
     }
 
@@ -148,9 +147,10 @@ const Employees = () => {
         throw new Error("Usuário não autenticado.");
       }
 
-      // Validar formato da data de admissão
-      if (!formData.admissao || !/^\d{4}-\d{2}-\d{2}$/.test(formData.admissao)) {
-        throw new Error("Data de admissão deve estar no formato YYYY-MM-DD.");
+      // Converte o campo `admissao` para uma data válida
+      const admissaoDate = new Date(formData.admissao);
+      if (isNaN(admissaoDate)) {
+        throw new Error("Data de admissão inválida.");
       }
 
       // Prepara os dados para envio
@@ -165,17 +165,23 @@ const Employees = () => {
         sectorId: formData.sectorId, // Novo campo para setor estruturado
         phone: formData.phone, // WhatsApp do colaborador
         isPcd: formData.isPcd || false, // Campo PCD
-        admissao: formData.admissao, // Enviar string da data diretamente
+        admissao: admissaoDate.toISOString(),
         unitId: formData.unitId || selectedUnit?.id || null, // Usar unidade do formulário ou a selecionada
       };
 
       // Salva usando a API
-      // Debug logs removidos por segurança
+      console.log("📤 [EMPLOYEES] === INICIANDO CRIAÇÃO DE COLABORADOR ===");
+      console.log("📤 [EMPLOYEES] Enviando dados do colaborador:", employeeData);
+      console.log("🔑 [EMPLOYEES] Token presente:", !!token);
+      console.log("🔑 [EMPLOYEES] Token (primeiros 20 chars):", token?.substring(0, 20) + "...");
+      console.log("🌐 [EMPLOYEES] Chamando createEmployee...");
+      console.log("🔍 [EMPLOYEES] Função createEmployee:", createEmployee);
 
-      // Log removido por segurança
+      console.log("📡 [EMPLOYEES] Executando createEmployee...");
       const result = await createEmployee(employeeData);
 
-      // Log removido por segurança
+      console.log("✅ [EMPLOYEES] Resultado recebido:", result);
+      console.log("✅ [EMPLOYEES] === CRIAÇÃO CONCLUÍDA ===");
 
       // Recarrega a lista completa da API para garantir sincronização
       await fetchCollaborators();
@@ -195,11 +201,12 @@ const Employees = () => {
         }
       }
     } catch (error) {
-      // Log removido por segurança
+      console.error("Erro ao salvar colaborador:", error);
+
       // Verificar se é erro de autenticação
       if (error.response?.status === 401) {
         toast.error("Erro de autenticação. Verifique se você está logado.");
-        // Log de token removido por segurança
+        console.error("❌ Erro 401 - Token inválido ou expirado");
         return;
       }
 
@@ -207,7 +214,7 @@ const Employees = () => {
       if (error.response?.status === 400) {
         const errorMessage = error.response?.data?.message || error.message || "Dados de entrada inválidos";
         toast.error("Erro de validação: " + errorMessage);
-        // Log removido por segurança
+        console.error("Detalhes do erro 400:", error.response?.data);
         return;
       }
 
@@ -230,20 +237,19 @@ const Employees = () => {
       // Usar a unidade selecionada para filtrar colaboradores
       const unitId = selectedUnit?.id || null;
 
-      // Log para debug - identificar qual unidade está sendo consultada
-      // Debug log removido por segurança
 
       const collaboratorsList = await getAllEmployees(unitId);
 
-      // CORREÇÃO CRÍTICA: Não converter para Date para evitar problemas de timezone
-      // As datas já vêm no formato correto do backend (YYYY-MM-DD)
+      // Convert date strings to Date objects for display
+      const processedList = collaboratorsList.map(collaborator => ({
+        ...collaborator,
+        admissao: new Date(collaborator.admissao)
+      }));
 
-      // Log removido por segurança
-
-      setCollaborators(collaboratorsList);
-      setFilteredCollaborators(collaboratorsList); // Inicializa com todos os colaboradores
+      setCollaborators(processedList);
+      setFilteredCollaborators(processedList); // Inicializa com todos os colaboradores
     } catch (error) {
-      // Log removido por segurança
+      console.error("❌ Erro ao buscar colaboradores:", error);
       // Em caso de erro, garantir que o estado seja limpo
       setCollaborators([]);
       setFilteredCollaborators([]);
@@ -459,7 +465,9 @@ const Employees = () => {
                                 <div className="flex justify-between">
                                   <span className="text-muted-foreground">Admissão:</span>
                                   <span className="font-mono">
-                                    {formatDateFixed(colaborador.admissao)}
+                                    {colaborador.admissao instanceof Date
+                                      ? formatDateFixed(colaborador.admissao)
+                                      : formatDateFixed(colaborador.admissao)}
                                   </span>
                                 </div>
                                 <div className="flex justify-between">
@@ -619,7 +627,9 @@ const Employees = () => {
                         <div className="flex items-center space-x-2 mt-1">
                           <Calendar className="h-3 w-3 text-muted-foreground" />
                           <p className="font-medium">
-                            {formatDateFixed(colaborador.admissao)}
+                            {colaborador.admissao instanceof Date
+                              ? formatDateFixed(colaborador.admissao)
+                              : formatDateFixed(colaborador.admissao)}
                           </p>
                         </div>
                       </div>

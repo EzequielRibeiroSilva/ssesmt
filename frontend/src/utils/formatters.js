@@ -217,26 +217,25 @@ export const formatCurrency = (value) => {
  */
 export const formatNumber = (value) => {
   if (value === null || value === undefined || isNaN(value)) return '0';
-
+  
   return new Intl.NumberFormat('pt-BR').format(value);
 };
 
 /**
- * FUNÇÃO CORRIGIDA PARA FORMATAÇÃO DE DATAS (compatibilidade com scripts automatizados)
+ * Formatar data de forma fixa (sem problemas de timezone)
  * @param {string|Date} dateString - Data para formatar
  * @returns {string} Data formatada (DD/MM/AAAA)
  */
 export const formatDateFixed = (dateString) => {
   if (!dateString) return 'N/A';
-
-  // CORREÇÃO CRÍTICA: Sempre priorizar formato ISO string para evitar problemas de timezone
+  
   if (typeof dateString === 'string') {
-    // Formato ISO (YYYY-MM-DD) - conversão direta sem timezone
+    // Formato ISO (YYYY-MM-DD) - conversão direta
     if (/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
       const [year, month, day] = dateString.split('-');
       return `${day}/${month}/${year}`;
     }
-
+    
     // Formato ISO com horário (YYYY-MM-DDTHH:mm:ss) - extrair apenas a data
     if (/^\d{4}-\d{2}-\d{2}T/.test(dateString)) {
       const [datePart] = dateString.split('T');
@@ -245,14 +244,13 @@ export const formatDateFixed = (dateString) => {
     }
   }
 
-  // Fallback para Date objects (usar com cuidado devido a timezone)
+  // Fallback usando UTC para evitar conversões de timezone
   const dateObj = new Date(dateString);
   if (isNaN(dateObj.getTime())) return 'N/A';
 
-  // CORREÇÃO: Usar UTC para evitar conversões de timezone
   const year = dateObj.getUTCFullYear();
   const month = String(dateObj.getUTCMonth() + 1).padStart(2, '0');
   const day = String(dateObj.getUTCDate()).padStart(2, '0');
-
+  
   return `${day}/${month}/${year}`;
 };
