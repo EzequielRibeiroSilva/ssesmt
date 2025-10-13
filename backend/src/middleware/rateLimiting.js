@@ -15,9 +15,11 @@ const loginLimiter = rateLimit({
   legacyHeaders: false,
   skipSuccessfulRequests: true, // Não contar logins bem-sucedidos
   skipFailedRequests: false, // Contar tentativas falhadas
-  // Usar IP real considerando proxies
+  // Usar IP + EMAIL para evitar bloqueios cruzados
   keyGenerator: (req) => {
-    return req.ip || req.connection.remoteAddress || req.socket.remoteAddress;
+    const ip = req.ip || req.connection.remoteAddress || req.socket.remoteAddress;
+    const email = req.body?.email || 'unknown';
+    return `login:${ip}:${email}`;
   },
   // Pular rate limiting apenas em desenvolvimento
   skip: (req) => {
@@ -37,14 +39,16 @@ const loginLimiter = rateLimit({
       });
     }
 
-    // Log para desenvolvimento
+    // Log detalhado para debugging
     console.warn(`🚨 Rate limit atingido para IP: ${req.ip}, Email: ${req.body?.email}`);
+    console.warn(`🔍 Chave de rate limit: login:${req.ip}:${req.body?.email || 'unknown'}`);
 
     res.status(429).json({
       success: false,
-      message: 'Muitas tentativas de login. Tente novamente em 10 minutos.',
+      message: `Muitas tentativas de login para ${req.body?.email || 'este email'}. Tente novamente em 10 minutos.`,
       retryAfter: 10 * 60,
-      remainingTime: '10 minutos'
+      remainingTime: '10 minutos',
+      email: req.body?.email
     });
   }
 });
