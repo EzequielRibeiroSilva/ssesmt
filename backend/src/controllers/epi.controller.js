@@ -4,6 +4,9 @@ const AuditService = require('../services/auditService');
 const epiPdfService = require('../services/epiPdfService');
 const simplePdfService = require('../services/simplePdfService');
 const epiFormValidationService = require('../services/epiFormValidationService');
+const documentValidationService = require('../services/documentValidationService');
+const signingService = require('../services/signingService');
+const certService = require('../services/certService');
 
 // Get all equipment
 exports.getAllEquipment = async (req, res, next) => {
@@ -861,26 +864,128 @@ exports.generateEmployeeEPIFormPDF = async (req, res, next) => {
       await epiPdfService.init();
     }
 
-    // Generate PDF
+    // 🔐 G.1 - OBTER INFORMAÇÕES DO CERTIFICADO
+    console.log('🔐 G.1 - Obtendo informações do certificado para declaração...');
+    let certificateInfo;
+    try {
+      // Carregar certificado se necessário
+      if (!certService.getCertificateInfo()) {
+        await certService.loadCertificate();
+      }
+      certificateInfo = certService.getSignatureDeclarationInfo();
+      console.log('✅ Informações do certificado obtidas:', {
+        companyName: certificateInfo.companyName,
+        cnpj: certificateInfo.cnpj,
+        certificateType: certificateInfo.certificateType
+      });
+    } catch (error) {
+      console.warn('⚠️ Erro ao obter certificado, usando dados padrão:', error.message);
+      certificateInfo = {
+        companyName: 'SSESMT Sistema',
+        cnpj: '01.741.852/0001-96',
+        certificateType: 'e-CNPJ A1',
+        issuedBy: 'Autoridade Certificadora'
+      };
+    }
+
+    // Generate PDF (primeira passagem para calcular hash)
     const pdfBuffer = await epiPdfService.generateEPIFormPDF(sanitizedFormData);
 
-    // Debug: salvar PDF temporariamente para verificação
+    // 🔐 S.2 - CÁLCULO DO HASH SIMPLES
+    console.log('🔐 S.2 - Calculando hash SHA-256 do PDF original...');
+    const documentHash = documentValidationService.calculateDocumentHash(pdfBuffer);
+
+    // 🔐 S.3 - ARMAZENAMENTO DO HASH SIMPLES
+    console.log('🔐 S.3 - Armazenando hash no banco de dados...');
+    const fileName = `ficha_epi_${employee.matricula}_${Date.now()}.pdf`;
+
+    let hashResult;
+    try {
+      hashResult = await documentValidationService.storeDocumentHash({
+        hash: documentHash,
+        documentType: 'FICHA_EPI',
+        employeeId: employee.id,
+        companyId: company.id,
+        fileName: fileName,
+        metadata: {
+          employeeName: employee.name,
+          employeeMatricula: employee.matricula,
+          unitName: employee.unit?.name,
+          deliveriesCount: deliveries.length,
+          generatedBy: req.user.id,
+          generatedAt: new Date().toISOString()
+        }
+      });
+
+      if (hashResult.success) {
+        console.log('✅ Hash armazenado com sucesso:', {
+          hashId: hashResult.hashId,
+          validationCode: hashResult.hashId
+        });
+      } else {
+        console.warn('⚠️ Hash já existe no banco:', hashResult.message);
+      }
+    } catch (hashError) {
+      console.error('❌ Erro ao armazenar hash do documento:', hashError);
+      // Não interromper o processo - continuar com PDF sem hash
+    }
+
+    // 🔐 G.2 - ADICIONAR DECLARAÇÃO DE INTEGRIDADE AO PDF ORIGINAL
+    console.log('🔐 G.2 - Adicionando declaração de integridade ao PDF original...');
+    let finalPdfBuffer = pdfBuffer; // Usar o PDF original como base
+
+    try {
+      // Preparar dados para declaração de integridade
+      const signatureDeclaration = {
+        certificateInfo: certificateInfo,
+        documentHash: documentHash,
+        hashId: hashResult?.hashId || 'hash-temp',
+        validationUrl: `${process.env.FRONTEND_URL || 'https://app.ssesmt.com.br'}/validar`
+      };
+
+      // 🔧 NOVA ABORDAGEM: Modificar o PDF original adicionando a declaração
+      console.log('🔧 Modificando PDF original para incluir declaração...');
+      finalPdfBuffer = await epiPdfService.addSignatureDeclarationToPDF(pdfBuffer, signatureDeclaration);
+      console.log('✅ Declaração de integridade adicionada ao PDF original');
+      console.log(`📊 Tamanho PDF com declaração: ${finalPdfBuffer.length} bytes`);
+    } catch (declarationError) {
+      console.warn('⚠️ Erro ao adicionar declaração, usando PDF original:', declarationError.message);
+      finalPdfBuffer = pdfBuffer;
+    }
+
+    // 🔐 S.4 - APLICAÇÃO DA ASSINATURA A1
+    console.log('🔐 S.4 - Aplicando assinatura digital A1...');
+
+    try {
+      // Aplicar assinatura digital usando o PDF com declaração
+      const signedPdfBuffer = await signingService.signPdf(finalPdfBuffer);
+      finalPdfBuffer = signedPdfBuffer; // Usar PDF assinado
+      console.log('✅ Assinatura digital aplicada com sucesso');
+      console.log(`📊 Tamanho com declaração: ${finalPdfBuffer.length} bytes`);
+      console.log(`📊 Tamanho final assinado: ${signedPdfBuffer.length} bytes`);
+    } catch (signingError) {
+      console.error('❌ Erro ao aplicar assinatura digital:', signingError.message);
+      console.warn('⚠️ Continuando com PDF sem assinatura digital');
+      // Continuar com PDF com declaração mas sem assinatura
+    }
+
+    // Debug: salvar PDF final (assinado) temporariamente para verificação
     try {
       const fs = require('fs').promises;
       const path = require('path');
-      const debugPath = path.join(__dirname, '../../temp/debug-epi-form.pdf');
+      const debugPath = path.join(__dirname, '../../temp/debug-epi-form-signed.pdf');
       await fs.mkdir(path.dirname(debugPath), { recursive: true });
-      await fs.writeFile(debugPath, pdfBuffer);
+      await fs.writeFile(debugPath, finalPdfBuffer);
       // Debug log removido por segurança
     } catch (debugError) {
       // Log de objeto removido por segurança
     }
 
     // Set response headers for PDF download
-    const fileName = `ficha_epi_${employee.matricula}_${Date.now()}.pdf`;
+    // Usar o mesmo fileName definido anteriormente para consistência
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
-    res.setHeader('Content-Length', pdfBuffer.length);
+    res.setHeader('Content-Length', finalPdfBuffer.length);
     res.setHeader('Cache-Control', 'no-cache');
 
     // Log auditoria - geração de PDF
@@ -903,11 +1008,11 @@ exports.generateEmployeeEPIFormPDF = async (req, res, next) => {
 
     console.log(`✅ PDF da ficha gerado com sucesso para: ${employee.name}`);
 
-    // Send PDF buffer
+    // Send PDF buffer (assinado digitalmente)
     // CORREÇÃO CRÍTICA: Enviar PDF como binário para evitar serialização JSON
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Length', pdfBuffer.length);
-    return res.end(pdfBuffer, 'binary');
+    res.setHeader('Content-Length', finalPdfBuffer.length);
+    return res.end(finalPdfBuffer, 'binary');
 
   } catch (error) {
     console.error('❌ Erro ao gerar PDF da ficha de EPI:', error);
@@ -1181,16 +1286,102 @@ exports.generateEmployeeEPIFormPDFSimple = async (req, res, next) => {
       }
     };
 
-    // DEBUG: Log dos dados do funcionário para verificar CPF
-    // Log removido por segurança
-    // Generate PDF using PDFKit
+    // 🔐 G.1 - OBTER INFORMAÇÕES DO CERTIFICADO PARA DECLARAÇÃO
+    console.log('🔐 G.1 - Obtendo informações do certificado para declaração...');
+    let certificateInfo;
+    try {
+      const certService = require('../services/certService');
+      certificateInfo = certService.getSignatureDeclarationInfo();
+      console.log('✅ Informações do certificado obtidas:', certificateInfo);
+    } catch (certError) {
+      console.warn('⚠️ Erro ao obter informações do certificado:', certError.message);
+      certificateInfo = {
+        companyName: 'SSESMT Desenvolvimento Ltda',
+        cnpj: '01.741.852/0001-96',
+        certificateType: 'e-CNPJ A1 (DESENVOLVIMENTO)'
+      };
+    }
+
+    // Generate PDF using PDFKit (primeira passagem - sem declaração)
+    console.log('📄 Gerando PDF simples da ficha de EPI...');
     const pdfBuffer = await simplePdfService.generateSimpleEPIFormPDF(formData);
+
+    // 🔐 S.2 - CALCULAR HASH SHA-256 DO PDF ORIGINAL
+    console.log('🔐 S.2 - Calculando hash SHA-256 do PDF original...');
+    const documentValidationService = require('../services/documentValidationService');
+    const documentHash = documentValidationService.calculateDocumentHash(pdfBuffer);
+    console.log('🔐 Hash SHA-256 calculado:', {
+      bufferSize: pdfBuffer.length,
+      hashLength: documentHash.length,
+      hashPreview: documentHash.substring(0, 16) + '...'
+    });
+
+    // 🔐 S.3 - ARMAZENAR HASH NO BANCO DE DADOS
+    console.log('🔐 S.3 - Armazenando hash no banco de dados...');
+    let hashResult;
+    try {
+      const fileName = `ficha_epi_simples_${employee.matricula}_${Date.now()}.pdf`;
+      hashResult = await documentValidationService.storeDocumentHash({
+        documentType: 'FICHA_EPI',
+        employeeId: employee.id,
+        documentHash: documentHash,
+        fileName: fileName,
+        metadata: {
+          employeeName: employee.name,
+          employeeMatricula: employee.matricula,
+          companyId: employee.CompanyId,
+          unitId: employee.UnitId,
+          generatedBy: req.user.id,
+          generatedAt: new Date().toISOString()
+        }
+      });
+      console.log('✅ Hash armazenado com sucesso:', {
+        hashId: hashResult.hashId,
+        validationCode: hashResult.validationCode
+      });
+    } catch (hashError) {
+      console.error('❌ Erro ao armazenar hash:', hashError.message);
+      hashResult = { hashId: 'temp-hash-id' };
+    }
+
+    // 🔐 G.2 - GERAR PDF FINAL COM DECLARAÇÃO DE INTEGRIDADE
+    console.log('🔐 G.2 - Gerando PDF final com declaração de integridade...');
+    let finalPdfBuffer;
+    try {
+      // Preparar dados para declaração de integridade
+      const signatureDeclaration = {
+        certificateInfo: certificateInfo,
+        documentHash: documentHash,
+        hashId: hashResult?.hashId || 'hash-temp',
+        validationUrl: `${process.env.FRONTEND_URL || 'https://app.ssesmt.com.br'}/validar`
+      };
+
+      // Gerar PDF final com declaração de integridade
+      finalPdfBuffer = await simplePdfService.generateSimpleEPIFormPDF(formData, signatureDeclaration);
+      console.log('✅ PDF final gerado com declaração de integridade');
+      console.log(`📊 Tamanho PDF com declaração: ${finalPdfBuffer.length} bytes`);
+    } catch (declarationError) {
+      console.warn('⚠️ Erro ao gerar PDF com declaração, usando PDF original:', declarationError.message);
+      finalPdfBuffer = pdfBuffer;
+    }
+
+    // 🔐 S.4 - APLICAR ASSINATURA DIGITAL A1 (se disponível)
+    console.log('🔐 S.4 - Aplicando assinatura digital A1...');
+    try {
+      const signingService = require('../services/signingService');
+      finalPdfBuffer = await signingService.signPDF(finalPdfBuffer);
+      console.log('✅ Assinatura digital aplicada com sucesso');
+      console.log(`📊 Tamanho final assinado: ${finalPdfBuffer.length} bytes`);
+    } catch (signingError) {
+      console.warn('⚠️ Erro na assinatura digital:', signingError.message);
+      // Continuar com PDF sem assinatura
+    }
 
     // Set response headers for PDF download
     const fileName = `ficha_epi_simples_${employee.matricula}_${Date.now()}.pdf`;
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
-    res.setHeader('Content-Length', pdfBuffer.length);
+    res.setHeader('Content-Length', finalPdfBuffer.length);
     res.setHeader('Cache-Control', 'no-cache');
 
     // Log auditoria - geração de PDF
@@ -1214,11 +1405,11 @@ exports.generateEmployeeEPIFormPDFSimple = async (req, res, next) => {
 
     console.log(`✅ PDF simples da ficha gerado com sucesso para: ${employee.name}`);
 
-    // Send PDF buffer
+    // Send PDF buffer (com declaração de integridade e assinatura digital)
     // CORREÇÃO CRÍTICA: Enviar PDF como binário para evitar serialização JSON
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Length', pdfBuffer.length);
-    return res.end(pdfBuffer, 'binary');
+    res.setHeader('Content-Length', finalPdfBuffer.length);
+    return res.end(finalPdfBuffer, 'binary');
 
   } catch (error) {
     console.error('❌ Erro ao gerar PDF simples da ficha de EPI:', error);

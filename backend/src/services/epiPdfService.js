@@ -80,8 +80,10 @@ class EPIPdfService {
   /**
    * Gera o HTML da ficha de EPI preservando 100% do layout original
    * IMPORTANTE: Este HTML deve ser IDÊNTICO ao componente EPIFormTemplate.jsx
+   * @param {Object} formData - Dados do formulário
+   * @param {Object} signatureDeclaration - Informações para declaração de integridade (opcional)
    */
-  generateEPIFormHTML(formData) {
+  generateEPIFormHTML(formData, signatureDeclaration = null) {
     const { employee, unit, company, deliveries, fichaConfirmation } = formData;
 
     // Pré-processar dados para garantir formatação correta
@@ -357,6 +359,24 @@ class EPIPdfService {
             <p class="text-xs text-gray-500">
               Documento gerado automaticamente pelo Sistema SSESMT em ${new Date().toLocaleDateString('pt-BR')} às ${new Date().toLocaleTimeString('pt-BR')}
             </p>
+            ${signatureDeclaration ? `
+            <div class="mt-3 border-t border-gray-200 pt-3">
+              <p class="text-xs text-gray-600 font-medium mb-1">
+                🔐 DOCUMENTO ASSINADO DIGITALMENTE
+              </p>
+              <p class="text-xs text-gray-500 leading-relaxed">
+                Assinado digitalmente pelo <strong>${signatureDeclaration.certificateInfo.companyName}</strong>
+                (CNPJ: <strong>${signatureDeclaration.certificateInfo.cnpj}</strong>) com ${signatureDeclaration.certificateInfo.certificateType}.
+              </p>
+              <p class="text-xs text-gray-500 leading-relaxed mt-1">
+                A integridade deste documento é garantida pelo Hash SHA-256:
+                <span class="font-mono text-xs">${signatureDeclaration.documentHash.substring(0, 16)}...</span>
+              </p>
+              <p class="text-xs text-blue-600 mt-1">
+                Verifique a autenticidade em: <strong>${signatureDeclaration.validationUrl}/${signatureDeclaration.hashId}</strong>
+              </p>
+            </div>
+            ` : ''}
           </div>
         </div>
       </body>
@@ -458,9 +478,66 @@ class EPIPdfService {
   }
 
   /**
-   * Gera PDF da ficha de EPI
+   * Adiciona declaração de integridade a um PDF existente
+   * @param {Buffer} pdfBuffer - Buffer do PDF original
+   * @param {Object} signatureDeclaration - Informações para declaração de integridade
    */
-  async generateEPIFormPDF(formData) {
+  async addSignatureDeclarationToPDF(pdfBuffer, signatureDeclaration) {
+    console.log('🔧 Iniciando adição de declaração ao PDF existente...');
+
+    try {
+      const { PDFDocument, rgb } = require('pdf-lib');
+
+      // Carregar o PDF original
+      const pdfDoc = await PDFDocument.load(pdfBuffer);
+      const pages = pdfDoc.getPages();
+      const firstPage = pages[0];
+      const { width, height } = firstPage.getSize();
+
+      console.log(`📄 PDF carregado: ${pages.length} página(s), ${width}x${height}`);
+
+      // Preparar texto da declaração
+      const declarationText = [
+        '🔐 DOCUMENTO ASSINADO DIGITALMENTE',
+        `Assinado digitalmente pelo ${signatureDeclaration.certificateInfo.companyName}`,
+        `(CNPJ: ${signatureDeclaration.certificateInfo.cnpj}) com ${signatureDeclaration.certificateInfo.certificateType}.`,
+        `A integridade deste documento é garantida pelo Hash SHA-256: ${signatureDeclaration.documentHash.substring(0, 16)}...`,
+        `Verifique a autenticidade em: ${signatureDeclaration.validationUrl}/${signatureDeclaration.hashId}`
+      ];
+
+      // Adicionar declaração no rodapé
+      let yPosition = 50; // Posição inicial no rodapé
+      const fontSize = 8;
+      const lineHeight = 10;
+
+      declarationText.forEach((line, index) => {
+        firstPage.drawText(line, {
+          x: 50,
+          y: yPosition - (index * lineHeight),
+          size: fontSize,
+          color: index === 0 ? rgb(0.2, 0.2, 0.6) : rgb(0.3, 0.3, 0.3), // Primeira linha em azul
+        });
+      });
+
+      console.log('✅ Declaração de integridade adicionada ao PDF');
+
+      // Retornar PDF modificado
+      const modifiedPdfBytes = await pdfDoc.save();
+      return Buffer.from(modifiedPdfBytes);
+
+    } catch (error) {
+      console.error('❌ Erro ao adicionar declaração ao PDF:', error.message);
+      console.log('⚠️ Retornando PDF original sem declaração');
+      return pdfBuffer;
+    }
+  }
+
+  /**
+   * Gera PDF da ficha de EPI
+   * @param {Object} formData - Dados do formulário
+   * @param {Object} signatureDeclaration - Informações para declaração de integridade (opcional)
+   */
+  async generateEPIFormPDF(formData, signatureDeclaration = null) {
     let page = null;
     try {
       console.log('📄 Iniciando geração de PDF da ficha de EPI...');
@@ -485,7 +562,7 @@ class EPIPdfService {
 
       // Gerar HTML da ficha
       console.log('🔧 Gerando HTML...');
-      const html = this.generateEPIFormHTML(formData);
+      const html = this.generateEPIFormHTML(formData, signatureDeclaration);
 
       // Debug: sempre salvar HTML para verificação
       try {

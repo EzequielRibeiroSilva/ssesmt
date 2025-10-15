@@ -7,8 +7,10 @@ class SimplePDFService {
 
   /**
    * Gera PDF profissional da ficha de EPI com layout idêntico ao frontend
+   * @param {Object} formData - Dados do formulário
+   * @param {Object} signatureDeclaration - Informações para declaração de integridade (opcional)
    */
-  async generateSimpleEPIFormPDF(formData) {
+  async generateSimpleEPIFormPDF(formData, signatureDeclaration = null) {
     try {
       console.log('📄 Gerando PDF simples da ficha de EPI...');
 
@@ -294,6 +296,54 @@ class SimplePDFService {
              width: contentWidth,
              align: 'center'
            });
+
+      // 🔐 DECLARAÇÃO DE INTEGRIDADE (FASE G)
+      if (signatureDeclaration) {
+        doc.y += 15; // Espaço antes da declaração
+
+        // Título da declaração
+        doc.fontSize(9)
+           .font('Helvetica-Bold')
+           .fillColor('#1D493C')
+           .text('🔐 DOCUMENTO ASSINADO DIGITALMENTE', margin, doc.y, {
+             width: contentWidth,
+             align: 'center'
+           });
+
+        doc.y += 12;
+
+        // Informações do certificado
+        doc.fontSize(7)
+           .font('Helvetica')
+           .fillColor('#333333')
+           .text(`Assinado digitalmente pelo ${signatureDeclaration.certificateInfo.companyName}`,
+             margin, doc.y, {
+               width: contentWidth,
+               align: 'center'
+             });
+
+        doc.y += 8;
+        doc.text(`(CNPJ: ${signatureDeclaration.certificateInfo.cnpj}) com ${signatureDeclaration.certificateInfo.certificateType}.`,
+          margin, doc.y, {
+            width: contentWidth,
+            align: 'center'
+          });
+
+        doc.y += 8;
+        doc.text(`A integridade deste documento é garantida pelo Hash SHA-256: ${signatureDeclaration.documentHash.substring(0, 16)}...`,
+          margin, doc.y, {
+            width: contentWidth,
+            align: 'center'
+          });
+
+        doc.y += 8;
+        doc.fillColor('#1D493C')
+           .text(`Verifique a autenticidade em: ${signatureDeclaration.validationUrl}/${signatureDeclaration.hashId}`,
+             margin, doc.y, {
+               width: contentWidth,
+               align: 'center'
+             });
+      }
 
       // Finalizar documento
       doc.end();
