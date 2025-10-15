@@ -1,6 +1,7 @@
 const PDFDocument = require('pdfkit');
 const fs = require('fs');
 const path = require('path');
+const QRCode = require('qrcode');
 const { formatCNPJ, formatCPF } = require('../utils/formatters');
 
 class SimplePDFService {
@@ -351,12 +352,49 @@ class SimplePDFService {
           });
 
         doc.y += 8;
+
+        // Gerar QR Code para validação
+        const validationUrl = `${signatureDeclaration.validationUrl}/validar/${signatureDeclaration.hashId}`;
+        console.log('🔍 [QR CODE] Gerando QR Code para URL:', validationUrl);
+
+        const qrCodeDataURL = await QRCode.toDataURL(validationUrl, {
+          width: 80,
+          margin: 1,
+          color: {
+            dark: '#1D493C',
+            light: '#FFFFFF'
+          }
+        });
+
+        console.log('✅ [QR CODE] QR Code gerado com sucesso, tamanho:', qrCodeDataURL.length, 'chars');
+
+        // Converter DataURL para Buffer
+        const qrCodeBuffer = Buffer.from(qrCodeDataURL.split(',')[1], 'base64');
+        console.log('🔍 [QR CODE] Buffer criado, tamanho:', qrCodeBuffer.length, 'bytes');
+
+        // Centralizar texto de validação
         doc.fillColor('#1D493C')
-           .text(`Verifique a autenticidade em: ${signatureDeclaration.validationUrl}/${signatureDeclaration.hashId}`,
+           .text(`Verifique a autenticidade escaneando o QR Code:`,
              margin, doc.y, {
                width: contentWidth,
                align: 'center'
              });
+
+        doc.y += 15; // Espaçamento entre texto e QR Code
+
+        // Centralizar QR Code
+        const qrSize = 60;
+        const qrX = margin + (contentWidth - qrSize) / 2; // Centralizar horizontalmente
+
+        console.log('🔍 [QR CODE] Posicionando QR Code centralizado em:', { x: qrX, y: doc.y, size: qrSize });
+
+        // Inserir QR Code centralizado
+        doc.image(qrCodeBuffer, qrX, doc.y, {
+          width: qrSize,
+          height: qrSize
+        });
+
+        console.log('✅ [QR CODE] QR Code inserido no PDF com sucesso!');
       }
 
       // Finalizar documento

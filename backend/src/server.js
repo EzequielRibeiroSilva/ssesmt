@@ -55,6 +55,7 @@ const pgrRoutes = require('./routes/pgr.routes');
 const pcmsoRoutes = require('./routes/pcmso.routes');
 const asoRoutes = require('./routes/aso.routes');
 const reportsRoutes = require('./routes/reports.routes');
+const publicRoutes = require('./routes/public.routes');
 
 // Import database connection
 const { sequelize } = require('./models');
@@ -234,6 +235,9 @@ app.use('/api/pcmso', pcmsoRoutes);
 app.use('/api/asos', asoRoutes);
 app.use('/api/exam-types', require('./routes/examType.routes'));
 app.use('/api/reports', reportsRoutes);
+
+// 🌐 ROTAS PÚBLICAS (sem autenticação)
+app.use('/api/public', publicRoutes);
 
 // Rota de teste do Sentry
 app.get('/debug-sentry', function mainHandler(req, res) {

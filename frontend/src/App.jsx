@@ -24,6 +24,7 @@ import SimpleFunctionTest from "./pages/SimpleFunctionTest";
 import Trainings from "./pages/Trainings";
 import TrainingDeliveries from "./pages/TrainingDeliveries";
 import ConfirmationPage from "./pages/ConfirmationPage";
+import DocumentValidation from "./pages/DocumentValidation";
 import DigitalConfirmations from "./pages/DigitalConfirmations";
 import NotificationDashboard from "./pages/NotificationDashboard";
 
@@ -111,6 +112,7 @@ const App = () => {
             {/* Rotas públicas */}
             <Route path="/login" element={<Login />} />
             <Route path="/confirmacao/:token" element={<ConfirmationPage />} />
+            <Route path="/validar/:codigo" element={<DocumentValidation />} />
             <Route path="/" element={<Navigate to="/login" />} />
 
             {/* Rotas protegidas com layout */}

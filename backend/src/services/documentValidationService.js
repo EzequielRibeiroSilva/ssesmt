@@ -187,7 +187,7 @@ class DocumentValidationService {
         document: {
           id: doc.id,
           type: doc.documentType,
-          fileName: doc.metadata ? JSON.parse(doc.metadata).fileName : null,
+          fileName: doc.metadata ? (typeof doc.metadata === 'string' ? JSON.parse(doc.metadata).fileName : doc.metadata.fileName) : null,
           createdAt: doc.createdAt,
           ageInDays,
           employee: {
@@ -197,7 +197,7 @@ class DocumentValidationService {
           company: {
             name: doc.companyName
           },
-          metadata: doc.metadata ? JSON.parse(doc.metadata) : {}
+          metadata: doc.metadata ? (typeof doc.metadata === 'string' ? JSON.parse(doc.metadata) : doc.metadata) : {}
         }
       };
 

@@ -1318,13 +1318,21 @@ exports.generateEmployeeEPIFormPDFSimple = async (req, res, next) => {
 
     // 🔐 S.3 - ARMAZENAR HASH NO BANCO DE DADOS
     console.log('🔐 S.3 - Armazenando hash no banco de dados...');
+    console.log('🔍 [DEBUG] Dados para armazenamento:', {
+      hash: documentHash ? 'PRESENTE' : 'AUSENTE',
+      documentType: 'FICHA_EPI',
+      employeeId: employee.id,
+      companyId: employee.CompanyId,
+      fileName: `ficha_epi_simples_${employee.matricula}_${Date.now()}.pdf`
+    });
     let hashResult;
     try {
       const fileName = `ficha_epi_simples_${employee.matricula}_${Date.now()}.pdf`;
       hashResult = await documentValidationService.storeDocumentHash({
+        hash: documentHash,
         documentType: 'FICHA_EPI',
         employeeId: employee.id,
-        documentHash: documentHash,
+        companyId: employee.CompanyId,
         fileName: fileName,
         metadata: {
           employeeName: employee.name,
@@ -1353,10 +1361,15 @@ exports.generateEmployeeEPIFormPDFSimple = async (req, res, next) => {
         certificateInfo: certificateInfo,
         documentHash: documentHash,
         hashId: hashResult?.hashId || 'hash-temp',
-        validationUrl: `${process.env.FRONTEND_URL || 'https://app.ssesmt.com.br'}/validar`
+        validationUrl: `${process.env.FRONTEND_URL || 'http://localhost:5173'}`
       };
 
       // Gerar PDF final com declaração de integridade
+      console.log('🔍 [DEBUG] Passando signatureDeclaration:', {
+        hasDeclaration: !!signatureDeclaration,
+        hashId: signatureDeclaration?.hashId,
+        validationUrl: signatureDeclaration?.validationUrl
+      });
       finalPdfBuffer = await simplePdfService.generateSimpleEPIFormPDF(formData, signatureDeclaration);
       console.log('✅ PDF final gerado com declaração de integridade');
       console.log(`📊 Tamanho PDF com declaração: ${finalPdfBuffer.length} bytes`);
