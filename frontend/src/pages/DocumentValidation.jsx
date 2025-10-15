@@ -36,7 +36,15 @@ const DocumentValidation = () => {
       setLoading(true);
       setError(null);
 
-      const response = await fetch(`/api/public/validate/${codigo}`);
+      // Usar URL completa para evitar problemas de CORS
+      const API_BASE_URL = 'http://localhost:5002'; // URL base sem /api
+      const response = await fetch(`${API_BASE_URL}/api/public/validate/${codigo}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
       const data = await response.json();
 
       if (data.success) {
@@ -47,6 +55,7 @@ const DocumentValidation = () => {
         toast.error(data.message || 'Documento não encontrado');
       }
     } catch (err) {
+      console.error('Erro na validação:', err);
       setError('Erro ao validar documento. Tente novamente.');
       toast.error('Erro ao validar documento');
     } finally {

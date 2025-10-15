@@ -87,9 +87,11 @@ const corsOptions = {
       : [
           'http://localhost:5173',
           'http://localhost:5174',
+          'http://localhost:5175', // Adicionada nova porta
           'http://localhost:3000',
           'http://192.168.1.94:5173',
           'http://192.168.1.94:5174',
+          'http://192.168.1.94:5175',
           ...(process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').filter(Boolean) : [])
         ];
 
@@ -236,8 +238,11 @@ app.use('/api/asos', asoRoutes);
 app.use('/api/exam-types', require('./routes/examType.routes'));
 app.use('/api/reports', reportsRoutes);
 
-// 🌐 ROTAS PÚBLICAS (sem autenticação)
-app.use('/api/public', publicRoutes);
+// 🌐 ROTAS PÚBLICAS (sem autenticação) - CORS específico aplicado nas rotas
+app.use('/api/public', (req, res, next) => {
+  // Bypass do CORS global para rotas públicas
+  next();
+}, publicRoutes);
 
 // Rota de teste do Sentry
 app.get('/debug-sentry', function mainHandler(req, res) {

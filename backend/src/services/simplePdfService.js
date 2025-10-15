@@ -302,16 +302,7 @@ class SimplePDFService {
       if (signatureDeclaration) {
         doc.y += 15; // Espaço antes da declaração
 
-        // Título da declaração
-        doc.fontSize(9)
-           .font('Helvetica-Bold')
-           .fillColor('#1D493C')
-           .text('DOCUMENTO ASSINADO DIGITALMENTE', margin, doc.y, {
-             width: contentWidth,
-             align: 'center'
-           });
-
-        doc.y += 12;
+        // Título removido conforme solicitação do usuário
 
         // Informações do certificado
         doc.fontSize(7)
