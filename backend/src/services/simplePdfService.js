@@ -305,7 +305,7 @@ class SimplePDFService {
         doc.fontSize(9)
            .font('Helvetica-Bold')
            .fillColor('#1D493C')
-           .text('🔐 DOCUMENTO ASSINADO DIGITALMENTE', margin, doc.y, {
+           .text('DOCUMENTO ASSINADO DIGITALMENTE', margin, doc.y, {
              width: contentWidth,
              align: 'center'
            });
@@ -330,7 +330,21 @@ class SimplePDFService {
           });
 
         doc.y += 8;
-        doc.text(`A integridade deste documento é garantida pelo Hash SHA-256: ${signatureDeclaration.documentHash.substring(0, 16)}...`,
+        doc.text(`Certificado emitido pela Autoridade Certificadora credenciada pelo ITI (Instituto Nacional de Tecnologia da Informação),`,
+          margin, doc.y, {
+            width: contentWidth,
+            align: 'center'
+          });
+
+        doc.y += 8;
+        doc.text(`conforme MP 2.200-2/2001 e Resolução GSI nº 13/2020, garantindo validade jurídica equivalente ao documento físico.`,
+          margin, doc.y, {
+            width: contentWidth,
+            align: 'center'
+          });
+
+        doc.y += 8;
+        doc.text(`A integridade deste documento é garantida pelo Hash SHA-256: ${signatureDeclaration.documentHash}`,
           margin, doc.y, {
             width: contentWidth,
             align: 'center'
